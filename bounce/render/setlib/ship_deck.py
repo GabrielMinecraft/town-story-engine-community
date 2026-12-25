@@ -1,4 +1,4 @@
-"""ship_deck: on board Captain Crustbeard's ship (saved set; metadata in ship_deck.json).
+"""ship_deck: on board a pirate captain's ship (saved set; metadata in ship_deck.json).
 
 Actors on the plank deck around the origin. The captain's cabin is at the back (front wall y -10) with an OPEN doorway
 at x -1.8..1.8: hang the door with the plan prop "door_leaf" at [-1.8, -9.9, 0], yaw 0 shut / 100 open. Inside: a

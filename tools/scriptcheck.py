@@ -137,7 +137,7 @@ def _names(ss, text):
     Gust / Fogg; "Big Gus" and "Gus" count once."""
     found = set()
     for s in ss:
-        for m in re.finditer(r"\b[A-Z][a-z]+(?:\.? [A-Z][a-z]+)*", s):     # a run: "Then Captain Crustbeard"
+        for m in re.finditer(r"\b[A-Z][a-z]+(?:\.? [A-Z][a-z]+)*", s):     # a run: "Then Captain Barnacle"
             parts = m.group(0).replace(".", "").split()
             before = s[:m.start()].rstrip()
             at_start = not before or before[-1] in "\"“:(—–-"
@@ -146,7 +146,7 @@ def _names(ss, text):
             if parts[0].lower() in ("the", "a", "an", "my", "our", "your", "his", "her", "their"):
                 continue                                     # "The Clock Man ..."
             while parts and (parts[0].lower() in STOP or parts[0] in NOT_NAMES):
-                parts.pop(0)                                 # "Then Captain Crustbeard" -> Captain Crustbeard
+                parts.pop(0)                                 # "Then Captain Barnacle" -> Captain Barnacle
                 at_start = False                             # (what's left is mid-sentence)
             if at_start or not parts:
                 continue                                     # first word of a sentence / a quote: anything

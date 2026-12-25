@@ -102,7 +102,7 @@ def _evidence(b):
             ev.add("hair:state")
         if hs.get("bald", 0):
             ev.update({"verb:bald", "hair:state"})
-    if any("bald" in str(av) for nm, av in (b.get("_cast") or {}).items()   # a bald character (e.g. "principal_bald")
+    if any("bald" in str(av) for nm, av in (b.get("_cast") or {}).items()   # a bald character (a recipe named "..._bald")
            if nm in set(b.get("place", {})) | {d.get("who") for d in b.get("do", [])}):
         ev.add("verb:bald")
     for fd in b.get("followers", []):                    # a crowd copying an action (pinching, whispering...)

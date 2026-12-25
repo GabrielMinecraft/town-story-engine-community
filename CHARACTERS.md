@@ -111,7 +111,8 @@ engine's face layout, so expressions work; any other head keeps its own face and
 ## Where characters live
 
 - `avatars_classic/<name>.json`: the recipe (skin colours, shirt, pants, accessories). A version of another
-  character (say `dad_rain`, dad in a raincoat) has `"variant_of": "dad"` so it's grouped with them.
+  character (say a `dad` in a raincoat you made with `new_character.py --like dad`) has `"variant_of": "dad"` so
+  it's grouped with them.
 - `assets/avatars_classic/<name>/`: the built character the renderer uses.
 
 ## Mascot-style characters
