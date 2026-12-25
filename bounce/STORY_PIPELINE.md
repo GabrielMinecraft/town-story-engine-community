@@ -1200,6 +1200,18 @@ A camera that travels with something that moves, and people whose eyes follow it
   bounce/clips/<clip> [--mingap 1.0]` makes a plan's camera calmer: it drops cuts under 1 s apart (not in the hook)
   and gives the shots a repeating glide / hold / push mix (tracking and exact cameras are left alone; the old plan
   is kept as plan_before_camfeel.json and every run starts from it).
+- **Punch-up pass (the other direction):** `python make_video.py punchup <name> [--max 2.0] [--faces] [--apply]`
+  splits every hand-written shot holding longer than `--max` s into fresh angles, on word starts (`"wN"`), never
+  under 0.6 s. Each new shot is tried with check's camera rules and swapped or left out if it would add a problem,
+  an angle repeat or a half-out-of-frame warning, so `check` never gets worse. It also turns down angles check would
+  pass but that look weak: a sign panel in front of the subject's face, a sign the shot before showed (a counter over
+  a head) cropped or gone, the subject turned over 45 deg away, and wide shots of one person; mostly close and extra
+  close reaction shots come out. Cuts no angle passes are left out (it says why). Tracking, over-the-shoulder, exact
+  and `"follow"` shots stay as they are. `--faces`: a stronger face on new single-person close-ups (happy -> joy,
+  sad -> teary...) and sometimes a pose with it. It only shows what it would add until `--apply` (the old plan ->
+  plan.prev.json). Added items carry `"punchup": true` and a new run replaces them, so hand edits are kept. Run
+  `pacing` before and after: most of our videos are already over one shot a second, so this is for the slow ones;
+  `--max 1.0` is the fast compilation look. Running `plan_camfeel.py` afterwards would drop its sub-1 s cuts.
 - **Captions:** `"captions": "caps_top"` (one CAPS word at a time above the heads, Montserrat; clashes with a
   "title" caption) or `"lower_mid"` (small lowercase words a little lower, thin outline), in plan.json or
   settings.json. Highlights still work in both.
