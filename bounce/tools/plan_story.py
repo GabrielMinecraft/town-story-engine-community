@@ -1243,6 +1243,28 @@ def hold_item(a, item, t0, t1):
     a.held.append([item, round(t0, 3), round(t1, 3)])
 
 
+# ------------------------------------------------------------------ head flames (negro0935's fork)
+FLAME_DEFAULT = [0.0]     # the size everyone starts at: plan "flames" (0 = none until a "flame" verb)
+
+
+def flame_to(a, t, v, dur=0.4):
+    """Head flame size: 0 out, ~0.15 a spark, 0.5 low, 1 normal, 1.6 bright, 10+ higher than a house."""
+    if not hasattr(a, "flame_keys"):
+        a.flame_keys = [(0.0, getattr(a, "flame_start", FLAME_DEFAULT[0]), 0.0)]
+    a.flame_keys.append((t, max(0.0, float(v)), dur))
+
+
+def flame_at(a, t):
+    keys = getattr(a, "flame_keys", None)
+    if not keys:
+        return getattr(a, "flame_start", FLAME_DEFAULT[0])
+    g = keys[0][1]
+    for (t0, val, dur) in sorted(keys, key=lambda k: k[0]):
+        if t0 + dur <= t:
+            g = val
+    return g
+
+
 def wear_item(a, item, t0, t1):
     """A hat (any propinfo item) sits on the head from t0 to t1 and moves with it (blender_render._worn_item)."""
     if not hasattr(a, "worn"):
@@ -2336,6 +2358,14 @@ def build_beat(plan, i):
         if name in actors:
             actors[name].girth_start = max(0.0, min(GIRTH_MAX, float(g)))
             girth_to(actors[name], 0.0, float(g), 0.0, cap=GIRTH_MAX)
+    FLAME_DEFAULT[0] = float(plan.p["flames"]) if plan.p.get("flames") is not None else 0.0
+    if plan.p.get("flames") is not None:                # plan "flames": 1.0 = everyone has a head flame this size
+        S.flames = float(b.get("flames_all", plan.p["flames"]))     # (beat "flames_all" overrides it for a beat)
+        FLAME_DEFAULT[0] = S.flames
+    for name, v in (b.get("flames") or {}).items():     # beat "flames": {"grandma": 0.3} = starts the beat that size
+        if name in actors:
+            actors[name].flame_start = float(v)
+            flame_to(actors[name], 0.0, float(v), 0.0)
     for name, st in (b.get("stone") or {}).items():     # "stone": {"dad": 0.3} = starts the beat that gray (0..1)
         if name in actors:                              # "ice" = a full statue of ice (Adria418's fork)
             if st == "ice":
@@ -2709,7 +2739,11 @@ def build_beat(plan, i):
             st_ = max(0.0, min(1.0, float(d.get("to", 1.0))))   # {"to": 0..1 (0.3 = feet/legs, 1 = a statue), "dur"}
             stone_to(a, t, st_, d.get("dur", 1.2))
             if d.get("ice"):                         # "ice": true = pale blue ice, glassy, instead of stone
-                a.stone_ice = True                   # (Adria418's fork); "sfx" "crack" still fits a freeze
+                a.stone_ice = True                   # (Adria418's fork), with frost bursting out and a freezing
+                px_, py_ = a.value("root.x", t), a.value("root.y", t)       # sound (pearbearr's fork)
+                S.effect(t + d.get("dur", 1.2) * 0.8, "frost", pos=(px_, py_, a.value("root.z", t)), h=5.0)
+                if d.get("sound", True):
+                    S.effect(t, "sfx", name="ice_freeze", gain=0.85)
             if st_ <= 0.0:                           # back to normal: a little burst of stone dust
                 px, py = a.value("root.x", t), a.value("root.y", t)
                 S.effect(t, "dust", pos=(px, py, 1.0), n=8, spread=1.8, size=0.45, dur=0.45)
@@ -2735,15 +2769,44 @@ def build_beat(plan, i):
             px, py = a.value("root.x", t), a.value("root.y", t)
             S.effect(t + 0.1, "sparkle", pos=(px, py, 3.0), n=6, area=1.6)
             S.effect(t, "sfx", name=d.get("sfx", "sparkle"), gain=0.5)
+        elif verb == "flame":                        # {"to": size, "dur"}: the head flame grows / shrinks (negro0935)
+            v = float(d.get("to", 1.0))
+            before = flame_at(a, t)
+            flame_to(a, t, v, d.get("dur", 0.25 if v > before * 2 + 1 else 0.6))
+            px, py = a.value("root.x", t), a.value("root.y", t)
+            if v <= 0.01:                            # out: a puff of smoke where it was
+                S.effect(t + d.get("dur", 0.6), "dust", pos=(px, py, 5.6), n=5, size=0.4, spread=0.6, dur=0.9)
+                S.effect(t, "sfx", name=d.get("sfx", "hit_soft_light"), gain=0.5)
+            elif v > before * 2 + 1:                 # a big flare: whoosh and sparks
+                S.effect(t, "sfx", name=d.get("sfx", "whoosh"), gain=0.8)
+                S.effect(t, "sparkle", pos=(px, py, 6.5), n=4, area=1.5)
+            reactions.append((t, a))
+        elif verb == "flicker":                      # {"low": 0.25, "dur": 0.6}: the flame dips and comes back
+            base = flame_at(a, t)
+            dur_ = d.get("dur", 0.6)
+            low = base * d.get("low", 0.25)
+            flame_to(a, t, low, dur_ * 0.3)
+            flame_to(a, t + dur_ * 0.45, base * 0.7, dur_ * 0.15)
+            flame_to(a, t + dur_ * 0.6, low * 1.2, dur_ * 0.15)
+            flame_to(a, t + dur_ * 0.75, base, dur_ * 0.25)
+        elif verb in ("hat_off", "hat_on"):          # hides / shows hats and caps (a head flame sits on the hair)
+            if not hasattr(a, "hat_keys"):
+                a.hat_keys = [(0.0, 1)]
+            a.hat_keys.append((t, 0 if verb == "hat_off" else 1))
+            reactions.append((t, a))
         elif verb == "crack":                        # a stuck face cracks free (sparkle + crack)
             px, py = a.value("root.x", t), a.value("root.y", t)
             S.effect(t, "sparkle", pos=(px, py, 5.0), n=4, area=1.0, size=0.7)
             S.effect(t, "impact", pos=(px, py, 5.0), n=7, radius=1.3, frames=2)
-            S.effect(t, "sfx", name="crack", gain=d.get("gain", 0.8))
+            ice = getattr(a, "stone_ice", False)     # ice thaws: chunks burst off and melt (pearbearr's fork)
+            S.effect(t, "sfx", name="ice_shatter" if ice else "crack", gain=d.get("gain", 0.9 if ice else 0.8))
             unfreeze_at(a, t)
             if getattr(a, "stone_keys", None):
                 stone_to(a, t, 0.0, 0.12)
-                S.effect(t, "dust", pos=(px, py, 1.0), n=8, spread=1.8, size=0.45, dur=0.45)
+                if ice:
+                    S.effect(t, "shatter", pos=(px, py, a.value("root.z", t)), h=5.0)
+                else:
+                    S.effect(t, "dust", pos=(px, py, 1.0), n=8, spread=1.8, size=0.45, dur=0.45)
             if d.get("face"):
                 a.face(t + 0.04, d["face"])
             reactions.append((t, a))

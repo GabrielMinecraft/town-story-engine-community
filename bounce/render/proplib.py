@@ -4292,6 +4292,155 @@ def glow_eyes(k, opts, hm=None):
         k.box((0.08, 0.06, 0.09), (sx * 0.17, 0.08, 0.07), "#ffffff", emit=8.0, rough=0.3, bevel=0.02)   # hot centre
 
 
+def police_car(k):
+    """A boxy town police car, 6 wide x 13 long, nose to +y, red and blue light bar (glowing) on the roof
+    (Mauuuu111's fork)."""
+    W, D = "#f1f3f5", "#20242c"
+    k.box((5.8, 13.0, 1.9), (0, 0, 1.75), D, rough=0.35, bevel=0.25)
+    k.box((5.86, 5.2, 1.7), (0, -0.4, 1.8), W, rough=0.35, bevel=0.15)            # white doors
+    k.box((5.0, 6.2, 1.7), (0, -0.7, 3.5), W, rough=0.35, bevel=0.35)             # cabin
+    k.box((4.4, 0.16, 1.25), (0, 2.42, 3.5), "#1b2a3a", rough=0.1, bevel=0.05)    # windshield
+    k.box((4.4, 0.16, 1.25), (0, -3.82, 3.5), "#1b2a3a", rough=0.1, bevel=0.05)
+    for s in (1, -1):
+        k.box((0.12, 2.5, 1.15), (s * 2.5, 0.8, 3.5), "#1b2a3a", rough=0.1, bevel=0.04)
+        k.box((0.12, 2.3, 1.15), (s * 2.5, -2.0, 3.5), "#1b2a3a", rough=0.1, bevel=0.04)
+        k.sphere(0.55, (s * 2.98, 0.8, 1.9), "#c9a227", scale=(0.1, 1, 1), rough=0.4)   # badge
+        for y in (4.1, -4.1):
+            k.cyl(1.15, 0.9, (s * 2.65, y, 1.15), "#15171b", rot=(0, 90, 0), rough=0.8)
+            k.cyl(0.55, 0.96, (s * 2.65, y, 1.15), "#aeb4bd", rot=(0, 90, 0), rough=0.3)
+        k.box((1.1, 0.2, 0.55), (s * 2.0, 6.5, 2.0), "#fff3c4", rough=0.2, emit=2.5, bevel=0.05)
+        k.box((1.0, 0.2, 0.45), (s * 2.0, -6.5, 2.0), "#c81e1e", rough=0.3, emit=0.8, bevel=0.05)
+    k.box((2.4, 0.18, 0.6), (0, 6.5, 1.9), "#3a3f48", rough=0.4, bevel=0.03)
+    k.box((5.4, 0.4, 0.5), (0, 6.6, 1.0), "#3a3f48", rough=0.5, bevel=0.08)
+    k.box((3.8, 0.8, 0.16), (0, -0.4, 4.4), "#30343c", rough=0.4, bevel=0.03)
+    k.box((1.75, 0.75, 0.5), (0.95, -0.4, 4.7), "#ff2a2a", rough=0.2, emit=5.0, bevel=0.08)
+    k.box((1.75, 0.75, 0.5), (-0.95, -0.4, 4.7), "#2a5cff", rough=0.2, emit=5.0, bevel=0.08)
+
+
+def police_radio(k):
+    """A chunky handheld police radio standing up: speaker grille, small red light, antenna, knobs (Mauuuu111)."""
+    k.box((1.5, 0.8, 2.6), (0, 0, 1.3), "#23272f", rough=0.55, bevel=0.12)
+    k.box((1.2, 0.1, 1.1), (0, 0.4, 0.85), "#3b414c", rough=0.6, bevel=0.03)
+    for i in range(5):
+        k.box((1.0, 0.08, 0.09), (0, 0.47, 0.5 + i * 0.18), "#0f1115", rough=0.8, bevel=0.0)
+    k.box((1.1, 0.08, 0.6), (0, 0.42, 1.95), "#7fe3b0", rough=0.3, emit=1.4, bevel=0.03)
+    k.sphere(0.13, (0.45, 0.44, 2.42), "#ff2a2a", emit=6.0)
+    k.cyl(0.13, 2.0, (-0.5, 0, 3.5), "#15171b", rough=0.7)
+    k.cyl(0.2, 0.35, (0.2, 0, 2.75), "#15171b", rough=0.6)
+    k.cyl(0.2, 0.3, (0.55, 0, 2.7), "#15171b", rough=0.6)
+
+
+def window_broken(k):
+    """A school window in its own wall panel, one pane smashed (dark hole, crack lines), glass shards on the floor
+    and the ball that did it (philmmmm-maker's fork)."""
+    k.box((7.0, 0.5, 8.5), (0, 0, 4.25), "#e7dcc8", rough=0.85, bevel=0.05)                     # wall panel
+    k.box((5.0, 0.62, 4.2), (0, 0, 5.0), "#f8fafc", rough=0.5, bevel=0.05)                      # frame
+    for (x, z) in ((-1.15, 6.0), (1.15, 6.0), (1.15, 4.0)):
+        k.box((2.1, 0.66, 1.85), (x, 0, z), "#9bd4f5", emit=0.6, rough=0.1, bevel=0.0)           # glass
+    k.box((2.1, 0.66, 1.85), (-1.15, 0, 4.0), "#111827", rough=0.9, bevel=0.0)                  # smashed pane: hole
+    for (x, z, r, l) in ((-1.15, 4.0, 30, 1.5), (-1.15, 4.0, -40, 1.4), (-1.15, 4.0, 95, 1.2),
+                         (-0.4, 5.1, 60, 1.0), (-1.9, 5.0, -70, 0.9)):
+        k.box((l, 0.7, 0.07), (x, 0, z), "#e5f6ff", rot=(0, r, 0), bevel=0.0)                   # jagged glass edges
+    k.box((5.4, 0.9, 0.25), (0, 0.5, 2.85), "#f8fafc", rough=0.5, bevel=0.04)                   # sill
+    rr = random.Random(7)
+    for i in range(14):                                                                         # shards on the floor
+        k.box((rr.uniform(0.25, 0.7), rr.uniform(0.2, 0.5), 0.06), (rr.uniform(-2.8, 1.5), rr.uniform(0.8, 3.0), 0.04),
+              "#cdeeff", emit=0.4, rot=(0, 0, rr.uniform(0, 180)), bevel=0.0)
+    k.cyl(0.5, 1.0, (1.6, 2.2, 0.5), "#f97316", rot=(90, 0, 0), sides=16, bevel=0.04)            # the ball that did it
+
+
+def rain_cloud(k):
+    """A small grey storm cloud (base at z 0) with rain streaks hanging below it, to float over someone sad
+    (philmmmm-maker's fork). Place it over a head: the rain reaches ~4.6 below its base."""
+    for (x, y, z, r) in ((0, 0, 0.9, 1.15), (-1.1, 0.1, 0.7, 0.85), (1.1, -0.1, 0.7, 0.9), (-0.5, -0.3, 1.5, 0.8),
+                         (0.6, 0.2, 1.45, 0.75), (0, 0.5, 0.6, 0.8)):
+        k.sphere(r, (x, y, z), "#6b7280", scale=(1, 0.8, 0.75), rough=0.9)
+    rr = random.Random(3)
+    for i in range(16):
+        x, y = rr.uniform(-1.5, 1.5), rr.uniform(-0.9, 0.9)
+        k.box((0.07, 0.07, rr.uniform(0.6, 1.1)), (x, y, -rr.uniform(0.6, 4.6)), "#93c5fd", emit=0.3, bevel=0.0)
+
+
+def umbrella(k):
+    """A red umbrella, open, held upright in the right hand: the handle's hook at z 0 (philmmmm-maker's fork)."""
+    k.torus(0.18, 0.05, (0.18, 0, 0.1), "#111827", rot=(90, 0, 0))                       # hook handle
+    k.cyl(0.06, 3.3, (0, 0, 1.75), "#1f2937", sides=10, bevel=0.0)                       # pole
+    k.cyl(1.9, 0.75, (0, 0, 3.4), "#dc2626", r2=0.12, sides=8, rough=0.6, bevel=0.02)    # canopy
+    k.cyl(0.05, 0.3, (0, 0, 3.9), "#111827", sides=8, bevel=0.0)                         # tip
+
+
+def red_door(k):
+    """A deep-red horror door with a dark frame, inset panels and a brass handle, 4.4 x 6.2 (arnavbisht1115-cmyk)."""
+    k.box((4.35, 0.42, 6.15), (0.0, 0.0, 3.075), "#171923", rough=0.65, bevel=0.08)
+    k.box((3.95, 0.30, 5.75), (0.0, 0.04, 3.0), "#991b1b", rough=0.55, bevel=0.07)
+    k.box((3.45, 0.08, 5.25), (0.0, 0.22, 3.0), "#b91c1c", rough=0.48, bevel=0.04)
+    for x in (-1.55, 1.55):
+        for z in (1.0, 3.0, 5.0):
+            k.box((0.12, 0.10, 0.55), (x, 0.29, z), "#374151", rough=0.5, bevel=0.02)
+    k.box((0.55, 0.12, 0.12), (1.15, 0.34, 2.7), "#facc15", rough=0.25, emit=0.25, bevel=0.03)
+    k.sphere(0.14, (1.35, 0.40, 2.7), "#facc15", rough=0.25, emit=0.2)
+
+
+def server_screen(k):
+    """A chunky server monitor on a short stand with a glowing cyan display and a dark frame (arnavbisht1115-cmyk)."""
+    k.box((4.0, 0.34, 3.3), (0.0, 0.0, 2.2), "#111827", rough=0.45, bevel=0.12)
+    k.box((3.55, 0.08, 2.82), (0.0, 0.20, 2.25), "#0b2942", rough=0.25, emit=0.12, bevel=0.04)
+    k.box((0.08, 0.04, 2.4), (-1.35, 0.27, 2.25), "#38bdf8", rough=0.2, emit=0.8, bevel=0.01)
+    k.box((2.2, 0.04, 0.08), (0.0, 0.27, 1.55), "#38bdf8", rough=0.2, emit=0.8, bevel=0.01)
+    k.box((0.45, 0.25, 0.7), (0.0, 0.0, 0.35), "#374151", rough=0.6, bevel=0.04)
+
+
+IRON, BRASS = "#1d1d23", "#c8962e"
+
+
+def _diamond(k, w, loc, color, thick=0.16):
+    k.box((thick, w, w), loc, color, rot=(45, 0, 0), rough=0.4, bevel=0.03)
+
+
+def clock_hand_min(k):
+    """A giant clock's minute hand (pearbearr's fork), 6.4 from the pivot (the root) to the tip, tail 1.6 behind:
+    ornate iron with a brass cap. It lies in the y-z plane, pointing up: turn it with a path pitch."""
+    k.box((0.16, 0.32, 5.8), (0, 0, 2.0), IRON, rough=0.4, bevel=0.03)
+    _diamond(k, 1.0, (0, 0, 5.6), IRON)
+    k.torus(0.34, 0.075, (0, 0, 3.0), IRON, rot=(0, 90, 0), seg=20, ring=8)
+    k.cyl(0.5, 0.16, (0, 0, -1.25), IRON, rot=(0, 90, 0), sides=20)
+    k.cyl(0.55, 0.36, (0, 0, 0), BRASS, rot=(0, 90, 0), sides=24, rough=0.3)
+
+
+def clock_hand_hr(k):
+    """The hour hand to go with it, 4.4 from the pivot to the tip, a broad spade tip (pearbearr's fork)."""
+    k.box((0.16, 0.5, 3.6), (0, 0, 1.2), IRON, rough=0.4, bevel=0.03)
+    _diamond(k, 1.35, (0, 0, 3.45), IRON)
+    k.box((0.16, 0.22, 0.6), (0, 0, 4.4), IRON, rough=0.4, bevel=0.02)
+    k.cyl(0.55, 0.16, (0, 0, -0.85), IRON, rot=(0, 90, 0), sides=20)
+    k.cyl(0.42, 0.3, (0, 0, 0), BRASS, rot=(0, 90, 0), sides=24, rough=0.3)
+
+
+def _switch(k, on):
+    """A wall light switch, bigger than life, facing +y: put it against a back wall; z = its centre (negro0935)."""
+    k.box((1.1, 0.12, 1.6), (0, 0, 0), "#f8fafc", bevel=0.06)
+    k.box((0.36, 0.1, 0.66), (0, 0.06, 0), "#cbd5e1", bevel=0.02)
+    k.box((0.24, 0.42, 0.3), (0, 0.2, 0.16 if on else -0.16), "#facc15" if on else "#94a3b8",
+          rot=(28 if on else -28, 0, 0), bevel=0.03)
+    for z in (-0.6, 0.6):
+        k.cyl(0.06, 0.04, (0, 0.07, z), "#94a3b8", rot=(90, 0, 0), sides=10, bevel=0.0)
+
+
+def light_switch(k):
+    """A light switch, ON (toggle up). light_switch_off: the same, OFF: swap them with show / hide."""
+    _switch(k, True)
+
+
+def light_switch_off(k):
+    _switch(k, False)
+
+
+def stone(k):
+    """A small rough stone to pick up and throw (arnavbisht1115-cmyk)."""
+    k.sphere(0.48, (0.0, 0.0, 0.43), "#64748b", rough=0.95)
+    k.box((0.62, 0.58, 0.22), (0.0, 0.0, 0.16), "#475569", rough=0.95, bevel=0.12)
+
+
 def full_moon(k):
     """The full moon (kietsmall161203-arch's fork, 2026-12-25): a glowing pale disc with soft grey seas. Base at z 0,
     2 studs across: scale it up and hang it in the sky (the apartment_bedroom and lantern_plaza sets do)."""
@@ -4303,4 +4452,5 @@ def full_moon(k):
 BUILDERS.update({n_: globals()[n_] for n_ in (
     "coin coin_pile coin_cart ledger ledger_open trash_can statue statue_mustache paintbrush donut donut_box "
     "vault_door vault_lever bread glass_door hover_car cell_bars cage_door watering_can chandelier chandelier_off full_moon glow_eyes cell_door giant_key key_stand candy_cane sack lights_string "
-    "gingerbread gingerbread_burnt snow_globe snow_globe_shaken").split()})
+    "gingerbread gingerbread_burnt snow_globe snow_globe_shaken police_car police_radio window_broken rain_cloud "
+    "umbrella red_door server_screen clock_hand_min clock_hand_hr light_switch light_switch_off stone").split()})

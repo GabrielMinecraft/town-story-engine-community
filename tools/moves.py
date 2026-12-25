@@ -156,6 +156,11 @@ VERBS = {
     "laugh": (G_REACT, "Shakes with laughter (Winter kit).", '"until", "big" (1.0; bigger = harder)'),
     "erase": (G_CHANGE, "The end of a limb is rubbed out from then on, with a scratch sound (Living drawings).",
               '"part": "Left Arm" (default) | "Right Arm" | "Left Leg" | "Right Leg"'),
+    "flame": (G_CHANGE, "A flame on top of the head grows, shrinks or goes out (plan or beat \"flames\" to start with one).",
+              '"to": 0 out | 0.15 a spark | 1 normal | 1.6 bright | 10+ higher than a house, "dur", "sfx"'),
+    "flicker": (G_CHANGE, "The head flame dips and comes back.", '"low": 0.25 (of its size), "dur": 0.6'),
+    "hat_off": (G_ITEM, "Hats and caps hidden from then on (a head flame then sits on the hair).", ""),
+    "hat_on": (G_ITEM, "Hats and caps back on.", ""),
     "extra_arms": (G_CHANGE, "A second pair of arms below the first, and maybe the thing on the back they belong to.",
                    '"pose" [lsw, lra, rsw, rra] | "reach" [[x, y, z], [x, y, z]], "dur", "wrap" 0-1, "drain", '
                    '"rider", "show", "head" [turn, tilt, peek], "items" {"Left Arm": "phone"}'),
@@ -320,6 +325,8 @@ BEAT_KEYS = [
     ("dof", "Background blur this beat.", "-1 = none, >0 = that f-stop (--dof wins)"),
     ("frozen", "Stopped in time all beat (verb unfreeze lets go).", '["mom"]'),
     ("mirror", "The bedroom mirrors are empty dark glass this beat (also plan-wide).", '"dark"'),
+    ("flames", "Head flames this size at the start of the beat.", '{"grandma": 0.3}'),
+    ("flames_all", "Everyone's head flame size this beat, instead of the plan's \"flames\".", "1.0"),
     ("splashes", "Water splashes.", "[[x, y, z, at, size]]"),
 ]
 # the keys of one creature in a beat's "turkeys" list (plan_story.add_turkeys and _clock_rig)
@@ -371,6 +378,9 @@ CREATURE_STYLES = [
     ("dragon", "A living drawing.", '"dragon[:cry]"'),
     ("potato_cat", "A living drawing.", '"potato_cat[:scream]"'),
     ("pigeon:hat", "A pigeon in a little top hat.", '"pigeon:hat"'),
+    ("gift_kid", "A kid wrapped up as a present, worried eyes peeking out.", '"gift_kid[:#paper[:#ribbon[:#hair]]]"'),
+    ("bow_kid", "A kid turned into a giant striped bow with a face.", '"bow_kid[:#ribbon[:#cap]]"'),
+    ("cookie_kid", "A kid turned into a giant sugar cookie with a face.", '"cookie_kid[:cap[:#hex]]"'),
     ("clock_man", "Clock Man: takes the clock keys above (hands, dial, eyes, door, pendulum, kid, pound, reach).",
      '"clock_man[:reach][:red][:frozen][:kid][:grip][:arm][:open]"'),
 ]
@@ -405,6 +415,7 @@ TOP_KEYS = [
     ("hook", "The rule as a big banner at the top through the first beat.",
      '"NOBODY CAN LIE" or {"text", "until": "w6" | seconds, "color"}'),
     ("mirror", "The bedroom mirrors are empty dark glass in every beat.", '"dark"'),
+    ("flames", "Everyone has a flame on top of the head, this size (verbs flame / flicker change it).", "1.0"),
 ]
 # lighting looks (bounce/render/sets.py LOOKS): a beat's "look", or a set's own; the names come from the code
 LOOK_WHAT = {

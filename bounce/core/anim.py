@@ -797,6 +797,7 @@ class Scene:
         self.world_grey = None   # [(t, 0..1, dur)]: set, props, extras and sky drained of colour (plan "world_grey")
         self.aura = None         # {actor: {"color", "t0", "t1", "fade"}}: energy auras (plan "aura", render/aura.py)
         self.look = None     # optional look preset override for the renderer ("day" | "night" | "interior")
+        self.flames = None   # head flames: everyone's default size (plan "flames"; None = no flames)
         self.face_set = None  # plan "face_set": expressions from assets/generated/faces_<set>/ (else the shared ones)
         self.face_rest = {}   # plan "face_rest": actor or avatar name -> face shown when no expression is keyed
         self.actors = []
@@ -862,6 +863,24 @@ class Scene:
                     face=a.face_at(t), vis=a.visible_at(t))
                 if getattr(a, "extra_arms", None):                    # a second pair of arms (core/extra_arms.py)
                     fr["actors"][a.name]["extra_arms"] = a.extra_arms.sample(t)
+                if getattr(a, "flame_keys", None):                    # head flame size (plan_story flame / flicker)
+                    g = 0.0
+                    for (t0, val, dur) in sorted(a.flame_keys, key=lambda k: k[0]):
+                        if t >= t0 + dur:
+                            g = val
+                        elif t > t0:
+                            u = (t - t0) / dur
+                            g = g + (val - g) * (1 - (1 - u) ** 2)
+                            break
+                        else:
+                            break
+                    fr["actors"][a.name]["flame"] = round(g, 4)
+                if getattr(a, "hat_keys", None):                      # 0 = hats off (hidden), 1 = on
+                    h = 1
+                    for (t0, val) in sorted(a.hat_keys):
+                        if t >= t0:
+                            h = val
+                    fr["actors"][a.name]["hat"] = h
                 if getattr(a, "girth_keys", None):                    # belly size 0..1 (plan_story sink/girth)
                     g = 0.0
                     for (t0, val, dur) in sorted(a.girth_keys):
@@ -931,6 +950,8 @@ class Scene:
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}
+        if self.flames is not None:
+            extra["flames"] = self.flames
         if self.world_grey:                          # extras go grey with the world; the cast keep their colour
             extra["extras"] = [a.name for a in self.actors if getattr(a, "extra", False)]
         if self.screen_signs:

@@ -1428,12 +1428,23 @@ A camera that travels with something that moves, and people whose eyes follow it
     and a light; melt = drips and a puddle.
   - `dog:talk` (Ricky-001-2): the mouth wide open; swap it with a plain `dog` (show / hide) for a talking dog.
     `dog:#hex` = its coat.
+  - `gift_kid`, `bow_kid`, `cookie_kid` (negro0935): kids turned into a present, a giant striped bow and a sugar
+    cookie, ~4.8, ~4 and ~4.4 tall, worried eyes peeking out. `gift_kid[:#paper[:#ribbon[:#hair]]]`,
+    `bow_kid[:#ribbon[:#cap]]`, `cookie_kid[:cap[:#hex]]`.
 - **Props** (beat `"props"`; pictures with `--only props`): `cell_door` (wwrzky568t-boop; a sliding barred cell
   door, see-through for the shot check), `giant_key` and `key_stand` (ypv6wbr4mt-a11y; the key turns about its root
   with a path pitch), `lights_string` (ypv6wbr4mt-a11y; a glowing garland ~12 wide), `candy_cane` and `sack`
   (wwrzky568t-boop; both held), `gingerbread`, `gingerbread_burnt`, `snow_globe`, `snow_globe_shaken` (negro0935;
   held; shaken = a blizzard inside). Not taken: their `present` / `present_pile` (we have `gift_box` /
   `gift_pile`) and a string of lights shaped for one story's house.
+  - `police_car` (nose to +y, a glowing light bar) and `police_radio` (held) (Mauuuu111).
+  - `rain_cloud` (base at z 0, the rain hangs 4.6 below it: float it over a head), `umbrella` (held, open) and
+    `window_broken` (a wall panel with a smashed pane, shards and the ball) (philmmmm-maker).
+  - `red_door`, `server_screen` and `stone` (a small held stone; the size was listed already, the prop wasn't)
+    (arnavbisht1115-cmyk).
+  - `clock_hand_min` and `clock_hand_hr` (pearbearr): a giant clock's hands, 6.4 and 4.4 from the pivot to the
+    tip; they turn about their root with a path pitch.
+  - `light_switch` and `light_switch_off` (negro0935): z = its centre, on a back wall; swap them with show / hide.
 - **Effects:**
   - Verb `extra_arms` (Mauuuu111's `arms4`, renamed; `core/extra_arms.py`, `render/extra_arms_render.py`): a second
     pair of arms below the first. `"pose": [lsw, lra, rsw, rra]` (swing / raise in degrees) or `"reach": [[x, y,
@@ -1444,14 +1455,21 @@ A camera that travels with something that moves, and people whose eyes follow it
   - Glowing eyes (the idea from ypv6wbr4mt-a11y's element powers): `{"do": "wear", "item": "glow_eyes:red"}`
     (red, blue, green, purple, yellow, white, orange or `#hex`; `:one` = only one eye) sits over the face and glows.
   - Ice (Adria418): `stone` with `"ice": true`, or beat `"stone": {"mia": "ice"}`, turns them pale blue, glassy
-    ice instead of grey stone.
+    ice instead of grey stone. Frost crystals flash out and an ice sound plays as it closes (`"sound": false`
+    drops it); `crack` on someone in ice bursts it off in chunks that land and melt, with an ice-shatter sound
+    (pearbearr; effects `"frost"` / `"shatter"`, sounds `ice_freeze` / `ice_shatter`).
+  - Head flames (negro0935): plan `"flames": 1.0` gives everyone a flame on top of the head; beat `"flames":
+    {"mia": 0.3}` (or `"flames_all"`) sets the size a beat starts at. `flame` `{"to": 0 | 0.15 | 1 | 1.6 | 10+,
+    "dur"}` grows, shrinks or puts it out (a whoosh and sparks for a big flare, smoke when it goes out); `flicker`
+    `{"low": 0.25, "dur": 0.6}` dips it and brings it back. `hat_off` / `hat_on` hide and show hats, so the flame
+    sits on the hair.
   - Signs (philmmmm-maker): `{"hearts": 2, "empty": 1}` instead of `"text"` is a heart meter (red hearts, then grey
     ones); `"shake": ["w3", "w6"]` makes a sign tremble between those times (not a sign that follows someone).
     Hearts are world signs only, not `"screen"` ones.
   - Swing seats follow the swing set's `"scale"` (philmmmm-maker, Ricky-001-2), so `sit` on `swing1` lands on a
     big swing's seat.
-  - Parked: Lile-stu's decals belong to their Roblox model importer (for a later issue on importing models), and
-    no fork had a volume fog to take.
+  - Parked: Lile-stu's decals and `prop_motion.py` (the joints of converted models) belong to their Roblox model
+    importer (parked on the issue for importing Roblox models), and no fork had a volume fog to take. negro0935's "coatings" weren't in their code.
 - **Fixes:** floor holes keep their shape across render jobs (seiussfy3); EEVEE's name on Blender 4.2-4.5
   (tfburgosamador-spec); `give` turns the short way (Ricky-001-2); renders wait out a GPU that hasn't woken up
   yet, up to 30 minutes (seiussfy3); the mix stops when a video has word timings but no `vo.wav`, `NO_VOICE=1`
