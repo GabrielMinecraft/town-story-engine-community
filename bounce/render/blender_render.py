@@ -58,6 +58,10 @@ frames = data["frames"]
 JOINT_ORDER = data.get("joint_order", {})
 SET_NAME = data.get("set", "baseplate")
 LOOK = bsets.look_for(SET_NAME, opt("--look", None) or data.get("look"))
+if data.get("sun_az") is not None:     # beat "sun_az": this shot looks against the sun, so the sun moves round
+    LOOK = dict(LOOK, sun=dict(LOOK["sun"], az=float(data["sun_az"])))     # (kimcm86's fork)
+if data.get("mirror"):                 # "mirror": "dark": the bedrooms' mirror is empty dark glass (sets_school)
+    LOOK = dict(LOOK, mirror=data["mirror"])
 # plan "stable_background": true = a steadier background, for less flicker frame to frame: no haze, softer bloom,
 # no fast GI, no shadow jitter, smooth school brick, cutaway walls opened for a whole shot, signs without the pop-in
 # (from RollyPanda's fork, 2026-12-23)
@@ -68,7 +72,10 @@ if STABLE:
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE"
+try:
+    scene.render.engine = "BLENDER_EEVEE"
+except TypeError:                     # Blender 4.2-4.5 call it BLENDER_EEVEE_NEXT (tfburgosamador-spec's fork)
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
 scene.render.resolution_x, scene.render.resolution_y = RES
 scene.render.resolution_percentage = 100
 scene.render.fps = data["fps"]
@@ -1332,7 +1339,8 @@ def _pit_depth(st):
 
 def _make_hole(aname):
     import random as _r
-    rng = _r.Random(hash(aname) & 0xffff)
+    import zlib as _z
+    rng = _r.Random(_z.crc32(aname.encode()) & 0xffff)    # hash() is salted per process: same shape in every job
     root = bpy.data.objects.new(aname + "_hole", None)
     scene.collection.objects.link(root)
     pit = bpy.data.meshes.new("pit")
@@ -1520,6 +1528,8 @@ def auto_fstop(D, fov_deg, px540, behind=12.0):
     return max(0.02, min(64.0, N))
 
 
+if data.get("dof") is not None and DOF == 0:     # beat "dof" (-1 off, >0 f-stop) unless --dof was given
+    DOF = float(data["dof"])                     # (kimcm86's fork)
 dof_table = LOOK.get("dof")
 use_dof = DOF > 0 or (DOF == 0 and bool(dof_table))
 cam.data.dof.use_dof = use_dof

@@ -32,7 +32,7 @@ import shutil
 import subprocess
 import sys
 
-FPS = 24
+FPS = 24               # the default; a plan's own "fps" (or STORY_FPS) wins, see _fps()
 FINAL, PREVIEW = (1080, 1920), (540, 960)
 LEN_TOL = 0.3          # seconds: measured worst case on the finished videos is 0.03
 TARGET_LUFS, LUFS_TOL, SILENT_LUFS = -14.0, 2.0, -40.0
@@ -64,6 +64,19 @@ def _loudness(path):
     return lufs, peak
 
 
+def _fps(clip):
+    """The frame rate this clip renders at: env STORY_FPS, else plan.json "fps", else 24 (bounce/tools/plan_story)."""
+    try:
+        with open(os.path.join(clip, "plan.json"), encoding="utf-8-sig") as f:
+            p = json.load(f)
+    except (OSError, ValueError):
+        p = {}
+    try:
+        return int(os.environ.get("STORY_FPS") or p.get("fps") or FPS)
+    except (TypeError, ValueError):
+        return FPS
+
+
 def _frame_check(clip, video, mp4, dur_want):
     """A warning line if out.mp4 has a different number of pictures than were drawn, else None
     (ypv6wbr4mt-a11y's fork). Exact against <clip>/frames when those PNGs are the ones out.mp4 was made from
@@ -81,9 +94,10 @@ def _frame_check(clip, video, mp4, dur_want):
             return ("out.mp4 has %d pictures but %d were drawn in frames/: some were lost in the encode, "
                     "render again" % (got, len(pngs)))
         return None
-    if dur_want is not None and abs(got - dur_want * FPS) > LEN_TOL * FPS:
+    fps = _fps(clip)
+    if dur_want is not None and abs(got - dur_want * fps) > LEN_TOL * fps:
         return ("out.mp4 has %d pictures, timings.json's %.2f s needs about %d: pictures missing or extra, "
-                "render again" % (got, dur_want, round(dur_want * FPS)))
+                "render again" % (got, dur_want, round(dur_want * fps)))
     return None
 
 
@@ -133,8 +147,9 @@ def check(clip, preview=False):
             fps = float(n) / float(d)
         except (ValueError, ZeroDivisionError):
             fps = None
-        if fps is None or abs(fps - FPS) > 0.01:
-            problems.append("out.mp4 runs at %s fps, want %d" % (rate or "?", FPS))
+        want_fps = _fps(clip)
+        if fps is None or abs(fps - want_fps) > 0.01:
+            problems.append("out.mp4 runs at %s fps, want %d" % (rate or "?", want_fps))
     has_audio = any(s.get("codec_type") == "audio" for s in streams)
     if not has_audio:
         problems.append("out.mp4 has no sound")

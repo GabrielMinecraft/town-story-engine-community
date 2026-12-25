@@ -167,8 +167,9 @@ def cottage(m, rng, x, y, yaw=0.0, s=1.0, smoke=True, wall=None):
         puffs(m, rng, P(3.4, -1.5, 14.4), s)
 
 
-def puffs(m, rng, base, s=1.0, n=13, height=13.0, secs=8.0, fps=24, total=12.0):
+def puffs(m, rng, base, s=1.0, n=13, height=13.0, secs=8.0, fps=None, total=12.0):
     """Chimney smoke: soft balls that rise, grow and drift, for as long as any shot lasts."""
+    fps = fps or bpy.context.scene.render.fps or 24      # keyed in the video's own frame rate (plan "fps")
     bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=1.0)
     src = bpy.context.active_object
     me = src.data
@@ -234,8 +235,9 @@ def rock(B, m, x, y, r):
     B.cone((x, y, r * 0.76), r * 0.72, r * 0.3, r * 0.32, m["cap"], 7, x)
 
 
-def snowfall(rng, n=420, box_=(-34, -44, 34, 22), top=52.0, speed=2.6, secs=12.0, fps=24):
+def snowfall(rng, n=420, box_=(-34, -44, 34, 22), top=52.0, speed=2.6, secs=12.0, fps=None):
     """Slow falling flakes: two sheets that sink at different speeds."""
+    fps = fps or bpy.context.scene.render.fps or 24
     fm = emit_mat("wk_flake", "#ffffff", 0.9)
     for sheet in range(2):
         vs, fs = [], []

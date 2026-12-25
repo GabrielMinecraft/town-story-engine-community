@@ -57,6 +57,7 @@ P = dict(
     group_width=0.90,            # groups span 85-95 % of the frame width
     height=dict(chest=2.5, ground=0.6, high=None, shoulder=4.0),  # camera height (studs)
     high_el=30.0,                # high: look down 25-35 deg
+    raised_el=20.0,              # raised: a gentle look down (flat held props read, door lintels clear; seiussfy3)
     top_el=78.0,                 # top-down 70-85 deg (sized on body length)
     level_el=dict(chest=(-8.0, 5.0), shoulder=(-6.0, 6.0)),   # pitch limits that keep chest shots level
     ground_el=(8.0, 22.0),       # ground: look up between these (no skybox in our sets: keep sky < 50 %)
@@ -353,7 +354,7 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
           backing=False, width=None, world_az=False, top_y=None, aim=None):
     """Camera channel values framing `subject` (actor, box prop dict, or a LIST of them) at t, from the posed
     bodies (actor.bounds). size: wide | medium | close | xclose | group | a number (projected span / frame
-    height). height: chest | ground | high | top | shoulder | studs. az: degrees around the first subject from
+    height). height: chest | ground | raised | high | top | shoulder | studs. az: degrees around the first subject from
     its front (world_az=True: absolute). side: head x offset, fraction of frame width (-0.17 = left third).
     top_y: head top (incl. hair) from the top at settle (medium 0.34, close 0.35); face_y: or give the head
     centre directly. Wides put the body centre at 0.60 (head top never above 31 %).
@@ -393,7 +394,8 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
     if backing:
         caz = _backing_az(S, tgt, caz, fov)
     tanh_ = math.tan(math.radians(fov) / 2)
-    e = {"high": P["high_el"], "top": P["top_el"], "ground": -12.0}.get(height, 0.0) if el is None else el
+    e = {"high": P["high_el"], "raised": P["raised_el"], "top": P["top_el"],
+         "ground": -12.0}.get(height, 0.0) if el is None else el
     for _ in range(3):                                  # el and distance depend on each other: iterate
         ev, eh, cu, cr = _extent(pts, caz, e)
         if group:
@@ -402,7 +404,7 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
                 dist = max(dist, ev / (frac * 2 * tanh_))
         else:
             dist = ev / (frac * 2 * tanh_)
-        if el is None and height not in ("high", "top"):
+        if el is None and height not in ("high", "raised", "top"):
             h = P["height"].get(height) if isinstance(height, str) else float(height)
             e = math.degrees(math.asin(max(-0.95, min(0.95, (h - tgt[2]) / dist))))
             if height == "ground":

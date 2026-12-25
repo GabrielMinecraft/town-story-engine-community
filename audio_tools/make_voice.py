@@ -5,6 +5,8 @@
     python audio_tools/make_voice.py <clip_dir> --pitch 1.05    a bit higher (also: settings.json "voice" -> "pitch")
     python audio_tools/make_voice.py <clip_dir> --clear         less boom, a touch more presence (also "voice" -> "clear")
     python audio_tools/make_voice.py --list [provider]          show some voices you can pick
+    python audio_tools/make_voice.py [<clip_dir>] --say Nubi    how a name will be said (plan.json / settings.json
+                                                                "say": {"Nubi": "Nooby"} respells it for the voice only)
 
 Three ways to make the voice (pick one in settings.json -> "voice" -> "provider"):
 
@@ -93,14 +95,18 @@ def kokoro(text, voice, speed, out_dir):
 def elevenlabs_body(text, speed, cfg=None):
     """The JSON ElevenLabs gets. settings.json "voice" -> "stability" (0..1, lower = livelier, default 0.45) and
     "style" (0..1, more acted, default 0 = not sent, so the request stays as it always was). From ypv6wbr4mt-a11y's
-    fork."""
+    fork. "elevenlabs_model" picks the model (default "eleven_multilingual_v2"; Ricky-001-2's fork); "eleven_v3"
+    only takes a stability of 0, 0.5 or 1, so it gets the nearest."""
     cfg = settings.load()["voice"] if cfg is None else cfg
-    vs = dict(stability=min(1.0, max(0.0, float(cfg.get("stability", 0.45)))), similarity_boost=0.8,
-              speed=max(0.7, min(1.2, speed)))
+    model = str(cfg.get("elevenlabs_model") or "eleven_multilingual_v2")
+    stab = min(1.0, max(0.0, float(cfg.get("stability", 0.45))))
+    if model == "eleven_v3":
+        stab = min((0.0, 0.5, 1.0), key=lambda v: abs(v - stab))
+    vs = dict(stability=stab, similarity_boost=0.8, speed=max(0.7, min(1.2, speed)))
     style = min(1.0, max(0.0, float(cfg.get("style", 0.0))))
     if style:
         vs["style"] = style
-    return dict(text=text, model_id="eleven_multilingual_v2", voice_settings=vs)
+    return dict(text=text, model_id=model, voice_settings=vs)
 
 
 def elevenlabs(text, voice, speed, out_dir):
@@ -121,6 +127,49 @@ def elevenlabs(text, voice, speed, out_dir):
 
 
 PROVIDERS = dict(edge=edge, kokoro=kokoro, elevenlabs=elevenlabs)
+
+
+def say_table(clip=None):
+    """Names the voice should say differently: settings.json "voice" -> "say" (every video) plus the clip's plan.json
+    "say" (wins), e.g. {"Nubi": "Nooby", "Xyla": "Zyla"}. Only the text sent to the voice changes; the script,
+    captions and word times keep the real names (idea from kimcm86's fork)."""
+    table = dict(settings.load()["voice"].get("say") or {})
+    p = os.path.join(clip, "plan.json") if clip else None
+    if p and os.path.exists(p):
+        try:
+            table.update(json.load(open(p, encoding="utf8")).get("say") or {})
+        except ValueError:
+            pass
+    return {str(k): str(v) for k, v in table.items() if str(k).strip() and str(v).strip()}
+
+
+def say(text, table):
+    """The text as the voice should read it: every whole-word name in `table` respelled (case kept as written)."""
+    import re
+    if not table:
+        return text
+    return re.sub(r"\b(%s)\b" % "|".join(re.escape(k) for k in sorted(table, key=len, reverse=True)),
+                  lambda m: table[m.group(1)], text)
+
+
+def say_check(names, clip=None):
+    """--say Name ...: how each name will be sent to the voice, and (with Kokoro set up) the sounds Kokoro reads for
+    it (iː = ee, aɪ = eye, uː = oo, oʊ = oh, ɑː = ah)."""
+    table = say_table(clip)
+    try:                       # phonetic letters on a Windows console (cp1252) would crash the print
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+    try:
+        from kokoro_onnx.tokenizer import Tokenizer
+        tk = Tokenizer()
+    except Exception:          # noqa: BLE001  (no Kokoro: only the respelling)
+        tk = None
+    for n in names:
+        s = say(n, table)
+        print("%-12s -> %-12s %s" % (n, s, tk.phonemize(s, "en-us") if tk else ""))
+    if tk is None:
+        print("(set up Kokoro to see the sounds:  python setup_check.py --kokoro)")
 
 
 def shift_pitch(path, pitch):
@@ -173,6 +222,10 @@ def make(clip, provider=None, voice=None, speed=None, pitch=None, clear=None):
     speed = float(speed or cfg.get("speed", 1.1))
     pitch = float(pitch or cfg.get("pitch", 1.0))
     text = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
+    table = say_table(clip)
+    if table:
+        text = say(text, table)
+        print("names said as written in \"say\": %s" % ", ".join("%s -> %s" % kv for kv in table.items()))
     out_dir = os.path.join(clip, "audio")
     os.makedirs(out_dir, exist_ok=True)
     for old in ("vo_raw.mp3", "vo_raw.wav"):
@@ -219,7 +272,11 @@ def main():
     ap.add_argument("--pitch", type=float, help="1.0 = normal, 1.05 = a bit higher, 0.95 = a bit lower")
     ap.add_argument("--clear", action="store_true", default=None, help="less boom (good with a raised pitch)")
     ap.add_argument("--list", nargs="?", const="all")
+    ap.add_argument("--say", nargs="+", metavar="NAME", help="show how the voice will say these names (plan.json / "
+                    "settings.json \"say\" respellings; with Kokoro set up, the sounds it reads)")
     a = ap.parse_args()
+    if a.say:
+        return say_check(a.say, a.clip)
     if a.list:
         for p, vs in SOME_VOICES.items():
             if a.list in ("all", p):
