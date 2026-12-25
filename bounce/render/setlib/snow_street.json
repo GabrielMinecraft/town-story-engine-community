@@ -1,0 +1,9 @@
+{
+  "use": "snowed-in neighborhood street: snow day, deep snow, houses with porches, snowmen in the yards, snowed-in school with SCHOOL CLOSED sign, lamp posts, winter, dusk or night",
+  "look": "dusk",
+  "surface": "grass",
+  "ambience": ["amb_suburb", 30],
+  "stage": [-12, -3, 12, 6],
+  "lanes": [[-50, 1.0, 50, 1.0], [-50, 3.5, 50, 3.5]],
+  "spots": [[-15, -6, 15], [-8.5, -7, -10], [8, -6.5, 12], [22, -9, 0]]
+}

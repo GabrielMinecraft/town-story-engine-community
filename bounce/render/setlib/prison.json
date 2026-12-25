@@ -1,0 +1,9 @@
+{
+  "use": "prison, jail, cell block, cells, prison tour, tour guide, warden, guard, locked up, bars",
+  "look": "hall",
+  "surface": "tile",
+  "ambience": null,
+  "stage": [-14, -4, 14, 8],
+  "lanes": [[-40, 0.0, 40, 0.0], [-40, 4.0, 40, 4.0]],
+  "spots": [[-14, -3, 20], [14, -3, -20], [-18, 8, 160], [18, 8, 200]]
+}

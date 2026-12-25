@@ -265,6 +265,44 @@ LOOKS["night_sky"] = dict(
 # haze pushed far out: the 130-stud Old Year stands 60-80 behind the houses and must stay crisp.
 LOOKS["town_night"] = dict(LOOKS["night_sky"], exposure=0.15,
                            haze=dict(color="#1c2c52", start=90.0, scale=220.0, max=0.45))
+# Fork review round 2 (2026-12-25): the looks the new sets need. forest (geromejose16-hub's fork), library
+# (janivalajit-tech), fogfloor and fog (torreslarry242-spec), tower and xmas_night (ypv6wbr4mt-a11y).
+LOOKS["forest"] = dict(        # moonlit forest camp, warm firelight, very dark teal haze
+    exposure=0.0, sat=1.1, contrast=0.12, lift=(0.0, 0.0, 0.0),
+    bloom=0.7, bloom_threshold=0.85, bloom_size=0.65,
+    haze=dict(color="#07121a", start=22.0, scale=40.0, max=0.9),
+    dof=((18.0, 1.5), (10.0, 6.0), (5.5, 9.0)),
+    sun=dict(energy=2.8, elev=48.0, az=35.0, color="#b4c2ff", angle=3.0),
+    ambient=dict(color="#4a58b0", strength=0.62), night=True)
+LOOKS["library"] = dict(       # a spooky grand library: dark warm, saturated, glowing lanterns
+    exposure=0.0, sat=1.18, contrast=0.1, lift=(0.0, 0.0, 0.0),
+    bloom=0.7, bloom_threshold=0.8, bloom_size=0.65, haze=None,
+    dof=((16.0, 1.5), (10.0, 5.0), (5.5, 8.0)),
+    sun=dict(energy=0.0, elev=60.0, az=-30.0, color="#ffd9a0", angle=6.0, shadow=False),
+    ambient=dict(color="#7a5a48", strength=0.45), lights=1.0, night=True)
+LOOKS["fogfloor"] = dict(      # under the fog: dim blue-grey gloom, thick close haze, mushrooms glow
+    exposure=0.25, sat=1.0, contrast=0.05, lift=(0.0, 0.0, 0.0),
+    bloom=0.5, bloom_threshold=0.8, bloom_size=0.6,
+    haze=dict(color="#8c9a9f", start=14.0, scale=45.0, max=0.95),
+    dof=((18.0, 0.0), (10.0, 3.0), (5.5, 6.0)),
+    sun=dict(energy=0.9, elev=70.0, az=-30.0, color="#dfe8f0", angle=10.0),
+    ambient=dict(color="#9fb0c8", strength=0.8))
+LOOKS["fog"] = dict(           # treetops: soft daylight, everything far sinks into pale fog
+    exposure=0.05, sat=1.05, contrast=0.03, lift=(0.0, 0.0, 0.0),
+    bloom=0.35, bloom_threshold=0.9, bloom_size=0.6,
+    haze=dict(color="#c3ccce", start=24.0, scale=70.0, max=0.9),
+    dof=((18.0, 0.0), (10.0, 3.0), (5.5, 6.0)),
+    sun=dict(energy=2.4, elev=55.0, az=-30.0, color="#fff4e2", angle=3.0),
+    ambient=dict(color="#b8c2e6", strength=0.7))
+LOOKS["tower"] = dict(LOOKS["room"], exposure=0.2, sun=dict(energy=1.6, elev=50.0, az=20.0, color="#dfe4ff", angle=4.0),
+                      ambient=dict(color="#a59be8", strength=0.55))     # inside a stone tower: cool window light
+LOOKS["xmas_night"] = dict(    # snowy Christmas Eve: deep blue sky, bright moon on the snow, warm lamps
+    exposure=0.1, sat=1.12, contrast=0.05, lift=(0.0, 0.0, 0.01),
+    bloom=0.5, bloom_threshold=0.95, bloom_size=0.55,
+    haze=dict(color="#24386e", start=60.0, scale=120.0, max=0.8),
+    dof=((18.0, 0.0), (10.0, 3.0), (5.5, 6.0)),
+    sun=dict(energy=2.0, elev=46.0, az=30.0, color="#cfdcff", angle=3.0),
+    ambient=dict(color="#7f8ee6", strength=0.62), night=True)
 SET_LOOK = {"baseplate": "day", "baseplate_night": "night", "driveway": "day", "interior": "interior",
             "school_hall": "hall", "school_hall_night": "hall_night", "cafeteria": "hall", "bedroom": "room", "bedroom_classic": "room",
             "park": "day", "school_front": "day"}
@@ -1941,28 +1979,72 @@ def update_cutaways(cam_pos, target=None):
                 oo.hide_render = hide
 
 
+def _heart_mesh(name, size, material, depth=0.35):
+    """An extruded heart in the x-z plane, facing +y, about `size` studs tall, centred (philmmmm-maker's fork)."""
+    pts = []
+    for i in range(48):
+        t = 2 * math.pi * i / 48
+        hx = 16 * math.sin(t) ** 3
+        hz = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((hx / 34.0 * size, (hz + 2.5) / 30.0 * size))
+    n = len(pts)
+    verts = [(px, -depth / 2, pz) for px, pz in pts] + [(px, depth / 2, pz) for px, pz in pts]
+    faces = [list(range(n))[::-1], list(range(n, 2 * n))]
+    faces += [[i, (i + 1) % n, n + (i + 1) % n, n + i] for i in range(n)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    ob.data.materials.append(material)
+    _link(ob)
+    return ob
+
+
 def _sign(p, fps):
     """Floating sign (plan "signs"): bold text on a dark rounded panel, facing the +y camera side, pops in.
-    "yaw" (deg) turns it to face a camera at that world az instead (same convention as an actor's yaw)."""
+    "yaw" (deg) turns it to face a camera at that world az instead (same convention as an actor's yaw).
+    "hearts": 2, "empty": 1 = a heart meter instead of text; "shake": [t0, t1] = it trembles (philmmmm-maker's fork)."""
     import sets_school
     x, y, z = p["pos"]
     sz = p.get("size", 1.0)
     root = bpy.data.objects.new("sign", None)
     bpy.context.scene.collection.objects.link(root)
-    txt = str(p["text"])
-    w = max(2.0, 0.85 * len(txt) * sz + 1.0)
+    txt = str(p.get("text") or "")
+    nh, ne = p.get("hearts"), p.get("empty", 0) or 0
+    if nh is not None:                              # the fonts have no heart glyph: hearts are meshes
+        w = max(2.0, (nh + ne) * 1.55 * sz + 0.9)
+    else:
+        w = max(2.0, 0.85 * len(txt) * sz + 1.0)
     pan = box("sign_panel", (0, 0, 0), (w, 0.25, 1.7 * sz), emit_mat("sign_panel", "#111827", 1.0), bevel=0.35)
     pan.parent = root
     rim = box("sign_rim", (0, -0.03, 0), (w + 0.3, 0.2, 1.7 * sz + 0.3), emit_mat("sign_rim", p.get("color", "#facc15"), 1.5),
               bevel=0.4)
     rim.parent = root
-    t = sets_school.center_caps(sets_school.text(txt, (0, 0.2, 0), 1.15 * sz, "#ffffff", emit=2.5))
-    t.parent = root
+    if nh is not None:
+        n = nh + ne
+        for i in range(n):
+            col, em = ("#ef2b3c", 2.2) if i < nh else ("#4b5563", 0.6)
+            h = _heart_mesh("sign_heart", 1.25 * sz, emit_mat("heart_%s" % col, col, em))
+            h.location = (((n - 1) / 2.0 - i) * 1.55 * sz, 0.22, 0.0)   # full first, in reading order
+            h.parent = root
+    else:
+        t = sets_school.center_caps(sets_school.text(txt, (0, 0.2, 0), 1.15 * sz, "#ffffff", emit=2.5))
+        t.parent = root
     root.location = (x, y, z)
     root.rotation_euler[2] = math.radians(p.get("yaw", 0.0))
     for (tt, px, py, pz) in p.get("ride") or ():      # "follow": rides over a moving person, one key per frame
         root.location = (px, py, pz)
         root.keyframe_insert("location", frame=int(round(tt * fps)) + 1)
+    if p.get("shake") and not p.get("ride"):        # "shake": [t0, t1]: it trembles (a sign riding a person can't)
+        a, b2 = p["shake"]
+        f0, f1 = int(round(a * fps)) + 1, int(round(b2 * fps)) + 1
+        root.keyframe_insert("location", frame=f0)
+        for k, fr in enumerate(range(f0 + 1, f1, 2)):
+            amp = 0.22 * sz * (1.0 if k % 2 else -1.0)
+            root.location = (x + amp, y, z + 0.5 * abs(amp) * (1 if k % 3 else -1))
+            root.keyframe_insert("location", frame=fr)
+        root.location = (x, y, z)
+        root.keyframe_insert("location", frame=f1)
     if p.get("static_panel"):                       # stable_background: no pop-in, it just appears
         return root
     s0 = p.get("show", 0.0)

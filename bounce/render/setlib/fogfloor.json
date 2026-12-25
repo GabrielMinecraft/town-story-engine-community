@@ -1,0 +1,9 @@
+{
+  "use": "the forest floor under the treetop town's fog: dark mossy ground, giant trunks rising into a low fog ceiling, glowing mushrooms, broken planks, an old plank shack",
+  "look": "fogfloor",
+  "surface": "grass",
+  "ambience": ["amb_park", 30],
+  "stage": [-9, -6, 9, 6],
+  "lanes": [],
+  "spots": [[-12, -2, 20], [12, -2, -20]]
+}

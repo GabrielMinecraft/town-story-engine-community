@@ -134,7 +134,8 @@ for i, n, o in long:
 # ---------------------------------------------------------------- 4. plan (translated signs), story stub, music
 for b in beats:
     for sg in b.get("signs", []):
-        sg["text"] = cfg["signs"].get(sg["text"], sg["text"])
+        if "text" in sg:                             # a heart meter has none
+            sg["text"] = cfg["signs"].get(sg["text"], sg["text"])
 json.dump(plan, open(os.path.join(dst, "plan.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
 shutil.copy(os.path.join(src, "story.py"), os.path.join(dst, "story.py"))
 music = os.path.join(src, "audio", "music.wav")

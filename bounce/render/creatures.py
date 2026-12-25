@@ -9,7 +9,8 @@ Styles (all face +y at yaw 0, base at z = 0, kid-sized so `scale` sets the size 
   queen       the Cootie Queen: crowned, angry face, purple-spotted, big wings; use scale 3.5-4.5
               ("queen[:open][:sleep][:blanket]": gulping/yawning mouth, eyes shut, tucked under Leo's quilt;
               Sleep Tight's Bedbug Queen is scale 2.0 indoors: ~8 tall, the size of a car)
-  dog         a friendly brown dog with floppy ears and a red collar (scale 0.8)
+  dog         a friendly brown dog with floppy ears and a red collar (scale 0.8); "dog:talk" = mouth wide open
+              (swap it in and out to talk), "dog:#hex" = coat; "dog:lie", "dog:buff", "dog:plank"
   chicken     a chunky hen, kid-sized at scale 1 ("chicken[:white|brown|black][:angry][:rooster]"); 0.4-0.6 = farm size
   mouse       a round cartoon mouse on all fours ("mouse[:grey|brown|white][:angry][:stand]"); stand = up on its hind
               legs, kid-sized at scale 1; 0.15-0.25 = a real house mouse
@@ -55,6 +56,14 @@ Styles (all face +y at yaw 0, base at z = 0, kid-sized so `scale` sets the size 
   glass_tiger   an icy, glowing glass tiger with burning eyes; ~6.5 long, ~4.5 tall
   storm_jelly   a thundercloud jellyfish: glowing dome, lightning, tentacles; ~8.5 tall (float it with "z" / "hover")
   magnet_giant  a steel giant with two red horseshoe magnets for fists; ~9 tall
+  From the fork review round 2 (2026-12-25):
+  trex          a green T. rex: big head, teeth, tiny arms ("trex:open" = jaw open); ~7.4 tall, scale 2-3 (negro0935)
+  stego         a Stegosaurus: orange back plates, tail spikes, tiny head; ~4.6 tall, scale 2-3 (negro0935)
+  longneck      a long-neck sauropod, ~10 tall and ~14 long; scale 2-4 for huge (negro0935; set dino_plain)
+  ghost         a glowing white sheet ghost, kid-sized, floats ("hover"); "ghost:sad", "ghost:cap|beanie|bow:#hex"
+                (negro0935)
+  snowman       three snowballs, top hat, scarf, ~6.4 tall ("snowman[:evil][:melt][:nohat][:#scarf]"): evil = glowing
+                red eyes, a jagged grin, reaching twig arms; melt = drips and a puddle (Ricky-001-2, negro0935)
   ":shadow" on ANY style ("moss_bear:shadow", "dog:shadow") = a pitch-black silhouette with glowing purple eye
   slits (every part built through proplib.Kit goes black, parts glowing >= 4 turn purple; textured parts keep
   their look).
@@ -71,6 +80,7 @@ STYLES = ("beetle", "ladybug", "firefly", "cootie", "queen", "dog", "gatekeeper"
           "chicken", "mouse", "bunny", "cat", "egg", "housefly", "board", "moon_face",
           "monster", "fish", "donkey") + doodles.STYLES       # fish, donkey, drawings: samjennings975-oss's fork
 STYLES += ("moss_bear", "paper_moth", "glass_tiger", "storm_jelly", "magnet_giant")   # ypv6wbr4mt-a11y's fork
+STYLES += ("trex", "stego", "longneck", "ghost", "snowman")      # fork review round 2: negro0935, Ricky-001-2
 
 # hungry giant: where its right fist is (x, y, z at scale 1, creature facing +y)
 GIANT_FIST = {"grab": (2.3, 3.2, 4.4), "lift": (0.9, 3.1, 8.9),
@@ -260,9 +270,11 @@ def queen(k, mouth_open=False, sleep=False, blanket=False):
         _wings(k, 0.6, -0.2, 2.6, 3.2, 1.8, color="#e9d5ff", emit=0.4, tilt=25)
 
 
-def dog(k, coat="#c58a50", pose=""):
+def dog(k, coat="#c58a50", pose="", talk=False):
     """pose "" = standing; "lie" = flat out, tongue on the floor; "buff" = a bodybuilder dog; "plank" =
-    the buff dog doing a plank (poses ported from deividolivera219-tech's fork, 2026-12-22)."""
+    the buff dog doing a plank (poses ported from deividolivera219-tech's fork, 2026-12-22). talk: standing
+    with the mouth wide open and brows up, as if saying a word (Ricky-001-2's fork, 2026-12-25); swap it in and
+    out with show / hide for a talking dog."""
     if pose == "lie":                       # flat on the floor, legs splayed, tongue out, eyes half shut (worn out)
         k.box((1.5, 2.7, 0.9), (0, 0, 0.5), coat, bevel=0.3)
         k.box((1.15, 1.1, 0.95), (0, 1.7, 0.55), coat, bevel=0.3)
@@ -305,10 +317,17 @@ def dog(k, coat="#c58a50", pose=""):
         return
     k.box((1.3, 2.6, 1.2), (0, 0, 1.55), coat, bevel=0.3)                                  # body
     k.box((1.15, 1.1, 1.05), (0, 1.55, 2.35), coat, bevel=0.3)                             # head
-    k.box((0.7, 0.7, 0.5), (0, 2.25, 2.15), "#e8c79c", bevel=0.18)                         # snout
+    if talk:                                       # mouth wide open, as if saying a word: the snout splits
+        k.box((0.7, 0.7, 0.32), (0, 2.25, 2.27), "#e8c79c", bevel=0.12)                    # upper snout
+        k.box((0.62, 0.62, 0.2), (0, 2.18, 1.72), "#e8c79c", rot=(18, 0, 0), bevel=0.08)   # dropped jaw
+        k.box((0.5, 0.1, 0.36), (0, 2.5, 1.95), "#3b0a0a", bevel=0.04)                     # open mouth
+        k.box((0.3, 0.2, 0.12), (0, 2.42, 1.84), "#f472b6", bevel=0.05)                    # tongue inside
+        k.box((0.12, 0.3, 0.05), (0, 1.35, 2.92), "#3b2412", bevel=0.02)                   # raised brows
+    else:
+        k.box((0.7, 0.7, 0.5), (0, 2.25, 2.15), "#e8c79c", bevel=0.18)                     # snout
+        k.box((0.4, 0.04, 0.12), (0, 2.6, 1.98), "#7f1d1d", bevel=0.03)                    # mouth
+        k.box((0.3, 0.15, 0.32), (0, 2.5, 1.8), "#f472b6", bevel=0.08)                     # tongue
     k.sphere(0.16, (0, 2.62, 2.3), "#111111", rough=0.3)                                   # nose
-    k.box((0.4, 0.04, 0.12), (0, 2.6, 1.98), "#7f1d1d", bevel=0.03)                        # mouth
-    k.box((0.3, 0.15, 0.32), (0, 2.5, 1.8), "#f472b6", bevel=0.08)                         # tongue
     for sx in (-1, 1):
         k.sphere(0.13, (sx * 0.3, 2.1, 2.6), "#111111", rough=0.2)                         # eyes
         k.sphere(0.04, (sx * 0.27, 2.21, 2.65), "#ffffff", rough=0.2)
@@ -1906,8 +1925,10 @@ def build(style_spec, loc=(0, 0, 0), yaw=0.0, scale=1.0):
     elif style == "queen":                           # "queen[:open][:sleep][:blanket]"
         opts = arg.split(":") if arg else []
         queen(k, mouth_open="open" in opts, sleep="sleep" in opts, blanket="blanket" in opts)
-    elif style == "dog":                             # "dog", "dog:lie", "dog:buff", "dog:plank"
-        dog(k, pose=arg)
+    elif style == "dog":                             # "dog", "dog:lie", "dog:buff", "dog:plank", "dog:talk", "dog:#hex"
+        opts = arg.split(":") if arg else []
+        dog(k, coat=next((o for o in opts if o.startswith("#")), "#c58a50"),
+            pose=next((o for o in opts if o in ("lie", "buff", "plank")), ""), talk="talk" in opts)
     elif style == "goat":
         goat(k)
     elif style == "parrot":
@@ -1981,12 +2002,203 @@ def build(style_spec, loc=(0, 0, 0), yaw=0.0, scale=1.0):
         giant(k, pose=next((o for o in opts if o in ("down", "grab", "lift", "up", "yank", "low")), "down"),
               mouth_open="open" in opts or "cry" in opts, tape="tape" in opts, frozen="frozen" in opts,
               joe="joe" in opts, sleep="sleep" in opts, cry="cry" in opts)
+    elif style == "trex":                            # "trex", "trex:open" (jaw wide open, mid-chomp)
+        trex(k, open_jaw="open" in (arg.split(":") if arg else []))
+    elif style == "stego":
+        stego(k)
+    elif style == "longneck":
+        longneck(k)
+    elif style == "ghost":                           # "ghost", "ghost:sad", "ghost:cap:#1e3a8a", "ghost:sad:bow:#f472b6"
+        opts = arg.split(":") if arg else []
+        ghost(k, hat=next((o for o in opts if o in ("cap", "beanie", "bow")), None),
+              color=next((o for o in opts if o.startswith("#")), None), sad="sad" in opts)
+    elif style == "snowman":                         # "snowman[:evil][:melt][:nohat][:#scarf]"
+        opts = arg.split(":") if arg else []
+        snowman(k, evil="evil" in opts, scarf=next((o for o in opts if o.startswith("#")), "#d6262e"),
+                hat="nohat" not in opts, melt="melt" in opts)
     else:
         raise ValueError("unknown creature style %r" % style_spec)
     k.root.location = loc
     k.root.rotation_euler = (0, 0, math.radians(yaw))
     k.root.scale = (scale, scale, scale)
     return k.root
+
+
+# ------------------------------------------------ fork review round 2 (2026-12-25)
+def _dino_eyes(k, x0, y, z, r=0.36):
+    """Cartoon eyes sitting on top of a dinosaur's head, looking forward (+y)."""
+    _eyes(k, x0, y, z, r=r)
+
+
+def trex(k, open_jaw=False):
+    """A green T. rex (negro0935's fork): big head, teeth, tiny arms; ~7.4 tall at scale 1."""
+    g, belly, dark, tooth = "#3fa34d", "#c9e7a1", "#2b7a37", "#fffbea"
+    for sx in (-1, 1):                                                                    # legs
+        k.box((1.0, 1.4, 1.9), (sx * 0.95, -0.4, 3.0), g, rot=(15, 0, 0), bevel=0.25)       # thigh
+        k.box((0.7, 0.75, 2.0), (sx * 0.95, -0.55, 1.1), g, bevel=0.18)                    # shin
+        k.box((0.95, 1.5, 0.45), (sx * 0.95, -0.15, 0.23), dark, bevel=0.12)               # foot
+        for dx in (-0.3, 0.0, 0.3):
+            k.box((0.18, 0.3, 0.2), (sx * 0.95 + dx, 0.65, 0.12), tooth, bevel=0.05)        # toe claws
+    k.box((2.5, 4.0, 2.5), (0, 0.0, 3.8), g, rot=(12, 0, 0), bevel=0.45)                    # body
+    k.box((1.9, 2.6, 1.6), (0, 0.6, 3.35), belly, rot=(12, 0, 0), bevel=0.35)               # belly
+    for (y, z) in ((-0.6, 5.1), (0.4, 5.3), (-1.6, 4.85)):
+        k.box((0.9, 0.6, 0.12), (0, y, z), dark, rot=(12, 0, 0), bevel=0.05)                # back stripes
+    k.box((1.8, 2.4, 1.7), (0, -2.9, 3.45), g, rot=(-6, 0, 0), bevel=0.35)                  # tail
+    k.box((1.25, 2.4, 1.15), (0, -5.0, 3.05), g, rot=(-8, 0, 0), bevel=0.28)
+    k.box((0.7, 2.1, 0.65), (0, -6.9, 2.7), g, rot=(-10, 0, 0), bevel=0.18)
+    k.box((1.7, 1.4, 1.8), (0, 2.0, 5.0), g, rot=(20, 0, 0), bevel=0.35)                    # neck
+    k.box((2.1, 3.0, 1.55), (0, 3.3, 6.0), g, bevel=0.4)                                    # head (upper jaw)
+    k.box((1.6, 0.9, 0.25), (0, 2.6, 6.85), dark, bevel=0.08)                               # brow
+    for sx in (-1, 1):
+        k.sphere(0.12, (sx * 0.35, 4.75, 6.5), "#1f2937", rough=0.3)                        # nostrils
+    k.box((1.8, 2.6, 0.6), (0, 3.25, 4.6 if open_jaw else 4.9), belly, rot=(-28 if open_jaw else -4, 0, 0),
+          bevel=0.2)                                                                        # lower jaw
+    if open_jaw:
+        k.box((1.75, 2.2, 0.3), (0, 3.55, 5.25), "#b91c1c", bevel=0.1)                      # inside of the mouth
+    for y in (2.5, 3.1, 3.7, 4.3):                                                          # upper teeth
+        for sx in (-1, 1):
+            k.cyl(0.14, 0.42, (sx * 0.78, y, 5.08), tooth, r2=0.02, rot=(180, 0, 0), sides=6, bevel=0.0)
+    k.cyl(0.14, 0.42, (0, 4.6, 5.08), tooth, r2=0.02, rot=(180, 0, 0), sides=6, bevel=0.0)
+    _dino_eyes(k, 0.55, 2.45, 7.0, r=0.4)
+    for sx in (-1, 1):                                                                      # the tiny arms
+        k.box((0.32, 0.85, 0.32), (sx * 1.05, 1.95, 3.8), g, rot=(-35, 0, 0), bevel=0.1)
+        k.box((0.28, 0.5, 0.28), (sx * 1.05, 2.35, 3.35), g, rot=(30, 0, 0), bevel=0.08)
+        for dx in (-0.08, 0.08):
+            k.box((0.08, 0.22, 0.08), (sx * 1.05 + dx, 2.55, 3.12), tooth, bevel=0.02)       # two fingers
+
+
+def stego(k):
+    """A Stegosaurus (negro0935's fork): orange back plates, tail spikes, a tiny smiling head; ~4.6 tall."""
+    body, belly, plate, dark, spike = "#5aa58f", "#cfe8c8", "#f97316", "#3d7a68", "#fff4d6"
+    for sx in (-1, 1):                                                                      # legs (back ones longer)
+        k.box((0.95, 1.0, 2.0), (sx * 0.95, -1.3, 1.0), body, bevel=0.2)
+        k.box((0.8, 0.85, 1.5), (sx * 0.9, 1.4, 0.75), body, bevel=0.18)
+        k.box((1.05, 1.2, 0.35), (sx * 0.95, -1.15, 0.18), dark, bevel=0.1)
+        k.box((0.9, 1.05, 0.35), (sx * 0.9, 1.55, 0.18), dark, bevel=0.1)
+    k.sphere(1.0, (0, -0.4, 2.55), body, scale=(1.25, 2.4, 1.15), rough=0.45)                # round body
+    k.sphere(1.0, (0, 0.2, 2.1), belly, scale=(1.0, 1.8, 0.7), rough=0.45)                   # belly
+    for i, (y, sz) in enumerate(((1.7, 0.7), (1.0, 1.0), (0.2, 1.25), (-0.7, 1.4), (-1.6, 1.3), (-2.5, 1.05),
+                                 (-3.3, 0.8))):
+        sx = -1 if i % 2 else 1
+        top = 2.55 + 1.15 * math.sqrt(max(0.0, 1 - ((y + 0.4) / 2.6) ** 2))
+        k.box((0.16, sz, sz), (sx * 0.22, y, top + sz * 0.35), plate, rot=(45, 0, 0), bevel=0.05)   # back plates
+    k.box((1.3, 2.2, 1.0), (0, -3.6, 2.4), body, rot=(-8, 0, 0), bevel=0.25)                 # tail
+    k.box((0.8, 2.2, 0.7), (0, -5.5, 2.15), body, rot=(-6, 0, 0), bevel=0.18)
+    for (y, sx) in ((-6.0, -1), (-6.0, 1), (-6.6, -1), (-6.6, 1)):                           # tail spikes
+        k.cyl(0.16, 1.1, (sx * 0.55, y, 2.6), spike, r2=0.02, rot=(0, sx * 55, 0), sides=6, bevel=0.0)
+    k.box((0.9, 1.4, 0.9), (0, 2.3, 1.85), body, rot=(-18, 0, 0), bevel=0.25)                # neck
+    k.box((1.1, 1.4, 0.95), (0, 3.2, 1.55), body, bevel=0.3)                                 # small head
+    k.box((0.9, 0.08, 0.1), (0, 3.92, 1.3), "#1f2937", bevel=0.02)                          # smile
+    _dino_eyes(k, 0.3, 3.1, 2.1, r=0.27)
+
+
+def longneck(k):
+    """A long-neck sauropod (negro0935's fork): ~10 tall and ~14 long at scale 1; scale 2-4 for huge."""
+    body, belly, dark = "#6f9fd8", "#d3e3f6", "#4a76ad"
+    for sx in (-1, 1):                                                                      # pillar legs
+        for y in (1.7, -1.9):
+            k.box((1.3, 1.3, 3.4), (sx * 1.25, y, 1.7), body, bevel=0.3)
+            k.box((1.45, 1.45, 0.35), (sx * 1.25, y + 0.05, 0.18), dark, bevel=0.1)
+    k.sphere(1.0, (0, -0.1, 4.2), body, scale=(1.75, 3.0, 1.5), rough=0.45)                  # big body
+    k.sphere(1.0, (0, 0.2, 3.55), belly, scale=(1.4, 2.4, 0.9), rough=0.45)                  # belly
+    for (y, z) in ((0.6, 5.65), (-0.6, 5.7), (-1.8, 5.5)):
+        k.sphere(0.35, (0, y, z), dark, scale=(1.6, 1.0, 0.4), rough=0.4)                   # back spots
+    for (y, z, w) in ((2.9, 5.2, 1.3), (3.6, 6.3, 1.15), (4.2, 7.4, 1.0), (4.7, 8.5, 0.9)):
+        k.box((w, 1.3, 1.5), (0, y, z), body, rot=(-35, 0, 0), bevel=0.3)                   # long neck
+    k.box((1.2, 1.8, 0.95), (0, 5.4, 9.4), body, bevel=0.3)                                  # head
+    k.box((0.9, 0.08, 0.1), (0, 6.32, 9.15), "#1f2937", bevel=0.02)                         # smile
+    _dino_eyes(k, 0.35, 5.0, 10.0, r=0.3)
+    for (y, z, w, h) in ((-3.4, 4.0, 1.7, 1.4), (-5.2, 3.4, 1.2, 1.0), (-6.9, 2.8, 0.8, 0.7), (-8.3, 2.3, 0.45, 0.4)):
+        k.box((w, 2.0, h), (0, y, z), body, rot=(-12, 0, 0), bevel=0.2)                     # long tail
+
+
+def ghost(k, hat=None, color=None, sad=False):
+    """A glowing white sheet ghost (negro0935's fork), kid-sized: ~4.6 tall, the hem at z 0.5 (it floats; use
+    "hover"). sad = a frown; hat "cap" / "beanie" / "bow" in `color` tells ghosts apart."""
+    w, glow = "#f8fafc", 0.6
+    k.sphere(1.25, (0, 0, 3.1), w, scale=(1, 0.95, 1.05), rough=0.6, emit=glow)          # dome head
+    k.cyl(1.25, 2.1, (0, 0, 2.05), w, r2=1.32, sides=28, rough=0.6, emit=glow)            # body
+    for i in range(8):                                                                    # wavy hem
+        a = math.radians(i * 45 + 22)
+        k.sphere(0.42, (1.18 * math.sin(a), 1.18 * math.cos(a), 1.0), w, scale=(1, 1, 1.25), rough=0.6, emit=glow)
+    for sx in (-1, 1):                                                                    # stubby arms
+        k.sphere(0.42, (sx * 1.45, 0.25, 2.35), w, scale=(1.1, 0.8, 0.7), rough=0.6, emit=glow)
+        k.sphere(0.26, (sx * 0.45, 1.13, 3.25), "#111111", scale=(0.8, 0.5, 1.3), rough=0.2)   # eyes
+        k.sphere(0.07, (sx * 0.4, 1.27, 3.4), "#ffffff", rough=0.2)
+    if sad:
+        k.torus(0.22, 0.06, (0, 1.2, 2.45), "#111111", rot=(90, 0, 0))
+        k.box((0.6, 0.3, 0.3), (0, 1.25, 2.3), w, emit=glow, bevel=0.02)                  # hide the lower half: a frown
+    else:
+        k.sphere(0.2, (0, 1.2, 2.55), "#111111", scale=(0.9, 0.4, 1.2), rough=0.2)        # "O" mouth
+    c = color or "#dc2626"
+    if hat == "cap":
+        k.cyl(0.95, 0.5, (0, 0, 4.2), c, sides=24)
+        k.box((1.3, 0.9, 0.1), (0, 0.95, 4.0), c, rot=(-8, 0, 0), bevel=0.03)
+    elif hat == "beanie":
+        k.sphere(1.0, (0, 0, 4.05), c, scale=(1, 1, 0.6))
+        for sx in (-1, 1):
+            k.sphere(0.25, (sx * 0.6, 0, 4.55), c)
+    elif hat == "bow":
+        for sx in (-1, 1):
+            k.sphere(0.35, (sx * 0.45, 0.2, 4.25), c, scale=(1.2, 0.5, 0.8))
+        k.sphere(0.16, (0, 0.25, 4.25), c)
+
+
+def snowman(k, evil=False, scarf="#d6262e", hat=True, melt=False):
+    """A snowman (Ricky-001-2's fork; the melt from negro0935's): three snowballs, coal eyes, carrot nose, stick
+    arms, top hat and scarf; ~6.4 tall at scale 1. evil: the coal eyes glow red, a jagged grin, the arms reach
+    forward with twig fingers. melt: drips running down and a puddle at its foot. hat=False: no hat."""
+    import bpy
+    snow = "#f4f8ff"
+    k.sphere(1.45, (0, 0, 1.3), snow, scale=(1, 1, 0.92), rough=0.75)
+    k.sphere(1.1, (0, 0, 3.25), snow, scale=(1, 1, 0.95), rough=0.75)
+    k.sphere(0.85, (0, 0.05, 4.85), snow, rough=0.75)
+    for z in (2.85, 3.45):                                                               # coal buttons
+        k.sphere(0.13, (0, 1.06, z), "#151515", rough=0.6)
+    k.sphere(0.13, (0, 1.38, 1.55), "#151515", rough=0.6)
+    k.torus(0.82, 0.2, (0, 0.05, 4.12), scarf, rot=(0, 0, 0), rough=0.8)                 # scarf ring
+    k.box((0.42, 0.2, 1.2), (0.45, 0.95, 3.6), scarf, rot=(8, 0, -10), rough=0.8, bevel=0.06)   # scarf tail
+    if hat:
+        k.cyl(0.95, 0.12, (0, 0.05, 5.55), "#1b1b1f", rough=0.5)                         # hat brim
+        k.cyl(0.6, 0.95, (0, 0.05, 6.05), "#1b1b1f", rough=0.5)                          # hat crown
+        k.cyl(0.62, 0.18, (0, 0.05, 5.7), "#7f1d1d", rough=0.5)                          # hat band
+    k.cyl(0.13, 0.75, (0, 1.2, 4.8), "#f07a1a", rot=(-90, 0, 0), r2=0.02, rough=0.5)    # carrot nose
+    if evil:
+        for sx in (-1, 1):
+            k.sphere(0.15, (sx * 0.3, 0.76, 5.12), "#ff2a1a", emit=4.0, rough=0.3)
+            k.sphere(0.06, (sx * 0.3, 0.9, 5.14), "#fff0d0", emit=6.0, rough=0.3)          # hot pupil
+            k.box((0.42, 0.1, 0.1), (sx * 0.3, 0.78, 5.38), "#151515", rot=(0, sx * 25, 0), bevel=0.03)  # angry brows
+        k.box((1.05, 0.18, 0.36), (0, 0.76, 4.55), "#2a0606", rot=(12, 0, 0), bevel=0.06)   # open grin
+        for i in range(7):                                                                    # jagged teeth
+            k.cyl(0.07, 0.2, (-0.45 + i * 0.15, 0.83, 4.69 if i % 2 else 4.42), "#f4f8ff",
+                  rot=(0 if i % 2 else 180, 0, 0), r2=0.0, sides=4, rough=0.6)
+        L = bpy.data.lights.new("snowman_glow", "POINT")
+        L.energy, L.color, L.shadow_soft_size = 12.0, (1.0, 0.15, 0.1), 0.3
+        gl = bpy.data.objects.new("snowman_glow", L)
+        bpy.context.scene.collection.objects.link(gl)
+        gl.parent = k.root
+        gl.location = (0, 1.5, 5.1)
+    else:
+        for sx in (-1, 1):
+            k.sphere(0.13, (sx * 0.3, 0.76, 5.1), "#151515", rough=0.5)
+        for a in (-50, -25, 0, 25, 50):                                                       # coal smile
+            r = math.radians(a)
+            k.sphere(0.07, (math.sin(r) * 0.4, 0.82, 4.62 + (1 - math.cos(r)) * 0.4), "#151515", rough=0.5)
+    twig = "#5b3a1f"
+    for sx in (-1, 1):
+        if evil:
+            k.cyl(0.08, 2.0, (sx * 0.8, 1.55, 3.55), twig, rot=(-80, 0, sx * -15), sides=6)        # reaching
+            for d in (-20, 20):
+                k.cyl(0.05, 0.6, (sx * 1.0 + 0.1 * d / 20, 2.55, 3.7 + 0.08 * d / 20), twig,
+                      rot=(-80 + d, 0, sx * -15), sides=6)
+        else:
+            k.cyl(0.08, 2.0, (sx * 1.8, 0, 3.75), twig, rot=(0, sx * 60, 0), sides=6)
+            k.cyl(0.05, 0.55, (sx * 2.45, 0, 4.45), twig, rot=(0, sx * 20, 0), sides=6)
+    if melt:
+        for (x, y, z, r) in ((0.6, 0.95, 2.9, 0.1), (-0.4, 1.0, 3.3, 0.08), (0.2, 0.75, 4.5, 0.08),
+                             (-0.85, 1.05, 1.4, 0.12), (0.95, 0.9, 1.0, 0.1)):
+            k.sphere(r, (x, y, z), "#93c5fd", scale=(1, 1, 1.7), rough=0.05)                 # drips
+        k.cyl(2.3, 0.04, (0, 0.25, 0.03), "#bfdbfe", sides=28, rough=0.05)                    # puddle
 
 
 def is_bug(style_spec):

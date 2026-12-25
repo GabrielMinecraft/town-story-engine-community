@@ -235,6 +235,11 @@ def _worn_item(kind, head):
     off = info.get("wear", (0.0, 0.0, 0.0))
     root = proplib.build(kind, parent=head)
     root.location = (cx + off[0], cy + off[1], top + off[2])
+    if info.get("face"):                     # on the face (glow_eyes): the front of the head, scaled to its size
+        w = max(c.x for c in bb) - min(c.x for c in bb)
+        h = max(c.z for c in bb) - min(c.z for c in bb)
+        root.location = (cx, max(c.y for c in bb), (min(c.z for c in bb) + max(c.z for c in bb)) / 2)
+        root.scale = (min(w, 1.25), 1.0, h)
     return [root] + [o for o in root.children_recursive if not o.hide_render]       # skip spare clock dials
 
 
@@ -265,6 +270,16 @@ for aname, cuts in (data.get("erased") or {}).items():
         short.parent, short.matrix_local = limb.parent, limb.matrix_local.copy()
         rigs[aname]["collection"].objects.link(short)
         ERASED.setdefault(aname, []).append((limb, short, t0))
+
+# a second pair of arms (plan verb "extra_arms", core/extra_arms.py; Mauuuu111's fork)
+EXTRA_ARMS = {}
+for aname, rig in rigs.items():
+    _st4 = [fr["actors"][aname]["extra_arms"] for fr in frames if "extra_arms" in fr["actors"].get(aname, {})]
+    if _st4:
+        import extra_arms_render
+        EXTRA_ARMS[aname] = extra_arms_render.Kit(aname, rig, bsets, any(s["rider"] for s in _st4),
+                                                  any(s["wrap"] > 0 for s in _st4),
+                                                  (data.get("extra_arms_items") or {}).get(aname), _hand_item)
 
 # plan "outfit": {"man": ["scarf:#c0392b", "boots"]}: worn all beat, hung on the body part it belongs to
 # (proplib.outfit_parts; samjennings975-oss's fork)
@@ -1000,7 +1015,7 @@ STONE_RANGES = {"Left Leg": (0.0, 0.4), "Right Leg": (0.0, 0.4), "Torso": (0.4, 
                 "Right Arm": (0.45, 0.75), "Head": (0.75, 1.0)}
 
 
-def _stone_material(m, lo, hi):
+def _stone_material(m, lo, hi, ice=False):
     m2 = m.copy()
     nt = m2.node_tree
     P = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
@@ -1028,13 +1043,21 @@ def _stone_material(m, lo, hi):
     bw = N.new("ShaderNodeRGBToBW")
     L(src, bw.inputs[0])
     tone = N.new("ShaderNodeMapRange")                    # keep the light/dark pattern, squeezed into stone greys
-    tone.inputs[3].default_value, tone.inputs[4].default_value = 0.42, 0.85   # light stone: dark clothes change too
+    tone.inputs[3].default_value, tone.inputs[4].default_value = (0.45, 1.0) if ice else (0.42, 0.85)   # light
+    # stone: dark clothes change too; ice is lighter still
     L(bw.outputs[0], tone.inputs[0])
     tint = N.new("ShaderNodeMix")
     tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
     tint.inputs[0].default_value = 1.0
     L(tone.outputs[0], tint.inputs[6])
-    tint.inputs[7].default_value = (0.86, 0.85, 0.80, 1.0)                    # a warm sandstone grey
+    tint.inputs[7].default_value = (0.62, 0.86, 1.0, 1.0) if ice else (0.86, 0.85, 0.80, 1.0)   # pale ice blue
+    # (Adria418's fork) or a warm sandstone grey
+    rough = P.inputs["Roughness"]
+    if ice and not rough.is_linked:                       # ice is glassy where it has reached
+        rr = N.new("ShaderNodeMapRange")
+        rr.inputs[3].default_value, rr.inputs[4].default_value = rough.default_value, 0.08
+        L(mask.outputs[0], rr.inputs[0])
+        L(rr.outputs[0], rough)
     mix = N.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     L(mask.outputs[0], mix.inputs[0])
@@ -1044,7 +1067,7 @@ def _stone_material(m, lo, hi):
     return m2, mask
 
 
-def _stone_kit(aname, rig):
+def _stone_kit(aname, rig, ice=False):
     from mathutils import Vector as _V
     parts = {ob: part for part, ob in rig["parts"].items()}
     out = []
@@ -1059,7 +1082,7 @@ def _stone_kit(aname, rig):
         for slot in ob.material_slots:
             if slot.material is None or not slot.material.use_nodes:
                 continue
-            m2, mask = _stone_material(slot.material, lo, hi)
+            m2, mask = _stone_material(slot.material, lo, hi, ice)
             slot.link = "OBJECT"
             slot.material = m2
             if mask is not None:
@@ -1069,7 +1092,7 @@ def _stone_kit(aname, rig):
 
 for aname, rig in rigs.items():
     if any(fr["actors"].get(aname, {}).get("stone", 0) > 0 for fr in frames):
-        _stone_kit(aname, rig)
+        _stone_kit(aname, rig, any(fr["actors"].get(aname, {}).get("ice") for fr in frames))
 
 
 def _stone_update(name, st):
@@ -1579,6 +1602,8 @@ for i, fr in enumerate(frames):
             j.rotation_mode = JOINT_ORDER.get(part, "XYZ")
             j.rotation_euler = e
             j.keyframe_insert("rotation_euler", frame=f)
+        if name in EXTRA_ARMS:
+            EXTRA_ARMS[name].pose(st["extra_arms"], f)
 if dof_log:
     print("DOF (frame, framed h, px, f-stop):", dof_log[:: max(1, len(dof_log) // 8)])
 
@@ -1614,6 +1639,8 @@ def _apply_frame(scn, *_):
                 root.scale = (rad, rad, 1.0)
         if name in BUGS:
             _bug_update(name, st, vis, t_now)
+        if name in EXTRA_ARMS:
+            EXTRA_ARMS[name].show(st["extra_arms"], vis)
         if name in ORBS:
             _orb_update(name, st, vis, t_now)
         if name in FIRES:

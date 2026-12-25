@@ -323,11 +323,24 @@ PROPS.update({
     "watering_can": dict(size=(0.9, 1.6, 1.1), hand=True),
     "chandelier":   dict(size=(7.4, 7.4, 7.4)),                  # hangs DOWN from its origin: pos z = ceiling height
     "chandelier_off": dict(size=(7.4, 7.4, 7.4)),                # the same, candles out
+    "full_moon":    dict(size=(2.0, 2.0, 2.0)),                  # a glowing moon to scale up and hang in the sky
+    # fork review round 2 (2026-12-25): wwrzky568t-boop, ypv6wbr4mt-a11y, negro0935
+    "glow_eyes":    dict(size=(0.5, 0.15, 0.3), face=True),     # worn on the face: verb "wear"; ":red", ":one"
+    "cell_door":    dict(size=(3.8, 0.4, 7.6)),                  # sliding barred door (prison); see-through
+    "giant_key":    dict(size=(4.6, 3.0, 2.4)),                  # turns about its root (path pitch)
+    "key_stand":    dict(size=(4.4, 2.4, 5.4)),
+    "candy_cane":   dict(size=(1.0, 0.3, 2.2), hand=True),
+    "sack":         dict(size=(2.6, 2.2, 3.2), hand=True),
+    "lights_string": dict(size=(12.5, 0.5, 1.4)),                # a glowing garland
+    "gingerbread":  dict(size=(1.3, 0.15, 1.35), hand=True),
+    "gingerbread_burnt": dict(size=(1.3, 0.15, 1.35), hand=True),
+    "snow_globe":   dict(size=(1.1, 1.1, 1.5), hand=True),
+    "snow_globe_shaken": dict(size=(1.1, 1.1, 1.5), hand=True),  # the same, a blizzard inside
 })
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 # See-through props: glass, bars. The shot check looks through them instead of calling them a wall in front of the
 # subject (negro0935's and torreslarry242-spec's forks). A plan prop can say "clear": true too.
-CLEAR = {"glass_door", "cell_bars", "cage_door"}
+CLEAR = {"glass_door", "cell_bars", "cage_door", "cell_door"}
 
 # Furniture tops per set: name -> (x0, y0, x1, y1, z). A prop "on" one gets z = top and x/y clamped inside.
 SURFACES = {
@@ -381,10 +394,11 @@ def seat(set_name, name, props=()):
         k = int(name[5:] or 1) - 1
         for p in props:
             if p.get("prop") == "swing_set":
-                ox, oy = SWING_SEATS[k]
+                sc = p.get("scale", 1.0) or 1.0              # a scaled swing set moves its seats too (the idea
+                ox, oy = SWING_SEATS[k][0] * sc, SWING_SEATS[k][1] * sc   # from philmmmm-maker's / Ricky-001-2's forks)
                 c, s = math.cos(math.radians(p.get("yaw", 0))), math.sin(math.radians(p.get("yaw", 0)))
                 x, y = p["pos"][0] + ox * c - oy * s, p["pos"][1] + ox * s + oy * c
-                return dict(x=x, y=y, yaw=p.get("yaw", 0), h=1.66)
+                return dict(x=x, y=y, yaw=p.get("yaw", 0), h=1.66 * sc)
         raise ValueError("sit on %r: the beat has no swing_set prop" % name)
     x, y, yaw, h = SEATS[set_name][name]
     return dict(x=x, y=y, yaw=yaw, h=h)

@@ -1,0 +1,9 @@
+{
+  "use": "mansion, rich house, huge house, fancy house, party at the mansion (a tiny roofless shack far off at (-110, 6))",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-7, -10, 7, 20],
+  "lanes": [[-60, 24, 60, 24]],
+  "spots": [[-14, 4, 30], [14, 5, -30]]
+}

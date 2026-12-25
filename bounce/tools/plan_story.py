@@ -154,6 +154,7 @@ import setinfo  # noqa: E402
 import propinfo  # noqa: E402
 import use as U  # noqa: E402
 import donkey_moves as DK  # noqa: E402
+import extra_arms as XA  # noqa: E402
 import style_smooth  # noqa: E402
 import chain as CH  # noqa: E402
 import fight as FT  # noqa: E402
@@ -2336,7 +2337,9 @@ def build_beat(plan, i):
             actors[name].girth_start = max(0.0, min(GIRTH_MAX, float(g)))
             girth_to(actors[name], 0.0, float(g), 0.0, cap=GIRTH_MAX)
     for name, st in (b.get("stone") or {}).items():     # "stone": {"dad": 0.3} = starts the beat that gray (0..1)
-        if name in actors:
+        if name in actors:                              # "ice" = a full statue of ice (Adria418's fork)
+            if st == "ice":
+                actors[name].stone_ice, st = True, 1.0
             actors[name].stone_start = float(st)
             stone_to(actors[name], 0.0, float(st), 0.0)
             if float(st) >= 0.99:                        # starts the beat a full statue: no drift until a crack
@@ -2401,6 +2404,27 @@ def build_beat(plan, i):
             continue                                 # a watcher stays "alive" (breathing) under the gaze
         a = actors[d["who"]]
         busy.add(d["who"])
+        if verb == "extra_arms":                         # a second pair of arms (Mauuuu111's fork): core/extra_arms.py
+            xa = XA.attach(a, sum(map(ord, d["who"])))
+            if "pose" in d:                              # [lsw, lra, rsw, rra]: swing / raise of the lower arms, deg
+                xa.key(t, d["pose"], d.get("dur", 0.2))
+            if "reach" in d:                             # [[x, y, z] left hand, [x, y, z] right hand], torso space
+                (l0, l1, l2), (r0, r1, r2) = XA.reach(-1, *d["reach"][0]), XA.reach(1, *d["reach"][1])
+                xa.key(t, [l0, l1, r0, r1, l2, r2], d.get("dur", 0.2))
+            if "wrap" in d:                              # 1 = the two arms close around the waist from behind
+                xa.wrap.append((t if t > 0.01 else -5.0, float(d["wrap"]), d.get("dur", 0.5)))
+            if d.get("drain"):                           # true = sleeves gone, grey from here on
+                xa.drain = t
+            if "rider" in d:                             # true = the thing on the back is there
+                xa.rider.append((t if t > 0.01 else -1.0, d["rider"]))
+            if "show" in d:                              # false = no second pair (yet)
+                xa.shown.append((t if t > 0.01 else -0.5, d["show"]))
+            if "head" in d:                              # the rider's head: [turn, tilt, peek over a shoulder -1..1]
+                h = d["head"]
+                xa.head.append((t if t > 0.01 else -0.9, h[0], h[1], h[2] if len(h) > 2 else 0.0))
+            if "items" in d:                             # {"Left Arm": "phone"} held by the lower hands
+                a.extra_arms_items = d["items"]
+            continue
         if verb in ACTING:                           # who an automatic close-up should show (idea from xuz24's fork)
             doers.append((t, at(d["until"]) if "until" in d else t + 1.2, a))
         if verb in ("walk", "run", "scurry", "carry"):
@@ -2684,6 +2708,8 @@ def build_beat(plan, i):
         elif verb == "stone":                        # Stuck Like That: gray stone creeps up from the feet
             st_ = max(0.0, min(1.0, float(d.get("to", 1.0))))   # {"to": 0..1 (0.3 = feet/legs, 1 = a statue), "dur"}
             stone_to(a, t, st_, d.get("dur", 1.2))
+            if d.get("ice"):                         # "ice": true = pale blue ice, glassy, instead of stone
+                a.stone_ice = True                   # (Adria418's fork); "sfx" "crack" still fits a freeze
             if st_ <= 0.0:                           # back to normal: a little burst of stone dust
                 px, py = a.value("root.x", t), a.value("root.y", t)
                 S.effect(t, "dust", pos=(px, py, 1.0), n=8, spread=1.8, size=0.45, dur=0.45)
@@ -3176,7 +3202,8 @@ def build_beat(plan, i):
         S.props.append(dict(kind="frame", name=fr["name"], pos=tuple(fr["pos"]), size=tuple(fr["size"]), yaw=0))
     for sg in b.get("signs", []):                    # floating sign: {"text": "3 DAYS", "over": "lily" | "pos": [x,y,z],
         show = at(sg.get("show", 0.0))               #   "show": "w0", "hide": "w5", "color": "#facc15", "size": 1.0,
-        ride = None                                  #   "yaw": face a camera at that az, "follow": true (see below)}
+        ride = None                                  #   "yaw": face a camera at that az, "follow": true (see below),
+        #   "hearts": 2, "empty": 1 instead of "text" = a heart meter; "shake": ["w3", "w6"] = it trembles}
         if sg.get("screen"):                         # SCREEN sign: drawn on the finished frames (tools/post.py), so no
             vis = [[0.0, show <= 0.0]] + ([[show, True]] if show > 0 else [])      # set piece hides or crops it.
             if "hide" in sg:                         # "screen": true / "top" | "middle" | "bottom" | [u, v] (0..1);
@@ -3202,9 +3229,11 @@ def build_beat(plan, i):
         vis = [[0.0, show <= 0.0]] + ([[show, True]] if show > 0 else [])
         if "hide" in sg:
             vis.append([at(sg["hide"]), False])
-        S.props.append(dict(kind="sign", text=sg["text"], pos=pos, vis=vis, show=show, color=sg.get("color", "#facc15"),
-                            size=sg.get("size", 1.0), name="sign", yaw=sg.get("yaw", 0.0),   # yaw: face that camera az
-                            ride=ride))
+        S.props.append(dict(kind="sign", text=sg.get("text", ""), pos=pos, vis=vis, show=show,
+                            color=sg.get("color", "#facc15"), size=sg.get("size", 1.0), name="sign",
+                            yaw=sg.get("yaw", 0.0), ride=ride,    # yaw: face that camera az
+                            hearts=sg.get("hearts"), empty=sg.get("empty", 0),   # a heart meter (philmmmm-maker)
+                            shake=[at(sg["shake"][0]), at(sg["shake"][1])] if sg.get("shake") else None))
         S.effect(show, "sfx", name=sg.get("sfx", "ding"), gain=0.5)
     for pr in b.get("props", []):
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}
