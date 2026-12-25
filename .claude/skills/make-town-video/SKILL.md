@@ -73,6 +73,13 @@ Uses the voice in settings.json (free Microsoft voice by default; falls back to 
 `--target` is the length they wanted. If the user recorded their own voice, put it at
 `bounce/clips/<name>/audio/vo_raw.mp3` first; it always wins. `--redo` makes a fresh voice after a script change.
 
+A made-up name the voice could say wrong (Nubi, Xyla): add `"say": {"Nubi": "Nooby"}` to plan.json before the voice
+(only the voice reads the respelling; captions keep the real name). `python audio_tools/make_voice.py
+bounce/clips/<name> --say Nubi` shows how it will be said. You can't hear the result: ask the user to listen. If the
+video is already staged or drawn and a name or line needs fixing, don't `--redo` (every action would move): use
+`python make_video.py voice <name> --fit --words Nubi`, then `post`. That speaks only those sentences again, fitted
+to the old times.
+
 ## 5. Check and fix (repeat until 0 problems)
 
 ```

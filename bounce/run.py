@@ -18,6 +18,7 @@ import math
 import os
 import subprocess
 import sys
+import time
 
 
 def _settings():
@@ -163,15 +164,33 @@ def main():
     r = subprocess.run(cmd, capture_output=True, text=True)
     # Blender died part way through a whole render: go on from the first missing frame instead of losing the frames
     # already drawn; stop once a try draws nothing new (idea from ypv6wbr4mt-a11y's fork)
-    n, tries, last = len(data["frames"]), 0, None
-    while whole and (r.returncode != 0 or "RENDERED" not in r.stdout) and tries < 5:
+    # A crash with no Python traceback (EXCEPTION_ACCESS_VIOLATION) is the machine, not the scene: after the PC
+    # slept, every new Blender can crash making its GPU context until the driver wakes up. Wait and try again, up
+    # to 30 minutes in all, instead of failing at once (seiussfy3's fork, 2026-12-15).
+    n, tries, stalls, last, waited = len(data["frames"]), 0, 0, None, 0
+    while whole and (r.returncode != 0 or "RENDERED" not in r.stdout):
         have = sorted(glob.glob(os.path.join(fdir, "*.png")), key=os.path.getmtime)
         if have:
             os.remove(have[-1])                            # the newest may be half written
         todo = [f for f in range(1, n + 1) if not os.path.exists(os.path.join(fdir, "%04d.png" % f))]
-        if not todo or todo[0] == last:                    # nothing missing (a crash at exit), or no progress
+        text = r.stdout + r.stderr
+        gpu = "EXCEPTION_ACCESS_VIOLATION" in text and "Traceback" not in text
+        if not todo:                                       # nothing missing (a crash at exit)
             break
-        last, tries = todo[0], tries + 1
+        if todo[0] == last:                                # no progress since the last try
+            if not gpu or waited >= 1800:
+                break
+            pause = min(300, 30 * 2 ** min(stalls, 4), 1800 - waited)
+            stalls += 1
+            print("Blender could not start drawing (the PC may have just woken up): trying again in %d s" % pause,
+                  flush=True)
+            time.sleep(pause)
+            waited += pause
+        elif tries >= 5:
+            break
+        else:
+            tries += 1
+        last = todo[0]
         print("Blender stopped (exit %s) before the end: drawing again from frame %d of %d"
               % (r.returncode, last, n), flush=True)
         r = subprocess.run(cmd + ["--frames", "%d-%d" % (last, n)], capture_output=True, text=True)

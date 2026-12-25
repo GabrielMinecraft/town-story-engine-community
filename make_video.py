@@ -8,6 +8,10 @@
                                                                 --redo makes a new voice even if one exists.
                                                                 Re-run on a voice that exists (no --redo, no
                                                                 --target): re-aligns it at the same speed.
+    python make_video.py voice <name> --fit [--words Nubi ...]  a new voice for a staged video, fitted to its word
+                                                                times (nothing on screen moves; then post). --words:
+                                                                only the sentences with those words. plan.json "say":
+                                                                {"Nubi": "Nooby"} respells a name for the voice only
     python make_video.py check <name>                           every beat: picture matches the line, collisions
                                                                 (incl. extras/creatures), hook motion, cut rate,
                                                                 camera (back of head, blocked, tiny, edge, inside)
@@ -130,6 +134,13 @@ def cmd_voice(a):
     d = clip_dir(a.name)
     if not os.path.exists(os.path.join(d, "script.txt")):
         sys.exit("no script.txt in %s yet: run  python make_video.py new %s --script your_script.txt" % (d, a.name))
+    if a.fit or a.words:                 # a new voice fitted to the staged word times (kimcm86's fork)
+        if a.redo or a.target is not None:
+            sys.exit("voice --fit keeps the video's timing: leave out --redo / --target")
+        sys.path.insert(0, os.path.join(ROOT, "audio_tools"))
+        import fit_voice
+        fit_voice.fit(d, only=a.words)
+        return
     for f in glob.glob(os.path.join(d, "audio", "vo_raw.*")):
         if os.path.getsize(f) < 2000:    # an earlier failed voice try leaves an empty or half file: drop it
                                          # (no real recording is under 2 KB; torreslarry242-spec's fork)
@@ -228,13 +239,16 @@ def cmd_check(a):
                 print("beat %2d NO SET: give it a \"set\" (the place the line happens; \"baseplate\" if you really "
                       "mean the plain test world)" % i)
     prev_view = None                         # (set, last camera view) of the beat before: a jump cut across beats
+    scenes = []                              # every built beat, for the continuity check after the loop
     for i, seg in enumerate(st.SEGMENTS):
         name, t0, t1, set_name = seg[:4]
         os.environ["SEG"] = str(i)
         S = st.build(i)
+        scenes.append(S)
         msgs = []
         import shot_check
         warns = shot_check.angle_repeats(S)          # warnings only (blackkingdom204-eng's fork camera rule)
+        warns += shot_check.body_cuts(S)             # a body half out of the frame (seiussfy3's CUT rule)
         cuts_ = sorted(S.cuts, key=lambda c: c[0])
         if cuts_:
             first = shot_check.cam_view(cuts_[0][1], 0.05)
@@ -264,8 +278,17 @@ def cmd_check(a):
         for m in msgs:
             print("    - " + m)
         for m in warns:
-            print("    ~ angle: " + m)
+            print("    ~ %s: %s" % ("frame" if " CUT: " in m else "angle", m))
         bad += len(msgs)
+    if getattr(a, "continuity", False) and os.path.exists(pp) and scenes:   # --continuity: across the cuts
+        import continuity_check
+        beats = json.load(open(pp, encoding="utf8"))["beats"]
+        if len(beats) == len(scenes):
+            cw = continuity_check.check(beats, scenes)
+            if cw:
+                print("\ncontinuity (warnings, not counted; \"cut_ok\": \"why\" on the later beat silences a cut):")
+                for m in cw:
+                    print("    ~ continuity: " + m)
     if getattr(a, "through", False):          # --through: build each beat in Blender and look for things going
         import clip_check                     # through the floor, walls, props or each other (ypv6wbr4mt-a11y's fork)
         print("\nthings going through things (Blender, some seconds a beat):")
@@ -397,6 +420,10 @@ def main():
                     help="voice length to speed up to (s); default 89 for a new voice, the same speed for an old one")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
+    ap.add_argument("--fit", action="store_true", help="voice: a new voice for a staged / drawn video, every sentence "
+                    "fitted to the old word times so nothing on screen moves (audio_tools/fit_voice.py); then post")
+    ap.add_argument("--words", nargs="+", default=(), metavar="WORD",
+                    help="voice --fit: only the sentences with these words (a name said wrong, one flat line)")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     ap.add_argument("--fresh", action="store_true", help="preview / final: re-render every beat, even the ones that "
                     "did not change since the last render")
@@ -417,6 +444,8 @@ def main():
     ap.add_argument("--through", action="store_true", help="check: also build every beat in Blender and look for "
                     "body parts, held items, creatures or moving props going through the floor, walls, props or each "
                     "other (slower; plan beat \"touch_ok\": {\"kai~nia\": \"they hug\"} allows contact on purpose)")
+    ap.add_argument("--continuity", action="store_true", help="check: also warn about jumps across the cuts in " 
+                    "the same place (teleports, sitting/standing, held items, someone back from nowhere)")
     ap.add_argument("--done", type=int, help="review: mark this note id fixed")
     ap.add_argument("--reply", help="review: short reply shown to the user with --done")
     ap.add_argument("--all", action="store_true", help="review: include notes already done")

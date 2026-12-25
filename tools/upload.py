@@ -151,7 +151,10 @@ def thumbnail(d, t):
 
 
 def mark_uploaded(name, title):
-    """Set the ledger row's status to 'uploaded' (keeps any note after it), or add a row."""
+    """Set the ledger row's status to 'uploaded on <today>' (keeps any note after it), or add a row. The row's own
+    date is the day it was written (often days before the upload), so the status carries the upload day: the
+    numbers reminders count from it (progress.shipped)."""
+    up = "uploaded on %s" % datetime.date.today().isoformat()
     with _lock:
         lines = open(LEDGER, encoding="utf8").read().splitlines() if os.path.exists(LEDGER) else []
         for k, line in enumerate(lines):
@@ -159,25 +162,27 @@ def mark_uploaded(name, title):
             if len(c) >= 5 and c[1].strip() == name:
                 status = c[3].strip()
                 if "uploaded" not in status.lower():
-                    c[3] = " uploaded "
+                    c[3] = " %s " % up
                     lines[k] = "|" + "|".join(c) + "|"
                 break
         else:
-            lines.append("| %s | %s | \"%s\" | uploaded | bounce/clips/%s/out.mp4 |"
-                         % (datetime.date.today().isoformat(), name, title.replace("|", "/"), name))
+            lines.append("| %s | %s | \"%s\" | %s | bounce/clips/%s/out.mp4 |"
+                         % (datetime.date.today().isoformat(), name, title.replace("|", "/"), up, name))
         open(LEDGER, "w", encoding="utf8", newline="\n").write("\n".join(lines) + "\n")
 
 
 # ---------------------------------------------------------------- the ledger's status cell
 # Other tools read the status as free text: progress.py counts "uploaded" in its first ";" part and "scheduled for
 # <date>" anywhere, and skips rows with "test" in them; the dashboard counts "uploaded" anywhere. So a status is
-# written as "uploaded" or "scheduled for <date>", then "; <note>", and a note can't carry those words.
+# written as "uploaded on <date>" (old rows: plain "uploaded") or "scheduled for <date>", then "; <note>", and a note
+# can't carry those words.
 def status_parts(status):
-    """(kind, date, note) from a ledger status: kind "uploaded", "scheduled" or "" (anything else, kept as the note)."""
+    """(kind, date, note) from a ledger status: kind "uploaded", "scheduled" or "" (anything else, kept as the note).
+    date: the upload day ("uploaded on <date>"; None on old rows that only say "uploaded") or the scheduled day."""
     s = str(status or "").strip()
-    m = re.match(r"(?i)uploaded\b\s*[;,:]?\s*(.*)$", s)
+    m = re.match(r"(?i)uploaded\b(?:\s+on\s+(\d{4}-\d\d-\d\d))?\s*[;,:]?\s*(.*)$", s)
     if m:
-        kind, date, note = "uploaded", None, m.group(1)
+        kind, date, note = "uploaded", m.group(1), m.group(2)
     else:
         m = re.match(r"(?i)scheduled for (\d{4}-\d\d-\d\d)\s*[;,:]?\s*(.*)$", s)
         if not m:
@@ -190,14 +195,21 @@ def status_parts(status):
 
 
 def set_status(name, kind, date=None, note="", title=None):
-    """Set a video's ledger status: "uploaded" or "scheduled" (for date, YYYY-MM-DD), with an optional one-line note.
-    Adds a row (dated today) when the video has none. Returns the new status text."""
+    """Set a video's ledger status: "uploaded" (on date, default today) or "scheduled" (for date, YYYY-MM-DD), with an
+    optional one-line note. Adds a row (dated today) when the video has none. Returns the new status text."""
     if not re.fullmatch(r"[A-Za-z0-9_\-]+", str(name)):
         raise ValueError("bad video name")
     note = " ".join(str(note or "").replace("|", "/").split())
     low = note.lower()
     if kind == "uploaded":
-        status = "uploaded"
+        date = date or datetime.date.today().isoformat()
+        try:
+            day = datetime.date.fromisoformat(str(date))
+        except ValueError:
+            raise ValueError("pick the date it went up")
+        if day > datetime.date.today():
+            raise ValueError("that date hasn't come yet: pick \"Scheduled for\" instead")
+        status = "uploaded on %s" % day.isoformat()
     elif kind == "scheduled":
         try:
             datetime.date.fromisoformat(str(date))

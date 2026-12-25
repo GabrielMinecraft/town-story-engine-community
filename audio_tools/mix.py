@@ -165,6 +165,10 @@ def musicbox(d):
     y = np.interp(np.arange(len(y)) - 0.0025 * SR * (1 + np.sin(2 * np.pi * 0.7 * tt)), np.arange(len(y)), y)
     return (y / (np.abs(y).max() + 1e-9))[:int(d * SR)]
 vo = load('audio/vo.wav') if os.path.exists('audio/vo.wav') else np.zeros(SR, dtype=np.float32); n = int(float(sys.argv[1]) * SR) if len(sys.argv) > 1 else len(vo) + int(0.35 * SR); pad = lambda x: np.pad(x, (0, max(0, n - len(x))))[:n]; vo = pad(vo)
+# words but no voice file: the video would come out silent under its captions (kimcm86's fork). NO_VOICE=1 if meant.
+if os.path.exists('timings.json') and not os.path.exists('audio/vo.wav') and not os.environ.get('NO_VOICE'):
+    sys.exit('STOP: this video has word timings (timings.json) but no audio/vo.wav, so it would have no voice. '
+             'Run  python make_video.py voice <name>  again, or set NO_VOICE=1 if a silent voice is meant.')
 # ---- music: the clip's own audio/music.* wins; else plan.json "music", else settings.json "music":
 #      "library" (default): a track in assets/music/ picked by the clip's name (stable, so re-running "post" never
 #        swaps it), else the soft bed; "bed": always the soft synth bed below; "upbeat": audio_tools/music_gen.py made

@@ -173,6 +173,14 @@ VERBS = {
              '"add" (1) or "to" (0-12), "dur", "sound": false'),
     "shave": (G_PAIR, "A buzz cut: clippers over the target's head, clumps of hair fly off, the target ends bald.",
               '"target": who, "until", "item" (clippers), "sound": false'),
+    "sidestep": (G_MOVE, "One big step to a spot without turning (sideways, or a half step back).",
+                 '"to": [x, y] or "x", "dur" (0.6)'),
+    "swap": (G_PAIR, "A body swap: a flash and sparkles on both (swap their \"avatars\" in the next beat).",
+             '"with": who'),
+    "freeze": (G_CHANGE, "Time stops for them: no breath, drift or settle, colours kept (not stone).",
+               '"until" (thaws then), "sound": false'),
+    "unfreeze": (G_CHANGE, "Time runs again for someone frozen.", ""),
+    "tremble": (G_REACT, "Shaking with fear.", '"until", "amp" (1.0), "face"'),
 }
 GROUP_ORDER = [G_MOVE, G_FALL, G_REACT, G_SIT, G_ITEM, G_PAIR, G_FIGHT, G_CHANGE, G_SHOW, "Sound",
                "Not described yet"]
@@ -191,7 +199,8 @@ SHOTS = [
     ("at", "When the cut happens.", '"w3", "w3+0.2" or seconds'),
     ("on", "What to frame: a person, several, a prop, or a spot.", '"leo" | ["leo", "mia"] | "prop:<name>" | {"x", "y"}'),
     ("size", "How tight.", '"wide" | "medium" | "close" | "xclose"'),
-    ("height", "Camera height.", '"ground" | "chest" | "high" | "top" | a number'),
+    ("height", "Camera height (\"raised\" = a gentle 20 deg look down).",
+     '"ground" | "chest" | "raised" | "high" | "top" | a number'),
     ("az", "The angle around the subject, in degrees (0 = from the front).", "number"),
     ("world_az", "Read \"az\" as a world direction instead of from the subject's facing.", "true"),
     ("follow", "Follow a walker.", "true or 0-1 (how much)"),
@@ -216,6 +225,7 @@ SHOTS = [
     ("orbit", "Camera feel: degrees the camera swings round during the opening move.", "degrees"),
     ("orbit_drift", "Camera feel: a slow sideways glide after the opening move.", "degrees per frame, e.g. 0.45"),
     ("pan", "Camera feel: degrees of pan during the opening move.", "degrees"),
+    ("width", "How much of the frame a group spans.", "0.9 (default)"),
 ]
 SHOT_EXAMPLES = {"over": {"at": "w3", "on": "mia", "over": "leo", "side": "right"},
                  "track": {"at": "w0", "track": "creature:pip", "az": 90, "distance": 4.5,
@@ -299,6 +309,14 @@ BEAT_KEYS = [
     ("parked_bus", "A parked school bus (rotten_egg).", '{"pos", "yaw", "door", "honk", "leave"}'),
     ("bus", "A school bus passes behind (school_front).", '"w2"'),
     ("bus_dir", "Which way the passing \"bus\" drives.", "1 (default) | -1"),
+    ("bus_y", "The passing bus's lane.", "-9.5 (default)"),
+    ("bus_speed", "The passing bus's speed.", "studs per second, 42 (default)"),
+    ("caption_y", "This beat's spoken captions move up or down, off a face or a sign.",
+     "0.1-0.92 of the frame height (default 0.61); the watermark sits at about 0.77-0.8"),
+    ("sun_az", "The sun comes from this direction this beat, so a shot against the sun keeps faces lit.", "degrees"),
+    ("dof", "Background blur this beat.", "-1 = none, >0 = that f-stop (--dof wins)"),
+    ("frozen", "Stopped in time all beat (verb unfreeze lets go).", '["mom"]'),
+    ("mirror", "The bedroom mirrors are empty dark glass this beat (also plan-wide).", '"dark"'),
     ("splashes", "Water splashes (Go Ahead).", "[[x, y, z, at, size]]"),
 ]
 # the keys of one creature in a beat's "turkeys" list (plan_story.add_turkeys and _clock_rig)
@@ -381,6 +399,9 @@ TOP_KEYS = [
     ("belly", "false: sinking doesn't grow a belly.", "false"),
     ("outfit", "Clothes worn in every beat (a beat's own outfit wins).", '{"man": ["scarf:#c0392b", "boots"]}'),
     ("stable_background", "Less flicker from frame to frame, for busy or detailed backgrounds.", "true"),
+    ("hook", "The rule as a big banner at the top through the first beat.",
+     '"NOBODY CAN LIE" or {"text", "until": "w6" | seconds, "color"}'),
+    ("mirror", "The bedroom mirrors are empty dark glass in every beat.", '"dark"'),
 ]
 # lighting looks (bounce/render/sets.py LOOKS): a beat's "look", or a set's own; the names come from the code
 LOOK_WHAT = {

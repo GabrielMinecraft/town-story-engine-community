@@ -584,7 +584,9 @@ def channel_payload(data=None):
         v = data["videos"].get(n, {})
         secs, words = video_length(n)
         row = ledger.get(n, {})
-        rows.append(dict(name=n, title=row.get("title", ""), date=row.get("date", ""), seconds=secs, words=words,
+        up_day = UP.status_parts(row.get("status", ""))[1] if row else None    # "uploaded on <date>": the day it went up
+        rows.append(dict(name=n, title=row.get("title", ""), date=up_day or row.get("date", ""), seconds=secs,
+                         words=words,
                          hook=v.get("hook", ""), readings=v.get("readings", []), platforms=CH.platforms_of(v, pfs),
                          platforms_set=bool(v.get("platforms")),
                          latest=CH.latest(v, pfs[0]), latest_by={p: CH.latest(v, p) for p in CH.PLATFORMS}))

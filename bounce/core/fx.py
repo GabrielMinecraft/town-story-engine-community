@@ -13,6 +13,9 @@ Weather (snow, rain: once per beat, or once at the plan's top level for every be
     {"type": "crack", "at": "w5", "on": "leo" | "pos": [x, y] or [x, y, z], "size": 1.0, "stay": seconds, "sfx": name |
      false, "seed": 5}   the floor cracks: jagged dark cracks race out from the spot and stay (a landing, a stomp,
                          a giant's step, a heavy hit); size 1 = ~2.5 studs across
+    {"type": "glitch", "at": "w5", "until": "w6", "amount": "light" | "medium" | "big", "shake": true, "sfx": name |
+     false, "seed": 11}   the picture tears: bands of the frame slide sideways and the colours split (tools/post.py),
+                         with a short camera shake and the ui_glitch sound; "until" defaults to 0.3 s after "at"
 "at" / "until" are words ("w3", "w3+0.2") or seconds from the beat start; "until" defaults to the beat's end.
 
 Weather details:
@@ -34,19 +37,21 @@ so the renderer can keep faces clear. Ported 2026-12-21 from kimcm86's fork (bra
 KINDS = ("snow", "rain")                     # weather: render/fxlib.py
 AMOUNTS = ("light", "medium")
 KEYS = ("type", "amount", "at", "until", "ripples", "ground", "seed")
-BEAT_KINDS = ("shake", "flash", "tint", "vignette", "debris", "crack")    # per beat, repeatable
+BEAT_KINDS = ("shake", "flash", "tint", "vignette", "debris", "crack", "glitch")    # per beat, repeatable
 ALL_KINDS = KINDS + BEAT_KINDS
 BEAT_KEYS = {"shake": ("type", "at", "until", "amount"),
              "flash": ("type", "at", "color", "amount"),
              "tint": ("type", "at", "until", "color", "amount", "fade"),
              "vignette": ("type", "at", "until", "color", "amount", "fade"),
              "debris": ("type", "at", "on", "pos", "kind", "n", "size", "spread", "up", "stay", "sfx", "seed", "ground"),
-             "crack": ("type", "at", "on", "pos", "size", "stay", "sfx", "seed")}
+             "crack": ("type", "at", "on", "pos", "size", "stay", "sfx", "seed"),
+             "glitch": ("type", "at", "until", "amount", "shake", "sfx", "seed")}
 SIZES = ("light", "medium", "big")
 STRENGTH = {"shake": {"light": 0.5, "medium": 1.0, "big": 1.7},          # x the scream shake (camera/shots.py P)
             "flash": {"light": 0.4, "medium": 0.7, "big": 1.0},          # peak brightness of the first frame
             "tint": {"light": 0.15, "medium": 0.28, "big": 0.45},        # how much of the colour is mixed in
-            "vignette": {"light": 0.35, "medium": 0.55, "big": 0.8}}     # how dark the corners get
+            "vignette": {"light": 0.35, "medium": 0.55, "big": 0.8},     # how dark the corners get
+            "glitch": {"light": 0.35, "medium": 0.6, "big": 1.0}}        # how far the bands slide (tools/post.py)
 DEBRIS = {"blocks": ("#e5484d", "#3b82f6", "#facc15", "#22c55e", "#f97316"),   # toy-block colours
           "wood": ("#9a6a3f", "#b98552", "#7a4e2b"), "glass": ("#bfe9ff", "#e6f7ff", "#9fd6f0"),
           "stone": ("#8d8d93", "#a7a7ad", "#6e6e74"), "metal": ("#b8bec7", "#8d949e", "#d6dbe1")}
@@ -103,7 +108,7 @@ def _beat_problems(kind, sp):
             out.append('fx %s: "%s" must be a word like "w3" or seconds (got %r)' % (kind, key, sp[key]))
     if "amount" in sp:
         a = sp["amount"]
-        if kind in ("shake", "flash"):
+        if kind in ("shake", "flash", "glitch"):
             if a not in SIZES:
                 out.append("fx %s: \"amount\" must be one of %s (got %r)" % (kind, ", ".join(SIZES), a))
         elif not (a in SIZES or (isinstance(a, (int, float)) and not isinstance(a, bool) and 0 < a <= 1)):
@@ -129,6 +134,11 @@ def _beat_problems(kind, sp):
             out.append('fx debris: "n" must be 1-60 pieces (got %r)' % sp["n"])
         if "sfx" in sp and not (sp["sfx"] is False or isinstance(sp["sfx"], str)):
             out.append('fx debris: "sfx" must be a sound name or false (got %r)' % (sp["sfx"],))
+    if kind == "glitch":
+        if "shake" in sp and not isinstance(sp["shake"], bool):
+            out.append('fx glitch: "shake" must be true or false (got %r)' % (sp["shake"],))
+        if "sfx" in sp and not (sp["sfx"] is False or isinstance(sp["sfx"], str)):
+            out.append('fx glitch: "sfx" must be a sound name or false (got %r)' % (sp["sfx"],))
     if kind == "crack":
         if "on" not in sp and "pos" not in sp:
             out.append('fx crack needs "on": "<who>" (the floor under them) or "pos": [x, y] (where the floor cracks)')
@@ -235,6 +245,18 @@ def add_beat(S, d, at, abs0=0.0):
         return
     if kind == "flash":
         S.effect(t0, "flash", color=d.get("color", "#ffffff"), peak=_amount("flash", d, "medium"), half=2.0, frames=8)
+        return
+    if kind == "glitch":            # idea from arnavbisht1115-cmyk's fork: the picture tears for a moment
+        t1 = min(S.duration, at(d["until"]) if "until" in d else t0 + 0.3)
+        if t1 <= t0 + 1e-6:
+            raise ValueError('fx glitch: "until" is not after "at": nothing would glitch')
+        k = _amount("glitch", d, "medium")
+        S.effect(t0, "glitch", dur=round(t1 - t0, 4), strength=k, seed=int(d.get("seed", 11)))
+        if d.get("shake", True):    # the camera takes the hit too: a short shake, smaller than a scream's
+            S.fx_shakes = getattr(S, "fx_shakes", []) + [(t0, min(t1, t0 + 0.4), 0.6 * k)]
+        snd = d.get("sfx", "ui_glitch")
+        if snd:
+            S.effect(t0, "sfx", name=snd, gain=0.45)
         return
     t1 = min(S.duration, at(d["until"])) if "until" in d else S.duration
     if kind in ("tint", "vignette"):
