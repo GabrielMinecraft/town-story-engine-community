@@ -1311,3 +1311,90 @@ A camera that travels with something that moves, and people whose eyes follow it
   spot. Counted inside a beat, and across beats in the same set. The same view carried on into the next beat
   is fine. Fix it by changing the side, height or size. The camera rule comes from that fork's skill (a
   separate three.js engine, so none of its code is used); its other ideas are parked, not built yet.
+
+### Fork review round 2
+
+- **Plan `"hook"`** (idea from Ricky-001-2's fork): `"hook": "NOBODY CAN LIE"` puts the rule as a big yellow
+  Fredoka banner near the top of the frame, popping in at the start and cutting out at the end of the first beat.
+  Or `{"text": "...", "until": 2.5 | "w6", "color": "#facc15"}` ("w6" = word 6 of the script; a `\n` in the text
+  breaks the line). Long text wraps to up to three lines and shrinks to fit. It can't be used with
+  `"captions": "caps_top"`, which sits at the same height.
+- **Beat `"caption_y"`** (samjennings975-oss's fork): `"caption_y": 0.86` moves that beat's spoken captions (single
+  words and groups) to 86 % down the frame instead of 61 %, off a face or a sign. 0.1-0.92; a caption goes by the
+  beat it starts in. The watermark sits at about 0.77-0.8, so use 0.86+ or 0.7 and under. Titles don't move.
+- **Faster caption shadows** (samjennings975-oss's fork): the soft shadow is blurred on a strip around the words,
+  not the whole frame. The same pixels, about 3-5x quicker per caption.
+- **Beat fx `"glitch"`** (idea from arnavbisht1115-cmyk's fork): `{"type": "glitch", "at": "w5"}` tears the picture
+  for 0.3 s (or to `"until"`): bands of the frame slide sideways and the colours split, with a short camera shake
+  and the `ui_glitch` sound. `"amount"` light / medium / big, `"shake": false`, `"sfx": false` or another sound,
+  `"seed"`. Drawn on the finished frames, under signs and captions.
+- **`"prop_pops": true`** (plan.json, else settings.json; idea from renzovisser069's fork): a soft pop each time a
+  prop or creature appears mid-beat (its `"show"`), unless a story sound is already within 0.15 s. Off by default.
+- **`make_video.py voice <name> --fit [--words Nubi ...]`** (`audio_tools/fit_voice.py`; idea and method from
+  kimcm86's fork, rewritten for every voice): a new voice for a video that's already staged or drawn, fitted to its
+  word times so nothing on screen moves; then `post`. Each sentence (a quote with its "says Tali.", long ones split
+  at a comma pause) is spoken alone with the settings.json voice, sped or slowed to the old sentence's length (never
+  into the next one), put at the old start, made as loud as the rest, with loud syllables softened. `--words`: only
+  the sentences with those words. Writes `audio/vo.wav` (old: `vo_before_fit.wav`) and `captions.json` (marked
+  `"by": "fit_voice"`, the new voice's word times for the captions); `timings.json` stays. ElevenLabs is asked once
+  per sentence, Kokoro and Edge up to twice. A later plain `voice` goes back to the original take. Measured on the
+  demo with Kokoro: words moved 0.07 s on average, 0.17 s at most.
+- **`"say"`** (plan.json, or settings.json `"voice"` -> `"say"` for every video; kimcm86's fork): `{"Nubi":
+  "Nooby"}` respells names for the voice only, in `voice` and `voice --fit`; the script, captions and word times
+  keep the real names. `python audio_tools/make_voice.py bounce/clips/<name> --say Nubi` shows the respelling and
+  (with Kokoro set up) the sounds Kokoro reads.
+- **Small verbs and keys:**
+  - `sidestep` (Mauuuu111): `{"to": [x, y]}` or `{"x": 4}`, one step there without turning (a half step back
+    works too); `"dur"` 0.6. A later walk starts from the new spot.
+  - `swap` (mo10salih-ops): `{"with": "mia"}`, a flash and sparkles on both for a body swap; swap their
+    `"avatars"` in the next beat.
+  - `freeze` (ypv6wbr4mt-a11y): time stops for them (no breath, drift or settle; they keep their colours, unlike
+    `stone`). `"until": "w9"` thaws, `"sound": false` drops the ding. `unfreeze` lets go; beat `"frozen": ["mom"]`
+    = still all beat.
+  - `tremble` (pearbearr): `{"until": "w9", "amp": 1.0, "face": "scared"}`, shaking with fear.
+  - `drop` `"feet": true` (torreslarry242-spec): lands standing up, with the jumps' crouch. Fall puffs follow plan
+    `"scales"`, so small people make small puffs.
+  - `turn` with `"dur": 0.6` (kimcm86): a slow, smooth turn instead of the snap. Add `"steps": 4` to turn on small
+    steps, head first; `"side": "r"` turns a half circle to the right.
+  - Poses `"bow"` and `"strain"` (wwrzky568t-boop): a deep bow with the arms forward, and a stiff, failed bow.
+  - `pose` with `"dur": 0.5` (tfburgosamador-spec): a slow, smooth move into the pose instead of the snap.
+  - Followers `"face": "sleep", "face_at": "w3", "face_step": 0.05` (kietsmall161203-arch): the whole crowd
+    changes face on a cue, one after another.
+  - Beat `"sun_az": 134` (kimcm86): the sun comes from there in that beat, so a shot looking against the sun keeps
+    faces lit. Beat `"dof": -1` turns the background blur off for that beat (`>0` = that f-stop; `--dof` wins).
+  - Beat `"bus_y"` / `"bus_speed"` (wwrzky568t-boop): the school bus's lane and speed.
+  - Shot `"width": 0.7` (robloxclipsvx-sketch): how much of the frame a group spans (0.9 by default). Shot
+    `"height": "raised"` (seiussfy3): a gentle 20 deg look down, between chest and `high`; flat held props read.
+  - settings.json `"voice"` -> `"elevenlabs_model"` (Ricky-001-2): the ElevenLabs model, default
+    `eleven_multilingual_v2`; `eleven_v3` gets the nearest stability it takes (0, 0.5 or 1).
+  - Already ours, so not added: `show` with a poof (`reappear`), `trail_fwd` (turkeys' `"ahead"`), `stand_on`
+    (`elevated` / `perch`), beat `"flash"` (fx `flash`), shot `"fov"`. Camera `to_on` needs
+    kimcm86's camera, which we don't have.
+- **Checks and render tools:**
+  - CUT (seiussfy3): `check` warns (`~ frame:`, not counted) when someone's body hangs half out of the frame,
+    group shots too.
+  - `make_video.py check <name> --continuity` (seiussfy3, cut down): warns about jumps across the cut between two
+    beats in the same place: TELEPORT (more than 2.5 studs), POSTURE (sitting / standing), REAPPEAR, and PROP JUMP
+    (also across places). `"cut_ok": "why"` on the later beat silences its cut. Opt-in, because finished videos cut
+    on purpose a lot; their PLACE JUMP rule is left out, town stories change places
+    all the time.
+  - See-through props (negro0935, torreslarry242-spec): `glass_door`, `cell_bars` and `cage_door` (and any prop with
+    `"clear": true`) never count as BLOCK; the shot check looks through them.
+  - Props that grow or shrink on their path (a 7th value, the scale) are checked at their size at that moment
+    (ypv6wbr4mt-a11y). Someone swallowed under the floor is no EDGE problem (kietsmall161203-arch).
+  - Captions draw a word Fredoka can't (Vietnamese ơ, ư, ạ...) in Baloo 2 (OFL, `assets/fonts`;
+    kietsmall161203-arch).
+  - Plan `"fps": 30` (or 60; env `STORY_FPS`; kietsmall161203-arch): the video's frame rate, 24 by default.
+    Smoother motion; a render takes about fps/24 times as long. `verify` expects the plan's rate.
+  - Plan or beat `"mirror": "dark"` (relaxdosevl1): the bedroom mirrors are empty dark glass, nobody shows in them.
+  - `python bounce/tools/bleep.py bounce/clips/<name>` (jukez625, rewritten): a 1 kHz bleep over every script word
+    written with a `*` (`sh*t`); the captions keep the stars. Run it after `voice` / `voice --fit`; the clean voice
+    stays in `audio/vo_clean.wav`, so it's safe to run again. What the voice says for a starred word is up to the
+    voice: give it a `"say"` spelling if it reads the star.
+  - Already ours or not needed: snow kept off the lens (our weather starts 6 studs out), look `"base"`, the fast
+    quality (`final --fast`). Their ground fog washed our sets out and showed a hard edge: parked. Things on a
+    wall hiding with their wall was inside their own set.
+- **Fixes:** floor holes keep their shape across render jobs (seiussfy3); EEVEE's name on Blender 4.2-4.5
+  (tfburgosamador-spec); `give` turns the short way (Ricky-001-2); renders wait out a GPU that hasn't woken up
+  yet, up to 30 minutes (seiussfy3); the mix stops when a video has word timings but no `vo.wav`, `NO_VOICE=1`
+  allows it (kimcm86).

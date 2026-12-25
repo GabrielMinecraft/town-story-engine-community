@@ -170,8 +170,12 @@ def give(giver, taker, t, item, hold_from=None, hold_to=None, cheat=0.0):
     tx, ty = taker.value("root.x", t), taker.value("root.y", t)
     face_g = math.degrees(math.atan2(-(tx - gx), (ty + cheat - gy)))
     face_t = math.degrees(math.atan2(-(gx - tx), (gy + cheat - ty))) if cheat else face_g + 180.0
-    giver.move(t - 0.7, 0.25, {"root.yaw": face_g}, ease="smooth")          # turn to each other first
-    taker.move(t - 0.6, 0.25, {"root.yaw": face_t}, ease="smooth")
+
+    def near(a, t0, want):              # the short way round, never a near-full spin (Ricky-001-2's fork)
+        cur = a.value("root.yaw", t0)
+        return cur + ((want - cur + 180.0) % 360.0 - 180.0)
+    giver.move(t - 0.7, 0.25, {"root.yaw": near(giver, t - 0.7, face_g)}, ease="smooth")   # turn to each other first
+    taker.move(t - 0.6, 0.25, {"root.yaw": near(taker, t - 0.6, face_t)}, ease="smooth")
     reach = {"rarm.swing": 88.0, "rarm.raise": -6.0}
     giver.move(t - 0.4, 0.3, reach, ease="smooth")
     taker.move(t - 0.2, 0.25, reach, ease="smooth")

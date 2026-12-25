@@ -86,6 +86,14 @@ T = N.fill(T, toks, dur, a)
 json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3),
                guessed=guessed, speed=round(speed, 4)),
           open(os.path.join(clip, "timings.json"), "w"), indent=0)
+_cp = os.path.join(clip, "captions.json")       # audio_tools/fit_voice.py's captions belong to the voice just replaced
+if os.path.exists(_cp):
+    try:
+        if json.load(open(_cp, encoding="utf8")).get("by") == "fit_voice":
+            os.remove(_cp)
+            print("removed captions.json from fit_voice (the captions follow this voice's timings now)")
+    except ValueError:
+        pass
 print("raw %.1fs  tidy %.1fs  speed %.3f  final %.1fs (incl. %.1fs tail)  words %d  unaligned %d" % (
     len(a0) / SR, d0, speed, dur, TAIL_PAD, len(toks), len(guessed)))
 if guessed:

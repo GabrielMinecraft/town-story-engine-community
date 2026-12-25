@@ -112,14 +112,15 @@ def ledger(root=ROOT):
 
 
 def shipped(rows, today):
-    """{name: ship date} for every video that is out: "uploaded" (its ledger date), or "scheduled for <date>" once
-    that date has come."""
+    """{name: ship date} for every video that is out: "uploaded on <date>" (that day; an old plain "uploaded" row:
+    its ledger date, the day the row was written), or "scheduled for <date>" once that date has come."""
     out = {}
     for r in rows:
         st = r["status"].lower()
         m = re.search(r"scheduled for (\d{4}-\d\d-\d\d)", st)
         if st.startswith("uploaded") or "uploaded" in st.split(";")[0]:
-            out[r["name"]] = r["date"]
+            u = re.search(r"uploaded on (\d{4}-\d\d-\d\d)", st)
+            out[r["name"]] = (_date(u.group(1)) if u else None) or r["date"]
         elif m and _date(m.group(1)) and _date(m.group(1)) <= today:
             out[r["name"]] = _date(m.group(1))
     return out

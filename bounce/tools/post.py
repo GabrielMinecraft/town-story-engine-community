@@ -65,6 +65,10 @@ STYLES["word_top"] = dict(fonts=TOP_FONTS, cap=26.0 / 540, base=0.235, pitch=44 
 # "lower_mid": one small lowercase word at a time, a little below the middle (baseline ~73 % down), thin outline
 STYLES["word_low"] = dict(fonts=TOP_FONTS, cap=25.0 / 540, base=0.735, pitch=44 / 960, stroke=2.2 / 540,
                           track=0.0, wrap=0.9, color=(255, 255, 255), pop=True)
+# plan "hook" (idea from Ricky-001-2's fork): the rule as a big bold banner near the top while the hook is said,
+# Fredoka like the words, yellow by default, popping in. Up to three lines stay above the screen signs' safe box.
+STYLES["hook"] = dict(fonts=WORD_FONTS, cap=40.0 / 540, base=0.12, pitch=0.058, stroke=6.0 / 540, track=0.0,
+                      wrap=0.9, color=(250, 204, 21), pop=True)
 for _k, _c in (("gold", (250, 204, 21)), ("red", (239, 68, 68))):       # plan "highlights" in these styles
     STYLES["word_top_" + _k] = dict(STYLES["word_top"], cap=29.0 / 540, color=_c)
     STYLES["word_low_" + _k] = dict(STYLES["word_low"], cap=28.0 / 540, color=_c)
@@ -84,6 +88,41 @@ def _setvar(f, var):
         f.set_variation_by_axes(list(var))
     elif var:
         f.set_variation_by_name(var)
+
+
+# A word the style's font can't draw (Vietnamese ơ, ư, ạ...: Fredoka and Montserrat have no such letters) is drawn
+# in Baloo 2 ExtraBold instead, also rounded (OFL; kietsmall161203-arch's fork). Checked per letter with Pillow.
+FALLBACK_FONT = (os.path.join(ROOT, "assets", "fonts", "Baloo2-var.ttf"), (800,))
+_glyphs = {}
+
+
+def _has_glyph(path, ch):
+    """Whether the font at path draws ch (its mask differs from the missing-letter box)."""
+    key = (path, ch)
+    if key not in _glyphs:
+        try:
+            f = ImageFont.truetype(path, 40)
+            blank = Image.Image()._new(f.getmask("\uffff")).tobytes()
+            _glyphs[key] = Image.Image()._new(f.getmask(ch)).tobytes() != blank
+        except Exception:
+            _glyphs[key] = True                      # can't tell: keep the style's own font
+    return _glyphs[key]
+
+
+def _style_for(style, text):
+    """style, or "<style>~alt" (FALLBACK_FONT first) when the style's first font lacks a letter in text."""
+    fonts = STYLES[style]["fonts"]
+    first = next((p for p, _ in fonts if os.path.exists(p)), None)
+    if first is None or not os.path.exists(FALLBACK_FONT[0]):
+        return style
+    import unicodedata
+    text = unicodedata.normalize("NFC", text)
+    if all(c.isspace() or _has_glyph(first, c) for c in text):
+        return style
+    alt = style + "~alt"
+    if alt not in STYLES:
+        STYLES[alt] = dict(STYLES[style], fonts=[FALLBACK_FONT] + list(fonts))
+    return alt
 
 
 def _font(style, cap_px):
@@ -137,6 +176,7 @@ def _layout(img, text, style, baseline_px=None, scale=1.0):
     style's wrap width (one long word, e.g. "unbelievable" or "SHHHHHHHH") shrinks to fit, so a caption never runs
     off the sides (idea from anthonyFalter's fork)."""
     W, H = img.size
+    style = _style_for(style, text)                  # letters the font lacks: the fallback font (Baloo 2)
     st = STYLES[style]
     cap = st["cap"] * W * scale
     font = _font(style, round(cap * 4) / 4)
@@ -162,15 +202,20 @@ def _layout(img, text, style, baseline_px=None, scale=1.0):
 
 def _render(img, items, color, shadow=True):
     W, H = img.size
-    if shadow:
-        sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    if shadow and items:
+        # blur only the strip of the frame around the words, not the whole frame: same look, much less work
+        # (samjennings975-oss's fork). The strip reaches a font height plus the blur past every baseline.
+        pad = int(max(i[3].size for i in items) * 1.5 + 6 * max(i[5] for i in items)) + 4
+        top = max(0, int(min(i[2] for i in items)) - pad)
+        end = min(H, int(max(i[2] for i in items)) + pad)
+        sh = Image.new("RGBA", (W, max(1, end - top)), (0, 0, 0, 0))
         d = ImageDraw.Draw(sh)
         for ln, x, y, font, track, sw in items:
             xs, _ = _advances(font, ln, track)
             for ch, cx in zip(ln, xs):
-                d.text((x + cx + sw * 0.5, y + sw * 1.2), ch, font=font, anchor="ls", fill=(0, 0, 0, 110),
+                d.text((x + cx + sw * 0.5, y - top + sw * 1.2), ch, font=font, anchor="ls", fill=(0, 0, 0, 110),
                        stroke_width=sw, stroke_fill=(0, 0, 0, 110))
-        img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(1.0, sw * 1.1))))
+        img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(1.0, sw * 1.1))), (0, top))
     d = ImageDraw.Draw(img)
     for pass_ in ("stroke", "fill"):           # all strokes first so neighbouring letters' strokes never cover fills
         for ln, x, y, font, track, sw in items:
@@ -196,16 +241,32 @@ def _hex(c):
     return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def _draw_caps(img, live, t, fps, color=None):
+def _spoken(style):
+    """Is this a spoken-word caption (any "word*" style or a "group" phrase), not a title / sub / voice line?"""
+    return style == "group" or style.startswith("word")
+
+
+def caption_y_at(windows, t0):
+    """The baseline (share of the frame height) a beat's "caption_y" gives a spoken caption that starts at t0, or
+    None. windows: [[t0, t1, share], ...] from story_render (samjennings975-oss's fork)."""
+    for a, b, y in windows or ():
+        if a - 1e-6 <= t0 < b:
+            return y
+    return None
+
+
+def _draw_caps(img, live, t, fps, color=None, windows=None):
     """live: [(t0, t1, text, style)] -> draws title(s) first, then subs under the last title line. color: the
     spoken-word captions' colour instead of white (plan / settings "caption_color"; idea from yashhhh200's fork);
-    highlighted words keep their gold / red."""
+    highlighted words keep their gold / red. windows: beat "caption_y" ([[t0, t1, share]]): the spoken captions of
+    that stretch sit at that height instead of their style's (off a face or a sign)."""
     last_title_base = None
     order = {"title": 0, "big": 1, "voice": 2, "scream": 2, "sub": 3}
     for cap in sorted(live, key=lambda c: order.get(c[3], 9)):
         t0, t1, text, style = cap[:4]
+        at = caption_y_at(windows, t0) if _spoken(style) else None
         if style == "group":
-            _draw_group(img, cap, t, color)
+            _draw_group(img, cap, t, color, at)
             continue
         style = style if style in STYLES else "title"
         st = STYLES[style]
@@ -215,7 +276,7 @@ def _draw_caps(img, live, t, fps, color=None):
             if k < 3:
                 u = min(1.0, max(0.0, k / 3.0))
                 scale = 0.78 + 0.22 * (1 - (1 - u) ** 2)
-        base = None
+        base = at * img.size[1] if at is not None else None
         if style == "sub" and last_title_base is not None:
             base = last_title_base + st["below"] * img.size[1]
         items, lb = _layout(img, text, style, base, scale)
@@ -264,9 +325,19 @@ def group_captions(ws):
     return out
 
 
-def _draw_group(img, cap, t, color=None):
-    """A 2-4 word phrase centred at the word-caption height, wrapped to at most two lines; the word being said in
-    yellow and a touch bigger; a highlighted word (plan "highlights") keeps its gold / red when it isn't."""
+def _draw_hook(img, hook, t):
+    """The plan's "hook" banner: dict(t0, t1, text, color). Pops in like a word (3 frames), cuts out."""
+    k = (t - hook["t0"]) * 30.0
+    scale = 0.78 + 0.22 * (1 - (1 - min(1.0, max(0.0, k / 3.0))) ** 2) if k < 3 else 1.0
+    full, _ = _layout(img, hook["text"], "hook")              # line breaks of the full size: the pop never re-wraps
+    items, _ = _layout(img, "\n".join(i[0] for i in full), "hook", None, scale)
+    _render(img, items, _hex(hook.get("color")) or STYLES["hook"]["color"])
+
+
+def _draw_group(img, cap, t, color=None, at=None):
+    """A 2-4 word phrase centred at the word-caption height (or at `at`, a share of the frame height: beat
+    "caption_y"), wrapped to at most two lines; the word being said in yellow and a touch bigger; a highlighted
+    word (plan "highlights") keeps its gold / red when it isn't."""
     t0, t1, text, style, ws = cap[:5]
     st = STYLES["group"]
     W, H = img.size
@@ -301,7 +372,7 @@ def _draw_group(img, cap, t, color=None):
         row.append(j)
         rw += add
     lines.append((row, rw))
-    y0 = st["base"] * H - (len(lines) - 1) * st["pitch"] * H * scale / 2
+    y0 = (st["base"] if at is None else at) * H - (len(lines) - 1) * st["pitch"] * H * scale / 2
     for li, (row, rw) in enumerate(lines):
         x = (W - rw) / 2
         y = y0 + li * st["pitch"] * H * scale
@@ -468,6 +539,25 @@ def _tone(img, effects, t):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
 
 
+def _glitch(img, live, t, fps):
+    """Beat fx "glitch" (core/fx.py; idea from arnavbisht1115-cmyk's fork): bands of the frame slide sideways and
+    the red channel splits off. Seeded by the effect and the frame, so a re-render draws the same tear."""
+    a = np.asarray(img.convert("RGB")).copy()
+    H, W = a.shape[:2]
+    k = max(float(e.get("strength", 0.6)) for e in live)
+    px = W / 540.0                                          # the numbers below are 540-wide pixels
+    rng = np.random.default_rng([int(live[0].get("seed", 11)), int(round(t * fps))])
+    for _ in range(3 + int(5 * k)):
+        y0 = int(rng.integers(0, max(1, H - 4)))
+        band = max(2, int(rng.integers(2, int(10 + 28 * k)) * px))
+        dx = int(rng.integers(-int(6 + 20 * k), int(6 + 20 * k) + 1) * px)
+        a[y0:y0 + band] = np.roll(a[y0:y0 + band], dx, axis=1)
+    sh = max(1, int(round((1 + 3 * k) * px)))
+    a[:, :, 0] = np.roll(a[:, :, 0], sh, axis=1)           # red one way, blue the other: the colour split
+    a[:, :, 2] = np.roll(a[:, :, 2], -sh, axis=1)
+    return Image.fromarray(a, "RGB").convert("RGBA")
+
+
 def _flash_alpha(effects, t):
     a, col = 0.0, (255, 255, 255)
     for e in effects:
@@ -486,17 +576,20 @@ def _flash_alpha(effects, t):
 
 
 def captions(fdir, data):
-    """Burn flash effects, screen signs and captions into the rendered frames (in place), in that order: a caption
-    is never covered by a sign."""
+    """Burn glitches, tints, flash effects, screen signs, the hook banner and captions into the rendered frames (in
+    place), in that order: a caption is never covered by a sign."""
     caps = data.get("captions") or []
     flashes = [e for e in (data.get("effects") or []) if e.get("kind") == "flash"]
     tones = [e for e in (data.get("effects") or []) if e.get("kind") in ("tint", "vignette")]
+    glitches = [e for e in (data.get("effects") or []) if e.get("kind") == "glitch"]
     signs = data.get("screen_signs") or []
     mark = data.get("watermark")
-    if not caps and not flashes and not signs and not tones and not mark:
+    hook = data.get("hook")
+    if not caps and not flashes and not signs and not tones and not mark and not hook and not glitches:
         return
     fps = data["fps"]
     cc = _hex(data.get("caption_color"))
+    ywin = data.get("caption_y") or []
 
     def one(f):
         t = (int(os.path.basename(f)[:-4]) - 1) / fps
@@ -504,9 +597,13 @@ def captions(fdir, data):
         up = [s for s in signs if _sign_up(s, t)]
         fa, fcol = _flash_alpha(flashes, t)
         toned = any(_env(e, t) > 0.005 for e in tones)
-        if not live and not up and fa <= 0 and not toned and not mark:
+        hk = hook if hook and hook["t0"] <= t + 1e-6 < hook["t1"] else None
+        gl = [e for e in glitches if e["t"] <= t + 1e-6 < e["t"] + e.get("dur", 0.3)]
+        if not live and not up and fa <= 0 and not toned and not mark and not hk and not gl:
             return
         img = Image.open(f).convert("RGBA")
+        if gl:                                             # the picture tears; signs and captions stay clean on top
+            img = _glitch(img, gl, t, fps)
         if toned:
             img = _tone(img, tones, t)
         if fa > 0:
@@ -515,8 +612,10 @@ def captions(fdir, data):
             _draw_signs(img, up, t)
         if mark:
             _draw_watermark(img, mark)
+        if hk:
+            _draw_hook(img, hk, t)
         if live:
-            _draw_caps(img, live, t, fps, cc)
+            _draw_caps(img, live, t, fps, cc, ywin)
         img.convert("RGB").save(f, compress_level=1)     # a working file: quick to write matters more than small
 
     # frames are drawn side by side (samjennings975-oss's fork): same pixels, a few times faster

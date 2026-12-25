@@ -943,6 +943,11 @@ class Scene:
             extra["scales"] = scales
         if self.aura:                                # plan "aura": glowing energy fields (render/aura.py)
             extra["aura"] = self.aura
+        for k in ("sun_az", "dof"):                  # beat "sun_az" / "dof" (plan_story; render/blender_render.py)
+            if getattr(self, k, None) is not None:
+                extra[k] = float(getattr(self, k))
+        if getattr(self, "mirror", None):            # "mirror": "dark" (render/sets_school.py mirror())
+            extra["mirror"] = self.mirror
         if getattr(self, "lightshow", None):         # beat "lightshow": flicker / off / alarm (render/lightshow.py)
             extra["lightshow"] = self.lightshow
         if getattr(self, "stable_background", False):   # plan "stable_background" (RollyPanda's fork)

@@ -26,8 +26,8 @@ function uploadHtml(v){
       <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button id="usave">Save</button><span id="usmsg" class="note" role="status"></span></div></div>
     <div class="uledger"><b>Ledger</b> <span class="note">${lg.in_ledger?`now: <code>${esc(lg.status)}</code>`:"no row yet: saving adds one"}</span>
       <div class="ul-row">
-        <select id="ulkind"><option value="uploaded" ${lg.kind!=="scheduled"?"selected":""}>Uploaded</option><option value="scheduled" ${lg.kind==="scheduled"?"selected":""}>Scheduled for</option></select>
-        <input id="uldate" type="date" value="${esc(lg.date||today)}" ${lg.kind==="scheduled"?"":"hidden"}>
+        <select id="ulkind"><option value="uploaded" ${lg.kind!=="scheduled"?"selected":""}>Uploaded on</option><option value="scheduled" ${lg.kind==="scheduled"?"selected":""}>Scheduled for</option></select>
+        <input id="uldate" type="date" value="${esc(lg.date||today)}">
         <input id="ulnote" class="wide" maxlength="300" value="${esc(lg.kind?lg.note:"")}" placeholder="note (optional), e.g. re-uploaded with a new title">
         <button id="ulsave" class="ghost">Save to the ledger</button></div>
       ${many?`<div class="ul-row"><span class="note">Posted to:</span>
@@ -101,10 +101,9 @@ function wireUpload(v,name){
   ["ut","ud","ug","utt"].forEach(id=>{const el=$("#"+id); if(el) el.addEventListener("input",counts)}); counts();
   $("#usave").onclick=async()=>{const r=await up({action:"save",...txt()});
     $("#usmsg").innerHTML=r.error?`<b style="color:var(--bad)">${esc(r.error)}</b>`:`<span style="color:var(--ok)">${ic("check",12)} Saved</span>`};
-  $("#ulkind").onchange=()=>{$("#uldate").hidden=$("#ulkind").value!=="scheduled"};
   $("#ulsave").onclick=async()=>{
     const kind=$("#ulkind").value, date=$("#uldate").value;
-    if(!confirm(kind==="scheduled"?`Set this video to "scheduled for ${date}" in my-notes/video-ledger.md?`:`Set this video's status to "uploaded" in my-notes/video-ledger.md?`)) return;
+    if(!confirm(kind==="scheduled"?`Set this video to "scheduled for ${date}" in my-notes/video-ledger.md?`:`Set this video's status to "uploaded on ${date}" in my-notes/video-ledger.md? (The numbers are asked for 2 and 7 days after that.)`)) return;
     // posting to both: the ticks say which platforms' numbers will be asked for; none ticked = not sent
     const posted=[...document.querySelectorAll("[data-posted]")].filter(c=>c.checked).map(c=>c.dataset.posted);
     const r=await up({action:"status",kind,date,note:$("#ulnote").value,title:$("#ut").value,...(posted.length?{platforms:posted}:{})});

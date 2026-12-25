@@ -97,8 +97,10 @@ After `preview` or `final` finishes for a video, add a row to `my-notes/video-le
 status, output path). This is the running record of every video made in this folder. Before pitching new ideas,
 check it so we don't repeat a rule/hook we've already done.
 
-The dashboard's Upload panel can also set a video's ledger status to "uploaded" (the user does that there), so
-re-read the row before editing it.
+The dashboard's Upload panel can also set a video's ledger status to "uploaded on <date>" (the user does that
+there), so re-read the row before editing it. The row's own date is the day it was written; the date in the status is
+the day it went up, and the channel-numbers reminders count 2 and 7 days from it. Write it that way when you mark one
+by hand (old rows that only say "uploaded" count from the row date).
 
 ## Keep the ideas backlog
 

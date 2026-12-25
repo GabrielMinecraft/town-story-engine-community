@@ -47,7 +47,10 @@ if job["engine"] == "cycles":
     except Exception as e:
         print("cpu render", e)
 else:
-    R.engine = "BLENDER_EEVEE"
+    try:
+        R.engine = "BLENDER_EEVEE"
+    except TypeError:                 # Blender 4.2-4.5 call it BLENDER_EEVEE_NEXT (tfburgosamador-spec's fork)
+        R.engine = "BLENDER_EEVEE_NEXT"
     scene.eevee.taa_render_samples = job["samples"]
     for attr, val in (("use_raytracing", True), ("use_shadows", True), ("shadow_ray_count", 3),
                       ("shadow_step_count", 12), ("use_fast_gi", True)):

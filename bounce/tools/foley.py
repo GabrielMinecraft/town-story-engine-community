@@ -13,6 +13,8 @@ Rules (what makes it feel produced, not sloppy):
 - body impacts: a body fall + a soft punch; legs flopping, sitting, getting up: cloth / soft hits;
   jumps: cloth on take-off, a soft hit + step on landing.
 - story-placed effects (sparkle, ding, boing, ...) pass through untouched.
+- opt-in (plan / settings "prop_pops": true; idea from renzovisser069's fork): a soft pop each time a prop or
+  creature appears mid-beat (its "show" time), unless a story sound is already within 0.15 s.
 - a whoosh only when the PLACE changes at a cut (not on every cut).
 - one ambience bed per segment from the set (amb_* in setinfo), crossfaded at the cuts.
 """
@@ -44,7 +46,7 @@ def _att(fr, actor):
     return max(0.15, min(1.0, 9.0 / max(1e-3, d))), loc
 
 
-def segment(bake, base, set_name, prev_set=None):
+def segment(bake, base, set_name, prev_set=None, pops=False):
     fx = []
     dur = len(bake["frames"]) / bake["fps"]
     for e in bake.get("events", []):
@@ -78,6 +80,15 @@ def segment(bake, base, set_name, prev_set=None):
         elif n == "land":
             fx.append([T, "step_" + surf, round(0.35 * g * e.get("heavy", 1.0), 3)])
             fx.append([T, "hit_soft_light", round(0.35 * g * e.get("heavy", 1.0), 3)])
+    if pops:                          # plan / settings "prop_pops": a pop when a prop appears mid-beat
+        placed = [e["t"] for e in bake.get("effects", []) if e.get("kind") == "sfx"]
+        for pr in bake.get("props", []):
+            if pr.get("kind") == "sign":                   # signs pop in with their own look
+                continue
+            for tv, on in sorted(pr.get("vis") or [])[1:]:
+                if on and 0.02 < tv < dur and not any(abs(tv - p) < 0.15 for p in placed):
+                    fx.append([round(base + tv, 3), "pop", 0.5])
+                    placed.append(tv)                      # two props at once: one pop
     if prev_set is not None and _place(prev_set) != _place(set_name):
         fx.append([round(base, 3), "whoosh", 0.2])
     info = setinfo.get(set_name)

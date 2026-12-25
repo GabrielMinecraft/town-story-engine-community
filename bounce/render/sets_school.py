@@ -111,11 +111,21 @@ def center_caps(ob):
     return ob
 
 
-def mirror(loc, w, h, yaw=0.0):
-    """Real mirror: metallic glass + a planar light probe (EEVEE renders true reflections on it)."""
+def mirror(loc, w, h, yaw=0.0, dark=False):
+    """Real mirror: metallic glass + a planar light probe (EEVEE renders true reflections on it).
+    dark=True (plan / beat "mirror": "dark"; relaxdosevl1's fork): an EMPTY dark glass with a cold sheen and no
+    probe, so nobody shows in it (horror: "he wasn't in the mirror")."""
     m = bpy.data.materials.new("mirror")
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
+    if dark:
+        b.inputs["Base Color"].default_value = hexcol("#0b1219")
+        b.inputs["Metallic"].default_value = 0.0
+        b.inputs["Roughness"].default_value = 0.2
+        for k, v in (("Specular IOR Level", 0.85), ("Emission Color", hexcol("#1b3347")), ("Emission Strength", 0.35)):
+            if k in b.inputs:                       # names differ across Blender versions
+                b.inputs[k].default_value = v
+        return box("mirror", loc, (w, 0.05, h), m, yaw=yaw, bevel=0)
     b.inputs["Base Color"].default_value = (0.92, 0.95, 0.98, 1)
     b.inputs["Metallic"].default_value = 1.0
     b.inputs["Roughness"].default_value = 0.0
@@ -444,7 +454,7 @@ def bedroom_classic(rng, lk, clock_window=False):
 
     def back():                                  # y = -Y: mirror (centre), window (right), posters
         out = []
-        out.append(mirror((0.0, -Y + 0.46, 4.6), 3.6, 7.2))
+        out.append(mirror((0.0, -Y + 0.46, 4.6), 3.6, 7.2, dark=lk.get("mirror") == "dark"))
         fr = Batch("mirror_frame")
         wood = mat("frame_wood", "#8a5a33", 0.5)
         fr.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)
@@ -569,7 +579,7 @@ def bedroom(rng, lk):
             B.cone((x, y, zz - 0.2), 0.14, 0.1, 0.3, bulb, sides=6)
 
     def back():                                  # y = -Y: mirror (centre), window (right), corkboard (left), lights
-        out = [mirror((0.0, -Y + 0.46, 4.6), 3.6, 7.2)]
+        out = [mirror((0.0, -Y + 0.46, 4.6), 3.6, 7.2, dark=lk.get("mirror") == "dark")]
         wb = Batch("window")
         wb.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)                    # mirror frame
         if nightwin:

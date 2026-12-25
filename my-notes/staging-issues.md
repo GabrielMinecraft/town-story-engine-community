@@ -16,6 +16,9 @@ lesson came from is in brackets. Skim this before staging a new plan.json. Add n
   prop and frame it with `"on": "prop:<name>"` (wall_clock_0..3 in front of town_hall's clock). [im_board]
 - **`voice` reuses audio/vo_raw.mp3 unless `--redo`:** after changing script.txt, `voice <name> --redo`; the TTS
   reads a trailing hyphen ("I'm b-") as "dash": write a cut-off as "I'm bor...". [im_board]
+- **A voice fix after staging: `voice --fit`, not `--redo`.** `--redo` re-times every word, so every action and cut
+  moves; `voice <name> --fit [--words Name]` speaks the sentences again fitted to the old times (then `post`). Made-up
+  names: plan.json `"say": {"Nubi": "Nooby"}` before the voice. A later plain `voice` goes back to the original take.
 - **Write script.txt without a BOM** (PowerShell `Set-Content utf8` adds one): it lands in the first caption. [lock_up]
 - **`make_video.py new` splits a beat at "Mr."**: merge it back. [left_hanging]
 - **`story_render.py --segs 0,5,10`** re-renders only those beats (then re-joins and re-mixes everything): ~40 s per

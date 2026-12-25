@@ -8,6 +8,7 @@ Flags, per shot (sampled just after the cut and at its middle):
   BLOCK   another character or a box prop sits between the lens and the subject's head
   INSIDE  the camera is inside a character or a box prop
   EDGE    the subject's head is cut off or pushed to the frame edge
+  (CUT    the subject's body hangs half out of the frame, group shots too: a warning, body_cuts(); seiussfy3's fork)
   TINY    the subject fills less than 12 % of the frame height
   CLIP    bodies overlap a creature, or extras overlap cast/each other (the old check skipped extras)
 
@@ -96,10 +97,17 @@ def _prop_boxes(S, t):
         if p.get("kind") in ("box", "lib") and not p.get("ridden") and _visible_prop(p, t):
             x, y, z, yaw = _prop_at(p, t)
             sx, sy, sz = p["size"]
+            ks = [k for k in sorted(p.get("path") or [], key=lambda k: k[0]) if len(k) > 6]
+            if ks:                                     # path keys with a 7th value (scale, absolute, as the renderer
+                prev = ([k for k in ks if k[0] <= t] or ks[:1])[-1]    # keys it): the prop grows / shrinks, so
+                nxt = next((k for k in ks if k[0] > t), prev)          # its box does too (ypv6wbr4mt-a11y's fork)
+                u = (t - prev[0]) / (nxt[0] - prev[0]) if nxt[0] > prev[0] else 0.0
+                sc = (prev[6] + (nxt[6] - prev[6]) * max(0.0, min(1.0, u))) / float(p.get("scale") or 1.0)
+                sx, sy, sz = sx * sc, sy * sc, sz * sc
             if abs(((yaw + 45) % 180) - 45) > 45:          # turned ~90 deg: swap the footprint
                 sx, sy = sy, sx
-            if sz < 0.3:                       # flat things on the floor (mud, paper) never block
-                continue
+            if sz < 0.3 or p.get("clear"):     # flat things on the floor (mud, paper) and see-through ones
+                continue                       # (glass, bars: propinfo.CLEAR or prop "clear": true) never block
             out.append(((p.get("name") or "prop") + "@(%.0f,%.0f)" % (x, y), [x - sx / 2, y - sy / 2, z], [x + sx / 2, y + sy / 2, z + sz]))
     return out
 
@@ -383,6 +391,8 @@ def _shot_problems(S, t, cam, subj, others, geo=None, act=None):
     rel = _sub(head, p)
     depth = _dot(rel, fwd)
     th = math.tan(math.radians(fov) / 2)
+    if b["top"] < 0.3:                           # gone under the floor on purpose (swallowed): nothing to judge, not
+        return out                               # even EDGE (kietsmall161203-arch's fork)
     if depth <= 0.1:
         return ["EDGE: %s is behind the camera" % subj.name]
     yv = _dot(rel, up) / (depth * th) / 2            # -0.5..0.5 of frame height
@@ -501,6 +511,36 @@ def angle_repeats(S):
         why = same_angle(cam_view(c0, max(t0, t1 - 0.05)), cam_view(c1, t1 + 0.05))
         if why:
             out.append("cut at %.2fs goes to nearly the same angle (%s): change the side, height or size" % (t1, why))
+    return out
+
+
+def body_cuts(S):
+    """Warnings (not problems) for a subject whose body centre sits past 38 % from the middle of the frame, so half
+    the body hangs out of it, in group shots too, where EDGE only judges the group. Sampled like check. The CUT rule
+    from seiussfy3's fork (theirs fails the beat; here it only warns, as old videos frame tight on purpose)."""
+    out, seen = [], set()
+    cuts = sorted(S.cuts, key=lambda c: c[0])
+    for k, (t0, cam) in enumerate(cuts):
+        t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration
+        info = getattr(cam, "info", None) or {}
+        for subj in [a for a in info.get("subjects", []) if a.visible_at(t0 + 0.05)]:
+            for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
+                s = cam.sample(t)
+                p, fov = list(s["pos"]), s["fov"]
+                fwd = _norm(_sub(list(s["target"]), p))
+                right = _norm(_cross(fwd, [0, 0, 1]))
+                b = _bounds(subj, t)
+                if b["top"] < 0.3:
+                    continue
+                rel = _sub([(b["min"][q] + b["max"][q]) / 2 for q in range(3)], p)
+                d = _dot(rel, fwd)
+                if d <= 0.1:
+                    continue
+                xm = _dot(rel, right) / (d * math.tan(math.radians(fov) / 2) * ASPECT) / 2
+                if abs(xm) > 0.38 and (k, subj.name) not in seen:
+                    seen.add((k, subj.name))
+                    out.append("shot %.1f-%.1fs CUT: %s's body is half out of the frame (its middle at %d%% of the "
+                               "width): frame wider, or move them in" % (t0, t1, subj.name, round((xm + 0.5) * 100)))
     return out
 
 

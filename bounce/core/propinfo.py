@@ -325,6 +325,9 @@ PROPS.update({
     "chandelier_off": dict(size=(7.4, 7.4, 7.4)),                # the same, candles out
 })
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
+# See-through props: glass, bars. The shot check looks through them instead of calling them a wall in front of the
+# subject (negro0935's and torreslarry242-spec's forks). A plan prop can say "clear": true too.
+CLEAR = {"glass_door", "cell_bars", "cage_door"}
 
 # Furniture tops per set: name -> (x0, y0, x1, y1, z). A prop "on" one gets z = top and x/y clamped inside.
 SURFACES = {

@@ -103,6 +103,12 @@ os.makedirs(fdir, exist_ok=True)
 for f in glob.glob(os.path.join(fdir, "*.png")):
     os.remove(f)
 import foley  # noqa: E402
+_pp0 = os.path.join(clip, "plan.json")
+prop_pops = (json.load(open(_pp0, encoding="utf8")) if os.path.exists(_pp0) else {}).get("prop_pops")
+if prop_pops is None:                  # plan.json, else settings.json "prop_pops" (off unless asked for)
+    sys.path.insert(0, ROOT)
+    import settings                    # noqa: E402
+    prop_pops = settings.load().get("prop_pops", False)
 sfx, pairs, amb, dips = [], [], [], []
 screen_signs = []               # plan "signs" with "screen" from every segment, in whole-video time (drawn by post.py)
 prev_set = None
@@ -119,7 +125,7 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
         pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1))))
     bake = json.load(open(os.path.join(clip, "segs", str(i), "bake.json")))
     base = f0 / FPS
-    fx, bed = foley.segment(bake, base, set_name, prev_set)
+    fx, bed = foley.segment(bake, base, set_name, prev_set, pops=bool(prop_pops))
     sfx += fx
     if bed and args.ambience:          # ambience beds read as hiss/noise to the user: off unless asked for
         amb.append(bed)
@@ -243,8 +249,43 @@ try:
     post._hex(cap_color)
 except ValueError as e:
     sys.exit(str(e))
+# beat "caption_y": 0.86 = that beat's spoken captions sit 86 % down the frame (0.61 is normal), off a face or a sign
+# (samjennings975-oss's fork). A caption goes by the beat it starts in.
+cap_y = []
+for i, bt in enumerate(_beats if len(_beats) == len(story.SEGMENTS) else []):
+    if bt.get("caption_y") is None:
+        continue
+    try:
+        y_ = float(bt["caption_y"])
+    except (TypeError, ValueError):
+        y_ = -1.0
+    if not 0.1 <= y_ <= 0.92:
+        sys.exit('beat %d: "caption_y" is a share of the frame height from the top, 0.1 to 0.92 (0.61 is normal), '
+                 'not %r' % (i, bt["caption_y"]))
+    f0, f1 = story.frames_of(*story.SEGMENTS[i][1:3])
+    cap_y.append([f0 / FPS, f1 / FPS, y_])
+# plan "hook": "NOBODY CAN LIE" or {"text", "until": seconds | "wN" (word N of the whole script), "color"}: the
+# rule as a big banner near the top, from the start to the end of the first beat (idea from Ricky-001-2's fork)
+hook = plan_cfg.get("hook")
+if hook:
+    hook = {"text": hook} if isinstance(hook, str) else dict(hook)
+    text_ = str(hook.get("text") or "").strip()
+    until = hook.get("until", story.SEGMENTS[0][2])
+    try:
+        if isinstance(until, str) and until.startswith("w"):
+            until = times[int(until[1:])][0]
+        until = float(until)
+        post._hex(hook.get("color"))
+    except (ValueError, IndexError) as e:
+        sys.exit('plan.json "hook": "until" is seconds or "wN" (word N of the script), "color" like "#facc15" (%s)'
+                 % e)
+    if not text_:
+        sys.exit('plan.json "hook" needs "text"')
+    if cap_mode == "caps_top":
+        sys.exit('plan.json "hook" and "captions": "caps_top" both sit at the top of the frame: use one of them')
+    hook = dict(t0=0.0, t1=min(until, tm["duration"]), text=text_, color=hook.get("color"))
 data = dict(fps=FPS, captions=caps, effects=[], screen_signs=screen_signs, watermark=str(mark or "").strip(),
-            **({"caption_color": cap_color} if cap_color else {}))
+            caption_y=cap_y, hook=hook or None, **({"caption_color": cap_color} if cap_color else {}))
 # the graded frames before captions -> clean.mp4 (no sound): tools/thumbnail.py grabs caption-free frames from it
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(fdir, "%04d.png"),
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "fast",

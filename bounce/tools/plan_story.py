@@ -11,6 +11,8 @@ writes this stub there (the dashboard looks for it; a clip without plan.json can
 plan.json
 {
   "cast": {"leo": "red", "mia": "mia"},                 role -> avatar (assets/avatars_classic/<avatar> preferred)
+  "hook": "NOBODY CAN LIE",   optional: the rule as a big yellow banner near the top through the first beat, or
+                              {"text", "until": seconds | "wN" (word N of the script), "color": "#hex"} (post.py)
   "beats": [
     {"text": "In this world, when you fall for someone, you literally fall.",   exact script words, in order
      "set": "school_front",                                                     render/sets.py, sets_school, setlib
@@ -40,6 +42,9 @@ plan.json
                                 overlapping ones stack, first listed wins; check skips them). Test:
                                 scenes/screensigntest.py
      "look": "hall_night",      optional look override
+     "caption_y": 0.86,         this beat's spoken captions sit 86 % down the frame instead of 61 %, off a face or a
+                                sign (0.1-0.92; a caption goes by the beat it starts in; the watermark is at 0.77-0.8,
+                                so 0.86+ or 0.7- clears it; samjennings975-oss's fork)
      "touch_ok": {"kai~nia": "they hug"},   contact on purpose: `make_video.py check --through` lists it, not a problem
      "lightshow": [{"kind": "flicker", "at": "w3", "until": "w8", "depth": 0.8}],   the set's lamps stutter; "off"
                                 ("level": 0.2) dims them; "alarm" ("pos": [[x, y, z], ..], "energy", "rate") pulses
@@ -118,6 +123,11 @@ marks), laugh (until, big), erase (part: "Left Arm": the end of that limb is rub
 ["scarf:#c0392b", "skates"]} (also plan-wide; scarf, boots, skates, hat), "lead": 1.5 (the beat starts that long
 before its first word); creatures fish / donkey / doodle_dog / stickman / dragon / potato_cat take "talk": [["w3",
 "w9"]] (jaw flaps), "donkey" takes "acts" (moves/donkey_moves.py) and shots can be "on" its id; "pigeon:hat".
+Fork review round 2 (2026-12-25, STORY_PIPELINE): sidestep (to [x, y] | x, dur), swap (with), freeze (until,
+sound) / unfreeze and beat "frozen": [names], tremble (until, amp, face), drop "feet": true, turn "dur" / "steps"
+(+ "side": "r"), pose "dur", poses "bow" / "strain"; beat "sun_az", "dof", "bus_y" / "bus_speed"; shot "width", height
+"raised"; followers "face_at" / "face_step"; plan / beat "mirror": "dark", plan "fps", beat "cut_ok" (check
+--continuity), prop "clear": true (see-through: never blocks a shot).
 Actors with no actions in a beat stay alive (breathing). Shots: omitted -> automatic coverage (a cut every
 <= 2.2 s, size/angle variety, follow on walkers, a low kick shot on every fall, a punch on reactions).
 """
@@ -150,6 +160,20 @@ import fight as FT  # noqa: E402
 
 F = anim.F30
 FPS = 24
+DEFAULT_FPS = 24
+
+
+def plan_fps(p):
+    """A plan's frame rate: env STORY_FPS, else plan.json "fps" (12-60, e.g. 30 or 60 for smoother motion: the
+    animation is sampled in continuous time, so any rate works; renders take about rate/24 times as long), else 24."""
+    v = os.environ.get("STORY_FPS") or (p or {}).get("fps") or DEFAULT_FPS
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        raise SystemExit("plan \"fps\" must be a whole number (24, 30, 60), got %r" % (v,))
+    if not 12 <= v <= 60:
+        raise SystemExit("plan \"fps\" must be 12-60, got %d" % v)
+    return v
 AUTO = [("medium", "chest", 20), ("wide", "chest", -35), ("close", "chest", 10), ("medium", "high", 55),
         ("medium", "ground", -50), ("wide", "high", 120), ("close", "chest", -25)]
 # verbs that make someone the one to watch: an automatic close-up shows them, not the first cast member (xuz24's fork)
@@ -169,6 +193,8 @@ class Plan:
     def __init__(self, clip):
         self.clip = clip
         self.p = json.load(open(os.path.join(clip, "plan.json"), encoding="utf8"))
+        global FPS                                     # frames per second: env STORY_FPS, else plan "fps", else 24
+        FPS = plan_fps(self.p)                         # (kietsmall161203-arch's fork); never the last clip's rate
         tp = os.path.join(clip, "timings.json")
         self.tm = json.load(open(tp)) if os.path.exists(tp) else None
         self._time_beats()
@@ -270,6 +296,30 @@ def slide(a, s, dist, dur=0.45):
         d = dist * (1 - (1 - u) ** 3)
         yaw = math.radians(actor.value("root.yaw", t))
         return {"root.x": -math.sin(yaw) * d, "root.y": math.cos(yaw) * d}
+
+
+def sidestep(a, s, x, y, dur=0.6):
+    """One big step to (x, y) without turning (sideways, or a half step back): the near leg reaches out, the other
+    closes, a small hop and lean. Real position keys (a later walk starts from the new spot). Mauuuu111's fork."""
+    x0, y0 = a.value("root.x", s), a.value("root.y", s)
+    yaw = math.radians(a.value("root.yaw", s))
+    side = (x - x0) * math.cos(yaw) + (y - y0) * math.sin(yaw)     # the step along their side axis (yaw 0: +x)
+    lead, other = ("rleg", "lleg") if side > 0 else ("lleg", "rleg")   # the leg on that side reaches out first
+    lean = 5.0 if side > 0 else -5.0
+    a.hold(s, ["root.x", "root.y"])
+    a.ch["root.x"].key(s + dur, x, "smooth")
+    a.ch["root.y"].key(s + dur, y, "smooth")
+
+    @a.layer
+    def fn(actor, t):
+        if t <= s or t >= s + dur:
+            return {}
+        u = (t - s) / dur
+        up = math.sin(math.pi * u)
+        return {"root.z": 0.16 * abs(math.sin(2 * math.pi * u)),
+                lead + ".raise": 30 * math.sin(math.pi * min(1.0, u / 0.8)),
+                other + ".raise": 22 * math.sin(math.pi * max(0.0, (u - 0.2) / 0.8)),
+                "arms.raise": 14 * up, "torso.roll": lean * math.sin(2 * math.pi * u)}
 
 
 def backwards(a, s, e, dist):
@@ -846,9 +896,11 @@ def laugh(S, a, t0, t1, big=1.0):
 
 def add_followers(S, b, at, actors, cast, seed):
     """beat["followers"]: [{"leader": "jax", "n": 30, "cols": 5, "gap": 2.0, "row": 2.2, "back": 3.0,
-    "leave": "w12", "gait": "walk", "avatars": [...]}] -> extras in a block BEHIND the leader that walk where he
-    walks (same start/end, each a beat later), stand idle when he stands, and with "leave" turn around one by one
-    and walk away. Formation is built against the leader's heading over the beat."""
+    "leave": "w12", "gait": "walk", "avatars": [...], "face": "sleep", "face_at": "w3", "face_step": 0.05}] ->
+    extras in a block BEHIND the leader that walk where he walks (same start/end, each a beat later), stand idle when
+    he stands, and with "leave" turn around one by one and walk away. "face" alone: their face all beat; with
+    "face_at": they change to it on that cue, "face_step" s apart. Formation is built against the leader's heading
+    over the beat."""
     import random
     for k, fd in enumerate(b.get("followers", [])):
         L = actors[fd["leader"]]
@@ -873,7 +925,12 @@ def add_followers(S, b, at, actors, cast, seed):
             yaw = math.degrees(math.atan2(-fx, fy))
             a = S.actor(crowd._name(S), avatar=rng.choice(pool), x=sx, y=sy, yaw=yaw)
             a.extra = True
-            a.face(0.0, fd.get("face") or rng.choice(("happy", "neutral", "joy", "smug")))
+            mood = rng.choice(("happy", "neutral", "joy", "smug"))
+            if fd.get("face") and "face_at" in fd:      # everyone changes face on a cue, one by one ("face_step"
+                a.face(0.0, mood)                       # s apart; kietsmall161203-arch's fork)
+                a.face(at(fd["face_at"]) + i * float(fd.get("face_step", 0.0)), fd["face"])
+            else:
+                a.face(0.0, fd.get("face") or mood)
             if "appear" in fd:                          # pops in on a cue (one by one, front rows first)
                 ta = at(fd["appear"]) + i * fd.get("appear_step", 0.03)
                 a.visible = [(0.0, False), (ta, True)]
@@ -2284,6 +2341,9 @@ def build_beat(plan, i):
             stone_to(actors[name], 0.0, float(st), 0.0)
             if float(st) >= 0.99:                        # starts the beat a full statue: no drift until a crack
                 freeze_from(actors[name], 0.0)
+    for name in (b.get("frozen") or []):                # "frozen": ["mom"] = stopped in time all beat (no breath or
+        if name in actors:                              # drift; verb "unfreeze" lets go; ypv6wbr4mt-a11y's fork)
+            freeze_from(actors[name], 0.0)
     for name, v in (b.get("faded") or {}).items():      # "faded": {"mia": 0.75} = starts the beat see-through
         if name in actors:
             fade_to(actors[name], 0.0, float(v), 0.0)
@@ -2314,6 +2374,12 @@ def build_beat(plan, i):
     if b.get("lightshow"):                              # lamps flicker / go off / red alarm (render/lightshow.py)
         S.lightshow = [dict(e, at=at(e.get("at", 0.0)), until=at(e["until"]) if "until" in e else S.duration)
                        for e in b["lightshow"]]
+    if b.get("sun_az") is not None:                     # "sun_az": 134 = the sun comes from there this beat (deg;
+        S.sun_az = float(b["sun_az"])                   # the look's own otherwise): a shot looking against the sun
+    if b.get("dof") is not None:                        # keeps faces lit. "dof": -1 = no background blur this beat,
+        S.dof = float(b["dof"])                         # >0 = that f-stop (kimcm86's fork)
+    if b.get("mirror", plan.p.get("mirror")):           # "mirror": "dark" (beat, or the whole plan) = the bedrooms'
+        S.mirror = str(b.get("mirror", plan.p.get("mirror")))   # mirror is empty dark glass (relaxdosevl1's fork)
     dur = S.duration
     for name, hs in (b.get("hair") or {}).items():   # hair kit state at the beat start: {"jax": {"hairs": 3,
         if name in actors:                              # "bald": 1, "lie_color": "#7a4a0c"}} (each beat is built
@@ -2358,10 +2424,17 @@ def build_beat(plan, i):
         elif verb == "drop":
             h = d.get("height", 8.0)
             drop_from(a, max(0.0, t - d.get("time", 0.7)), t, h)
-            fall_now(S, a, t, face=d.get("face"))
-            S.effect(t, "sfx", name="thud", gain=1.0)
-            S.effect(t, "impact", pos=(a.value("root.x", t), a.value("root.y", t), 0.3))
-            falls.append((t, a))
+            k = float(getattr(a, "scale", 1.0) or 1.0)
+            if d.get("feet"):                        # "feet": true = lands standing up (torreslarry242-spec's fork)
+                J.land(a, t, scene=S, heavy=1.3)     # the jumps' landing: crouch, spring up, dust at the feet
+                S.effect(t, "sfx", name="hit_soft_light", gain=0.6)
+                reactions.append((t, a))
+            else:
+                fall_now(S, a, t, face=d.get("face"))
+                S.effect(t, "sfx", name="thud", gain=1.0)
+                S.effect(t, "impact", pos=(a.value("root.x", t), a.value("root.y", t), 0.3),
+                         **({"radius": 2.0 * k} if k != 1.0 else {}))
+                falls.append((t, a))
         elif verb == "fall_back":
             FL.fall_back(a, t, scene=S)
             S.effect(t + 0.2, "sfx", name="thud", gain=0.8)
@@ -2387,8 +2460,8 @@ def build_beat(plan, i):
             if d.get("face"):
                 a.face(t, d["face"])
             a.key(t, A._full(d["pose"]))
-        elif verb == "pose":
-            A.pose(a, t, d["pose"], face=d.get("face"))
+        elif verb == "pose":                         # optional "dur" (s): a slow, smooth travel into the pose instead
+            A.pose(a, t, d["pose"], dur=d.get("dur"), face=d.get("face"))   # of a snap (tfburgosamador-spec's fork)
             reactions.append((t, a))
         elif verb == "look":
             A.look(a, t, turn=d.get("turn", 0.0), nod=d.get("nod", 0.0))
@@ -2404,6 +2477,27 @@ def build_beat(plan, i):
             A.point(a, t, at_xy=tuple(d.get("xy", (0.0, 8.0))), face=d.get("face"))
         elif verb == "face":
             a.face(t, d["face"])
+        elif verb == "turn" and (d.get("steps") or d.get("dur")):   # kimcm86's fork: a slow turn round
+            cur = a.value("root.yaw", t)                 # {"yaw": 180, "dur": 0.6}: the body turns smoothly;
+            dl = ((d.get("yaw", 0.0) - cur + 180) % 360) - 180   # + "steps": 4 = on small steps, head first;
+            if abs(abs(dl) - 180) < 1 and d.get("side") == "r":  # "side": "r" turns a half circle rightwards
+                dl = -180.0
+            D_ = float(d.get("dur", 0.6))
+            sg = 1 if dl > 0 else -1
+            a.move(t, min(0.14, D_ / 2), {"head.turn": -sg * 30}, ease="smooth")     # the head leads
+            a.move(t + 0.6 * D_, 0.4 * D_, {"head.turn": 0}, ease="smooth")
+            n_ = int(d.get("steps") or 0)
+            if n_ <= 0:
+                a.move(t, D_, {"root.yaw": cur + dl}, ease="smooth")
+            else:
+                q_ = D_ / n_
+                for k_ in range(n_):                     # each step: one leg lifts and swings, the body turns a bit
+                    lg_ = "lleg" if (k_ % 2 == 0) == (dl > 0) else "rleg"
+                    ts_ = t + k_ * q_
+                    a.move(ts_, q_, {"root.yaw": cur + dl * (k_ + 1) / n_}, ease="linear")
+                    a.move(ts_, 0.45 * q_, {lg_ + ".swing": 14, lg_ + ".raise": 6}, ease="out")
+                    a.move(ts_ + 0.45 * q_, 0.5 * q_, {lg_ + ".swing": 0, lg_ + ".raise": 0}, ease="smooth")
+            reactions.append((t, a))
         elif verb == "turn":
             W.turn(a, t, d.get("yaw", 0.0), scene=S)
         elif verb == "alive":
@@ -2753,6 +2847,49 @@ def build_beat(plan, i):
             reactions.append((t, a))
         elif verb == "hide":
             a.show(t, False)
+        elif verb == "swap":                         # {"with": "mia"}: a body swap: a flash and sparkles on both
+            other = actors[d["with"]]                # (mo10salih-ops's fork); swap "avatars" in the next beat
+            for p in (a, other):
+                S.effect(t, "sparkle", pos=(p.value("root.x", t), p.value("root.y", t), 2.5), n=8, area=1.8)
+            S.effect(t, "flash", color="#f5e1ff", half=1.5, peak=0.35, frames=5)
+            S.effect(t, "sfx", name="ui_pop", gain=0.6)
+            S.effect(t, "sfx", name="sparkle", gain=0.5)
+            busy.add(other.name)
+            reactions.append((t, a))
+            reactions.append((t, other))
+        elif verb == "freeze":                       # time stops for them (no breath, no drift, no settle; not stone):
+            freeze_from(a, t)                        # {"until": "w9"} thaws; "sound": false (ypv6wbr4mt-a11y's fork)
+            if d.get("sound", True):
+                S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 4.0), n=3, area=1.2)
+                S.effect(t, "sfx", name="ding", gain=0.4)
+            if "until" in d:
+                unfreeze_at(a, at(d["until"]))
+            reactions.append((t, a))
+        elif verb == "unfreeze":                     # time runs again for them
+            unfreeze_at(a, t)
+        elif verb == "tremble":                      # {"until": "w9", "amp": 1.0, "face": "scared"}: shaking with fear
+            t_end = at(d["until"]) if "until" in d else dur     # (pearbearr's fork; ~7 Hz: 11 Hz strobes at 24 fps)
+            k_amp = float(d.get("amp", 1.0))
+            if d.get("face"):
+                a.face(t, d["face"])
+
+            def _tremble(actor, tt, s=t, e=t_end, k=k_amp):
+                if tt < s or tt > e:
+                    return {}
+                env = min(1.0, (tt - s) / 0.12, (e - tt) / 0.12)
+                q = (math.sin(2 * math.pi * 7.3 * (tt - s)) + 0.45 * math.sin(2 * math.pi * 4.1 * (tt - s) + 1.3)) \
+                    * k * max(0.0, env)
+                return {"root.x": 0.05 * q, "lleg.swing": 4 * q, "rleg.swing": -4 * q, "torso.pitch": 1.4 * q,
+                        "head.nod": 1.8 * q, "larm.raise": 2.5 * q, "rarm.raise": -2.5 * q}
+            a.layer(_tremble)
+            reactions.append((t, a))
+        elif verb == "sidestep":                     # {"to": [x, y]} or {"x": 1.5}: one step there without turning
+            if "to" in d:                            # (Mauuuu111's fork)
+                tx, ty = float(d["to"][0]), float(d["to"][1])
+            else:
+                tx, ty = float(d["x"]), a.value("root.y", t)
+            sidestep(a, t, tx, ty, float(d.get("dur", 0.6)))
+            walkers.append((t, a))
         elif verb == "vanish":                       # gone forever: poof of sparkles and the person disappears
             a.show(t, False)
             S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 2.5), n=6, area=1.6)
@@ -3081,6 +3218,8 @@ def build_beat(plan, i):
                       name=nm, said=said, pos=(px, py, pz),
                       yaw=pr.get("yaw", 0), scale=pr.get("scale", 1.0),
                       size=tuple(v * pr.get("scale", 1.0) for v in propinfo.size(pr["prop"])))
+            if pr.get("clear") or pr["prop"].split(":")[0] in propinfo.CLEAR:   # glass / bars: the shot check
+                lp["clear"] = True                                            # looks through it
             if pr.get("path"):          # moving prop: [[t, x, y, yaw(, z, pitch, scale)], ...], t = seconds or "wN"
                 lp["path"] = [tuple([at(k[0]) if isinstance(k[0], str) else at(k[0])] + [float(v) for v in k[1:]])
                               for k in pr["path"]]
@@ -3164,7 +3303,8 @@ def build_beat(plan, i):
         if auto_life:
             crowd.clear_paths(S, S.actors[first_extra:], dur)
     if b.get("bus") is not None:
-        bus_pass(S, at(b["bus"]), direction=b.get("bus_dir", 1))
+        bus_pass(S, at(b["bus"]), y=float(b.get("bus_y", -9.5)), speed=float(b.get("bus_speed", 42.0)),
+                 direction=b.get("bus_dir", 1))           # "bus_y" lane / "bus_speed" studs/s (wwrzky568t-boop)
     pb = b.get("parked_bus")                           # Rotten Egg: {"pos": [x, y], "yaw": 0, "door": true,
     if pb:                                             #   "leave": "wN" (drives off toward +x), "honk": "wN",
                                                        #   "sfx": false (no pull-away sound: a beat that only
@@ -3292,7 +3432,8 @@ def build_beat(plan, i):
                 others = []
             # LEAP Year: "fov" (lens degrees), "el" (+ = above looking down, instead of a camera height) and "side"
             # pass straight to camera/shots.py: giant-scale shots need a wide lens looking steeply up
-            lens = {k: sh[k] for k in ("fov", "el", "side", "aim") if k in sh}   # "aim": [x, y, z] on a lone prop
+            lens = {k: sh[k] for k in ("fov", "el", "side", "aim", "width") if k in sh}   # "aim": [x, y, z] on a
+            # lone prop; "width": how much of the frame a group spans (0.9 default; robloxclipsvx-sketch's fork)
             # camera feel (risstxx8-hue's fork): "drift" %/fr, "orbit" deg in the ease-out, "orbit_drift" deg/fr (a
             # slow sideways glide), "pan" deg; absent keys keep the move's defaults (tools/plan_camfeel.py sets them)
             lens.update({k: sh[k] for k in ("drift", "orbit", "orbit_drift", "pan") if k in sh})

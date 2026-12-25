@@ -167,6 +167,12 @@ POSES = {
     "fist_up": {"rarm.raise": -18, "rarm.swing": 158, "rarm.twist": 10, "head.nod": -6, "head.tilt": -6,
                 "torso.pitch": -4, "larm.raise": 8},
 }
+# wwrzky568t-boop's fork: a deep bow with the arms reaching forward (worship, "we are not worthy"), and a stiff
+# half bow of someone trying and failing to bend (arms out, twisted)
+POSES["bow"] = {"torso.pitch": 40, "head.nod": 14, "larm.swing": 125, "rarm.swing": 125, "larm.raise": -10,
+                "rarm.raise": -10}
+POSES["strain"] = {"torso.pitch": 16, "head.nod": 8, "larm.swing": 35, "rarm.swing": 35, "larm.raise": 14,
+                   "rarm.raise": 14, "larm.twist": -20, "rarm.twist": -20}
 POSES["ta-da"] = POSES["tada"] = POSES["both_arms_up"]
 POSES["carry"] = POSES["hold_forward"]
 
