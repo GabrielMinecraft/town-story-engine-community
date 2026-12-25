@@ -310,7 +310,7 @@ def tray(k):
 
 
 def plate_stack(k, opts=(), hm=None):
-    """Five stacked plates. "plate_stack:peas" (Clean Your PLATE): ten plain white dinner plates, ~1.75 tall, each
+    """Five stacked plates. "plate_stack:peas": ten plain white dinner plates, ~1.75 tall, each
     one nudged off the one below so a bright green pea peeks out at every rim (the peas fan across the +y side)."""
     if "peas" in opts:
         return _pea_stack(k)
@@ -1474,7 +1474,7 @@ def balloon_strings(k):
         k.torus(0.4, 0.09, end, "#ffffff", emit=0.35, seg=14, ring=6)
 
 
-# ------------------------------------------------------------------ pirates: "Lock Up" (2026-12-05)
+# ------------------------------------------------------------------ pirates (2026-12-05)
 
 
 def couch(k):
@@ -1593,7 +1593,7 @@ def door_knob(k):
     k.box((1.15, 0.22, 0.28), (-0.35, 0.45, 0), gold, rough=0.25, emit=0.15, bevel=0.1)
 
 
-# ------------------------------------------------------------------ sneezes: "Achoo" (2026-12-06)
+# ------------------------------------------------------------------ sneezes (2026-12-06)
 
 
 def pie(k):
@@ -1664,7 +1664,7 @@ def hill(k):
         k.sphere(0.25, (x, y, -2.0 + 11.0 * math.sqrt(max(0.0, 1 - (x / 18) ** 2 - (y / 10) ** 2))), "#facc15", rough=0.5)
 
 
-# Knock on Wood (2026-12-07): the wooden spoon everyone carries, its two snapped halves, a blocky park tree
+# 2026-12-07: the wooden spoon everyone carries, its two snapped halves, a blocky park tree
 
 SPOON, SPOON_DARK = "#c8894a", "#9a6331"
 
@@ -1705,7 +1705,7 @@ def tree(k):
         k.box((s, s, s * 0.8), (x, y, z), c, rough=0.95, bevel=0.35)
 
 
-# Sleep Tight (2026-12-07): a bed with nothing on it, the quilt that gets kicked across the room, a pillow to throw,
+# 2026-12-07: a bed with nothing on it, the quilt that gets kicked across the room, a pillow to throw,
 # Dad's bedtime storybook
 
 QUILT, QUILT_LITE = "#3f7be0", "#7aa8f0"
@@ -1760,14 +1760,14 @@ def glow_eyes(k):
 
 
 def egg(k):
-    """Chicken Out (2026-12-09): a big cartoon egg, standing upright (0.8 wide, 1.05 tall, base at z 0). Held in the
+    """2026-12-09: a big cartoon egg, standing upright (0.8 wide, 1.05 tall, base at z 0). Held in the
     fist or placed on the floor / a desk."""
     k.sphere(0.4, (0, 0, 0.5), "#fff7e8", scale=(1, 1, 1.28), rough=0.45, emit=0.08)
     k.sphere(0.07, (0.18, 0.3, 0.72), "#ffffff", scale=(1, 0.4, 1.4), rough=0.2, emit=0.4)      # shine
 
 
 def meatloaf(k):
-    """Chicken Out: the cafeteria meatloaf: a sad grey-brown slab on a plate with a ketchup stripe, held flat like a
+    """The cafeteria meatloaf: a sad grey-brown slab on a plate with a ketchup stripe, held flat like a
     tray (1.6 wide)."""
     k.cyl(0.8, 0.08, (0, 0, 0.04), "#f8fafc", r2=0.7, sides=28, rough=0.7)                       # plate
     k.box((1.05, 0.65, 0.5), (0, 0, 0.33), "#6b4a32", rough=0.95, bevel=0.12)                    # the loaf
@@ -1778,7 +1778,7 @@ def meatloaf(k):
 
 
 def crown(k):
-    """Chicken Out: the Dare King's gold paper-style crown (worn, verb "wear"; base at z 0, 1.5 wide) with red gems."""
+    """The Dare King's gold paper-style crown (worn, verb "wear"; base at z 0, 1.5 wide) with red gems."""
     gold, gold2 = "#facc15", "#eab308"
     k.cyl(0.78, 0.45, (0, 0, 0.22), gold, sides=10, rough=0.35)
     k.cyl(0.66, 0.47, (0, 0, 0.23), gold2, sides=10, rough=0.35)                                  # inside
@@ -1794,7 +1794,7 @@ def crown(k):
 
 
 def feathers(k):
-    """Chicken Out: a fistful of spare white chicken feathers (held upright, a fan of 5 plumes, ~1.4 tall)."""
+    """A fistful of spare white chicken feathers (held upright, a fan of 5 plumes, ~1.4 tall)."""
     for (x, rot, h) in ((-0.32, -28, 1.0), (-0.16, -14, 1.2), (0.0, 0, 1.35), (0.16, 14, 1.2), (0.32, 28, 1.0)):
         o = k.sphere(0.2, (x * 0.9 + math.sin(math.radians(rot)) * h * 0.5, 0, 0.25 + h * 0.5), "#fbfaf5",
                      scale=(1, 0.3, h * 2.6), rough=0.9, emit=0.12)
@@ -1805,7 +1805,7 @@ def feathers(k):
 
 
 def soccer_goal(k):
-    """Hush (2026-12-09): a kids' soccer goal, mouth open toward +y (9 wide, 4.5 tall, 3 deep): white posts and
+    """2026-12-09: a kids' soccer goal, mouth open toward +y (9 wide, 4.5 tall, 3 deep): white posts and
     crossbar, a white net grid on the back and the top. The mouth's centre is at (0, 1.5, 2.2)."""
     white, net = "#f8fafc", "#e5e7eb"
     for x in (-4.5, 4.5):
@@ -1826,7 +1826,7 @@ def soccer_goal(k):
 
 
 def giant_fan(k):
-    """Stuck Like That (2026-12-12): Mayor Gust's giant wind fan on a stand, blowing toward +y. ~10.5 tall, 8.6 wide
+    """2026-12-12: Mayor Gust's giant wind fan on a stand, blowing toward +y. ~10.5 tall, 8.6 wide
     cage; hub centre at (0, 0.3, 6.2). The blades sit on a child empty named "fanspin" that spins about local y when
     the prop has "spin" keys ([[t, revs per second], ...], see sets.py)."""
     steel, dark, red, gold = "#9aa3ad", "#374151", "#dc2626", "#facc15"
@@ -1859,7 +1859,7 @@ def giant_fan(k):
 
 
 def broccoli(k):
-    """Stuck Like That: one fat broccoli floret held up on its stalk (0.9 wide, 1.3 tall), bumpy green crown."""
+    """One fat broccoli floret held up on its stalk (0.9 wide, 1.3 tall), bumpy green crown."""
     k.cyl(0.18, 0.7, (0, 0, 0.35), "#9ccf6a", r2=0.24, sides=10, rough=0.8)                    # stalk
     for (x, y, z, r) in ((0, 0, 0.95, 0.36), (-0.27, 0.05, 0.85, 0.26), (0.27, -0.03, 0.86, 0.27),
                          (0.02, 0.24, 0.85, 0.25), (-0.05, -0.24, 0.88, 0.25), (0.14, 0.12, 1.12, 0.22),
@@ -1868,7 +1868,7 @@ def broccoli(k):
 
 
 def worksheet(k):
-    """Stuck Like That: a math worksheet held up, face toward +y: white page, a big red "?" and problem lines."""
+    """A math worksheet held up, face toward +y: white page, a big red "?" and problem lines."""
     k.box((1.5, 0.06, 1.9), (0, 0, 0.95), "#fdfdf7", rough=0.9, bevel=0.01)
     for j in range(5):
         k.box((0.9, 0.02, 0.07), (-0.15, 0.04, 1.6 - 0.25 * j), "#475569", bevel=0.0)          # problem lines
@@ -1878,7 +1878,7 @@ def worksheet(k):
 
 
 def rock(k):
-    """I'm BOARD: one of Leo's rocks, a fist-sized lumpy grey chunk with a lighter speckle (held, or set on the stage)."""
+    """One of Leo's rocks, a fist-sized lumpy grey chunk with a lighter speckle (held, or set on the stage)."""
     k.sphere(0.36, (0, 0, 0.3), "#8b8f98", scale=(1.15, 0.95, 0.85), rough=0.95)
     k.sphere(0.24, (0.18, 0.08, 0.42), "#7b7f88", scale=(1.0, 0.9, 0.8), rough=0.95)
     k.sphere(0.2, (-0.2, -0.06, 0.24), "#9a9ea6", scale=(1.0, 0.9, 0.8), rough=0.95)
@@ -1886,7 +1886,7 @@ def rock(k):
 
 
 def rock_pile(k):
-    """I'm BOARD: Leo's whole collection dumped out (2.2 wide): a heap of mixed grey / brown / pink rocks."""
+    """Leo's whole collection dumped out (2.2 wide): a heap of mixed grey / brown / pink rocks."""
     rnd = random.Random(42)
     cols = ("#8b8f98", "#a8a29e", "#78716c", "#9ca3af", "#b9a7a0", "#6b7280")
     for i in range(26):
@@ -1897,7 +1897,7 @@ def rock_pile(k):
 
 
 def rock_bag(k):
-    """I'm BOARD: Leo's bulging rock backpack on the floor (1.3 wide), lumps pressing through, rocks in the open top."""
+    """Leo's bulging rock backpack on the floor (1.3 wide), lumps pressing through, rocks in the open top."""
     k.box((1.3, 0.8, 1.5), (0, 0, 0.75), "#2563eb", rough=0.8, bevel=0.3)
     k.box((0.95, 0.2, 0.65), (0, 0.45, 0.55), "#1d4ed8", rough=0.8, bevel=0.12)              # front pocket
     for (x, z) in ((-0.35, 1.05), (0.3, 0.85), (0.05, 1.25)):
@@ -1909,7 +1909,7 @@ def rock_bag(k):
 
 
 def padlock(k):
-    """I'm BOARD: the chunky gold padlock on a chain across the town hall's door handles (2.6 wide chain, lock 0.9)."""
+    """The chunky gold padlock on a chain across the town hall's door handles (2.6 wide chain, lock 0.9)."""
     gold, steel = "#eab308", "#9ca3af"
     # interlocking oval links (0.36 apart = one link's inner length), alternating flat / upright, sagging from the
     # handles at x +-1.3 down to the lock; the two middle links (flat) pass through the upright shackle
@@ -1927,7 +1927,7 @@ def padlock(k):
 
 
 def door_key(k):
-    """I'm BOARD: Mayor Plank's big gold door key (1.2 long), readable on a phone."""
+    """Mayor Plank's big gold door key (1.2 long), readable on a phone."""
     gold = "#eab308"
     k.torus(0.22, 0.07, (0, -0.42, 0.08), gold, rough=0.25)                                       # bow
     k.box((0.12, 0.75, 0.1), (0, 0.12, 0.08), gold, rough=0.25, bevel=0.03)                       # shaft
@@ -1936,7 +1936,7 @@ def door_key(k):
 
 
 def _wall_clock(k, hour):
-    """I'm BOARD: the town hall's big wall clock (3.8 wide, face toward +y), hour hand on `hour`, minute hand on 12.
+    """The town hall's big wall clock (3.8 wide, face toward +y), hour hand on `hour`, minute hand on 12.
     Hang it in front of the set's own clock: pos (-10.5, -16.8, 8.9) (its centre is 1.9 up from the origin)."""
     cz = 1.9
     k.cyl(1.75, 0.2, (0, 0, cz), "#fdfcf7", rot=(90, 0, 0), sides=32, rough=0.4)
@@ -1969,7 +1969,7 @@ def wall_clock_3(k):
 
 
 def board_pile(k):
-    """I'm BOARD: the heap of people-boards by the stage (3.6 x 3.0): planks, a surfboard, a snowboard, lying crossed,
+    """The heap of people-boards by the stage (3.6 x 3.0): planks, a surfboard, a snowboard, lying crossed,
     each with its worried little face. Dad's skateboard is a separate creature tossed on top."""
     import creatures
     # (kind, x, y, z, yaw, tilt-x, tilt-y, sad): a messy heap, boards crossing and leaning on each other so the
@@ -1987,7 +1987,7 @@ def board_pile(k):
         sub.root.rotation_euler = (math.radians(tx), math.radians(ty), math.radians(yaw))
 
 
-# ------------------------------------------------------------------ Over the Moon (2026-12-15)
+# ------------------------------------------------------------------ prizes, sky and snow (2026-12-15)
 
 RAINBOW = ("#ef4444", "#f97316", "#facc15", "#22c55e", "#3b82f6", "#a855f7")
 SNOW, SNOW_SHADE = "#f5f9ff", "#dde8f6"
@@ -2145,7 +2145,7 @@ def santa_hat(k):
     k.sphere(0.25, (p[0] + 0.05, p[1], p[2] - 0.05), W, rough=0.95)                             # pompom
 
 
-# ------------------------------------------------------------------ LEAP Year props (2026-12-22)
+# ------------------------------------------------------------------ New Year's props (2026-12-22)
 
 def saucepan(k):
     """A steel saucepan held out by its long handle (hand prop; "saucepan:left" = in the left hand): the handle runs
@@ -2229,7 +2229,7 @@ def jump_banner(k):
 
 
 def pocket_phone(k):
-    """LEAP Year: a phone ringing in a coat pocket (placed; faces +y, base at z 0): a dark phone 0.7 x 1.15 with a
+    """A phone ringing in a coat pocket (placed; faces +y, base at z 0): a dark phone 0.7 x 1.15 with a
     bright screen reading "LEO" over a green answer button, and a small soft blue point light in front of the screen
     that spills onto the coat (it rides the prop's path). Put it at someone's hip just in front of the body and buzz
     it with a jittery prop "path"."""
@@ -2243,7 +2243,7 @@ def pocket_phone(k):
 
 
 def robe_pass(k):
-    """LEAP Year: the Old Year's robe filling a window as he walks past outside (faces +y, 2.6 x 4.8, base at z 0):
+    """The Old Year's robe filling a window as he walks past outside (faces +y, 2.6 x 4.8, base at z 0):
     grey cloth with darker folds and a slice of his gold sash. Slide it across between a window card and its cross
     bars (living_room: y -11.5, z 4.6, x -2.3..+2.3 keeps it inside the 7-wide glass)."""
     W, H = 2.6, 4.8
@@ -2255,7 +2255,7 @@ def robe_pass(k):
 
 
 def coffee_table(k):
-    """LEAP Year: a low wooden coffee table (3.6 x 1.8, top z 1.2: put mugs at z 1.2), four turned legs, a lower shelf."""
+    """A low wooden coffee table (3.6 x 1.8, top z 1.2: put mugs at z 1.2), four turned legs, a lower shelf."""
     wood, dark = "#8a5a35", "#6e4527"
     k.box((3.6, 1.8, 0.18), (0, 0, 1.11), wood, rough=0.5, bevel=0.06)
     for sx in (-1, 1):
@@ -2335,7 +2335,7 @@ ARMCHAIRS = {"olive": ("#6f7a4c", "#5b6540"), "rose": ("#b5525e", "#9a4350"), "b
 
 
 def armchair(k, opts=(), hm=None):
-    """LEAP Year (2026-12-22): an overstuffed armchair facing +y, 3.2 wide x 3.0 deep x 3.6 tall, seat cushion top at
+    """2026-12-22: an overstuffed armchair facing +y, 3.2 wide x 3.0 deep x 3.6 tall, seat cushion top at
     z ~1.55 (propinfo seat_h: sit with {"do": "sit", "on": "armchair"}). "armchair[:olive|rose|blue|brown]" (olive =
     Mr. Fogg's, rose = Grandma's). Rolled arms, a tall back with a cushion, four short wooden feet."""
     c, c2 = ARMCHAIRS[next((o for o in opts if o in ARMCHAIRS), "olive")]
@@ -2360,7 +2360,7 @@ PARTY_HATS = {"gold": ("#facc15", "#e11d48"), "pink": ("#f472b6", "#fde047"), "b
 
 
 def party_hat(k, opts=(), hm=None):
-    """LEAP Year (2026-12-22): a cone party hat (worn, verb "wear"): "party_hat[:gold|pink|blue|green|purple|red]
+    """2026-12-22: a cone party hat (worn, verb "wear"): "party_hat[:gold|pink|blue|green|purple|red]
     [:crooked]". A shiny cone 1.55 tall on a 0.62 base, two stripes and a rim in the trim colour, a pompom on top.
     crooked = knocked sideways (tipped ~24 deg toward +x), for after the snowbank landing."""
     body, trim = PARTY_HATS[next((o for o in opts if o in PARTY_HATS), "gold")]
@@ -2641,7 +2641,7 @@ def jump_rope_end(k):
                sides=6, joints=False)
 
 
-# ------------------------------------------------------------------ Don't Stay Up (2026-12-17): clocks
+# ------------------------------------------------------------------ clocks (2026-12-17)
 # The colour rule (the story depends on it): a clock showing 12:00 glows red, 7:40 glows warm white, any other time is
 # a plain cream dial. Analog hands sit on pivot empties "clockmin" / "clockhour" (rotation about local y; 0 = 12,
 # clockwise as the +y viewer sees it); the dial looks / digit groups are parts tagged "clock_show" (only the current
@@ -2760,7 +2760,7 @@ def _seg_digits(k, hm, c, h, look=None, ghost=False):
 
 
 def house_clock(k, opts=(), hm=None):
-    """Don't Stay Up: a generic round wall clock (3.3 wide, base at z 0, dial centre z 1.63, face +y, 0.65 deep: hang
+    """A generic round wall clock (3.3 wide, base at z 0, dial centre z 1.63, face +y, 0.65 deep: hang
     it with pos y = wall + 0.25): walnut case, brass bezel, cream dial, bold ticks, thick black hands on pivots.
     "house_clock:7:40" sets the time (default 10:10) and the colour rule; ":cracked" a white crack on the glass
     (upper right, clear of the hands at 7:40); ":mantel" a small domed wooden mantel clock (2.6 wide, 3.2 tall, sits on
@@ -2804,7 +2804,7 @@ def house_clock(k, opts=(), hm=None):
 
 
 def tower_clock(k, opts=(), hm=None):
-    """LEAP Year: the town-hall tower's clock face, glowing gold (5.6 wide, base at z 0, dial centre z 2.8, face +y,
+    """The town-hall tower's clock face, glowing gold (5.6 wide, base at z 0, dial centre z 2.8, face +y,
     0.4 deep: in square_nye it sits on the tower front at (0, -18.3, 24.7)). Dark bronze hands on pivots, so plan
     "hands_keys" turn them; at 12:00 the dial swaps to a brighter gold (the midnight flash). Default time 11:59."""
     hm = hm or (11, 59)
@@ -2830,7 +2830,7 @@ def tower_clock(k, opts=(), hm=None):
 
 
 def microwave(k, opts=(), hm=None):
-    """Don't Stay Up: a countertop microwave (3.2 wide, 1.9 deep, 1.9 tall, front +y): dark door window on the
+    """A countertop microwave (3.2 wide, 1.9 deep, 1.9 tall, front +y): dark door window on the
     screen-left (+x), a control panel with a big 7-segment clock on the screen-right. "microwave:7:40" sets the time
     (default 11:59); the digits follow the colour rule and change with plan "hands_keys"."""
     hm = hm or (11, 59)
@@ -2851,7 +2851,7 @@ def microwave(k, opts=(), hm=None):
 
 
 def wristwatch(k, opts=(), hm=None):
-    """Don't Stay Up: a watch worn on the left wrist (verb "wear", blender_render puts "wrist" items on the Left
+    """A watch worn on the left wrist (verb "wear", blender_render puts "wrist" items on the Left
     Arm): a band around the arm (1 x 1, centred on the origin) and a round face on the arm's +y side (forward when
     the arm hangs, up when it points ahead). "wristwatch:7:40" sets the time (default 10:10, colour rule);
     ":digital" swaps the analog face for a 7-segment one (Dad)."""
@@ -2869,7 +2869,7 @@ def wristwatch(k, opts=(), hm=None):
 
 
 def headset(k):
-    """Don't Stay Up: Theo's gaming headset (2.7 wide, 1.45 tall, open side down): padded headband, two big ear cups
+    """Theo's gaming headset (2.7 wide, 1.45 tall, open side down): padded headband, two big ear cups
     with green glow rings, a mic boom on the screen-left cup. Worn with verb "wear" (cups over the ears)."""
     shell, pad, glow = "#1f2937", "#111827", "#22c55e"
     pts = []
@@ -2887,8 +2887,8 @@ def headset(k):
 
 
 def cookie_plate(k, opts=(), hm=None):
-    """Don't Stay Up: a plate of cookies for Santa (1.8 wide, 0.95 tall incl. the tag): white plate, a stack of choc
-    chip cookies, a little folded "FOR SANTA" tent card at the front (+y). "cookie_plate:one" (Clean Your PLATE):
+    """A plate of cookies for Santa (1.8 wide, 0.95 tall incl. the tag): white plate, a stack of choc
+    chip cookies, a little folded "FOR SANTA" tent card at the front (+y). "cookie_plate:one":
     exactly ONE cookie left, and crumbs."""
     import sets_school
     k.cyl(0.9, 0.08, (0, 0, 0.05), "#f8fafc", r2=0.75, rough=0.4)
@@ -2915,7 +2915,7 @@ def cookie_plate(k, opts=(), hm=None):
 
 
 def wreath(k):
-    """Don't Stay Up: a door wreath (2.4 wide, 2.6 tall incl. the bow, hang it with base z; face +y): a leafy green
+    """A door wreath (2.4 wide, 2.6 tall incl. the bow, hang it with base z; face +y): a leafy green
     ring, gold and white baubles, a gold bow on top. No red (red is for 12:00 dials only)."""
     g1, g2, gold, white = "#1f7a3a", "#2e8b47", "#e0b030", "#f8fafc"
     cz = 1.2
@@ -2933,7 +2933,7 @@ def wreath(k):
 
 
 def bus_sign(k):
-    """Don't Stay Up: a "BUS 7:30" card for the school_front bus stop board (2.8 wide, 1.2 tall, 0.1 thick, face
+    """A "BUS 7:30" card for the school_front bus stop board (2.8 wide, 1.2 tall, 0.1 thick, face
     +y, glowing like plan "signs" so it reads at phone size). Put it at (12, -3.75 + 0.2, 6.8)."""
     import sets_school
     _flat_emit(k.box((2.8, 0.08, 1.2), (0, 0, 0.6), "#1f2937", bevel=0.06), "#1f2937", 1.0)
@@ -3446,7 +3446,7 @@ def build(name, parent=None):
     return k.root
 
 
-# ------------------------------------------------------------------ Don't Stay Up, sets track (2026-12-17): the oven
+# ------------------------------------------------------------------ sets track (2026-12-17): the oven
 # front + the plug. Kept in their own section (other tracks own the clocks above). Keys: plan_story._oven_keys,
 # render: sets._oven_parts. Named children the keys drive: "hinge_door" (empty, the door's bottom hinge: rotates
 # about local x, 0 shut, -90 open toward +y), "part_<name>" empties (shown / hidden with their children: d12, d740,
@@ -3572,7 +3572,7 @@ def plug(k):
 
 BUILDERS.update(oven_front=oven_front, plug=plug)
 
-# ------------------------------------------------------------------ Clean Your PLATE (2026-12-21)
+# ------------------------------------------------------------------ plate kit (2026-12-21)
 # States are options after ":" (OPTS builders, like the clocks): "dinner_plate:mound", "giant_spoon:full",
 # "fork:bite", "pie_tin:bite", "crumb_banner:strip", "plate_stack:peas", "cookie_plate:one". Swap states with two
 # props and show / hide on a cut. The colour rule (the story depends on it): the pea is the ONLY green in any food.

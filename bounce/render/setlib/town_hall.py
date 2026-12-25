@@ -1,4 +1,4 @@
-"""town_hall: inside the town hall meeting room (I'm BOARD, 2026-12-14; metadata in town_hall.json).
+"""town_hall: inside the town hall meeting room (2026-12-14; metadata in town_hall.json).
 
 A raised wooden stage at the back (-y, top z 1.5, front edge y -9) with the mayor's podium, a projector screen
 showing a fence slide, a big wall clock and the town flag; rows of wooden pews facing the stage on both sides of a

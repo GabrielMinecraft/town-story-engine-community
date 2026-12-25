@@ -1,5 +1,5 @@
 """dining_room_christmas: the family dining room on Christmas Eve night (saved set; metadata in
-dining_room_christmas.json). Clean Your PLATE, 2026-12-21. A re-dress of `dining_room_thanksgiving`: the same room
+dining_room_christmas.json). 2026-12-21. A re-dress of `dining_room_thanksgiving`: the same room
 box (x -18..18, y -13..11, ceiling 11) and the same table (20 x 5 at (0, -6), top z 3.05).
 
 +x = screen-left, camera on +y.

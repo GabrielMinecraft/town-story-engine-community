@@ -161,21 +161,21 @@ PROPS = {
     "gift_pile":    dict(size=(14.0, 4.5, 4.8)),
     "xmas_tree":    dict(size=(12.4, 12.4, 18.6)),
     "paper_scraps": dict(size=(5.6, 3.6, 0.2)),
-    # Left Hanging (2026-12-04)
+    # birthday party (2026-12-04)
     "birthday_cake": dict(size=(2.5, 2.5, 2.3)),
     "cake_smashed": dict(size=(4.2, 2.2, 0.9)),
     "balloon_strings": dict(size=(7.8, 0.8, 8.4)),
-    # Lock Up: pirates (2026-12-05)
+    # pirates (2026-12-05)
     "couch":        dict(size=(5.4, 2.4, 2.8)),
-    "armchair":     dict(size=(3.2, 3.0, 3.6), seat_h=1.55),     # LEAP Year: armchair[:olive|rose|blue|brown]
-    "coffee_table": dict(size=(3.6, 1.8, 1.2)),                  # LEAP Year: low table, top z 1.2
-    "kitchen_chair": dict(size=(2.0, 2.0, 4.1), seat_h=1.7),     # LEAP Year: chairs on the square (stand: z 1.7)
+    "armchair":     dict(size=(3.2, 3.0, 3.6), seat_h=1.55),     # armchair[:olive|rose|blue|brown]
+    "coffee_table": dict(size=(3.6, 1.8, 1.2)),                  # low table, top z 1.2
+    "kitchen_chair": dict(size=(2.0, 2.0, 4.1), seat_h=1.7),     # chairs on the square (stand: z 1.7)
     "saucepan":     dict(size=(1.3, 2.2, 0.8), hand=True, grip=(0.0, 0.0, -1.6), hold_rot=(-90.0, 0.0, 0.0)),  # :left
     "party_horn":   dict(size=(0.35, 1.0, 0.9), hand=True, grip=(-0.7, 0.43, -0.87), hold_rot=(-119.3, -44.3, 14.6)),
     "party_horn:out": dict(size=(0.35, 3.25, 0.9), hand=True, grip=(-0.7, 0.43, -0.87), hold_rot=(-119.3, -44.3, 14.6)),
     "jump_banner":  dict(size=(14.0, 0.3, 2.6)),                  # "JUMP AT TWELVE!", faces +y, hang by base z
-    "pocket_phone": dict(size=(0.7, 0.12, 1.15)),                 # LEAP Year: ringing in a pocket, "LEO" on the screen
-    "robe_pass":    dict(size=(2.6, 0.05, 4.8)),                  # LEAP Year: the Old Year's robe sliding past a window
+    "pocket_phone": dict(size=(0.7, 0.12, 1.15)),                 # ringing in a pocket, "LEO" on the screen
+    "robe_pass":    dict(size=(2.6, 0.05, 4.8)),                  # the Old Year's robe sliding past a window
     "ceiling_hole": dict(size=(7.0, 7.0, 0.8)),                   # faces DOWN: place just under a ceiling
     "plaster_chunk": dict(size=(0.9, 0.9, 0.4)),
     "rooftop":      dict(size=(10.0, 6.6, 6.3)),                  # snowy roof slab + lit windows (the fall)
@@ -191,35 +191,35 @@ PROPS = {
     "shoes":        dict(size=(2.4, 1.8, 1.0)),
     "doorframe":    dict(size=(8.9, 0.9, 8.0)),
     "door_knob":    dict(size=(1.4, 0.7, 1.1)),
-    # Achoo: sneezes (2026-12-06)
+    # sneezes (2026-12-06)
     "pie":          dict(size=(1.6, 1.6, 0.9), hand=True),             # held flat; scale ~3.5 for a giant pie
     "tissue_box":   dict(size=(1.2, 0.8, 1.4), hand=True),
     "fancy_hat":    dict(size=(3.8, 3.8, 2.6), hand=True, wear=(0.0, 0.0, 0.28)),    # worn: verb "wear"
     "sneeze_cloud": dict(size=(1.6, 1.4, 1.5)),                         # flies along a path (moving prop)
     "hill":         dict(size=(36.0, 20.0, 9.0)),
-    # Knock on Wood (2026-12-07)
+    # wooden spoon and tree (2026-12-07)
     "wooden_spoon": dict(size=(0.96, 0.4, 3.4), hand=True),             # held upright like the marker
     "spoon_handle": dict(size=(0.34, 0.34, 1.6), hand=True),            # the snapped bottom half
     "spoon_head":   dict(size=(0.96, 2.4, 0.42)),                       # the snapped top half, on the floor
     "tree":         dict(size=(1.6, 1.6, 11.0)),                         # the trunk (the canopy is up over heads)
-    # Sleep Tight (2026-12-07)
+    # bedtime kit (2026-12-07)
     "bed_bare":     dict(size=(6.8, 3.8, 3.2)),                          # loose_bed without the quilt (top z 2.0)
     "blanket":      dict(size=(4.4, 4.0, 0.3)),                          # the quilt: lay it on bed_bare / kick it off
     "pillow":       dict(size=(1.6, 0.55, 1.1), hand=True),             # thrown (verb "throw")
     "storybook":    dict(size=(1.5, 0.3, 1.15), hand=True),
     "glow_eyes":    dict(size=(2.3, 0.3, 0.6)),                          # eyes glowing under the bed
-    # Chicken Out (2026-12-09)
+    # egg, crown and cafeteria kit (2026-12-09)
     "egg":          dict(size=(0.8, 0.8, 1.05), hand=True),             # a big cartoon egg (held, or on the floor)
     "meatloaf":     dict(size=(1.6, 1.6, 0.7), hand=True),              # on a plate, held flat like the tray
     "crown":        dict(size=(1.7, 1.7, 1.1), hand=True, wear=(0.0, 0.0, 0.28)),   # worn: verb "wear"
     "feathers":     dict(size=(1.2, 0.4, 1.5), hand=True),              # a fistful of spare feathers
-    # Hush (2026-12-09)
+    # soccer goal (2026-12-09)
     "soccer_goal":  dict(size=(9.4, 3.4, 4.7)),                          # mouth open toward +y
-    # Stuck Like That (2026-12-12)
+    # wind fan kit (2026-12-12)
     "giant_fan":    dict(size=(8.9, 4.0, 10.6)),                         # blows toward +y; "spin" keys turn the blades
     "broccoli":     dict(size=(0.9, 0.9, 1.3), hand=True),              # a fat broccoli floret (held up, "ew")
     "worksheet":    dict(size=(1.5, 0.12, 1.9), hand=True),             # a math worksheet held up (2 + 2 = ?)
-    # I'm BOARD (2026-12-14)
+    # rocks and town hall kit (2026-12-14)
     "rock":         dict(size=(0.85, 0.7, 0.6), hand=True),             # one of Leo's rocks (held, or on the stage)
     "rock_pile":    dict(size=(2.2, 1.6, 0.8)),                          # his whole collection dumped out
     "rock_bag":     dict(size=(1.3, 1.0, 1.75)),                         # bulging rock backpack on the floor
@@ -227,7 +227,7 @@ PROPS = {
     "door_key":     dict(size=(0.6, 1.2, 0.2), hand=True),              # the mayor's big gold key
     "board_pile":   dict(size=(4.4, 4.0, 1.9)),                          # the heap of people-boards by the stage
     **{"wall_clock_%d" % h: dict(size=(3.8, 0.5, 3.8)) for h in range(4)},   # town hall clock, hour hand on h
-    # Over the Moon (2026-12-15)
+    # prizes, sky and snow kit (2026-12-15)
     "trophy":       dict(size=(0.95, 0.6, 1.25), hand=True),            # gold cup with handles
     "lottery_ticket": dict(size=(1.3, 0.1, 0.8), hand=True),            # held up, face +y
     "kazoo":        dict(size=(0.4, 1.3, 0.55), hand=True),             # tube along y (narrow end -y)
@@ -249,10 +249,10 @@ PROPS = {
     "height_counter_2k": dict(size=(10.6, 0.6, 9.4)),                    # "2,000 FT"
     "height_counter_3k": dict(size=(10.6, 0.6, 9.4)),                    # "3,000 FT" (bar full)
     "jump_rope_end": dict(size=(3.0, 1.0, 0.35)),                        # snapped end lying along x, frayed at +x
-    # Don't Stay Up (2026-12-17): "name:opt:H:MM" options (proplib.OPTS), the colour rule, plan "hands_keys"
+    # clocks (2026-12-17): "name:opt:H:MM" options (proplib.OPTS), the colour rule, plan "hands_keys"
     "house_clock":  dict(size=(3.3, 0.65, 3.3)),                         # wall clock, dial centre z 1.63; :cracked
     "house_clock:mantel":   dict(size=(2.6, 1.0, 3.2)),                  # domed mantel clock, dial centre z 1.85
-    "tower_clock":  dict(size=(5.6, 0.45, 5.6)),                         # LEAP Year: gold tower face, dial centre z 2.8
+    "tower_clock":  dict(size=(5.6, 0.45, 5.6)),                         # gold tower face, dial centre z 2.8
     "house_clock:pendulum": dict(size=(3.3, 0.65, 5.9)),                 # pendulum box below, dial centre z 4.25
     "microwave":    dict(size=(3.2, 2.0, 1.9)),                          # 7-segment clock on the screen-right panel
     "wristwatch":   dict(size=(1.3, 1.5, 0.62), hand=True, wear=(0.0, 0.0, 0.55), wrist=True),   # verb "wear": wrist
@@ -261,13 +261,13 @@ PROPS = {
     "wreath":       dict(size=(2.4, 0.8, 2.6)),                          # door wreath, gold bow (no red)
     "bus_sign":     dict(size=(2.8, 0.15, 1.2)),                         # "BUS 7:30" card for the bus stop board
 }
-# Don't Stay Up, sets track (2026-12-17): the oven front (kitchen_doorway, pos (0, -7.2, 0); keys in
+# Sets track (2026-12-17): the oven front (kitchen_doorway, pos (0, -7.2, 0); keys in
 # plan_story._oven_keys) and the plug Dad holds (its cord: a "tether" with "hand": "r")
 PROPS.update({
     "oven_front":   dict(size=(3.6, 0.5, 4.7)),         # door 3.4 x 2.5 (bottom hinge z 0.26), backguard z 3.3-4.66
     "plug":         dict(size=(0.34, 0.9, 0.3), hand=True),   # prongs forward (+y)
 })
-# Clean Your PLATE (2026-12-21): states are options after ":" (proplib.OPTS), e.g. {"prop": "dinner_plate:mound"} /
+# Plate kit (2026-12-21): states are options after ":" (proplib.OPTS), e.g. {"prop": "dinner_plate:mound"} /
 # {"do": "hold", "item": "fork:bite"}. Swap states with two props and show / hide on a cut. Picture check: every
 # state counts as prop:<base> too (prop:dinner_plate, prop:pie_tin, ...); held items as held:<item as written>.
 _PLATE_GRIP = (0.0, 0.18, -2.0)                 # held flat by the near rim, whatever is piled on it
@@ -357,7 +357,7 @@ SURFACES = {
     "classroom_desks": {"teacher_desk": (6.7, 6.0, 12.3, 8.4, 3.05)},
     "party": {"party_table": (-5.6, -9.9, 5.6, -7.1, 3.05)},   # cake at x 0, pizza boxes at x -3.4 / 3.6
 }
-SURFACES["kitchen_doorway"] = SURFACES["kitchen"]       # Don't Stay Up, sets track: the kitchen variant
+SURFACES["kitchen_doorway"] = SURFACES["kitchen"]       # sets track: the kitchen variant
 
 
 # Seats per set: name -> (x, y, yaw, h). yaw = the way the sitter faces (0 = toward the camera side +y).
@@ -377,7 +377,7 @@ SEATS = {
     "classroom_desks": {"desk%d" % (i + 1): (x, y, 0.0, 1.55)                 # risstxx8-hue's fork
                         for i, (y, x) in enumerate((y, x) for y in (-2.8, -7.8) for x in (-11.0, -5.5, 5.5, 11.0))},
     "living_room_stairs": {"sofa%d" % (i + 1): (x, -9.1, 0.0, 2.0) for i, x in enumerate((5.4, 8.0, 10.6))},
-    # I'm BOARD: pews facing the stage (-y); rows 1-4 front to back, a = aisle seat, b = wall seat (5.5 apart: a
+    # town_hall: pews facing the stage (-y); rows 1-4 front to back, a = aisle seat, b = wall seat (5.5 apart: a
     # seated person is ~5 wide, knees and arms); L = +x (screen-left)
     "town_hall": {"pew%d%s%s" % (r + 1, side, seat): (sx * (3.7 + j * 5.5), y + 0.35, 180.0, 1.5)
                   for r, y in enumerate((-4.0, 0.5, 5.0, 9.5))

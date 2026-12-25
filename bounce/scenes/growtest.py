@@ -1,4 +1,4 @@
-"""Grow / deflate check (Clean Your Plate kit): python bounce/run.py bounce/scenes/growtest.py --fps 24 --sheet-only
+"""Grow / deflate check: python bounce/run.py bounce/scenes/growtest.py --fps 24 --sheet-only
 
 Three people on the baseplate at fixed belly sizes (0.6, 1.2, 1.6), then one who swells from 0 to 2.0 and back.
 Look for: the belly reads as round (not a wide box) past ~1.0, the shirt texture isn't smeared, arms and head stay

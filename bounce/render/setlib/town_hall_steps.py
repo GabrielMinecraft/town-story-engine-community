@@ -1,4 +1,4 @@
-"""town_hall_steps: the town hall from outside (I'm BOARD, 2026-12-14; metadata in town_hall_steps.json).
+"""town_hall_steps: the town hall from outside (2026-12-14; metadata in town_hall_steps.json).
 
 A white columned town hall with a clock tower behind the actors (-y). Eight steep front steps (each 0.5 up, 1.0 deep)
 run from the plaza (z 0 at y -2) up to the porch (z 4.0, y -10 .. -14) and the big double doors (y -14.3), with
@@ -31,7 +31,7 @@ TOWER_CLOCK = (0.0, -18.3, 24.7)              # square_nye: where the plan's "to
 
 
 def build(rng, lk, nye=False):
-    if nye:                                   # LEAP Year: New Year's Eve at midnight, snow on the ground
+    if nye:                                   # New Year's Eve at midnight, snow on the ground
         plane("ths_grass", -400, -400, 400, 400, -0.02, _noise_mat("ths_snow", "#eef3fb", "#d9e2f0", scale=4.0,
                                                                    rough=0.9, bump=0.08, detail=2))
     else:
@@ -130,7 +130,7 @@ def _lib(name, x, y, z=0.0, yaw=0.0):
 
 
 def _nye(rng):
-    """square_nye (LEAP Year): the kitchen chairs, the JUMP AT TWELVE! banner on two posts, string lights on poles
+    """square_nye: the kitchen chairs, the JUMP AT TWELVE! banner on two posts, string lights on poles
     round the plaza, a cocoa table, and warm light over the crowd. The snowbank is a plan prop (the ending)."""
     import sets as S
     for y in CHAIR_ROWS:

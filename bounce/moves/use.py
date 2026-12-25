@@ -16,7 +16,7 @@ F = anim.F30
 
 
 def frozen_amount(actor, t, ramp=0.12):
-    """0..1: how frozen the actor is at t. actor.frozen = [[t0, t1], ...] windows (a full stone statue, Sore Loser
+    """0..1: how frozen the actor is at t. actor.frozen = [[t0, t1], ...] windows (a full stone statue,
     2026-12-13): idle drift / breathing layers fade out over `ramp` s at t0 and back in after t1."""
     w = 0.0
     for (t0, t1) in getattr(actor, "frozen", ()):

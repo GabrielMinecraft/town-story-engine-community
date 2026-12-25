@@ -7,7 +7,7 @@ import {renderList} from "./list.js";
 // /api/notes returns the three files; search runs here, entry by entry (a bullet with its wrapped lines, or a
 // paragraph), under the heading it sits in. POST /api/notes/trap appends a new bullet to a staging-issues section.
 let notesData=null, noteF="traps", noteQ="", trapForm=false, noteEdit=false, drafts={};   // noteEdit: the file open in a text box
-const vlink=h=>h.replace(/\[([A-Za-z0-9_\-]+(?:, *[A-Za-z0-9_\-]+)*)\]/g,(m,list)=>{     // [lock_up, rotten_egg] -> links
+const vlink=h=>h.replace(/\[([A-Za-z0-9_\-]+(?:, *[A-Za-z0-9_\-]+)*)\]/g,(m,list)=>{     // [video_a, video_b] -> links
   const names=list.split(/, */), known=n=>S.VIDS.some(v=>v.name===n);
   return names.some(known)?names.map(n=>known(n)?`<a class="vtag" href="#${n}">${n}</a>`:n).join(" "):m})
   .replace(/^(\d{4}-\d\d-\d\d: )([A-Za-z0-9_\-]+)(?=[: ])/,(m,d,n)=>S.VIDS.some(v=>v.name===n)?`${d}<a class="vtag" href="#${n}">${n}</a>`:m);  // what-works.md
@@ -87,7 +87,7 @@ async function showNotes(f,data){
       <select id="nsec">${T.sections.map(s=>`<option ${s===store.get("trapSection")?"selected":""}>${esc(s)}</option>`).join("")}</select>
       <input id="nlead" placeholder="What went wrong, in one line, e.g. Signs facing the sun wash out">
       <textarea id="ndet" rows="3" placeholder="Why, and what to do instead (optional)"></textarea>
-      <input id="nvid" list="nvids" style="grid-column:1/-1" placeholder="The video it came from, e.g. lock_up (more than one: lock_up, rotten_egg)" spellcheck="false">
+      <input id="nvid" list="nvids" style="grid-column:1/-1" placeholder="The video it came from, e.g. video_a (more than one: video_a, video_b)" spellcheck="false">
       <datalist id="nvids">${S.VIDS.map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist>
       <p class="note" style="margin:0;grid-column:1/-1">Added to the end of the section in <code>${esc(T.file)}</code>. Same problem again? Edit the old entry in the file instead.</p>
       <span class="trow" style="margin:0"><button id="nadd">Add trap</button><button id="ncancel" class="ghost">Cancel</button> <span id="nmsg" class="note" role="status"></span></span></div></section>

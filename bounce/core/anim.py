@@ -689,7 +689,7 @@ class Camera:
         pos = (v["tx"] - v["dist"] * math.sin(az) * math.cos(el),
                v["ty"] + v["dist"] * math.cos(az) * math.cos(el),
                v["tz"] + v["dist"] * math.sin(el))
-        floor = getattr(self, "floor", CAM_FLOOR)   # LEAP Year: a plan's "cam_floor" lowers it (no floor: the sky)
+        floor = getattr(self, "floor", CAM_FLOOR)   # a plan's "cam_floor" lowers it (no floor: the sky)
         if pos[2] < floor:       # never below the floor (kicks/drops on ground-level shots)
             pos = (pos[0], pos[1], floor)
         return dict(pos=pos, target=(v["tx"], v["ty"], v["tz"]), roll=v["roll"], fov=v["fov"], sx=v["sx"],
@@ -943,7 +943,7 @@ class Scene:
             extra["pits"] = False
         extra["sink_baked"] = True                   # pits follow each actor's "sink", not how low the body is
         scales = {a.name: a.scale for a in self.actors if abs(getattr(a, "scale", 1.0) - 1.0) > 1e-6}
-        if scales:                                   # plan.json "scales" (Over the Moon: Bea 0.8), applied at the feet
+        if scales:                                   # plan.json "scales" (e.g. Bea 0.8), applied at the feet
             extra["scales"] = scales
         if self.aura:                                # plan "aura": glowing energy fields (render/aura.py)
             extra["aura"] = self.aura

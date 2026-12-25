@@ -40,7 +40,7 @@ def num(n):
 def year(n):
     """1100-2099 read the way people say years: 2019 "twenty nineteen", 1980 "nineteen eighty", 1900 "nineteen
     hundred", 1905 "nineteen oh five"; 2000-2009 stay "two thousand (five)". The aligner needs the words the voice
-    really said (go_ahead's "from 2019" broke the alignment of everything after it)."""
+    really said (one video's "from 2019" broke the alignment of everything after it)."""
     if 2000 <= n <= 2009:
         return num(n)
     hi, lo = divmod(n, 100)
@@ -121,7 +121,7 @@ def good(x):
 def aligner():
     """align(a, toks) -> [[start, end] or None per token]. Passes, best kept (2026-12-22, measured on all clips):
     1. default beams: aligned 12 of 21 videos with no misses at all; 2. the old wide beams when (1) missed words
-    (default beams found nothing in some, e.g. achoo); 3. a missing tail (the decoder loses its path near the end
+    (default beams found nothing in some); 3. a missing tail (the decoder loses its path near the end
     and drops every word after: 7-21 words in 7 videos) is re-aligned on the leftover audio alone, from a few
     starting words, both beam widths. What is still missing, fill() spreads over the speech."""
     from pocketsphinx import Decoder

@@ -1,5 +1,5 @@
 """night_aerial: high over the snowy town at midnight, standing in the Old Year's left palm (saved set; metadata in
-night_aerial.json). LEAP Year, 2026-12-22.
+night_aerial.json). 2026-12-22.
 
 The floor is the palm (`oy_palm`, built here at actor scale, top at z 0): ~14 wide (x) x 11 deep (y), four fingers
 curled up along -x (screen-right) into a ~2-stud lip, the thumb rising ~5 at the back (-y), the heel, wrist and the

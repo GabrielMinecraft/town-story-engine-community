@@ -113,7 +113,7 @@ Scopes already in use — reuse one rather than inventing a synonym (`render` no
 | `ideas` / `review` / `upload` / `thumbnail` / `demo` / `settings` | the matching tool |
 | `readme` | `README.md`, `TUTORIAL.md` |
 
-A video's own name (`im_board`) is a valid scope when the change really is about that one video.
+A video's own name (`<name>`) is a valid scope when the change really is about that one video.
 
 ### What makes a good subject
 

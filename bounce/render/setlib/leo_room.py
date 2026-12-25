@@ -1,4 +1,4 @@
-"""leo_room: the kid's bedroom WITHOUT the built-in bed (saved set; metadata in leo_room.json). Built for "Sleep Tight".
+"""leo_room: the kid's bedroom WITHOUT the built-in bed (saved set; metadata in leo_room.json).
 
 The original `bedroom_classic` (walls, mirror, window, desk, bookshelf, rug, door on the front wall) with its bed (quilt baked
 in), beanbag and toy box taken out, so the bed can be a plan prop: put `bed_bare` at [-8, -6.4, 0] yaw 90 (headboard

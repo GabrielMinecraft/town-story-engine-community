@@ -4,7 +4,7 @@ Actors on the plank deck around the origin. The captain's cabin is at the back (
 at x -1.8..1.8: hang the door with the plan prop "door_leaf" at [-1.8, -9.9, 0], yaw 0 shut / 100 open. Inside: a
 lit room with a gold pile. Two masts with black sails (skull on the big one), stolen couches, bathtubs and gold along
 the sides, rails all round, the sea beyond. The cabin is a cutaway; the +y side is clear for the camera.
-Built for "Lock Up" (2026-12-05).
+Built 2026-12-05.
 """
 import math
 

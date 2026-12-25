@@ -1,4 +1,4 @@
-"""driveway_snow: the `driveway` house (brick garage gable + wing) in snow at dawn (Over the Moon, 2026-12-15).
+"""driveway_snow: the `driveway` house (brick garage gable + wing) in snow at dawn (2026-12-15).
 
 Same layout as `driveway` (actors on the driveway around the origin, garage behind at y -26, street in front), with
 a snow lawn, a shovelled pale driveway with snow ridges, snow caps on both roofs, plough berms at the kerbs, snowy

@@ -1,4 +1,4 @@
-"""snow_hill: a snowy ski slope (I'm BOARD, 2026-12-14; metadata in snow_hill.json).
+"""snow_hill: a snowy ski slope (2026-12-14; metadata in snow_hill.json).
 
 A flat snowy ledge at z 0 around the origin with the slope dropping away toward +y (the camera side) in steps, so
 something sliding toward the camera zooms downhill; snowy pines on both sides, a ski-lift line and white mountains

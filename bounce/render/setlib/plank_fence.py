@@ -1,4 +1,4 @@
-"""plank_fence: Mayor Plank's yard and his endless fence (I'm BOARD, 2026-12-14; metadata in plank_fence.json).
+"""plank_fence: Mayor Plank's yard and his endless fence (2026-12-14; metadata in plank_fence.json).
 
 A sunny green yard; the fence runs along y -6 behind the actors from far screen-right (x -300) to x 14, turns the
 corner and runs off toward the horizon (x 14, y -6 .. -300) over the rolling grass. Every plank is a person who said

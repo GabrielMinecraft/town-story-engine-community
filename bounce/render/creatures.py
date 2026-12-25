@@ -8,7 +8,7 @@ Styles (all face +y at yaw 0, base at z = 0, kid-sized so `scale` sets the size 
   cootie      the small cootie bug that spreads it (green, big eyes); scale 0.3-0.5 for swarms
   queen       the Cootie Queen: crowned, angry face, purple-spotted, big wings; use scale 3.5-4.5
               ("queen[:open][:sleep][:blanket]": gulping/yawning mouth, eyes shut, tucked under Leo's quilt;
-              Sleep Tight's Bedbug Queen is scale 2.0 indoors: ~8 tall, the size of a car)
+              the Bedbug Queen is scale 2.0 indoors: ~8 tall, the size of a car)
   dog         a friendly brown dog with floppy ears and a red collar (scale 0.8); "dog:talk" = mouth wide open
               (swap it in and out to talk), "dog:#hex" = coat; "dog:lie", "dog:buff", "dog:plank"
   chicken     a chunky hen, kid-sized at scale 1 ("chicken[:white|brown|black][:angry][:rooster]"); 0.4-0.6 = farm size
@@ -29,13 +29,13 @@ Styles (all face +y at yaw 0, base at z = 0, kid-sized so `scale` sets the size 
 
   giant      the hungry giant ("giant[:grab|:lift][:open][:tape][:frozen][:sleep][:cry]"); about 9 tall at scale 1
              (sleep = eyes shut, calm brows; cry = eyes squeezed, sad brows, wailing mouth, streams of tears)
-             "giant:old_year[:pinch|:carry|:fist][:down][:empty]" = LEAP Year's Old Year (see old_year()): robe,
+             "giant:old_year[:pinch|:carry|:fist][:down][:empty]" = the Old Year (see old_year()): robe,
              beard, "2026" sash, hourglass; ~9.3 tall at scale 1, used at ~14
 
-  board      I'm BOARD: a person turned into a board ("board[:surf|snow|skate|keys|plank][:mustache][:cap][:flat][:sad]");
+  board      a person turned into a board ("board[:surf|snow|skate|keys|plank][:mustache][:cap][:flat][:sad]");
              upright surf/snow/plank ~3.2-3.6 tall, skate/keys lie low; worried face on the front (+y)
   present    a person turned into a wrapped present ("present[:red|blue|green|purple|pink|orange][:open][:hat][:holes]");
-             holes = a real gift box with air holes, no face (Over the Moon's puppy box); "shake" rattles it
+             holes = a real gift box with air holes, no face (a puppy box); "shake" rattles it
   moon_face  the Man in the Moon ("moon_face[:smug|open|grin|pout][:people][:level][:bright|:dim|:glow=t/v,..]"): a glowing
              pale-gold ball with craters and a big carved face on +y. 40 studs across at scale 1, base at z = 0 (centre
              at z + 20 x scale). Sky: scale 1, ~120 behind the action, z ~35 (centre ~55). Yard: scale 0.24 (~9.6 across).
@@ -169,7 +169,7 @@ def firefly(k):
 
 
 def housefly(k):
-    """A cartoon housefly (Rotten Egg, 2026-12-14): fuzzy dark body, big red eyes, clear flapping wings. ~2.6 long at
+    """A cartoon housefly (2026-12-14): fuzzy dark body, big red eyes, clear flapping wings. ~2.6 long at
     scale 1, built like the firefly; use scale 0.15-0.25 for real flies buzzing round something (with "hover")."""
     body, eye = "#2a2d33", "#c0262d"
     k.sphere(0.75, (0, 0.35, 1.45), body, scale=(1.0, 1.0, 0.9), rough=0.95)               # thorax
@@ -185,7 +185,7 @@ def housefly(k):
 
 
 def cootie(k, sleep=False, blanket=False):
-    """The small cootie / bedbug. Sleep Tight: "cootie:blanket:sleep" = asleep under a little patchwork quilt."""
+    """The small cootie / bedbug. "cootie:blanket:sleep" = asleep under a little patchwork quilt."""
     if blanket:
         blue, lite = "#3f7be0", "#7aa8f0"
         k.sphere(1.0, (0, -0.35, 0.35), blue, scale=(1.55, 1.75, 1.35), rough=0.95)         # the quilt mound
@@ -217,7 +217,7 @@ def _sleep_eyes(k, x0, y, z, r=0.38):
 
 
 def _queen_blanket(k):
-    """Sleep Tight (2026-12-07): Leo's blue quilt thrown over the Queen: it drapes the abdomen, thorax and wings
+    """2026-12-07: Leo's blue quilt thrown over the Queen: it drapes the abdomen, thorax and wings
     and hangs down the sides to the floor; only the head (and crown) sticks out the front. Patchwork squares."""
     blue, lite, trim = "#3f7be0", "#7aa8f0", "#f8fafc"
     cx, cy, cz, rx, ry, rz = 0.0, -0.9, 0.55, 2.35, 3.1, 2.25                                # one big soft mound
@@ -232,7 +232,7 @@ def _queen_blanket(k):
 
 
 def queen(k, mouth_open=False, sleep=False, blanket=False):
-    """The Cootie / Bedbug Queen. Options (Sleep Tight, 2026-12-07): mouth_open (a wide gulping / yawning mouth with a
+    """The Cootie / Bedbug Queen. Options (2026-12-07): mouth_open (a wide gulping / yawning mouth with a
     pink tongue, mandibles spread), sleep (eyes shut, calm), blanket (draped in Leo's quilt, head out)."""
     body, spot, dark = "#4fbf35", "#7c3aed", "#14532d"
     if not blanket:
@@ -470,7 +470,7 @@ def _cm_arm(k, parent, side, iron, brass, ink, grip=False):
 
 
 def _cm_kid(k, parent):
-    """Theo trapped in the case (Don't Stay Up): a small blocky kid in his colours (green hoodie, jeans, long dark
+    """Theo trapped in the case: a small blocky kid in his colours (green hoodie, jeans, long dark
     hair, brown skin) with a screaming face, fists up at the glass. Arm pivots "cm_kid_arm_L/R" (the plan's
     "pound" keys swing them). Built at kit scale inside the cavity; about 2.2 tall."""
     hood, jeans, skin, hair = "#3cc24a", "#3f5f8f", "#6b4430", "#161616"
@@ -496,7 +496,7 @@ def _cm_kid(k, parent):
 
 
 def clock_man(k, pose="down", red=False, frozen=False, open_=False, kid=False):
-    """The bedtime giant ("Don't Stay Up"; rebuilt 2026-12-17 so he no longer shares the Gatekeeper's blocky build):
+    """The bedtime giant (rebuilt 2026-12-17 so he no longer shares the Gatekeeper's blocky build):
     a walking grandfather clock. A tall narrow walnut case for a body with a hollow belly behind a glass door (on a
     hinge; Theo is trapped inside, the pendulum swings behind him); a big hood whose whole front is the clock face
     (bold ticks, thick black hands, a jagged crack for a mouth); two glowing keyhole eyes in the dark arch over the
@@ -629,7 +629,7 @@ def clock_arm(k, red=False, grip=False):
 
 
 def giant(k, pose="down", mouth_open=False, tape=False, frozen=False, joe=False, sleep=False, cry=False):
-    """The hungry giant ("Three Times"): big belly, huge mouth, tusks, chunky bare toes. Kid-sized units like the
+    """The hungry giant: big belly, huge mouth, tusks, chunky bare toes. Kid-sized units like the
     other creatures: about 9 tall at scale 1, so scale 2.5 is about 22 studs.
     pose "down" (arms hanging) | "grab" (right fist held out at chest height) | "lift" (right fist high over the mouth).
     Fist centres (x, y, z at scale 1) are in GIANT_FIST, so plan.json can put a person in the fist."""
@@ -639,7 +639,7 @@ def giant(k, pose="down", mouth_open=False, tape=False, frozen=False, joe=False,
     else:
         skin, skin2 = "#d99a6c", "#e6ab7d"
         shorts, hair, lip, inside, tongue = "#5b4326", "#3a2414", "#9c4a3c", "#3d0b10", "#e8607a"
-    if joe:                                            # Too Slow Joe ("Left Hanging"): violet sky giant, red headband
+    if joe:                                            # Too Slow Joe: violet sky giant, red headband
         skin, skin2, shorts, hair, lip = "#8b7fe0", "#a79cee", "#f59e0b", "#1e1b4b", "#4c3f9e"
     for sx in (-1, 1):                                                             # bare feet with chunky toes, legs
         k.box((1.5, 1.7, 0.65), (sx * 1.15, 0.45, 0.33), skin, rough=0.8, bevel=0.22)
@@ -657,7 +657,7 @@ def giant(k, pose="down", mouth_open=False, tape=False, frozen=False, joe=False,
     # head: the mouth takes up the lower half
     k.box((3.0, 2.4, 1.7), (0, 0.35, 7.75), skin2, rough=0.75, bevel=0.45)                          # skull
     for sx in (-1, 1):
-        if sleep or cry:                       # Knock on Wood: eyes squeezed shut (asleep: a calm line; crying: ^ ^)
+        if sleep or cry:                       # eyes squeezed shut (asleep: a calm line; crying: ^ ^)
             if sleep:
                 k.box((0.62, 0.12, 0.1), (sx * 0.65, 1.6, 7.92), "#111111", bevel=0.03)
             else:
@@ -755,7 +755,7 @@ def _limb(k, a, b, th, color, rough=0.8):
 
 
 def old_year(k, pose="down", head_down=False, sand="low"):
-    """LEAP Year (2026-12-22): the Old Year, an old giant in a long grey robe who leaves town at midnight with every
+    """2026-12-22: the Old Year, an old giant in a long grey robe who leaves town at midnight with every
     sleeper. "giant:old_year[:pinch|:carry|:fist][:down][:empty]" (a branch of the giant, so it is always solid and
     counts as a giant for the picture check). About 9.3 tall at scale 1 (scale 14 = ~130 studs), facing +y.
     Bald dome with a wispy white fringe, sad bushy brows, small tired eyes, a big soft nose, a white beard to the belt,
@@ -934,7 +934,7 @@ PRESENT_COLORS = {"red": ("#e11d48", "#facc15"), "blue": ("#2563eb", "#f8fafc"),
 def present(k, color="red", opened=False, hat=False, holes=False):
     """A person turned into a wrapped present: chunky box, ribbon cross, big bow, two worried eyes on the front.
     opened = lid off and leaning at the side, torn paper around. hat = the Mayor's top hat on the lid.
-    holes = a real gift box with something alive inside (Over the Moon's puppy): no face, round air holes punched
+    holes = a real gift box with something alive inside (a puppy): no face, round air holes punched
     in the front and both sides."""
     body, rib = PRESENT_COLORS.get(color, PRESENT_COLORS["red"])
     if not opened:
@@ -1114,7 +1114,7 @@ def _moon_person(k, ax_deg, az_deg, i):
 
 
 def moon_face(k, mood="smug", glow=2.0, people=False, level=False):
-    """The Man in the Moon ("Over the Moon", 2026-12-15): a huge pale-gold glowing ball with crater dimples and a big
+    """The Man in the Moon (2026-12-15): a huge pale-gold glowing ball with crater dimples and a big
     carved face on the front (+y). 40 studs across at scale 1 (base at z = 0, centre at z = 20 x scale); scale ~0.24
     = a 9.6-stud moon sitting in a yard. mood: smug | open (a dark O, cheeks puffed: breathing in) | grin (wide toothy
     open grin) | pout (lower lip out, brows down, lids heavy). glow: emission level (2 normal, 3 a catch, 1 dim) or
@@ -1219,7 +1219,7 @@ def _egg_surface(a_deg, z):
 
 
 def egg(k, hat=False, grandma=False, hair=None, stink=True):
-    """A person turned into a rotten egg (Rotten Egg, 2026-12-14): a cream egg ~3.1 tall at scale 1, green rot
+    """A person turned into an egg gone bad (2026-12-14): a cream egg ~3.1 tall at scale 1, green rot
     speckles, a crack on top, worried eyes and a wobbly mouth on the front (+y), green stink lines rising off it.
     hat = the Mayor's top hat; grandma = grey bun, round glasses and a blue cardigan; hair = '#hex' tuft on top."""
     k.sphere(1.25, (0, 0, 1.3), EGG_SHELL, scale=(1, 1, 1.05), rough=0.55)                # wide bottom
@@ -1301,7 +1301,7 @@ def _board_face(k, y, z, scale=1.0, sad=False, mustache=False):
 
 
 def board(k, kind="plank", mustache=False, cap=False, flat=False, sad=False):
-    """I'm BOARD (2026-12-14): a person turned into a board, with a worried face on the front (+y).
+    """2026-12-14: a person turned into a board, with a worried face on the front (+y).
     surf  = a teal surfboard standing on its tail (3.6 tall), white stripe, fin on the back
     snow  = an orange snowboard standing up (3.2 tall), black bindings on the back
     plank = a plain wooden fence plank (3.6 tall, wood grain, two nails); "mustache" = Mayor Plank's handlebar

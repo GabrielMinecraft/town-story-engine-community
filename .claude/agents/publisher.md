@@ -13,7 +13,7 @@ picks to the user. The user uploads it, and marks it uploaded on the dashboard. 
 - Read the video's `script.txt`, its row in `my-notes/video-ledger.md` and its `upload.json` if there is one
   (`tools/upload.py` says what's in it).
 - Read `my-notes/what-works.md` and `my-notes/channel-stats.json`: what each video's opening was, and how it did.
-  Base your choices on these numbers, and say which video you are leaning on ("knock_on_wood: a big hook, 66.7%
+  Base your choices on these numbers, and say which video you are leaning on ("<name>: a big hook, 66.7%
   stayed"). If a note says the numbers can't be trusted for a stretch (a stall in reach, accidental search
   viewers), say so rather than leaning on those.
 - Title rules: `.claude/skills/town-story-scripts/SKILL.md` section 7 (2-4 words, at most one word in CAPS, or the

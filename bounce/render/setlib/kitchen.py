@@ -7,7 +7,7 @@ Night looks (lk "windows": "night", e.g. kitchen_night): a night window card ove
 moonlight from the window. `kitchen_doorway` (setlib/kitchen_doorway.py) = build(..., doorway=True): a doorway in
 the screen-right wall (x -14, y -5..-1, 4 x 7.5) onto a dark hall, a real oven cavity in the base cabinets behind
 the `oven_front` prop (place it at (0, -7.2, 0)), a wall socket on the backsplash at (2.4, -7.27, 3.9), and no
-fruit bowl (its red apple broke Don't Stay Up's red-means-12:00 rule).
+fruit bowl (its red apple broke one video's red-means-12:00 rule).
 """
 import math
 
@@ -138,7 +138,7 @@ def build(rng, lk, doorway=False):
     B2 = Batch("rug")
     B2.box((0, 1.0, 0.03), (4.5, 2.6, 0.06), mat("kit_rug", "#c7876b", 0.8))
     B2.build()
-    if not doorway:                      # kitchen_doorway: no fruit bowl (red = 12:00 in Don't Stay Up)
+    if not doorway:                      # kitchen_doorway: no fruit bowl (red = 12:00 in one video)
         bowl = Batch("fruit_bowl")
         bowl.cone((-2.0, -2.0, 3.3), 0.55, 0.55, 0.3, mat("bowl", "#e2e8f0", 0.4), sides=16)
         for i, c in enumerate(("#f59e0b", "#ef4444", "#84cc16")):

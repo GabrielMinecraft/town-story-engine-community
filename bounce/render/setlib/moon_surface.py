@@ -1,4 +1,4 @@
-"""moon_surface: standing on the Man in the Moon (saved set; metadata in moon_surface.json). Over the Moon, 2026-12-15.
+"""moon_surface: standing on the Man in the Moon (saved set; metadata in moon_surface.json). 2026-12-15.
 
 A close-up patch of the moon: the top of a huge pale-gold sphere (radius 70, top at z 0 under the actors), glowing,
 with crater dimples, curving away so the horizon drops off in every direction; the dawn sky behind (look

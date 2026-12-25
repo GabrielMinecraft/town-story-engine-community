@@ -4,7 +4,7 @@ Actors on the wooden quay around the origin. The ship lies along x behind them (
 sails with a skull, its deck stacked with stolen couches, bathtubs and gold, a gangplank at x 14..18. Barrels, crates
 and lanterns at the sides, water all round the quay, harbor houses far off. The ship is a cutaway: a camera behind it
 sees the actors with the ship hidden. The +y side is clear for the camera.
-Built for "Lock Up" (2026-12-05).
+Built 2026-12-05.
 """
 import math
 

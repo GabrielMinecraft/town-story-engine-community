@@ -6,7 +6,7 @@ all round. Pilings along both sides every 8 studs, rope posts and lamp posts alo
 post near the end, a buoy and a far-off sailboat out at sea, the harbor town on the far shore. Nothing stands on
 the deck itself, so a line of people fits along y = 0 and a belly slide fits along y = 2.5.
 Put a person at the very end: x -13.0. "Off the pier": slide past x -14 and drop to the water (z -3.5).
-Built for "Go Ahead" (2026-12-06).
+Built 2026-12-06.
 """
 import math
 

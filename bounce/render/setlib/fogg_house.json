@@ -1,5 +1,5 @@
 {
-  "use": "Mr. Fogg's snowy house at midnight with a hole torn in the roof, dark windows, lamp light pouring up out of the hole (LEAP Year: the Old Year lifts him out)",
+  "use": "Mr. Fogg's snowy house at midnight with a hole torn in the roof, dark windows, lamp light pouring up out of the hole (the Old Year lifts him out)",
   "look": "town_night",
   "surface": "grass",
   "ambience": ["amb_suburb", 32],

@@ -51,7 +51,7 @@
     python make_video.py cleanup <name> [--yes]                 delete render leftovers (frames etc.) of a finished
                                                                 video to free disk space (asks first without --yes)
     python make_video.py ideas [add|list|set|ref] ...           the ideas backlog (my-notes/ideas.json), see tools/ideas.py
-    python make_video.py thumbnail <name> [--at 12.4 | --auto] [--text "Over the MOON"]
+    python make_video.py thumbnail <name> [--at 12.4 | --auto] [--text "The BIG Day"]
                                           [--pos auto|top|middle|bottom] [--accent yellow|red|...] [--zoom auto|1]
                                           [--sheet]
                                                                 a caption-free frame, zoomed onto the characters, +

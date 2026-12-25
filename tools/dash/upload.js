@@ -40,7 +40,7 @@ function uploadHtml(v){
         :`<div class="poster ph">${ic("image",24)}</div><span class="note">No thumbnail yet.</span>`}</div>
       <div class="topts"><label>Title on the thumbnail</label>
       <input id="uttext" value="${esc(u.thumb_text)}" placeholder="empty = no title">
-      <small class="note">Write one word in CAPS to colour it, e.g. "Over the MOON".</small>
+      <small class="note">Write one word in CAPS to colour it, e.g. "The BIG Day".</small>
       <div class="trow">
         <label class="mini">Position<select id="utpos">${["auto","top","middle","bottom"].map(p=>`<option${p===u.thumb_pos?" selected":""}>${p}</option>`).join("")}</select></label>
         <label class="mini">Colour<select id="utacc">${u.thumb_accents.map(c=>`<option${c===u.thumb_accent?" selected":""}>${c}</option>`).join("")}</select></label>

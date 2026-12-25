@@ -7,7 +7,7 @@ import {splitTitle} from "./list.js";
 
 const n0=x=>Number(x||0).toLocaleString();
 const pct=x=>`${Math.round(Number(x)*10)/10}%`;
-// the quoted title from the ledger; also when something follows the quotes ("Don't Stay Up" (60 s cut) - ...)
+// the quoted title from the ledger; also when something follows the quotes ("My Video" (60 s cut) - ...)
 const name=(y,n)=>splitTitle(y.titles[n]||"")[0]||(/^\s*"([^"]+)"/.exec(y.titles[n]||"")||[])[1]||n;
 
 // the host's head: their face picture over their skin colour, in a ring of lantern gold

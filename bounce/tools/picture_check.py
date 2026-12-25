@@ -32,7 +32,7 @@ def _evidence(b):
                 ev.add("model:" + nm.lower())
         if p.get("prop") in ("homework", "homework_desk"):
             ev.add("prop:homework")
-        pth = p.get("path") or []                        # Knock on Wood: things falling out of the sky and landing
+        pth = p.get("path") or []                        # things falling out of the sky and landing
         if len(pth) >= 2 and len(pth[0]) > 4 and len(pth[-1]) > 4 and pth[0][4] - pth[-1][4] > 4:
             ev.update({"verb:drop", "verb:land", "prop:" + (p.get("name") or "").lower() + " falling"})
         if len(pth) >= 2:                                # a prop really in the air and travelling: it flies
@@ -79,13 +79,13 @@ def _evidence(b):
             ev.update({"verb:fly", "verb:launch"})
         if v == "wear":
             ev.update({"worn:" + d.get("item", "fancy_hat"), "worn:*"})
-        if v == "belly_slide":                           # Go Ahead: the trip + slide (and off the pier)
+        if v == "belly_slide":                           # the trip + slide (and off the pier)
             ev.update({"verb:fall", "verb:slide", "verb:trip"} | ({"fx:splash"} if d.get("plunge") else set()))
         if v == "shove":
             ev.add("verb:push")
-        if v == "fling":                                 # Knock on Wood: thrown through the air (and landing)
+        if v == "fling":                                 # thrown through the air (and landing)
             ev.update({"verb:fly", "verb:launch"} | (set() if d.get("land") == "none" else {"verb:land"}))
-        if v == "stone" and float(d.get("to", 1)) > 0:   # Stuck Like That: turning to stone
+        if v == "stone" and float(d.get("to", 1)) > 0:   # turning to stone
             ev.add("stone")
         if v == "knock" and d.get("item", "wooden_spoon"):
             ev.update({"held:" + d.get("item", "wooden_spoon"), "held:*"})
@@ -118,7 +118,7 @@ def _evidence(b):
         ev.add("sign")
     if b.get("splashes"):
         ev.add("fx:splash")
-    if b.get("gusts"):                                   # Stuck Like That: wind streaks + leaves
+    if b.get("gusts"):                                   # wind streaks + leaves
         ev.add("fx:gust")
     if any(float(v) > 0 for v in (b.get("stone") or {}).values()):
         ev.add("stone")
@@ -129,7 +129,7 @@ def _evidence(b):
         ev.add("creature:" + style)
         ev.add("creature:" + style.partition(":")[0])
         opts = style.split(":")[1:]
-        if "cry" in opts:                                # Knock on Wood: the crying giant
+        if "cry" in opts:                                # the crying giant
             ev.update({"face:cry"})
         if "sleep" in opts:
             ev.update({"face:sleep"})
@@ -142,7 +142,7 @@ def _evidence(b):
             ev.update({"verb:walk", "verb:run"} if tk.get("speed", 5.5) > 7 else {"verb:walk"})
         if style.partition(":")[0] in ("beetle", "ladybug", "firefly", "cootie", "queen"):  # (dog is not a bug)
             ev.add("creature:bug")
-    for tt in ([b["tether"]] if isinstance(b.get("tether"), dict) else b.get("tether") or []):   # Over the Moon
+    for tt in ([b["tether"]] if isinstance(b.get("tether"), dict) else b.get("tether") or []):   # tethers (ropes)
         ev.update({"tether", "prop:rope"} | ({"tether:snap", "verb:snap"} if tt.get("snap") is not None else set()))
     if b.get("contacts"):                                # staged touches (a pose holding someone: a grab)
         ev.add("contact")

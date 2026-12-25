@@ -1,4 +1,4 @@
-"""fogg_room: Mr. Fogg's living room at night (saved set; metadata in fogg_room.json). LEAP Year, 2026-12-22.
+"""fogg_room: Mr. Fogg's living room at night (saved set; metadata in fogg_room.json). 2026-12-22.
 
 living_room.build(..., fogg=True): the same room shape as Leo's living room (so the 11:59 / 11:40 wall-clock shots
 match), but a lonelier one: grey-green walls, no tree, no gifts, no stockings or garland, the fire out (ash and a

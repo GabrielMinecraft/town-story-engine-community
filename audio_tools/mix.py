@@ -16,7 +16,7 @@ def env(d, a=0.005, r=None): t = t_(d); r = r or d; return np.minimum(1, t / a) 
 def tone(f, d, a=0.004, harm=(1, 0.3, 0.1)): t = t_(d); return sum(h * np.sin(2 * np.pi * f * (i + 1) * t) for i, h in enumerate(harm)) * env(d, a)
 def noise(d): return rs.randn(int(d * SR))
 def smooth(x, n): return np.convolve(x, np.ones(n) / n, 'same')
-def _splash():  # Go Ahead (2026-12-06): body slap + bright spray + droplets falling back
+def _splash():  # 2026-12-06: body slap + bright spray + droplets falling back
     d = 1.1; t = t_(d)
     out = smooth(noise(d), 4) * np.exp(-t / 0.16) * 1.3 + (noise(d) - smooth(noise(d), 9)) * np.exp(-t / 0.32) * 0.55
     for k in range(10):
@@ -29,19 +29,19 @@ def _clicks(n=4, gap=0.075):  # knuckles cracking
     for k in range(n):
         c = smooth(noise(0.02), 2) * env(0.02, 0.0005) * (1 - 0.15 * k); i = int(k * gap * SR); out[i:i + len(c)] += c
     return out
-def _squeak():  # Hush (2026-12-09): two quick rising cartoon-mouse chirps
+def _squeak():  # 2026-12-09: two quick rising cartoon-mouse chirps
     out = []
     for f0, f1, d in ((2300, 3400, 0.07), (2600, 3900, 0.09)):
         t = t_(d); f = f0 + (f1 - f0) * (t / d) ** 0.7
         out += [np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / d) ** 0.8, np.zeros(int(0.035 * SR))]
     return np.concatenate(out)
-def _shh(d=0.32, lo=7, big=False):  # Hush: a breathy "shh" (band-limited hiss), the big one longer with a rumble
+def _shh(d=0.32, lo=7, big=False):  # a breathy "shh" (band-limited hiss), the big one longer with a rumble
     t = t_(d); x = noise(d); x = smooth(x, 2) - smooth(x, lo)
     e = np.minimum(1, t / 0.04) * np.minimum(1, (d - t) / 0.12) ** 1.2
     if big:
         x = x * 1.4 + smooth(noise(d), 40) * 6.0 * np.exp(-t / 0.5)
     return x * e
-def _clap():  # Sore Loser (2026-12-13): one hand clap, a bright slap with a short body
+def _clap():  # 2026-12-13: one hand clap, a bright slap with a short body
     d = 0.09; t = t_(d); x = noise(d)
     return (smooth(x, 2) - smooth(x, 10)) * np.exp(-t / 0.018) + smooth(noise(d), 4) * np.exp(-t / 0.03) * 0.35
 SFX = {

@@ -76,27 +76,27 @@ kneel (until, depth 0-1, already: down on one knee before the beat starts),
 appear (teleport in), vanish (gone), lie, sleep (on: bed), eat (item, until), ride (to, until), drive (riders, to,
 until, name, yaw: an open-top car with the driver and up to 3 riders seated in it; no "to" = parked), give (to,
 item), fade / unfade, grey / color. See STORY_PIPELINE "Using the set".
-Sneeze kit (Achoo): sneeze (size, windup, blow, up, land stand|fall|sit, z, launch), whisper (to, until), pinch (on,
+Sneeze kit: sneeze (size, windup, blow, up, land stand|fall|sit, z, launch), whisper (to, until), pinch (on,
 until), beg, wear (item: a hat on the head, until). Followers can "loop": "pinch" / "whisper" / "beg".
-Go Ahead kit: belly_slide (to, dur, backward, prone, ease, stop, get_up, z, plunge: trip + slide on the belly, off a
+Belly-slide kit: belly_slide (to, dur, backward, prone, ease, stop, get_up, z, plunge: trip + slide on the belly, off a
 pier into the sea), shove (target, dist), loop kinds "beg" / "knuckles"; beat "splashes": [[x, y, z, at, size]].
-Knock on Wood kit: knock (until | n, item), fling (to, z, height, dur, spin, land, from); beat "perch": {name: z},
+Knock and fling kit: knock (until | n, item), fling (to, z, height, dur, spin, land, from); beat "perch": {name: z},
 "in_fist": {name: {"id", "from", "until", "dz", "dx", "dy"} or a list of them}; creature "pitch_keys" / "yaw_keys" /
 "z_ease" (see STORY_PIPELINE). Shots: "cam": {"pos", "look", "fov"} = an exact camera; "fov" / "el" / "side".
-Hush kit: shush (times, until, big, hand: finger at the lips, a puff + "shh" per time; big = a blast), kick with
+Shush kit: shush (times, until, big, hand: finger at the lips, a puff + "shh" per time; big = a blast), kick with
 "stand": true (a standing soccer kick at "at").
-Sleep Tight kit: kick (until, big: kicking legs while lying down, one huge kick at "big"), throw (item, windup: release
+Bedtime kit: kick (until, big: kicking legs while lying down, one huge kick at "big"), throw (item, windup: release
 at "at"; fly the item with a prop path), tuck (lean over a bed, tuck in, stand up); creature "queen[:open][:sleep][:blanket]".
-Stuck Like That kit: stone (to 0..1, dur: gray from the feet up; beat "stone": {name: level}), crack (face: a stuck
+Wind and stone kit: stone (to 0..1, dur: gray from the feet up; beat "stone": {name: level}), crack (face: a stuck
 face cracks free); beat "gusts": [{"at", "pos", "dir", "dur", "width", "len", "n", "leaves"}]; lib prop "spin":
 [[t, revs/s]] (giant_fan blades).
-Sore Loser kit: stomp (n, up: fists down, a leg kicks up and slams down at "at" with a thud + dust; up = frozen with
+Stomp and clap kit: stomp (n, up: fists down, a leg kicks up and slams down at "at" with a thud + dust; up = frozen with
 the leg raised), clap (until: clapping, a clap sound per meet).
-Over the Moon kit: grab_ankle (of, hand: "one", until: hang from someone's ankles), let_go, scoot (to: a seated slide
+Chain and tether kit: grab_ankle (of, hand: "one", until: hang from someone's ankles), let_go, scoot (to: a seated slide
 to couch_l / couch_m / couch_r), fly "ease": "in"; beat "chain": [top, ..., bottom] or {"order", "anchor", "swing",
 "sway", "fall", "floor", "hands"}, "tether": {"from", "to", "len", "snap", "thick"} (a rope that snaps), gusts
 "toward": creature id | [x, y, z] (+ "sputter"); plan top level "scales": {"bea": 0.8}. See STORY_PIPELINE.
-Don't Stay Up kit (clocks): lib prop "prop": "house_clock[:cracked|:mantel|:pendulum]" + "time": "7:40" (or the time
+Clock kit: lib prop "prop": "house_clock[:cracked|:mantel|:pendulum]" + "time": "7:40" (or the time
 in the name, "house_clock:7:40"; also alarm_clock, microwave, wristwatch[:digital]): 12:00 glows red, 7:40 warm white,
 other times plain; "hands_keys": [["w3", "12:00", 1], [t, "7:40", 2, dur]] spins the hands clockwise (+ extra turns,
 ease-out) to land at t, the dial / digits switch on that frame, a click; "shake": ["w5"] a bong shudder.
@@ -423,7 +423,7 @@ def _clock_angles(hhmm):
 
 
 def _clock_rig(tk, at, dur):
-    """Don't Stay Up (2026-12-17): the Clock Man's rig keys on a turkey entry -> sets.prop "rig" channels.
+    """2026-12-17: the Clock Man's rig keys on a turkey entry -> sets.prop "rig" channels.
       "hands_keys": [["w40", "12:00"], ["w44", "7:40", 0]]  the face hands turn CLOCKWISE to each time (3rd value:
                     extra full turns), eased; the dial plate switches on landing (12:00 red, 7:40 white, else plain)
       "dial_keys":  [["w3", "red"]]       face plate plain | red | white, switched on the cue
@@ -580,7 +580,7 @@ def add_turkeys(S, b, at, actors):
         zk = [(at(w), v) for w, v in tk.get("z_keys", [])]
         sk = [(at(w), v) for w, v in tk.get("scale_keys", [])]
         hov = tk.get("hover", 0.0)
-        # Knock on Wood: "pitch_keys" [["w3", -85], ["w5", 0]] tips the whole creature about its feet (deg; + = tips
+        # "pitch_keys" [["w3", -85], ["w5", 0]] tips the whole creature about its feet (deg; + = tips
         # FORWARD, toward where it faces; - = back): a giant lying behind a hill sits up, a giant trips flat.
         # "yaw_keys" [["w2", 90], ["w3", 0]] turns it (overrides the walk heading while keyed).
         pk_ = [(at(w), v) for w, v in tk.get("pitch_keys", [])]
@@ -602,7 +602,7 @@ def add_turkeys(S, b, at, actors):
             keys = [(t, x_, y_, _lk(yk_, t) if yk_ else yw, z, pt - (_lk(pk_, t) if pk_ else 0.0)) + tuple(rest)
                     for (t, x_, y_, yw, z, pt, *rest) in keys]
         if zk or sk or hov:
-            z_in = tk.get("z_ease") == "in"          # Knock on Wood: "z_ease": "in" = falls from the sky, accelerating
+            z_in = tk.get("z_ease") == "in"          # "z_ease": "in" = falls from the sky, accelerating
 
             def _lerp(ks, t, dflt):
                 if not ks:
@@ -620,7 +620,7 @@ def add_turkeys(S, b, at, actors):
                      base * _lerp(sk, t, 1.0))
                     for (t, x_, y_, yw, z, pt) in keys]
         S.props.append(dict(kind="turkey", pos=(x, y, 0.0), yaw=yaw, scale=tk.get("scale", 1.0), path=keys,
-                            vis=vis, style=tk.get("style", "turkey"), solid=bool(tk.get("solid")),   # Sleep Tight:
+                            vis=vis, style=tk.get("style", "turkey"), solid=bool(tk.get("solid")),
                             carrier=tk.get("trail") if tk.get("ahead") else tk.get("touch"),    # "solid": never auto-
                             rig=_clock_rig(tk, at, S.duration), creature_id=tk["id"],
                             **({"talk": [(at(p), at(q)) for p, q in tk["talk"]]} if tk.get("talk") else {})))   # jaw flaps
@@ -634,7 +634,7 @@ def add_turkeys(S, b, at, actors):
 
 
 # render/creatures.py GIANT_FIST (that module needs bpy): the giant's right fist, x y z at scale 1, facing +y
-# render/creatures.py clock_man "grip": the middle of the two closed claws (Don't Stay Up: Zoe held at the door)
+# render/creatures.py clock_man "grip": the middle of the two closed claws (someone held at the door)
 CLOCK_FIST = {"grip": (0.0, 1.93, 2.7)}
 GIANT_FIST = {"grab": (2.3, 3.2, 4.4), "lift": (0.9, 3.1, 8.9),
               "up": (4.3, 1.6, 8.4), "yank": (3.4, -1.9, 9.2), "low": (3.9, 2.9, 2.7),
@@ -661,10 +661,10 @@ def _creature_at(keys, t):
 
 
 def add_in_fist(S, b, at, actors):
-    """Knock on Wood (2026-12-07): beat "in_fist": {"gma": {"id": "g", "until": "w9", "from": 0, "dz": -0.7}} keeps
+    """2026-12-07: beat "in_fist": {"gma": {"id": "g", "until": "w9", "from": 0, "dz": -0.7}} keeps
     a person standing in a giant's fist while the giant walks, turns, sits up or topples (creatures.GIANT_FIST for
     the style's pose, x the scale, rotated with the creature's yaw and pitch). The person's place is ignored."""
-    pairs = [(n, sp) for n, v in (b.get("in_fist") or {}).items()     # LEAP Year: a list = several windows
+    pairs = [(n, sp) for n, v in (b.get("in_fist") or {}).items()     # a list = several windows
              for sp in (v if isinstance(v, list) else [v])]               # (the pinch, then the palm)
     for name, spec in pairs:
         if name not in actors or spec.get("id") not in getattr(S, "creature_keys", {}):
@@ -678,7 +678,7 @@ def add_in_fist(S, b, at, actors):
         t0 = at(spec.get("from", 0.0))
         t1 = at(spec["until"]) if "until" in spec else S.duration + 1.0
         dz = spec.get("dz", -0.7)
-        # LEAP Year: "dx" / "dy" (studs, in the creature's yaw frame, not pitched or scaled): sit someone in a chair
+        # "dx" / "dy" (studs, in the creature's yaw frame, not pitched or scaled): sit someone in a chair
         # hanging from a pinch instead of at the fingertips
         odx, ody = spec.get("dx", 0.0), spec.get("dy", 0.0)
         a = actors[name]
@@ -708,7 +708,7 @@ def add_in_fist(S, b, at, actors):
 def _trail_keys(carriers, pr, z, dur, at):
     """Path for a lib prop with "trail": [actor, ...]: it sits "z" up over their midpoint (+ "dx"/"dy"), bobbing
     while they move. "until": "wN" leaves it where it is from then on. "follow_z": true = it also rises and falls
-    with them (their final world height, chains and flights included; Over the Moon: the lawn under Mr. Grump)."""
+    with them (their final world height, chains and flights included)."""
     keys, last = [], None
     stop = at(pr["until"]) if "until" in pr else dur
     fz = bool(pr.get("follow_z"))
@@ -1064,7 +1064,7 @@ def _head_top(a, t):
     return a.value("root.x", t), a.value("root.y", t), 5.2 + a.value("root.z", t)
 
 
-# Stuck Like That (2026-12-12): a.stone_keys [(t, level, dur)] -> baked "stone" (0..1): gray stone creeps up the body
+# 2026-12-12: a.stone_keys [(t, level, dur)] -> baked "stone" (0..1): gray stone creeps up the body
 # from the feet (legs 0-0.4, torso + arms 0.4-0.75, head 0.75-1). Rendered by blender_render (_stone_kit).
 def stone_to(a, t, level, dur=1.2):
     if not hasattr(a, "stone_keys"):
@@ -1203,7 +1203,7 @@ GIRTH_AT = 2.6     # sunk this deep (studs) = full belly (girth 1.0)
 BELLY = True       # plan.json "belly": false -> sinking does not grow a belly (e.g. grounded = sinks, not heavy)
 
 
-GIRTH_MAX = 2.0    # `grow` may go past a full belly (1.0): 1.0-2.0 = swollen round (Clean Your Plate, 2026-12-21)
+GIRTH_MAX = 2.0    # `grow` may go past a full belly (1.0): 1.0-2.0 = swollen round (2026-12-21)
 
 
 def girth_to(a, t, g, dur=0.35, cap=1.0):
@@ -1250,7 +1250,7 @@ def wear_item(a, item, t0, t1):
     a.worn.append([item, round(t0, 3), round(t1, 3)])
 
 
-# ------------------------------------------------------------------ sneezes (Achoo, 2026-12-06)
+# ------------------------------------------------------------------ sneezes (2026-12-06)
 
 def sneeze(S, a, t, d, at, dur):
     """{"who": "kai", "do": "sneeze", "at": "w4"}: the sneeze lands AT the word. Before it a wind-up ("ah... ah...":
@@ -1371,7 +1371,7 @@ def sneeze(S, a, t, d, at, dur):
 
 
 def fling(S, a, t, d, dur):
-    """Knock on Wood (2026-12-07): thrown through the air along an arc, from wherever they are (also out of a giant's
+    """2026-12-07: thrown through the air along an arc, from wherever they are (also out of a giant's
     fist: works from a "flying" start height) to "to": [x, y] at height "z" (0 = the ground; 0.7 = sitting in the
     sandbox). "height": apex above the higher end (default 4), "dur" (default 0.9), "spin": somersault degrees
     (default 360), "land": "sit" | "fall" | "stand" | "none" (still in the air when the shot cuts), "face" in the air
@@ -1391,7 +1391,7 @@ def fling(S, a, t, d, dur):
     spin = d.get("spin", 360.0)
     land = d.get("land", "sit")
     from_ = bool(d.get("from"))
-    limp = bool(d.get("limp"))                       # LEAP Year: "limp": true = no flailing (someone asleep)
+    limp = bool(d.get("limp"))                       # "limp": true = no flailing (someone asleep)
     if h0 and not from_:
         fly_to(a, t + fl - 1e-3, 0.0, 1e-3)          # hand the height over to this layer
     sit_legs = land == "sit"
@@ -1409,7 +1409,7 @@ def fling(S, a, t, d, dur):
             out["root.z"] = (z if u < 1 else zl) - a.value("root.z", tt)
         else:
             out["root.z"] = (z - h0) if u < 1 else zl    # the fly layer still adds h0 until the landing frame
-        if u < 1 and limp:                           # LEAP Year: tossed asleep: no flailing limbs
+        if u < 1 and limp:                           # tossed asleep: no flailing limbs
             out["torso.pitch"] = -spin * u
         elif u < 1:
             out.update({"torso.pitch": -spin * u, "lleg.swing": 35 * math.sin(tt * 22),
@@ -1443,7 +1443,7 @@ def fling(S, a, t, d, dur):
 
 
 def burst(S, a, t, d):
-    """Clean Your Plate (2026-12-21): {"who", "do": "burst", "at", "debris": "crumbs" | "gravy" | "#hex",
+    """2026-12-21: {"who", "do": "burst", "at", "debris": "crumbs" | "gravy" | "#hex",
     "to": [dx, dz(, dy)] (how far across, up (and along y) the flight ends, in studs; +x is screen-left, so the default
     [-26, 22] is up and off to screen-right), "dur": 1.6, "zig": 4.5 (zig-zag half-width), "turns": 6, "deflate": 0.5
     (belly at the end; null = leave it), "face": "scream", "spin": 540, "fx": true, "sfx": true}.
@@ -1496,7 +1496,7 @@ def burst(S, a, t, d):
 
 
 def kick(S, a, t, t_end, big=None, amp=38.0):
-    """Sleep Tight (2026-12-07): {"who": "leo", "do": "kick", "at", "until", "big": "w6", "amp"} on someone lying on
+    """2026-12-07: {"who": "leo", "do": "kick", "at", "until", "big": "w6", "amp"} on someone lying on
     their back (lie / sleep first): the legs kick up toward the ceiling, left and right in turn (0.28 s per kick), the
     body jiggling. "big" = one huge both-legs kick at that moment (the one that sends the quilt flying): a snap up to
     ~100 deg in 3 frames, held 4, back down; whoosh + cloth flap."""
@@ -1533,7 +1533,7 @@ def kick(S, a, t, t_end, big=None, amp=38.0):
 
 
 def throw(S, a, t, d):
-    """Sleep Tight (2026-12-07): {"who": "leo", "do": "throw", "at": release, "item": "pillow", "windup": 0.35, "face"}:
+    """2026-12-07: {"who": "leo", "do": "throw", "at": release, "item": "pillow", "windup": 0.35, "face"}:
     the item in the right hand, the arm cocked back over the shoulder, then a hard overhand throw that releases at
     "at" (the item leaves the hand there: fly it with a prop "path" starting at "at", "show": "at") and follows
     through. Returns the release time."""
@@ -1600,7 +1600,7 @@ def pinch(S, a, t, t_end, d, actors):
 
 
 def shush(S, a, t, t_end, times, d):
-    """Hush (2026-12-09): {"who": "hush", "do": "shush", "at": "w1", "until": "w5", "times": ["w1", "w2", "w3"],
+    """2026-12-09: {"who": "leo", "do": "shush", "at": "w1", "until": "w5", "times": ["w1", "w2", "w3"],
     "face": "angry", "big": false, "hand": "r"|"l"}: one finger up at the lips, leaning in; on every time in "times"
     (default: just "at") a forward jab, a small white "shh" puff out of the mouth and a soft shh sound.
     "big": true = the loudest shush in history: a huge lean, a white blast cone out of the face, an impact ring."""
@@ -1637,8 +1637,8 @@ def shush(S, a, t, t_end, times, d):
 
 
 def stomp(S, a, t, d, dur):
-    """Sore Loser (2026-12-13): {"who": "dad", "do": "stomp", "at": "w3", "n": 1, "face": "angry", "up": false}:
-    a sore-loser stomp. Fists balled down at the sides, one leg kicks up, then slams down AT "at" (thud, a dust ring
+    """2026-12-13: {"who": "dad", "do": "stomp", "at": "w3", "n": 1, "face": "angry", "up": false}:
+    an angry stomp. Fists balled down at the sides, one leg kicks up, then slams down AT "at" (thud, a dust ring
     at the foot, a ground impact, the body dips). "n": 2+ = a tantrum, legs alternating every 0.34 s.
     "up": true = stop at the top with the leg still raised (a statue frozen mid-stomp; pair with "stone")."""
     yaw = math.radians(a.value("root.yaw", t))
@@ -1667,12 +1667,12 @@ def stomp(S, a, t, d, dur):
 
 
 def clap(S, a, t, t_end, d):
-    """Sore Loser (2026-12-13): {"who": "leo", "do": "clap", "at", "until", "face": "happy"}: clapping in front of the
+    """2026-12-13: {"who": "leo", "do": "clap", "at", "until", "face": "happy"}: clapping in front of the
     chest (a good sport), a clap sound every time the hands meet (7 fr = ~4 claps a second)."""
     a.face(t, d.get("face", "happy"))
     A.loop(a, t, t_end, kind="clap")
     tc, k = t + 4 * F, 0
-    snd = d.get("sound", "clap")                     # LEAP Year: "sound": "metal" = two saucepans clanging (metal_0..4)
+    snd = d.get("sound", "clap")                     # "sound": "metal" = two saucepans clanging (metal_0..4)
     while tc < t_end - 0.03:
         nm = "metal_%d" % (k % 5) if snd == "metal" else snd
         S.effect(tc, "sfx", name=nm, gain=d.get("gain", 0.45) * (1.0 if k % 2 == 0 else 0.85))
@@ -1683,7 +1683,7 @@ def clap(S, a, t, t_end, d):
 
 
 def kick_ball(S, a, t, d):
-    """Hush (2026-12-09): {"do": "kick", "stand": true, "at"}: a standing soccer kick, foot meets the ball AT "at"
+    """2026-12-09: {"do": "kick", "stand": true, "at"}: a standing soccer kick, foot meets the ball AT "at"
     (fly the ball with a prop "path" starting there). Right leg cocks back, swings through high, arms out."""
     A.pose(a, t - 0.3, {"arms.swing": (35, -20), "arms.raise": (40, 40), "arms.twist": (0, 0), "torso.pitch": -4},
            dur=4 * F, face=d.get("face", "angry"), dip=False)
@@ -1703,7 +1703,7 @@ def _depth_at(a, t):
     return d
 
 
-# ------------------------------------------------------------------ Go Ahead (2026-12-06): trips + belly slides, shoves
+# ------------------------------------------------------------------ 2026-12-06: trips + belly slides, shoves
 # The rule "cut in line and you trip to the back": a faceplant, then a long slide on the belly. Head-first = arms out
 # like Superman; "backward" = dragged feet-first, clawing toward the front (the face stays toward the front).
 
@@ -1724,7 +1724,7 @@ def belly_slide(S, a, t, d, at, dur):
       "prone": true      already down at "at" (a later shot of the same slide): no trip, no spin
       "ease"             "out" = skids to a stop (default when tripping), "linear" = still flying through when the
                          shot cuts (default when prone), "inout"
-      "stop": "w9"       the slide stops dead there (someone said "go ahead"); "get_up": "w10" pops back up
+      "stop": "w9"       the slide stops dead there; "get_up": "w10" pops back up
       "z": -3.45         slide on another surface height (the sea)
       "plunge": true     slides off the end into the air at [x, y], hangs there ("hang" s, looks down), drops into
                          the water ("water" z, default -3.5): a splash, and he is gone
@@ -1816,7 +1816,7 @@ def belly_slide(S, a, t, d, at, dur):
             for s in (-1, 1):
                 S.effect(tt, "dust", pos=(cx + rx * 1.7 * s, cy + ry * 1.7 * s, 0.0), n=3, spread=0.9, size=0.42, dur=0.3)
         tt += 0.17
-    if t_stop is not None:                           # stopped dead ("go ahead"): a sparkle where the body lies
+    if t_stop is not None:                           # stopped dead: a sparkle where the body lies
         ox, oy, _ = off(t_stop)
         S.effect(t_stop, "sparkle", pos=(x0 + ox + fx * 2.4, y0 + oy + fy * 2.4, 2.2), n=5, area=1.4, size=0.8)
         S.effect(t_stop, "sfx", name="sparkle", gain=0.5)
@@ -1990,7 +1990,7 @@ def strike(S, a, t, d, actors, kind):
         FT.stagger(tg, t, (ax, ay), 1.4 if heavy else 1.0, face=d.get("their_face", "pain"))
 
 
-# ------------------------------------------------------------------ Over the Moon (2026-12-15): chains, tethers, breath
+# ------------------------------------------------------------------ 2026-12-15: chains, tethers, breath
 
 def _as_list(v):
     if not v:
@@ -2121,7 +2121,7 @@ def add_tethers(S, b, at, actors):
                 sx, sy = sy, sx
             box = ((px - sx / 2, py - sy / 2, pz), (px + sx / 2, py + sy / 2, pz + sz))
         t_snap = at(tt["snap"]) if tt.get("snap") is not None else None
-        # Don't Stay Up (sets track): "hand": "r" | "l" ties the rope to that fist instead of the waist (a cord to a
+        # Sets track: "hand": "r" | "l" ties the rope to that fist instead of the waist (a cord to a
         # plug Dad holds; no length clamp), "show": "wN" = the rope appears then (before: not drawn)
         hand = tt.get("hand")
         r = CH.Tether(S, a, A, length=tt.get("len", 4.0), t_snap=t_snap, split=tt.get("split", 0.55),
@@ -2137,7 +2137,7 @@ def add_tethers(S, b, at, actors):
                 S.effect(tw, "sfx", name="boing", gain=0.45)
 
 
-# ------------------------------------------------------------------ Don't Stay Up, sets track (2026-12-17): the oven
+# ------------------------------------------------------------------ sets track (2026-12-17): the oven
 
 def _oven_keys(S, pr, lp, at):
     """Keys of the `oven_front` lib prop (render/proplib.oven_front; drawn by sets._oven_parts):
@@ -2293,7 +2293,7 @@ def build_beat(plan, i):
     S.pits = plan.p.get("pits", True)                # plan.json "pits": false
     cast = plan.p["cast"]
     who = set(b.get("place", {})) | {d["who"] for d in b.get("do", []) if "who" in d}
-    who |= {d["of"] for d in b.get("do", []) if d.get("do") == "grab_ankle" and d.get("of")}   # Over the Moon
+    who |= {d["of"] for d in b.get("do", []) if d.get("do") == "grab_ankle" and d.get("of")}   # whoever is hung from
     who |= {r for d in b.get("do", []) if d.get("do") == "drive" for r in d.get("riders", [])}  # seated in the car
     ch_ = b.get("chain")
     who |= set((ch_.get("order", []) if isinstance(ch_, dict) else ch_) or [])
@@ -2601,7 +2601,7 @@ def build_beat(plan, i):
             reactions.append((t, a))
         elif verb == "loop":                         # repeated arm motion: scrub / stir / sharpen
             A.loop(a, t, at(d["until"]) if "until" in d else dur, kind=d.get("kind", "scrub"))
-        elif verb == "knock":                        # Knock on Wood: {"item": "wooden_spoon" | None, "until", "n"}
+        elif verb == "knock":                        # {"item": "wooden_spoon" | None, "until", "n"}
             t_end = at(d["until"]) if "until" in d else min(dur, t + 0.25 * d.get("n", 3) + 0.15)
             if d.get("item", "wooden_spoon"):
                 hold_item(a, d.get("item", "wooden_spoon"), t, t_end)
@@ -2623,7 +2623,7 @@ def build_beat(plan, i):
             else:                                    # "couch" / "couch_l|_m|_r": the beat's own prop, else SEATS
                 st_ = CH.prop_seat(S.props + _lib_props(b), on) or propinfo.seat(b.get("set", "baseplate"), on, S.props)
             st_["box"] = False
-            # "already": true = seated before the beat starts (Clean Your Plate: a table scene cut into 30 beats
+            # "already": true = seated before the beat starts (a table scene cut into 30 beats
             # would otherwise sit down again on every cut); the sit-down plays out before frame 1
             done = SI.sit(a, -1.5 if d.get("already") else t, seat=st_, scene=S, face=d.get("face"))
             if isinstance(on, str) and on.startswith("swing"):
@@ -2646,7 +2646,7 @@ def build_beat(plan, i):
             else:
                 lx, ly = d.get("x", a.value("root.x", t)), d.get("y", a.value("root.y", t))
                 lz, lyaw = d.get("z", 0.0), d.get("yaw", 0.0)
-            # "already": true (LEAP Year) = lying there before frame 1, like sit's "already" (a cue at 0 can't land
+            # "already": true = lying there before frame 1, like sit's "already" (a cue at 0 can't land
             # before frame 1, so "dur": 0.01 alone still showed them standing on the first frame)
             done = U.lie(a, -0.5 if d.get("already") else t, lx, ly, lz, lyaw,
                          face="sleep" if verb == "sleep" else d.get("face"),
@@ -2705,7 +2705,7 @@ def build_beat(plan, i):
                 S.effect(t, "sfx", name="boing" if st_ < 3 else "whoosh", gain=0.6)
                 S.effect(t, "sparkle", pos=(px, py, 5.2 if st_ < 3 else 3.5), n=2, area=0.8)
             reactions.append((t, a))
-        elif verb == "stone":                        # Stuck Like That: gray stone creeps up from the feet
+        elif verb == "stone":                        # gray stone creeps up from the feet
             st_ = max(0.0, min(1.0, float(d.get("to", 1.0))))   # {"to": 0..1 (0.3 = feet/legs, 1 = a statue), "dur"}
             stone_to(a, t, st_, d.get("dur", 1.2))
             if d.get("ice"):                         # "ice": true = pale blue ice, glassy, instead of stone
@@ -2735,7 +2735,7 @@ def build_beat(plan, i):
             px, py = a.value("root.x", t), a.value("root.y", t)
             S.effect(t + 0.1, "sparkle", pos=(px, py, 3.0), n=6, area=1.6)
             S.effect(t, "sfx", name=d.get("sfx", "sparkle"), gain=0.5)
-        elif verb == "crack":                        # Stuck Like That: a stuck face cracks free (sparkle + crack)
+        elif verb == "crack":                        # a stuck face cracks free (sparkle + crack)
             px, py = a.value("root.x", t), a.value("root.y", t)
             S.effect(t, "sparkle", pos=(px, py, 5.0), n=4, area=1.0, size=0.7)
             S.effect(t, "impact", pos=(px, py, 5.0), n=7, radius=1.3, frames=2)
@@ -2859,9 +2859,9 @@ def build_beat(plan, i):
                 S.effect(t, "sfx", name="whoosh", gain=0.5)
         elif verb == "land":
             fly_to(a, t, 0.0, d.get("dur", 0.45), d.get("ease", "out"))
-        elif verb in ("grab_ankle", "let_go"):       # Over the Moon: applied after the loop (see add_chains())
+        elif verb in ("grab_ankle", "let_go"):       # applied after the loop (see add_chains())
             continue
-        elif verb == "scoot":                        # Over the Moon: seated slide along a couch (see chain.scoot)
+        elif verb == "scoot":                        # seated slide along a couch (see chain.scoot)
             to = d["to"]
             st_ = CH.prop_seat(S.props + _lib_props(b), to) if isinstance(to, str) else dict(x=to[0], y=to[1])
             if st_ is None:
@@ -2950,10 +2950,10 @@ def build_beat(plan, i):
             S.effect(t, "sfx", name="ui_pop", gain=0.7)
             S.effect(t, "sfx", name="sparkle", gain=0.5)
             reactions.append((t, a))
-        elif verb == "sneeze":                       # Achoo: wind-up, snap, puff; "blow" / "launch" (see sneeze())
+        elif verb == "sneeze":                       # wind-up, snap, puff; "blow" / "launch" (see sneeze())
             sneeze(S, a, t, d, at, dur)
             reactions.append((t, a))
-        elif verb == "fling":                        # Knock on Wood: thrown along an arc, lands sitting (see fling())
+        elif verb == "fling":                        # thrown along an arc, lands sitting (see fling())
             d2 = dict(d)
             for k_ in ("dur",):
                 if isinstance(d2.get(k_), str):
@@ -3049,7 +3049,7 @@ def build_beat(plan, i):
                          n=d.get("clumps", 7), floor=0.0)
                 tt += 0.3
             reactions.append((t_end, tg))
-        elif verb == "belly_slide":                  # Go Ahead: trip + slide to the back of the line (see belly_slide())
+        elif verb == "belly_slide":                  # trip + slide to the back of the line (see belly_slide())
             belly_slide(S, a, t, d, at, dur)
             falls.append((t, a))
         elif verb == "shove":                        # {"target": "grandma"}: two-handed shove
@@ -3086,27 +3086,27 @@ def build_beat(plan, i):
         elif verb == "double_take":                  # Fight kit: {"target": who | [x, y]}: glance, away, whip back at "at"
             FT.double_take(a, t, _xy_of(d["target"], actors, t))
             reactions.append((t, a))
-        elif verb == "shush":                        # Hush: finger at the lips, a jab + puff per "times" (see shush())
+        elif verb == "shush":                        # finger at the lips, a jab + puff per "times" (see shush())
             shush(S, a, t, at(d["until"]) if "until" in d else min(dur, t + 1.2),
                   [at(x) for x in d.get("times", [d.get("at", 0.0)])], d)
             reactions.append((t, a))
-        elif verb == "stomp":                        # Sore Loser: a sore-loser stomp (see stomp())
+        elif verb == "stomp":                        # an angry stomp (see stomp())
             stomp(S, a, t, d, dur)
             reactions.append((t, a))
-        elif verb == "clap":                         # Sore Loser: clapping for the winner (see clap())
+        elif verb == "clap":                         # clapping for the winner (see clap())
             clap(S, a, t, at(d["until"]) if "until" in d else min(dur, t + 1.2), d)
             reactions.append((t, a))
-        elif verb == "kick" and d.get("stand"):      # Hush: a standing soccer kick (see kick_ball())
+        elif verb == "kick" and d.get("stand"):      # a standing soccer kick (see kick_ball())
             kick_ball(S, a, t, d)
             reactions.append((t, a))
-        elif verb == "kick":                         # Sleep Tight: kicking in his sleep (lying on the back, see kick())
+        elif verb == "kick":                         # kicking in his sleep (lying on the back, see kick())
             kick(S, a, t, at(d["until"]) if "until" in d else min(dur, t + 1.2),
                  at(d["big"]) if "big" in d else None, d.get("amp", 38.0))
             reactions.append((t, a))
-        elif verb == "throw":                        # Sleep Tight: wind up, hurl the held item (its flight is a prop path)
+        elif verb == "throw":                        # wind up, hurl the held item (its flight is a prop path)
             throw(S, a, t, d)
             reactions.append((t, a))
-        elif verb == "tuck":                         # Sleep Tight: lean over a bed and tuck the quilt in, then stand tall
+        elif verb == "tuck":                         # lean over a bed and tuck the quilt in, then stand tall
             reach_down(a, t)
             A.pose(a, t + 0.25, {"larm.swing": 70, "rarm.swing": 70, "torso.pitch": 38}, dur=2 * F)
             straighten(a, at(d["until"]) if "until" in d else min(dur - 0.1, t + 1.0), face=d.get("face", "happy"))
@@ -3260,11 +3260,11 @@ def build_beat(plan, i):
                 lp["vis"] = [[0.0, sh <= 0.0]] + ([[sh, True]] if sh > 0 else [])
                 if pr.get("hide") is not None:
                     lp["vis"].append([at(pr["hide"]), False])
-            if pr.get("cover"):          # Sleep Tight: a quilt over someone in bed covers them on purpose (no BLOCK)
+            if pr.get("cover"):          # a quilt over someone in bed covers them on purpose (no BLOCK)
                 lp["ridden"] = True
-            if pr.get("spin"):           # Stuck Like That: spinning blades (giant_fan): [[t, revs/s], ...]
+            if pr.get("spin"):           # spinning blades (giant_fan): [[t, revs/s], ...]
                 lp["spin"] = [[at(k[0]), float(k[1])] for k in pr["spin"]]
-            if pr.get("hands_keys"):     # Don't Stay Up: clock hands [[t, "H:MM", extra_spins(, dur)]]: land at t
+            if pr.get("hands_keys"):     # clock hands [[t, "H:MM", extra_spins(, dur)]]: land at t
                 lp["hands"] = [[at(k[0]), str(k[1])] + [float(v) for v in k[2:4]] for k in pr["hands_keys"]]
                 for k in lp["hands"]:    # a click on landing, a whoosh for a fast spin (render/proplib.key_clock);
                     S.effect(k[0], "sfx", name="ui_toggle", gain=0.5)   # landing on 12:00 bongs (midnight) unless
@@ -3273,7 +3273,7 @@ def build_beat(plan, i):
                     if len(k) > 2 and k[2] >= 1:
                         S.effect(max(0.0, k[0] - (k[3] if len(k) > 3 else 0.35 + 0.3 * k[2])), "sfx", name="whoosh",
                                  gain=0.35)
-            if pr.get("shake") and not pr.get("path"):   # Don't Stay Up: a bong shudder at each time ["w3", ...]
+            if pr.get("shake") and not pr.get("path"):   # a bong shudder at each time ["w3", ...]
                 yw = pr.get("yaw", 0)
                 keys = [(0.0, px, py, yw, pz)]
                 for t_ in sorted(at(s) for s in _as_list(pr["shake"])):
@@ -3286,7 +3286,7 @@ def build_beat(plan, i):
                 lp["pos"] = tuple(lp["path"][0][i_] for i_ in (1, 2, 4))
                 if pr.get("follow_z"):   # heights from chains: recomputed after add_chains (see below)
                     lp["_trail_later"] = (list(pr["trail"]), pr, pz)
-            if pr["prop"].split(":")[0] == "oven_front":   # Don't Stay Up (sets track): display/blink/eyes/door
+            if pr["prop"].split(":")[0] == "oven_front":   # sets track: display/blink/eyes/door
                 _oven_keys(S, pr, lp, at)
             S.props.append(lp)
             continue
@@ -3334,7 +3334,7 @@ def build_beat(plan, i):
     if b.get("bus") is not None:
         bus_pass(S, at(b["bus"]), y=float(b.get("bus_y", -9.5)), speed=float(b.get("bus_speed", 42.0)),
                  direction=b.get("bus_dir", 1))           # "bus_y" lane / "bus_speed" studs/s (wwrzky568t-boop)
-    pb = b.get("parked_bus")                           # Rotten Egg: {"pos": [x, y], "yaw": 0, "door": true,
+    pb = b.get("parked_bus")                           # {"pos": [x, y], "yaw": 0, "door": true,
     if pb:                                             #   "leave": "wN" (drives off toward +x), "honk": "wN",
                                                        #   "sfx": false (no pull-away sound: a beat that only
                                                        #   continues the last beat's departure)}
@@ -3358,7 +3358,7 @@ def build_beat(plan, i):
             S.effect(at(pb["honk"]), "sfx", name="honk", gain=0.7)       # assets/sfx/honk.wav (BigSoundBank)
     for x, y, z, tt in b.get("puffs", []):             # big white bursts (snow, smoke): [x, y, z, at]
         S.effect(at(tt), "dust", pos=(x, y, z), n=12, spread=4.5, size=1.2, dur=0.7)
-    for rp in b.get("ripples", []):                    # Don't Stay Up: rings spreading over a clock face (someone
+    for rp in b.get("ripples", []):                    # rings spreading over a clock face (someone
         x, y, z, tt = rp[:4]                           # pulled in): [x, y, z, at, radius=1.6, yaw=0 (faces +y),
         S.effect(at(tt), "ripple", pos=(x, y, z), radius=rp[4] if len(rp) > 4 else 1.6,     # color="#fff0e8"]
                  yaw=rp[5] if len(rp) > 5 else 0.0, color=rp[6] if len(rp) > 6 else "#fff0e8")
@@ -3368,7 +3368,7 @@ def build_beat(plan, i):
         S.effect(at(tt), "sfx", name="sparkle", gain=0.4)
     for cf in b.get("confetti", []):                   # {"at", "area": [x0, y0, x1, y1], "z", "n", "dur", "colors"}
         S.effect(at(cf.get("at", 0.0)), "confetti", **{k: v for k, v in cf.items() if k != "at"})
-    for fw in b.get("fireworks", []):                  # LEAP Year: sky bursts [x, y, z, at, colour="red", radius=9,
+    for fw in b.get("fireworks", []):                  # sky bursts [x, y, z, at, colour="red", radius=9,
         tf = at(fw[3])                                 # trail=0.35] (the burst time; a rising streak of `trail` s comes
         trail = fw[6] if len(fw) > 6 else 0.35         # before it; 0 = none: a burst ON something, the Old Year's fade)
         S.effect(tf, "firework", pos=(fw[0], fw[1], fw[2]), color=fw[4] if len(fw) > 4 else "red",
@@ -3379,9 +3379,9 @@ def build_beat(plan, i):
     for sp in b.get("splashes", []):                   # water splash: [x, y, z (the water surface), at, size]
         S.effect(at(sp[3]), "splash", pos=(sp[0], sp[1], sp[2]), size=sp[4] if len(sp) > 4 else 1.0, dur=0.85)
         S.effect(at(sp[3]), "sfx", name="splash", gain=0.9)
-    for gu in b.get("gusts", []):                      # Stuck Like That: a gust of wind blowing through:
+    for gu in b.get("gusts", []):                      # a gust of wind blowing through:
         tg = at(gu.get("at", 0.0))                     # {"at", "pos": [x, y, z], "dir": [dx, dy], "dur", "width",
-        if gu.get("toward") is not None:               # Over the Moon: breath pulled into a point / creature mouth
+        if gu.get("toward") is not None:               # breath pulled into a point / creature mouth
             _breath(S, gu, tg, at)
             continue
         S.effect(tg, "gust", pos=tuple(gu.get("pos", (0.0, 0.0, 3.0))),   # "len", "n", "leaves"}
@@ -3391,7 +3391,7 @@ def build_beat(plan, i):
         if gu.get("sound", True):
             S.effect(tg, "sfx", name="whoosh", gain=gu.get("gain", 0.9))
     for e in b.get("sfx", []):                     # [name, when, gain] or [name, when, gain, seconds]
-        flags = str(e[4]).split() if len(e) > 4 and e[4] else []        # LEAP Year: [..., seconds|None, "carry"]
+        flags = str(e[4]).split() if len(e) > 4 and e[4] else []        # [..., seconds|None, "carry"]
         kw = {k: True for k in ("carry", "dip") if k in flags}           # "dip": the music cuts out just before it
         S.effect(at(e[1]), "sfx", name=e[0], gain=e[2], dur=e[3] if len(e) > 3 else None, **kw)   # rings on
         #                                              past a change of place (story_render cuts the rest there)
@@ -3401,7 +3401,7 @@ def build_beat(plan, i):
         FX.from_plan(S, fx_spec, at, T0, plan_level="fx" not in b)
         for m in S.fx_problems:                            # make_video check lists these; a render says so
             print("beat %d fx problem (effect left out): %s" % (i, m), file=sys.stderr)
-    # Over the Moon: hanging chains (grab_ankle / "chain") and ropes ("tether"), after the props exist
+    # hanging chains (grab_ankle / "chain") and ropes ("tether"), after the props exist
     add_chains(S, b, at, actors, dur)
     add_tethers(S, b, at, actors)
     for lp in S.props:                                 # "trail" + "follow_z" props: now the chain layers exist
@@ -3459,14 +3459,14 @@ def build_beat(plan, i):
                           size=sh.get("ots_size", 0.30), move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
                           lateral=sh.get("ots_lateral", 0.9), height=sh.get("ots_height"))
                 others = []
-            # LEAP Year: "fov" (lens degrees), "el" (+ = above looking down, instead of a camera height) and "side"
+            # "fov" (lens degrees), "el" (+ = above looking down, instead of a camera height) and "side"
             # pass straight to camera/shots.py: giant-scale shots need a wide lens looking steeply up
             lens = {k: sh[k] for k in ("fov", "el", "side", "aim", "width") if k in sh}   # "aim": [x, y, z] on a
             # lone prop; "width": how much of the frame a group spans (0.9 default; robloxclipsvx-sketch's fork)
             # camera feel (risstxx8-hue's fork): "drift" %/fr, "orbit" deg in the ease-out, "orbit_drift" deg/fr (a
             # slow sideways glide), "pan" deg; absent keys keep the move's defaults (tools/plan_camfeel.py sets them)
             lens.update({k: sh[k] for k in ("drift", "orbit", "orbit_drift", "pan") if k in sh})
-            if isinstance(sh.get("cam"), dict):      # LEAP Year: an exact camera {"pos": [x, y, z], "look": [x, y, z],
+            if isinstance(sh.get("cam"), dict):      # an exact camera {"pos": [x, y, z], "look": [x, y, z],
                 cp, cl = sh["cam"]["pos"], sh["cam"]["look"]      # "fov": 50} (giant-scale shots); "on" = the subject
                 ddx, ddy, ddz = cp[0] - cl[0], cp[1] - cl[1], cp[2] - cl[2]   # the checks look for in the frame
                 dist_ = math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz)
@@ -3475,7 +3475,7 @@ def build_beat(plan, i):
                           sy=0.0)
                 c = C._cut(S, t, v_, subj, "shot", sh.get("move", "hold"), sh.get("amount"), None, 0.0, None, None,
                            0.0, 0.0, None, None, sh.get("follow", False), None, None, None)
-                if "cam_floor" in b:                 # LEAP Year: beat "cam_floor": -84 = cameras may go below z 0
+                if "cam_floor" in b:                 # beat "cam_floor": -84 = cameras may go below z 0
                     c.floor = b["cam_floor"]         # (night_aerial with the palm off: the town is at z -85)
             for daz in ([] if c is not None else (0, 45, -45, 90, -90, 135, -135)):   # auto-rotate until no cast member blocks the lens
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),

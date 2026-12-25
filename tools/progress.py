@@ -326,7 +326,7 @@ def upkeep(stats, ship, today, run_weeks=(), default=("youtube",)):
 
 def reminder(root=ROOT, today=None):
     """The channel-numbers reminder for anyone who doesn't open the dashboard: the channel numbers due, in one line, or None.
-    dict(text, due, overdue). "3 videos need their day-7 numbers and 1 video needs its day-2 numbers (leap_year, ...; 1 overdue)"."""
+    dict(text, due, overdue). "3 videos need their day-7 numbers and 1 video needs its day-2 numbers (<name>, ...; 1 overdue)"."""
     today = today or dt.date.today()
     ship = shipped(ledger(root), today)
     pfs = platforms(root)
