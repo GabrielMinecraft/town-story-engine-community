@@ -40,20 +40,20 @@ lesson came from is in brackets. Skim this before staging a new plan.json. Add n
   neither. [dont_stay_up_v2]
 - **`Actor.bounds()` ignores plan `"scales"`** (the renderer scales from the feet): shot_check corrects for it, but
   camera framing (`shots.frame`) and `S.collisions()` still use the full-size body. [over_the_moon]
-  A character recipe's own `"scale"` (Blaire, 0.667) IS applied by `bounds()` (2026-12-22); doing that for plan
+  A character recipe's own `"scale"` (e.g. 0.667 for a big-headed mascot) IS applied by `bounds()` (2026-12-22); doing that for plan
   `"scales"` too re-framed over_the_moon and gave it 2 new problems (beat 10 BLOCK, beat 18 COVER), so it stays opt-in.
-- **Blaire (big ball head, 0.667 body): first preview rendered** (castdemo, 2026-12-22: demo with Mia played by
-  her). Walking, faces and the camera framing read fine. Sitting sank her 0.5 studs into the bench (her recipe scale
-  was applied about the root under her, not her butt on the seat); `Actor.world_of` now keeps the contact point, so
-  she sits on top. Second test (blairetest, 2026-12-22): run, fall, get_up, jump, `sleep` on the bedroom bed (lies on
-  the mattress, head higher than a normal kid's: the ball head), a dining chair (`"already": true`) and walking
-  through maze_deadend's tiny door (5.6 tall: her ears clear it) all read fine; nothing Blaire-only went wrong. Her
-  ears are part of the head mesh: `bounds()["top"]` counts them (`top_extra`), collisions don't. [blaire, castdemo,
-  blairetest]
+- **A mascot-style recipe with its own `"scale"` (big ball head, 0.667 body): first preview rendered**
+  (2026-12-22, the demo with Mia's part played by the mascot). Walking, faces and the camera framing read fine.
+  Sitting sank it 0.5 studs into the bench (the recipe scale was applied about the root under it, not its butt on
+  the seat); `Actor.world_of` now keeps the contact point, so it sits on top. Second test: run, fall, get_up, jump,
+  `sleep` on the bedroom bed (lies on the mattress, head higher than a normal kid's: the ball head), a dining chair
+  (`"already": true`) and walking through maze_deadend's tiny door (5.6 tall: the ears clear it) all read fine;
+  nothing mascot-only went wrong. Ears that are part of the head mesh: `bounds()["top"]` counts them
+  (`top_extra`), collisions don't.
 - **A camera outside a room's wall hides the furniture on that wall too** (bedroom: the bed is part of the left
   wall's cutaway group; a `"follow"` shot tracked a sleeper to x -16.8, past the wall at -12, and the bed vanished
   under her). `check` doesn't see it. Keep bed shots on the room side (`"az": -45` with `"world_az": true` in
-  `bedroom`), and from the foot of the bed a sleeper shows the top of the head (BACK), any character. [blairetest]
+  `bedroom`), and from the foot of the bed a sleeper shows the top of the head (BACK), any character. [castdemo]
 - **school_front's bus-stop bench sat people facing the backrest** (model yaw 270 vs SEATS yaw 0): turned around
   2026-12-22, it now faces +y like the park's benches. [castdemo]
 
@@ -357,8 +357,7 @@ lesson came from is in brackets. Skim this before staging a new plan.json. Add n
   "z": 2.0`; props soap, fruitcake, socks, macaroni_necklace / _hat / _pile, glue_bottle, gift_box, gift_pile,
   xmas_tree, paper_scraps.
 - **Pirate kit** [lock_up]: sets `harbor`, `ship_deck`; creatures `goat`, `parrot`; props couch, bathtub, fridge,
-  loose_bed, mailbox, gold_heap, loot_sack, top_hat, pirate_hat, shoes, doorframe, door_knob; hatless `mayor_bare`,
-  `crustbeard_bare`. Carried furniture: lib prop `"trail": [a, b]` + verb `carried` (carriers at the two ENDS, half
+  loose_bed, mailbox, gold_heap, loot_sack, top_hat, pirate_hat, shoes, doorframe, door_knob. Carried furniture: lib prop `"trail": [a, b]` + verb `carried` (carriers at the two ENDS, half
   ~3.3, running toward +y).
 - **Creatures:** `chicken[:white|brown|black][:angry][:rooster]` (scale 1 kid-sized, 0.4-0.5 farm size; test
   `scenes/chickentest.py`), `mouse[:grey|brown|white][:angry][:stand]` (0.15-0.25 a real mouse; `scenes/mousetest.py`),
