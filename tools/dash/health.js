@@ -36,7 +36,7 @@ function pictureCard(p){
     <p class="note" style="margin:12px 0 0">${p.videos} staged videos, ${p.beats} beats &middot; <code>picture_words.json</code>: ${p.vocab.entries} entries
       ${base?`&middot; baseline saved ${esc(ago(base.saved))}${base.vocab_changed?` with ${base.entries} entries (the word list changed since)`:""}`:""}
       &middot; known and left as they are: ${p.totals.missing} problem${p.totals.missing===1?"":"s"}, ${p.totals.waived} waiver${p.totals.waived===1?"":"s"}</p>
-    ${canSave?`<p style="margin:12px 0 0"><button id="hbase" class="sm">${p.status==="nobase"?"Save the baseline":"Accept as the new baseline"}</button> <span id="hbmsg" class="note"></span></p>`:""}`;
+    ${canSave?`<p style="margin:12px 0 0"><button id="hbase" class="sm">${p.status==="nobase"?"Save the baseline":"Accept as the new baseline"}</button> <span id="hbmsg" class="note" role="status"></span></p>`:""}`;
 }
 function setupCard(s){
   const L=s.last, LV={ok:["check","OK"],missing:["alert","Missing"],optional:["arrow","Optional"]};

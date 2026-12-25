@@ -2,7 +2,10 @@
 
 import {S, $} from "./core.js";
 
-function lbShow(){$("#lbimg").src=S.gallery[S.gi]; $("#lbcap").textContent=S.caps[S.gi]||""}
+function lbShow(){const cap=S.caps[S.gi]||"", src=S.gallery[S.gi]||"";
+  $("#lbimg").src=src; $("#lbcap").textContent=cap;
+  // the caption when there is one, else the picture's file name (a sheet's name says what it is)
+  $("#lbimg").alt=cap||decodeURIComponent(src.split("?")[0].split("/").pop()||"picture")}
 function openLb(i){S.gi=i;lbShow();$("#lb").style.display="flex";
   $("#lbprev").style.display=$("#lbnext").style.display=S.gallery.length>1?"":"none"}
 function step(d){S.gi=(S.gi+d+S.gallery.length)%S.gallery.length;lbShow()}

@@ -1,6 +1,6 @@
 // One video's page: beats, notes and approvals, script, pictures, planning, logs, check, renders and progress.
 
-import {S, $, esc, store, ic, fmt, dur, md} from "./core.js";
+import {S, $, esc, store, ic, fmt, dur, md, smooth} from "./core.js";
 import {splitTitle, loadList} from "./list.js";
 import {uploadHtml, scoreHtml, wireScore, compareHtml, wireUpload} from "./upload.js";
 import {openLb} from "./lightbox.js";
@@ -38,7 +38,7 @@ function setTab(k,save=true){
   if(save){vtab=k; store.set("vtab",k)}
 }
 function reveal(el){const p=el&&el.closest(".pane"); if(p&&p.hidden) setTab(p.dataset.pane); return el}   // open its tab
-function flash(el,block="start"){if(!el) return; reveal(el); el.scrollIntoView({behavior:"smooth",block});
+function flash(el,block="start"){if(!el) return; reveal(el); el.scrollIntoView({behavior:smooth(),block});
   el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1400)}
 async function show(name,keep,to){
   const top=keep?$("#main").scrollTop:0;
@@ -244,7 +244,7 @@ async function show(name,keep,to){
   document.querySelectorAll("[data-bf]").forEach(b=>b.onclick=()=>{beatF=b.dataset.bf; applyBeatF()});
   applyBeatF();
   if(mv&&B.beats){mv.addEventListener("timeupdate",()=>markPlaying(B,mv.currentTime)); markPlaying(B,mv.currentTime)}
-  if($("#nxnote")) $("#nxnote").onclick=()=>{setTab("notes"); const g=$("#gnote"); if(g){g.scrollIntoView({behavior:"smooth",block:"center"}); g.focus()}};
+  if($("#nxnote")) $("#nxnote").onclick=()=>{setTab("notes"); const g=$("#gnote"); if(g){g.scrollIntoView({behavior:smooth(),block:"center"}); g.focus()}};
   document.querySelectorAll("[data-totab]").forEach(b=>b.onclick=()=>{setTab(b.dataset.totab);
     const p=document.querySelector(`.pane[data-pane="${b.dataset.totab}"]`); if(p) flash(p.firstElementChild)});
   document.querySelectorAll("[data-beatimg]").forEach(el=>el.onclick=e=>{e.preventDefault();
@@ -310,6 +310,8 @@ async function runCheck(name,start){
 }
 let checkWas=null;
 let progT=null, wasActive=false;
+// the render progress bar, readable by screen readers (a progressbar with its percent)
+const bar=(pct,label)=>`<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(label)}"><i style="width:${pct}%"></i></div>`;
 async function pollProgress(name){
   clearTimeout(progT);
   if(S.current!==name) return;
@@ -325,7 +327,7 @@ async function pollProgress(name){
       ${p.active?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:" &middot; getting ready..."}
       ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}
       <button class="sm ghost" id="rstop" style="margin-left:8px">Stop</button>
-      <div class="bar"><i style="width:${p.active&&p.phase.startsWith("joining")?100:beat&&bexp?Math.round(100*bdone/bexp):pct}%"></i></div>
+      ${bar(p.active&&p.phase.startsWith("joining")?100:beat&&bexp?Math.round(100*bdone/bexp):pct,j.label)}
       <details ${logOpen?"open":""}><summary>what it's doing (last lines)</summary><pre>${esc(j.log)}</pre></details></div>`;
   } else if(j&&j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
     h=`<div class="prog"><b>${esc(j.label)} stopped.</b> The video is as it was before; the half-drawn frames stay until the next render.
@@ -336,7 +338,7 @@ async function pollProgress(name){
     &middot; ${esc(p.phase)} &middot; ${p.done} / ${p.expected} frames (${pct}%) &middot; ${p.beats_done} / ${p.beats} beats done
     ${p.seconds_left!=null&&!p.stalled?` &middot; about ${dur(p.seconds_left)} left`:""}
     ${p.stalled?`<br><small>No new frames for ${dur(p.quiet)}. It may have failed or been stopped; make a new preview, or ask the assistant to look.</small>`:""}
-    <div class="bar"><i style="width:${p.phase.startsWith("joining")?100:pct}%"></i></div>
+    ${bar(p.phase.startsWith("joining")?100:pct,"Render")}
     <div class="pb">${p.per_beat.map((n,i)=>`<i class="${n>=(V&&V.beats&&V.beats.beats?V.beats.beats[i].frames:1e9)?"full":n?"part":""}" title="beat ${i}: ${n} frames"></i>`).join("")}</div>
     <small style="color:var(--dim)">Read from the frame files; a render of only some beats counts the others as not done.</small></div>`;
   } else if(j&&j.rc&&!j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
@@ -357,7 +359,7 @@ async function startRender(name,body,question){
   if(!confirm(question)) return;
   const r=await (await fetch("/api/render/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})).json();
   if(r.error) return alert(r.error);
-  wasActive=true; const m=$("#main"); m.scrollTo({top:0,behavior:"smooth"}); pollProgress(name);
+  wasActive=true; const m=$("#main"); m.scrollTo({top:0,behavior:smooth()}); pollProgress(name);
 }
 function checkWarn(B){
   const c=B&&B.check;

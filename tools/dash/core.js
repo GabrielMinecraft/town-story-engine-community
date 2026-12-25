@@ -103,11 +103,14 @@ function md(src,post){                                     // post: optional ext
 }
 
 // ------------------------------------------------ the side rail: highlight the page you're on
-function setNav(k){[["navv","home"],["navl","videos"],["nava","assets"],["navo","studio"],["navh","history"],["navm","moves"],["navc","channel"],["navn","notes"],["navk","health"],["navi","ideas"],["navs","settings"]].forEach(([id,w])=>$("#"+id).classList.toggle("on",k===w))}
+function setNav(k){[["navv","home"],["navl","videos"],["nava","assets"],["navo","studio"],["navh","history"],["navm","moves"],["navc","channel"],["navn","notes"],["navk","health"],["navi","ideas"],["navs","settings"]].forEach(([id,w])=>{const a=$("#"+id); a.classList.toggle("on",k===w);
+  if(k===w) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current")})}
+// "smooth" for scrollIntoView / scrollTo, unless the system asks for less motion (then it jumps)
+const smooth=()=>matchMedia("(prefers-reduced-motion: no-preference)").matches?"smooth":"auto";
 
 // Golden Lantern's switch: settings.json "gamify", put on <body> by the server (Settings changes it live).
 // Off hides the game layer (This week, the year banner, the Studio's rewards and celebrations); progress is still counted.
 const gameOn=()=>document.body.dataset.gamify!=="off";
 const chimeOn=()=>document.body.dataset.chime==="on";
 
-export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn};
+export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth};

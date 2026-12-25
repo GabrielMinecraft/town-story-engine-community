@@ -19,7 +19,7 @@ async function showHistory(){
       <div class="stat"><div class="k">${ic("box",14)} On disk</div><div class="v">${gb(tot)}</div><div class="s">all the video folders together</div></div>
       <div class="stat ${left?"hot":""}"><div class="k">${ic("trash",14)} Render leftovers</div><div class="v">${gb(left)}</div>
         <div class="s">${left?`<button id="cleanall" class="sm" style="margin-top:4px">Clean up all</button>`:"nothing to clean up"}</div></div></div>
-    <div id="cleanmsg" class="note"></div>
+    <div id="cleanmsg" class="note" role="status"></div>
     <details class="hwhy"><summary>What does <b>Clean up</b> delete?</summary><p class="note">Render leftovers: every frame as a full-size
       picture, twice, plus temporary audio. It keeps <code>out.mp4</code>, the script, plan, voice, timings, storyboard sheets and your
       notes, so you can still watch the video, review it and render it again. After a clean-up, a sound-only remix (<code>post</code>)
