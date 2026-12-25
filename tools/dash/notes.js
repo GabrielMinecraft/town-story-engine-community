@@ -1,6 +1,6 @@
 // The Notes page: my-notes/staging-issues.md, what-works.md, roadmap.md.
 
-import {S, $, esc, store, ic, md, setNav} from "./core.js";
+import {S, $, esc, store, ic, md, setNav, smooth} from "./core.js";
 import {renderList} from "./list.js";
 
 // ------------------------------------------------ notes: my-notes/staging-issues.md, what-works.md, roadmap.md
@@ -37,7 +37,7 @@ function renderNotes(){
       ${F.sections.length>2?`<div class="ntoc">${F.sections.map((s,k)=>`<a href="javascript:void 0" data-sec="${k}">${esc(s)}</a>`).join("")}</div>`:""}
       <div class="md">${F.text.trim()?md(F.text,vlink):`<p class="note">This file is empty.</p>`}</div>`;
     const h2=[...box.querySelectorAll(".md h4")];       // "## x" renders as h4
-    box.querySelectorAll(".ntoc a").forEach(a=>a.onclick=()=>{const h=h2[+a.dataset.sec]; if(h) h.scrollIntoView({behavior:"smooth"})});
+    box.querySelectorAll(".ntoc a").forEach(a=>a.onclick=()=>{const h=h2[+a.dataset.sec]; if(h) h.scrollIntoView({behavior:smooth()})});
     $("#nedit").onclick=()=>{noteEdit=true; renderNotes()};
     return;
   }
@@ -90,7 +90,7 @@ async function showNotes(f,data){
       <input id="nvid" list="nvids" style="grid-column:1/-1" placeholder="The video it came from, e.g. lock_up (more than one: lock_up, rotten_egg)" spellcheck="false">
       <datalist id="nvids">${S.VIDS.map(v=>`<option value="${esc(v.name)}">`).join("")}</datalist>
       <p class="note" style="margin:0;grid-column:1/-1">Added to the end of the section in <code>${esc(T.file)}</code>. Same problem again? Edit the old entry in the file instead.</p>
-      <span class="trow" style="margin:0"><button id="nadd">Add trap</button><button id="ncancel" class="ghost">Cancel</button> <span id="nmsg" class="note"></span></span></div></section>
+      <span class="trow" style="margin:0"><button id="nadd">Add trap</button><button id="ncancel" class="ghost">Cancel</button> <span id="nmsg" class="note" role="status"></span></span></div></section>
     <div class="tbar"><div class="seg">${data.files.map(F=>`<a href="#@notes/${F.key}" class="${F.key===noteF&&!noteQ.trim()?"on":""}">${esc(F.title)} <span class="n">${cnt(F)}</span></a>`).join("")}</div>
       <span class="grow"></span>
       <div class="isearch">${ic("search",15)}<input type="search" id="nq" placeholder="Search all notes" value="${esc(noteQ)}" spellcheck="false"></div></div>

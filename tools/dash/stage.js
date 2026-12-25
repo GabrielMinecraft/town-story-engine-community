@@ -69,7 +69,7 @@ async function stageOpen(host,name,beat){
       <button class="sm ghost" id="sgFitAct" title="Zoom to the people and cameras in this beat">Fit the beat</button>
       <button class="sm ghost" id="sgFitSet" title="Zoom out to the whole set">Fit the set</button>
       <span class="grow"></span>
-      <span class="stage-msg" id="sgMsg"></span>
+      <span class="stage-msg" id="sgMsg" role="status"></span>
       <button class="sm ghost" id="sgReset" disabled>Undo changes</button>
       <button class="sm" id="sgSave" disabled>Save staging</button>
     </div>

@@ -43,7 +43,7 @@ async function showSettings(tab){
           <div class="m"><b>Needs you</b><div class="c"></div><div class="c"></div><span class="p">Approve</span></div></div>
         <span class="nm"><span class="tick">${ic("check",15)}</span>${esc(n)}${k===s.themes[0]?`<span class="tag">default</span>`:""}</span>
         <small>${esc(d)}</small></button>`).join("")}</div>
-      <p class="note" id="thmsg" style="margin:10px 0 0"></p></section>
+      <p class="note" id="thmsg" role="status" style="margin:10px 0 0"></p></section>
     <section id="s-channel">${sh("s-channel")}<div class="sg">
       <label class="sl"><span>Where you post <select id="s_platforms" style="width:auto;margin-left:6px">${[["youtube","YouTube"],["tiktok","TikTok"],
           ["youtube,tiktok","Both, records from YouTube"],["tiktok,youtube","Both, records from TikTok"]].map(([k,n])=>`<option value="${k}" ${k===v.platforms?"selected":""}>${n}</option>`).join("")}</select></span>
@@ -62,7 +62,7 @@ async function showSettings(tab){
       <label class="sl"><span><input type="checkbox" data-flag="getting_started" ${v.getting_started?"checked":""}> "Getting started" card on Home</span>
         <small>The steps from setting up to your first upload, and what to say to the assistant for each. On for beginners;
           it goes away by itself after your first upload.</small></label>
-      </div><p class="note" id="flmsg" style="margin:6px 0 0"></p></section>
+      </div><p class="note" id="flmsg" role="status" style="margin:6px 0 0"></p></section>
     <section id="s-voice">${sh("s-voice")}<p class="note">Used the next time a voice is made. Videos that already have a voice keep it until it's
       made again (<code>python make_video.py voice &lt;name&gt; --redo</code>). If the voice you pick fails, Kokoro is tried next if it is set up (it stays on your computer); your script is never sent to an online voice you didn't pick.</p>
       <div class="sg">
@@ -139,7 +139,7 @@ async function showSettings(tab){
     <section id="s-keys">${sh("s-keys")}<p class="note">Keys live in <code>keys.env</code> next to <code>settings.json</code>. Open that file to add or change one
       (<code>keys.example.env</code> shows the format). The dashboard only says whether each one is there.</p>
       <div class="keys">${s.keys.map(k=>`<div class="krow"><span>${esc(k.label)} <code>${esc(k.name)}</code></span>${k.set?`<span class="tag okt">${ic("check",12)} set</span>`:`<span class="tag">not set</span>`}</div>`).join("")}</div></section>
-    <div class="savebar" id="savebar"><button id="ssave" disabled>Save</button> <button id="sreset" class="ghost" disabled>Undo changes</button> <span id="smsg" class="note"></span></div></div></div></div>`;
+    <div class="savebar" id="savebar"><button id="ssave" disabled>Save</button> <button id="sreset" class="ghost" disabled>Undo changes</button> <span id="smsg" class="note" role="status"></span></div></div></div></div>`;
   const snav=[...document.querySelectorAll(".snav a")];
   const pick=k=>{sTab=k; localStorage.setItem("settingsTab",k);
     snav.forEach(a=>{const on=a.dataset.to==="s-"+k; a.classList.toggle("on",on); a.setAttribute("aria-selected",on)});

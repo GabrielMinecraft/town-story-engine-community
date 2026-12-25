@@ -19,6 +19,8 @@ import "./keys.js";                        // the keyboard shortcuts (they wire 
 import "./help.js";                        // the Help box and version line
 
 $("#miniclose").onclick=()=>{$("#minivid").pause();$("#mini").style.display="none"};
+// the skip link moves focus to the page without touching the address (the hash is the router)
+$("#skip").onclick=e=>{e.preventDefault(); $("#main").focus()};
 window.onhashchange=()=>{$("#minivid").pause();$("#mini").style.display="none";const n=decodeURIComponent(location.hash.slice(1)); $("#lb").style.display="none";
   clearTimeout(S.pollT);
   if(S.studioStop){S.studioStop();S.studioStop=null}

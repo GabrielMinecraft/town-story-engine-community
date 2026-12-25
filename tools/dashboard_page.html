@@ -15,6 +15,12 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 .cut{cursor:pointer}.cut:hover{color:var(--text)}
 .cut.open{white-space:normal!important;display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}
+/* ---- keyboard: a clear ring on whatever has focus (not on mouse clicks), and a skip link to the page */
+a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-look=clean_light] a:focus-visible,[data-look=clean_light] button:focus-visible,[data-look=clean_light] summary:focus-visible,[data-look=clean_light] [tabindex]:focus-visible{outline-color:var(--accent2)}
+.skip{position:fixed;left:12px;top:-60px;z-index:20;padding:8px 14px;border-radius:var(--r2);background:var(--accent);color:var(--accent-ink);font-weight:600}
+.skip:focus{top:12px;text-decoration:none}
+#main:focus,#main:focus-visible{outline:none}
 /* ---- the side rail (every theme; icons only on narrow windows, a bar along the bottom on phones) */
 .rail{display:flex;flex-direction:column;gap:2px;padding:16px 12px;background:var(--rail);border-right:var(--bw) solid var(--border);min-height:0;z-index:6}
 .brand{display:flex;align-items:center;gap:10px;color:var(--text);font:var(--hw) 15.5px var(--display);white-space:nowrap;margin:0 0 6px 6px}
@@ -307,7 +313,7 @@ label.mini{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(-
 .cmp{display:flex;gap:12px;margin:12px 0}.cmp video{max-height:60vh}.cmp label{display:block;color:var(--dim);font-size:13px}
 #mini{position:fixed;right:18px;bottom:18px;width:250px;z-index:8;background:#000;border:var(--bw) solid var(--border2);border-radius:12px;overflow:hidden;display:none;box-shadow:var(--shadow)}
 #mini video{width:100%;display:block;max-height:none;border-radius:0}
-#mini span{position:absolute;top:4px;right:8px;color:#fff;cursor:pointer;font-size:18px;z-index:2;text-shadow:0 1px 3px #000}
+#mini #miniclose{position:absolute;top:4px;right:8px;color:#fff;cursor:pointer;font-size:18px;line-height:1;z-index:2;text-shadow:0 1px 3px #000;background:none;border:0;box-shadow:none;padding:2px 4px;transform:none}
 /* ---- picture viewer, shortcuts */
 #lb{position:fixed;inset:0;background:rgba(5,6,9,.94);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
 #lb img{max-width:94vw;max-height:92vh;border-radius:6px}
@@ -731,9 +737,10 @@ button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
 </head>
 <body data-look="studio_dark">
+<a class="skip" href="#main" id="skip">Skip to the page</a>
 <aside class="rail">
   <a class="brand" href="#"><span class="logo">TS</span><span>Town Story <b>Engine</b></span></a>
-  <div class="find"><span class="fi" data-ic="search"></span><input type="search" id="lq" placeholder="Find a video" autocomplete="off" spellcheck="false"><kbd>/</kbd><div class="findres" id="findres"></div></div>
+  <div class="find"><span class="fi" data-ic="search"></span><input type="search" id="lq" placeholder="Find a video" aria-label="Find a video" autocomplete="off" spellcheck="false"><kbd>/</kbd><div class="findres" id="findres"></div></div>
   <nav class="mainnav">
     <div class="rlbl">Make</div>
     <a href="#" id="navv" data-ic="home" title="Home"><span class="t">Home</span><span class="n" id="homen" title="things waiting on you"></span></a>
@@ -756,7 +763,7 @@ button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
     <div class="ver" id="ver"></div>
   </nav>
 </aside>
-<main id="main"><div class="empty">Loading...</div></main>
+<main id="main" tabindex="-1"><div class="empty">Loading...</div></main>
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="helph"><div><h3 id="helph">Help</h3><div id="helpbody"></div>
   <p style="margin:14px 0 0"><button class="sm ghost" id="helpclose">Close</button></p></div></div>
 <div id="keys"><div><h3>Keyboard shortcuts</h3><table>
@@ -773,7 +780,7 @@ button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
   <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>previous / next picture (when a picture is open)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>save the note you're writing</td></tr>
 </table><p class="note" style="margin:12px 0 0">Shortcuts are off while you type in a box.</p></div></div>
-<div id="mini"><span id="miniclose">&#10005;</span><video id="minivid" controls></video></div>
-<div id="lb"><span class="lbnav" style="left:0" id="lbprev">&#8249;</span><img id="lbimg"><span class="lbnav" style="right:0" id="lbnext">&#8250;</span><div id="lbcap"></div></div>
+<div id="mini"><button type="button" id="miniclose" aria-label="Close the player" title="Close the player">&#10005;</button><video id="minivid" controls></video></div>
+<div id="lb"><span class="lbnav" style="left:0" id="lbprev">&#8249;</span><img id="lbimg" alt=""><span class="lbnav" style="right:0" id="lbnext">&#8250;</span><div id="lbcap"></div></div>
 <script type="module" src="/dash/main.js"></script>   <!-- the page's code: tools/dash/*.js (ES modules, no build step) -->
 </body></html>

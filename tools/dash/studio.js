@@ -5,7 +5,7 @@
  * after a browser refresh (no restart), exactly like the page itself.
  */
 
-import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn} from "./core.js";
+import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn, smooth} from "./core.js";
 import {renderList} from "./list.js";
 import {ISTL} from "./ideas.js";
 import {makeLook} from "./studio_look.js";
@@ -29,7 +29,7 @@ async function showStudio(){
       <div>
         <div class="stu-live idle" id="stuLive"><span class="dot"></span><span>Reading your videos...</span></div>
         <div class="stu-today" id="stuToday"><b>Today at the studio</b><span>reading your videos...</span></div>
-        <div class="stu-notice" id="stuNotice">Director: starting the day.</div>
+        <div class="stu-notice" id="stuNotice" aria-live="polite">Director: starting the day.</div>
         <div class="stu-render" id="stuRender" hidden></div>
         <div class="stu-stage">
           <div class="stu-wrap"><canvas id="stuCv" width="1680" height="1470" tabindex="0" aria-label="Top-down pixel office. Click a video character to approve a stop, run a check or start a preview for that video, a person for their job, an idea note in Ideas for the ideas page, or a room to see what that team has. Hover for labels. With the keyboard, use the arrow keys to move and Enter to open."></canvas></div>
@@ -603,7 +603,7 @@ function startStudio(){
     actName=name;actD=null;actBusy=null;actMsg='';actGo=go||'';
     whoEl.innerHTML=`<h3>${esc(name)}</h3><p class="role" style="margin:6px 0 0">Reading this video...</p>`;
     const b=whoEl.getBoundingClientRect();              // on a phone the card sits under the office
-    if(b.top<0||b.top>innerHeight-80) whoEl.scrollIntoView({behavior:'smooth',block:'center'});
+    if(b.top<0||b.top>innerHeight-80) whoEl.scrollIntoView({behavior:smooth(),block:'center'});
     if(paused)draw();
     await drawActions();
   }

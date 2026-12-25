@@ -83,7 +83,7 @@ function chRow(v){
       <label>Source <select id="csrc">${chData.sources_by[chPlat].map(s=>`<option value="${s}" ${s===l.source?"selected":""}>${s||"not recorded"}</option>`).join("")}</select></label>
       <label>Note <input id="cnote" class="wide" placeholder="optional, e.g. drops at 20 s"></label>
       <label><input id="cworks" type="checkbox" checked style="width:auto"> also add a line to what-works.md</label>
-      <button id="csave" class="sm">Save</button><button id="ccancel" class="sm ghost">Cancel</button><span id="cmsg" class="note"></span></div>
+      <button id="csave" class="sm">Save</button><button id="ccancel" class="sm ghost">Cancel</button><span id="cmsg" class="note" role="status"></span></div>
       ${many?`<div class="chreads">Posted to: ${chData.platforms.map(p=>`<label style="display:inline;margin-right:8px"><input type="checkbox" data-pf="${p}" style="width:auto" ${v.platforms.includes(p)?"checked":""}> ${esc(chData.labels[p])}</label>`).join("")}
         <small class="note">${v.platforms_set?"Ticked by you.":"Worked out from its readings and your settings."} Numbers are only asked for where it went.</small></div>`:""}
       ${mine.length?`<div class="chreads">Earlier: ${mine.map(([r,k])=>`<span>${esc(r.date)}: ${[r.views!=null?r.views+" views":"",r.stayed!=null?pct(r.stayed)+" stayed":"",

@@ -34,7 +34,7 @@ async function showAssets(tab){
       <p class="sub"><b>${total}</b> things you can put in a video, and which videos use them. Click a picture to enlarge it.</p></div></div>
     <div class="alay"><nav class="acats">${Object.entries(TABS).map(([k,l])=>`<a href="#@assets/${k}" class="${k===assetTab?"on":""}">${ic(TABIC[k]||"box",17)}<span class="t">${l}</span><span class="n">${assetData[k].length}</span></a>`).join("")}</nav>
     <div class="amain"><div class="tbar"><div class="isearch">${ic("search",15)}<input type="search" id="q" placeholder="Search ${esc(TABS[assetTab].toLowerCase())}" value="${esc(assetQ)}" spellcheck="false"></div>
-      <select id="uf" title="Filter by use in videos"><option value="">Used or not</option><option value="used">Used in a video</option><option value="unused">Not used yet</option></select>
+      <select id="uf" title="Filter by use in videos" aria-label="Filter by use in videos"><option value="">Used or not</option><option value="used">Used in a video</option><option value="unused">Not used yet</option></select>
       ${tl?`<span class="acount" title="Things at least one video uses; the rest are greyed out"><b>${tl.used}</b> of ${tl.all} ${esc(TABS[assetTab].toLowerCase())} ${assetTab==="kits"?"tried":"used"}</span>`:""}
       <span class="grow"></span>
       <span class="apics">${missing?`<b style="color:var(--warn)">${missing}</b> item${missing>1?"s have":" has"} no picture yet`:`<span style="color:var(--ok)">${ic("check",13)}</span> every item has a picture`}</span>
@@ -173,14 +173,14 @@ async function openNewChar(){
   ncShown=true; box.hidden=false; $("#ncbtn").disabled=true;
   const thumbs={}; (assetData.characters||[]).forEach(a=>thumbs[a.name]=a.pics[0]||"");
   const cast=ncInfo.cast, key=ncInfo.roblox_key;
-  const sel=(id,val,blank)=>`<select id="${id}">${blank?`<option value="">${esc(blank)}</option>`:""}${cast.map(n=>`<option${n===val?" selected":""}>${esc(n)}</option>`).join("")}</select>`;
+  const sel=(id,val,blank,label)=>`<select id="${id}"${label?` aria-label="${esc(label)}"`:""}>${blank?`<option value="">${esc(blank)}</option>`:""}${cast.map(n=>`<option${n===val?" selected":""}>${esc(n)}</option>`).join("")}</select>`;
   const th=id=>`<span class="ncthumb" id="${id}"></span>`;
   const part=p=>{const v=ncV[p], lbl={shirt:"Shirt",pants:"Pants",hair:"Hair and hats"}[p];
     return `<div class="sl ncpart" data-part="${p}">${lbl}
       <div class="ncseg">${[["keep","Keep"],["from","From a cast member"],["id","Roblox catalog id"]].map(([m,t])=>
         `<label class="sr"><input type="radio" name="nc-${p}" value="${m}"${v.mode===m?" checked":""}${m==="id"&&!key?" disabled":""}> ${t}</label>`).join("")}</div>
-      <div class="crow" data-show="from">${sel("nc-"+p+"-from",v.from||"ben")}${th("nc-"+p+"-th")}</div>
-      <div class="crow" data-show="id"><input id="nc-${p}-id" value="${esc(v.id)}" inputmode="numeric" spellcheck="false"
+      <div class="crow" data-show="from">${sel("nc-"+p+"-from",v.from||"ben","",lbl+" from")}${th("nc-"+p+"-th")}</div>
+      <div class="crow" data-show="id"><input id="nc-${p}-id" aria-label="${lbl}: Roblox catalog id" value="${esc(v.id)}" inputmode="numeric" spellcheck="false"
         placeholder="${p==="hair"?"ids, separated by commas":"like 6456894334"}"></div></div>`};
   box.innerHTML=`<div class="nchead"><b>New character</b><small>Makes a character you can use in any video by its name. It runs
       <code>new_character.py</code>, then draws its pictures (about a minute). The steps are in CHARACTERS.md.</small></div>
@@ -188,7 +188,7 @@ async function openNewChar(){
       <label class="sl">Name<input id="nc-name" value="${esc(ncV.name)}" maxlength="24" spellcheck="false" autocomplete="off" placeholder="like coach_bob">
         <small id="nc-name-msg">Small letters, numbers and _. This is what a video's cast uses.</small></label>
       <label class="sl"><span>Who they are <small>(optional)</small></span><input id="nc-role" value="${esc(ncV.role)}" maxlength="80" placeholder="like the gym coach"></label>
-      <div class="sl">Start from<div class="crow">${sel("nc-like",ncV.like)}${th("nc-like-th")}</div>
+      <div class="sl">Start from<div class="crow">${sel("nc-like",ncV.like,"","Start from")}${th("nc-like-th")}</div>
         <small>Everything you don't change comes from this character.</small></div>
       <div class="sl ncdim">Skin<div class="ncsw">
         <button type="button" class="ncs same" data-skin="" title="The same as the starting character">Same</button>
