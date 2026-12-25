@@ -1,0 +1,52 @@
+name: CI
+
+# Quick checks on every pull request and push to main. No Blender and no internet voice, so it runs in about a
+# minute; rendering is still checked by hand on examples/demo (CONTRIBUTING.md).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: No private files committed
+        run: |
+          bad=$(git ls-files -- keys.env settings.json '*.env' \
+                  'scripts/*' 'assets/music/*' \
+                  my-notes/video-ledger.md my-notes/what-works.md my-notes/roadmap.md \
+                  my-notes/channel-stats.json my-notes/reviewer-log.md my-notes/reviewer-rules.md \
+                  my-notes/user-taste.md my-notes/ideas.json my-notes/progress.json \
+                | grep -v -x -e keys.example.env -e scripts/README.md -e assets/music/README.md || true)
+          if [ -n "$bad" ]; then
+            echo "::error::These files are private (see .gitignore) and must not be committed:"
+            echo "$bad"
+            exit 1
+          fi
+
+      - name: Python packages
+        run: python -m pip install --no-input -r requirements.txt
+
+      - name: Every Python file compiles
+        run: python -m compileall -q -x '(\.venv|assets/cache|bounce/clips|bounce/out)' .
+
+      - name: Moves reference describes every verb and key (tools/moves.py --check)
+        run: python tools/moves.py --check
+
+      - name: Starter notes are copied in (settings.seed_notes)
+        run: |
+          python -c "import settings, sys; made = settings.seed_notes(); print('seeded:', made); sys.exit(0 if 'video-ledger.md' in made else 1)"
+          python -c "import json; json.load(open('my-notes/channel-stats.json'))"
+          python make_video.py cast > /dev/null

@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a new set, prop, verb, kit, dashboard feature or workflow improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it let you do?
+      description: The video or workflow problem it solves, e.g. "my story needs a train station".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How it could work. Sketches, reference pictures or a fork that already has it are welcome.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Content rules
+      options:
+        - label: It's original (not copied from an existing show, game or real person) and kid-safe
+          required: true
