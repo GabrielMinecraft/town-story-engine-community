@@ -89,7 +89,11 @@ when they apply: `BREAKING CHANGE: ...` (plus `!` after the type) and `Closes #N
 issues. Layout, pairs and rules: `.github/copilot-instructions.md` ("Commit messages"). **Only commit when the
 user says so** (finishing a task is not permission; leave the changes uncommitted and say they're ready). Reword
 commits into this style whenever they're still unpushed (check `git status -sb` right before: another session may
-have pushed); never rewrite pushed history (force-push) without asking. Don't push unless asked.
+have pushed); never rewrite pushed history (force-push) without asking. Don't push unless asked. **Changes go
+through a pull request** (`main` requires one and a passing `checks` run): when asked to push, commit on a branch
+(`feat/...`, `fix/...`), push it, `gh pr create` with `Closes #N` for its issue, wait for `checks` to pass, then
+merge with a merge commit (`gh pr merge --merge --delete-branch`; not squash, so the hashes in CREDITS stay
+valid) and switch back to an up-to-date `main`. Never push straight to `main` unless the user asks for that.
 
 ## Keep the ledger
 
