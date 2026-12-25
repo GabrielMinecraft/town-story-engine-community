@@ -1,0 +1,9 @@
+{
+  "use": "apartment building corridor at night, red walls, doors with numbers, knocking on the neighbour's door, running down the hall (hanh lang, chung cu)",
+  "look": "room_night",
+  "surface": "carpet",
+  "ambience": null,
+  "stage": [-20, -4, 20, 4],
+  "lanes": [],
+  "spots": []
+}

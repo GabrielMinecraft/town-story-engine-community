@@ -1,0 +1,9 @@
+{
+  "use": "christmas eve town square at night: snow, the Naughty List board, big decorated tree, clock tower at midnight, houses with christmas lights, snowmen",
+  "look": "night",
+  "surface": "grass",
+  "ambience": ["amb_park", 30],
+  "stage": [-10, -5, 10, 6],
+  "lanes": [[-40, 3.5, 40, 3.5]],
+  "spots": [[-12, -3, 20], [11, -4, -25], [15, -14, 0]]
+}

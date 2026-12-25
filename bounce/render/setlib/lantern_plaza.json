@@ -1,0 +1,10 @@
+{
+  "use": "Mid-Autumn night in the town square: lantern parade, strings of lanterns, a huge full moon over the rooftops (trung thu, lantern, moon, festival)",
+  "look": "night",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-24, -12, 24, 14],
+  "regions": [[[-38, -22, 38, 22], "concrete"]],
+  "lanes": [[-34, 12, 34, 12], [-34, 17, 34, 17]],
+  "spots": [[-18, 8, 200], [20, 9, 160], [-14, 15, 210]]
+}

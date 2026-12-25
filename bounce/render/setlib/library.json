@@ -1,0 +1,10 @@
+{
+  "use": "a grand old spooky library: library, books, bookshelves, librarian, reading, quiet, the locked gold door with 4 slots, hiding between shelves, mystery or horror at night",
+  "look": "library",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-6, -8, 6, 8],
+  "regions": [],
+  "lanes": [[0, -40, 0, 10]],
+  "spots": [[-7, 4, 0], [0, -40, 0]]
+}

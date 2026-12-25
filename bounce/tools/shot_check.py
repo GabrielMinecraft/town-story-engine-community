@@ -298,8 +298,10 @@ def _sign_view(S, sg, cam, t, geo, act):
     p = view[0]
     c = _sign_at(sg, t)
     sz = sg.get("size", 1.0)
-    w = 0.6 * len(str(sg["text"])) * sz                 # the lettering, measured on knock_on_wood's first frames (the
+    w = 0.6 * len(str(sg.get("text") or "")) * sz       # the lettering, measured on rendered frames (the
     h = 0.85 * sz                                       # panel is wider): a cropped rim is fine, cropped letters not
+    if sg.get("hearts") is not None:                    # a heart meter: the hearts are the lettering
+        w, h = 1.55 * (sg["hearts"] + (sg.get("empty") or 0)) * sz, 1.25 * sz
     yaw = math.radians(sg.get("yaw", 0.0))
     ax = [math.cos(yaw), math.sin(yaw), 0.0]
     pc = _project(c, view)
@@ -351,7 +353,7 @@ def _sign_problems(S, cuts, geo, hidden):
                 on_at = None
         if sum(w1 - w0 for w0, w1 in windows) < 0.4:      # a flash (a counter ticking 1-2-3): judged by the last
             continue
-        txt = str(sg["text"])
+        txt = str(sg.get("text") or ("<3 " * (sg.get("hearts") or 0)).strip() or "?")
         good, why, crops = False, {}, []
         for k, (t0, cam) in enumerate(cuts):
             t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration

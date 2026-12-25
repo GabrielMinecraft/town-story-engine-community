@@ -1,0 +1,9 @@
+{
+  "use": "tiny house, empty house, poor house, shack, no roof, sleeping on the floor",
+  "look": "day",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-6, -5, 6, 5],
+  "lanes": [],
+  "spots": []
+}

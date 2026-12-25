@@ -1394,6 +1394,70 @@ A camera that travels with something that moves, and people whose eyes follow it
   - Already ours or not needed: snow kept off the lens (our weather starts 6 studs out), look `"base"`, the fast
     quality (`final --fast`). Their ground fog washed our sets out and showed a hard edge: parked. Things on a
     wall hiding with their wall was inside their own set.
+- **Sets** (all in `render/setlib/`, each with its notes at the top of the .py; the camera side is +y, so most
+  have nothing to see from behind):
+  - `prison` (wwrzky568t-boop): a cell block on two tiers along x, the cells on the back wall. Look keys
+    `"night": true` (dark, the lamps on) and `"lights"` (lamp strength, 1).
+  - `library` (janivalajit-tech): a grand spooky library with a red carpet, two-high walls of bookshelves, aisles
+    to hide in and a locked gold door at the back (y -44). Look `library`.
+  - `clock_room`, `tower_stairs`, `stranger_den`, `xmas_home`, `xmas_town` (ypv6wbr4mt-a11y): the room behind a
+    clock tower's face with shelves of glowing jars (`"jars_empty": true` = all dark); an endless tower staircase
+    climbing along +x, height (x + 14) / 2, for `climb` (look `tower`); a villain's dark round room with photos and
+    hourglasses; a living room on Christmas Eve; a snowy Christmas town square under a clock tower (look
+    `xmas_night`). The last two take `"clock": "11:58"` and `"lights_out": true` (every light out).
+  - `snow_street`, `xmas_living`, `xmas_square`, `fogfloor`, `treetops` (torreslarry242-spec): a snowed-in street
+    with snowmen and a closed school (dusk); a Christmas living room with a mantel, stockings and a tree; a snowy
+    square at night with a NAUGHTY LIST board; the forest floor under a fog ceiling with glowing mushrooms (look
+    `fogfloor`); a town of decks high in the trees with vines across the gaps, over a sea of fog (look `fog`).
+  - `dino_plain` (negro0935): an open prehistoric plain with nothing within 230 studs, for giant creatures, and a
+    volcano far back.
+  - `forest_camp` (geromejose16-hub): a dark pine clearing with a campfire (look `forest`).
+  - `mansion`, `tiny_house` (philmmmm-maker): a white three-storey mansion on a lawn, with a tiny roofless shack far
+    off at (-110, 6) for a reveal; inside that shack.
+  - `apartment_hall`, `apartment_bedroom`, `lantern_plaza` (kietsmall161203-arch): a red apartment corridor at night
+    with numbered doors and an open doorway for a `door_leaf`; a bedroom at 2 a.m. high over the city, through a
+    real window; a plaza on a lantern festival night under a huge full moon. New prop `full_moon` (scale it up).
+  - Looks for them: `forest`, `library`, `fog`, `fogfloor`, `tower`, `xmas_night`.
+  - Maze look keys `"overgrown": true` (Adria418): weathered stone, thick ivy, creepers, bushes, flowers and
+    roots on the hall walls, grass and litter on the hall floor, greenery in every maze cell. Add
+    `"claw_marks": true` for claw marks in the hall walls. Beat or plan `"look": {"overgrown": true}`. Off by
+    default; with it off the maze sets render the same, pixel for pixel.
+  - Not taken: `birthday_room` (our `dining_room` is already the clear table), the moon set (we have
+    `moon_surface`), the maze camp (too close to a known film's camp). The sets' `cell_door` and `giant_key` props came with the
+    next batch (below).
+- **Creatures** (beat `"turkeys"`, `"style"`; pictures with `python tools/asset_previews.py --only creatures`):
+  - `trex` (`trex:open` = jaw open), `stego`, `longneck` (negro0935): cartoon dinosaurs, ~7.4, ~4.6 and ~10 tall at
+    scale 1; scale them 2-4 on `dino_plain`.
+  - `ghost` (negro0935): a glowing sheet ghost, kid-sized, floating (use `"hover"`). `ghost:sad` frowns;
+    `ghost:cap|beanie|bow:#hex` gives it a coloured hat to tell ghosts apart.
+  - `snowman` (Ricky-001-2, with negro0935's melt): `snowman[:evil][:melt][:nohat][:#scarf]`. Evil = glowing eyes
+    and a light; melt = drips and a puddle.
+  - `dog:talk` (Ricky-001-2): the mouth wide open; swap it with a plain `dog` (show / hide) for a talking dog.
+    `dog:#hex` = its coat.
+- **Props** (beat `"props"`; pictures with `--only props`): `cell_door` (wwrzky568t-boop; a sliding barred cell
+  door, see-through for the shot check), `giant_key` and `key_stand` (ypv6wbr4mt-a11y; the key turns about its root
+  with a path pitch), `lights_string` (ypv6wbr4mt-a11y; a glowing garland ~12 wide), `candy_cane` and `sack`
+  (wwrzky568t-boop; both held), `gingerbread`, `gingerbread_burnt`, `snow_globe`, `snow_globe_shaken` (negro0935;
+  held; shaken = a blizzard inside). Not taken: their `present` / `present_pile` (we have `gift_box` /
+  `gift_pile`) and a string of lights shaped for one story's house.
+- **Effects:**
+  - Verb `extra_arms` (Mauuuu111's `arms4`, renamed; `core/extra_arms.py`, `render/extra_arms_render.py`): a second
+    pair of arms below the first. `"pose": [lsw, lra, rsw, rra]` (swing / raise in degrees) or `"reach": [[x, y,
+    z], [x, y, z]]` (where the lower hands go, torso space: y forward, z up), with `"dur"`; `"wrap": 1` closes them
+    round the waist from behind; `"drain": true` turns them grey and sleeveless from then on; `"rider": true` shows
+    the thing on the back they belong to, `"head": [turn, tilt, peek]` moves its head; `"show": false` hides the
+    pair; `"items": {"Left Arm": "phone"}` puts props in the lower hands.
+  - Glowing eyes (the idea from ypv6wbr4mt-a11y's element powers): `{"do": "wear", "item": "glow_eyes:red"}`
+    (red, blue, green, purple, yellow, white, orange or `#hex`; `:one` = only one eye) sits over the face and glows.
+  - Ice (Adria418): `stone` with `"ice": true`, or beat `"stone": {"mia": "ice"}`, turns them pale blue, glassy
+    ice instead of grey stone.
+  - Signs (philmmmm-maker): `{"hearts": 2, "empty": 1}` instead of `"text"` is a heart meter (red hearts, then grey
+    ones); `"shake": ["w3", "w6"]` makes a sign tremble between those times (not a sign that follows someone).
+    Hearts are world signs only, not `"screen"` ones.
+  - Swing seats follow the swing set's `"scale"` (philmmmm-maker, Ricky-001-2), so `sit` on `swing1` lands on a
+    big swing's seat.
+  - Parked: Lile-stu's decals belong to their Roblox model importer (for a later issue on importing models), and
+    no fork had a volume fog to take.
 - **Fixes:** floor holes keep their shape across render jobs (seiussfy3); EEVEE's name on Blender 4.2-4.5
   (tfburgosamador-spec); `give` turns the short way (Ricky-001-2); renders wait out a GPU that hasn't woken up
   yet, up to 30 minutes (seiussfy3); the mix stops when a video has word timings but no `vo.wav`, `NO_VOICE=1`

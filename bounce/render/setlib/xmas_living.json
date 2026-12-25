@@ -1,0 +1,9 @@
+{
+  "use": "christmas living room at home: fireplace with a mantel shelf and stockings, christmas tree with presents, coffee table, couch, stairs, christmas morning, night before christmas",
+  "look": "room",
+  "surface": "wood",
+  "ambience": ["amb_house", 34],
+  "stage": [-8, -1, 8, 6],
+  "lanes": [],
+  "spots": []
+}

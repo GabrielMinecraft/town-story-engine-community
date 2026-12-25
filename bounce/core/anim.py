@@ -860,6 +860,8 @@ class Scene:
                     loc=(x, y, z), yaw=w["yaw"],
                     joints={k: [round(x, 5) for x in v] for k, v in eul.items()},
                     face=a.face_at(t), vis=a.visible_at(t))
+                if getattr(a, "extra_arms", None):                    # a second pair of arms (core/extra_arms.py)
+                    fr["actors"][a.name]["extra_arms"] = a.extra_arms.sample(t)
                 if getattr(a, "girth_keys", None):                    # belly size 0..1 (plan_story sink/girth)
                     g = 0.0
                     for (t0, val, dur) in sorted(a.girth_keys):
@@ -893,6 +895,8 @@ class Scene:
                         else:
                             break
                     fr["actors"][a.name]["stone"] = round(g, 4)
+                    if getattr(a, "stone_ice", False):                # ice, not stone (plan_story stone "ice")
+                        fr["actors"][a.name]["ice"] = 1
                 if getattr(a, "fade_keys", None):                     # see-through 0..1 (plan_story fade/unfade)
                     fr["actors"][a.name]["fade"] = round(_key_interp(a.fade_keys, t), 4)
                 if getattr(a, "grey_keys", None):                     # colour drained 0..1 (plan_story grey/color)
@@ -965,6 +969,8 @@ class Scene:
                     actors={a.name: a.avatar for a in self.actors},
                     captions=self.captions, effects=self.effects, props=self.props, events=self.events(),
                     held={a.name: a.held for a in self.actors if getattr(a, "held", None)},
+                    extra_arms_items={a.name: a.extra_arms_items for a in self.actors
+                                      if getattr(a, "extra_arms_items", None)},
                     worn={a.name: a.worn for a in self.actors if getattr(a, "worn", None)},
                     bald={a.name: a.bare_head for a in self.actors if getattr(a, "bare_head", None)},
                     **({"outfit": self.outfit} if getattr(self, "outfit", None) else {}),

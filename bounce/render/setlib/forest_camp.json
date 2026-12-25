@@ -1,0 +1,9 @@
+{
+  "use": "forest, woods, camping, campfire, night, trees, survival, monster",
+  "look": "forest",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-14, -8, 14, 7],
+  "lanes": [[-40, 3.0, 40, 3.0], [-40, -6.0, 40, -6.0]],
+  "spots": [[-7, 2, 20], [7, 2, -20], [-12, -4, 50], [12, -4, -50]]
+}

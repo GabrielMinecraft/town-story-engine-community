@@ -1,0 +1,9 @@
+{
+  "use": "prehistoric plain, dinosaurs, giant creatures, wide open land, volcano",
+  "look": "day",
+  "surface": "grass",
+  "ambience": ["amb_park", 34],
+  "stage": [-40, -40, 40, 40],
+  "lanes": [],
+  "spots": []
+}

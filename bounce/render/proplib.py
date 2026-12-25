@@ -3886,6 +3886,7 @@ def pie_table(k):
 
 
 OPTS.update({"dinner_plate", "giant_spoon", "fork", "pie_tin", "crumb_banner", "plate_stack", "cookie_plate"})
+OPTS.add("glow_eyes")
 BUILDERS.update(dinner_plate=dinner_plate, giant_spoon=giant_spoon, fork=fork, pie_tin=pie_tin,
                 crumb_banner=crumb_banner, cardigan_button=cardigan_button, pie_table=pie_table)
 
@@ -4153,6 +4154,153 @@ def chandelier_off(k):                               # lights out: the same chan
     _ypv_chandelier(k, False)
 
 
+def cell_door(k):
+    """A sliding barred cell door (wwrzky568t-boop's fork), 3.8 wide x 7.6 tall, centred on x 0: slide it along x
+    with a path (the prison set's cells). See-through: shots look through it."""
+    iron = "#3f4652"
+    for x in range(-4, 5):
+        k.cyl(0.11, 7.4, (x * 0.44, 0, 3.8), iron, sides=8, rough=0.35, bevel=0.0)
+    for z in (0.15, 3.6, 7.5):
+        k.box((3.8, 0.28, 0.28), (0, 0, z), iron, rough=0.35, bevel=0.04)
+    k.box((0.3, 0.4, 0.7), (1.45, 0.2, 3.6), "#1f2937", bevel=0.05)                       # lock box
+
+
+def giant_key(k):
+    """A great winding key on its brass drum (ypv6wbr4mt-a11y's fork; the clock_room set). The root is the centre
+    of turning, so a path pitch spins it."""
+    k.cyl(1.5, 0.8, (0, -0.9, 0), "#9a6420", rot=(90, 0, 0), sides=28)
+    k.cyl(0.32, 2.2, (0, 0.2, 0), "#ffcf4d", rot=(90, 0, 0), rough=0.3)
+    for q in (-1, 1):
+        k.torus(0.95, 0.24, (q * 1.15, 1.3, 0), "#ffcf4d", rot=(90, 0, 0), rough=0.3)
+    k.box((0.9, 0.45, 0.5), (0, 1.3, 0), "#ffcf4d", rough=0.3)
+
+
+def key_stand(k):
+    """The wooden stand with a toothed brass wheel that the giant_key sits in (ypv6wbr4mt-a11y's fork)."""
+    k.box((3.4, 1.8, 0.5), (0, -1.0, 0.25), "#5c3a1c")
+    for q in (-1, 1):
+        k.box((0.5, 0.9, 3.4), (q * 1.35, -1.6, 1.8), "#7a4d2c")
+    k.cyl(1.9, 0.5, (0, -1.9, 3.3), "#d9a033", rot=(90, 0, 0), sides=28, rough=0.35)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        k.box((0.5, 0.5, 0.5), (math.cos(a) * 2.0, -1.9, 3.3 + math.sin(a) * 2.0), "#d9a033",
+              rot=(0, -math.degrees(a), 0), rough=0.35)
+
+
+def candy_cane(k):
+    """A red-and-white striped candy cane, held upright, the hook at the top (wwrzky568t-boop's fork)."""
+    for i in range(6):
+        k.cyl(0.13, 0.3, (0, 0, 0.15 + i * 0.3), "#e0242c" if i % 2 else "#ffffff", sides=12, bevel=0.0)
+    k.torus(0.3, 0.13, (0.3, 0, 1.85), "#e0242c", rot=(90, 0, 0), seg=16, ring=8)
+    k.box((0.3, 0.3, 0.3), (0.62, 0, 1.75), "#ffffff", bevel=0.1)
+
+
+def sack(k):
+    """A big green sack stuffed with presents poking out of the top (wwrzky568t-boop's fork)."""
+    k.sphere(1.3, (0, 0, 1.25), "#3f7d2a", scale=(1.0, 0.85, 1.0), rough=0.9)
+    k.cyl(0.45, 0.5, (0, 0, 2.5), "#3f7d2a", r2=0.3, sides=14, rough=0.9, bevel=0.05)
+    k.torus(0.32, 0.08, (0, 0, 2.35), "#a16207", seg=16, ring=6)                        # rope
+    for i, (x, c) in enumerate(((-0.35, "#ef4444"), (0.0, "#3b82f6"), (0.38, "#facc15"))):
+        k.box((0.5, 0.5, 0.5), (x, 0.05, 2.85 + 0.12 * (i % 2)), c, rot=(0, 0, 15 * (i - 1)), bevel=0.06)
+
+
+def lights_string(k):
+    """A garland of glowing coloured bulbs, about 12 studs wide, sagging between its ends (ypv6wbr4mt-a11y's fork)."""
+    for i in range(17):
+        x = -6 + i * 0.75
+        z = 0.9 - 0.9 * math.sin(math.pi * (i % 8) / 8)
+        k.box((0.8, 0.06, 0.06), (x, 0, z + 0.25), "#1f4d33", bevel=0)
+        k.sphere(0.24, (x, 0, z), ("#ff4d4d", "#ffd84d", "#4dff88", "#58b8ff")[i % 4], emit=3.0)
+
+
+def _gingerbread(k, dough, burnt):
+    icing = "#f8fafc"
+    k.cyl(0.32, 0.14, (0, 0, 1.0), dough, rot=(90, 0, 0), sides=18)                     # head
+    k.box((0.6, 0.14, 0.62), (0, 0, 0.5), dough, bevel=0.12)                            # body
+    for sx in (-1, 1):
+        k.box((0.4, 0.14, 0.2), (sx * 0.45, 0, 0.66), dough, rot=(0, sx * -20, 0), bevel=0.08)   # arms
+        k.box((0.22, 0.14, 0.45), (sx * 0.17, 0, 0.12), dough, rot=(0, sx * -12, 0), bevel=0.08)  # legs
+        k.sphere(0.05, (sx * 0.11, 0.08, 1.05), icing)                                   # eyes
+    k.box((0.3, 0.03, 0.05), (0, 0.08, 0.9), icing, bevel=0.0)                          # smile
+    for z in (0.65, 0.45):
+        k.sphere(0.05, (0, 0.08, z), "#ef4444")                                          # buttons
+    if burnt:
+        k.box((0.25, 0.16, 0.2), (0.22, 0.0, 1.12), "#1c0f08", bevel=0.05)              # extra-burnt corner
+
+
+def gingerbread(k):
+    """A gingerbread man, held up (negro0935's fork). gingerbread_burnt = the burnt one."""
+    _gingerbread(k, "#b8692e", False)
+
+
+def gingerbread_burnt(k):
+    _gingerbread(k, "#5a2e12", True)
+
+
+def _globe(k, R, flakes=18, seed=5, base="#7c2d12", trim="#facc15"):
+    """A snow globe of glass radius R on its base (bottom at z 0): a tiny tree and snowman inside, `flakes` of snow
+    in the water (negro0935's fork)."""
+    r = random.Random(seed)
+    bh = 0.62 * R
+    k.cyl(0.92 * R, bh, (0, 0, bh / 2), base, r2=0.78 * R, rough=0.5, bevel=0.04 * R)
+    k.torus(0.86 * R, 0.07 * R, (0, 0, 0.22 * R), trim, rough=0.3)
+    cz = bh + 0.72 * R
+    k.cyl(0.74 * R, 0.08 * R, (0, 0, bh + 0.04 * R), "#ffffff", rough=0.9, bevel=0.0)       # snow floor
+    for _ in range(4):
+        k.sphere(0.22 * R, (r.uniform(-0.45, 0.45) * R, r.uniform(-0.45, 0.45) * R, bh + 0.08 * R), "#f8fafc",
+                 scale=(1, 1, 0.35), rough=0.9)
+    fz = bh + 0.08 * R
+    k.cyl(0.07 * R, 0.25 * R, (0, -0.15 * R, fz + 0.12 * R), "#78350f", sides=8)            # the tiny tree
+    for rr, zz in ((0.36, 0.38), (0.27, 0.66), (0.17, 0.9)):
+        k.cyl(rr * R, 0.4 * R, (0, -0.15 * R, fz + zz * R), "#15803d", r2=0.02 * R, sides=12, bevel=0.0)
+    k.sphere(0.06 * R, (0, -0.15 * R, fz + 1.12 * R), "#facc15", emit=1.5)
+    k.sphere(0.2 * R, (0.42 * R, 0.2 * R, fz + 0.18 * R), "#ffffff", rough=0.9)              # tiny snowman
+    k.sphere(0.14 * R, (0.42 * R, 0.2 * R, fz + 0.48 * R), "#ffffff", rough=0.9)
+    k.box((0.04 * R, 0.12 * R, 0.04 * R), (0.42 * R, 0.33 * R, fz + 0.5 * R), "#f97316", bevel=0.0)
+    for _ in range(flakes):                                                                   # snow in the water
+        a, e, d = r.uniform(0, 6.283), r.uniform(-0.2, 1.2), r.uniform(0.15, 0.9) * R
+        z = cz + (e - 0.45) * 0.95 * R
+        d = min(d, math.sqrt(max(0.0, R * R * 0.8 - (z - cz) ** 2)))
+        if z < fz + 0.1 * R:
+            continue
+        k.sphere(0.035 * R, (d * math.cos(a), d * math.sin(a), z), "#ffffff", emit=0.6)
+    g = k.sphere(R, (0, 0, cz), "#e8f7ff", rough=0.03)
+    g.data.materials[0] = _glass()
+    return g
+
+
+def snow_globe(k):
+    """A snow globe held in a hand (~1.1 wide), the snow settled. snow_globe_shaken: a blizzard inside."""
+    _globe(k, 0.55, flakes=10)
+
+
+def snow_globe_shaken(k):
+    _globe(k, 0.55, flakes=70, seed=8)
+
+
+EYE_GLOW = {"red": "#ff3a24", "blue": "#2f9bff", "green": "#3dff7a", "purple": "#a855ff", "yellow": "#ffe23d",
+            "white": "#f4f8ff", "orange": "#ff8a1a"}
+
+
+def glow_eyes(k, opts, hm=None):
+    """Glowing eyes over someone's face (the idea from ypv6wbr4mt-a11y's fork): worn with the verb "wear", like a
+    hat, but sitting on the face. "glow_eyes:red" (red, blue, green, purple, yellow, white, orange or #hex; red by
+    default), ":one" = only the right eye. Built for a 1 x 1 face; _worn_item scales it to the head."""
+    c = next((o for o in opts if o.startswith("#")), None) or EYE_GLOW.get(next((o for o in opts if o in EYE_GLOW), "red"))
+    for sx in ((1,) if "one" in opts else (-1, 1)):
+        k.box((0.21, 0.1, 0.22), (sx * 0.17, 0.03, 0.05), c, emit=6.0, rough=0.3, bevel=0.04)
+        k.box((0.08, 0.06, 0.09), (sx * 0.17, 0.08, 0.07), "#ffffff", emit=8.0, rough=0.3, bevel=0.02)   # hot centre
+
+
+def full_moon(k):
+    """The full moon (kietsmall161203-arch's fork, 2026-12-25): a glowing pale disc with soft grey seas. Base at z 0,
+    2 studs across: scale it up and hang it in the sky (the apartment_bedroom and lantern_plaza sets do)."""
+    k.sphere(1.0, (0, 0, 1.0), "#fff1c2", emit=1.05, rough=0.9)
+    for (x, z, r) in ((-0.3, 1.35, 0.28), (0.25, 1.2, 0.2), (0.05, 0.7, 0.32), (0.45, 0.75, 0.14), (-0.45, 0.85, 0.16)):
+        k.sphere(r, (x, 0.86, z), "#d9c48e", scale=(1, 0.25, 1), emit=0.75, rough=0.9)
+
+
 BUILDERS.update({n_: globals()[n_] for n_ in (
     "coin coin_pile coin_cart ledger ledger_open trash_can statue statue_mustache paintbrush donut donut_box "
-    "vault_door vault_lever bread glass_door hover_car cell_bars cage_door watering_can chandelier chandelier_off").split()})
+    "vault_door vault_lever bread glass_door hover_car cell_bars cage_door watering_can chandelier chandelier_off full_moon glow_eyes cell_door giant_key key_stand candy_cane sack lights_string "
+    "gingerbread gingerbread_burnt snow_globe snow_globe_shaken").split()})
