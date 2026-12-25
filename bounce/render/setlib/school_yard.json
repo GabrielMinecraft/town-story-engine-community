@@ -1,0 +1,10 @@
+{
+  "use": "the lawn in front of a school that something happens to (the school is a prop: toon_school, toon_school_bit, school_rubble)",
+  "look": "day",
+  "surface": "grass",
+  "ambience": ["amb_park", 28],
+  "stage": [-14, -8, 14, 8],
+  "regions": [],
+  "lanes": [[-60, -14, 60, -14]],
+  "spots": [[-11, -9, 20], [11, -10, -30], [-15, -12, -20]]
+}

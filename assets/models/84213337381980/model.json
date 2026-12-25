@@ -1,0 +1,18 @@
+{
+ "id": 84213337381980,
+ "name": "Market Stall",
+ "size_studs": [
+  10.210371255874634,
+  13.67556482553482,
+  13.000028610229492
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 24,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 4,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

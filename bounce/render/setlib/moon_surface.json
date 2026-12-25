@@ -1,0 +1,11 @@
+{
+  "use": "standing on the moon, the moon's surface, the people the Man in the Moon kept, waving from the moon",
+  "look": "sky_high",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-5, -4, 5, 6],
+  "lanes": [],
+  "spots": [],
+  "marks": {"top": [0.0, 0.0, 0.0], "radius": 70.0},
+  "notes": "The surface curves down away from the origin (sphere radius 70): keep actors within ~6 studs of the origin so their feet stay on it. The ground glows gold."
+}

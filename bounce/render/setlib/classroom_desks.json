@@ -1,0 +1,9 @@
+{
+  "use": "classroom, in class, lesson, teacher teaching, test, homework, chalkboard, students at desks, late for class",
+  "look": "room",
+  "surface": "tile",
+  "ambience": ["amb_school_hall", 30],
+  "stage": [-3, -4, 3, 7],
+  "lanes": [],
+  "spots": [[-13.5, 3.5, 200], [13.5, 0.5, 160]]
+}

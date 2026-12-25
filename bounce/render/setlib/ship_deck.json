@@ -1,0 +1,9 @@
+{
+  "use": "on board a pirate ship, ship deck, captain's cabin, sailing, mast, treasure, loot",
+  "look": "day",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-10, -7, 10, 8],
+  "lanes": [],
+  "spots": []
+}

@@ -131,7 +131,7 @@ It's 1080x1920 (vertical), ready to upload to YouTube Shorts, TikTok or Reels.
 | a new character | *"Make a new character: a gym coach with a beard and a red shirt"* |
 | to see all characters | *"Show me the characters"* (or open `assets/cast_lineup.jpg`) |
 | a different narrator | *"Use a deeper voice"* / *"Use a British voice"* / *"Switch to Kokoro"* |
-| your own music | Download a free instrumental (YouTube Audio Library or pixabay.com/music), then *"Add this music to my video"* and tell Claude where the file is |
+| your own music | Download free instrumentals (YouTube Audio Library or pixabay.com/music), put them in `assets/music/`, and every video uses them — or *"Add this music to my video"* and tell Claude where the file is |
 | a change to a finished video | *"Make the first shot closer"*, *"Change the last line to..."* |
 
 ---

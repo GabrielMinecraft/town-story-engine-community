@@ -120,14 +120,16 @@ def light_for(fwd):
 face_imgs = {}
 
 
-def set_face(rig, fname):
+def set_face(rig, fname, adir=None):
     if not fname:
         return
-    p = os.path.join(FACES, fname + ".png")
+    p = os.path.join(adir, "faces", fname + ".png") if adir else ""       # the character's own faces first
+    if not os.path.exists(p):
+        p = os.path.join(FACES, fname + ".png")
     if not os.path.exists(p):
         print("no face", p)
         return
-    img = face_imgs.setdefault(fname, bpy.data.images.load(p, check_existing=True))
+    img = face_imgs.setdefault(p, bpy.data.images.load(p, check_existing=True))
     for slot in rig["parts"]["Head"].material_slots:
         for n in slot.material.node_tree.nodes:
             if n.type == "TEX_IMAGE":
@@ -141,13 +143,15 @@ def build(name, st, loc=(0, 0)):
     r.rotation_mode = "XYZ"
     r.location = (loc[0], loc[1], st.get("z", 0.0))
     r.rotation_euler = (0, 0, st["yaw"])
+    sc = st.get("scale", 1.0) or 1.0                 # drawn smaller/bigger from the feet, like blender_render
+    r.scale = (sc, sc, sc)
     for part, e in st["joints"].items():
         j = rig["joints"].get(part)
         if j is None:
             continue
         j.rotation_mode = ORDER.get(part, "XYZ")
         j.rotation_euler = e
-    set_face(rig, st.get("face"))
+    set_face(rig, st.get("face"), adir)
     for ob in rig["collection"].objects:
         if ob.type == "MESH":
             for poly in ob.data.polygons:
@@ -197,26 +201,49 @@ def render(path):
 if job["mode"] == "lineup":
     names = list(job["chars"])
     cols = max(1, min(9, len(names)))
+    # labels: bold, solid dark ink (emission, so lighting can't wash it out), shrunk to fit the 4.2-wide slot
+    ink = bpy.data.materials.new("label_ink")
+    ink.use_nodes = True
+    nt = ink.node_tree
+    nt.nodes.clear()
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (0.02, 0.025, 0.04, 1)
+    nt.links.new(em.outputs["Emission"], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    font = None                           # Montserrat-800 loses parts of e/m/z in Blender (overlapping outlines)
+    for fpath in (r"C:\Windows\Fonts\ARLRDBD.TTF", r"C:\Windows\Fonts\arialbd.ttf",
+                  "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        if os.path.exists(fpath):
+            font = bpy.data.fonts.load(fpath, check_existing=True)
+            break
+    labels = []
     for i, n in enumerate(names):
         x, z = (i % cols) * 4.2, -(i // cols) * 9.0
         st = dict(job["chars"][n], yaw=0.0, z=z)
         rig = build(n, st, (x, 0))
         t = bpy.data.curves.new(n + "_t", "FONT")
-        t.body, t.align_x, t.size = n, "CENTER", 0.75
+        t.body, t.align_x, t.align_y, t.size = n, "CENTER", "CENTER", 0.8
+        if font:
+            t.font = font
         to = bpy.data.objects.new(n + "_t", t)
         scene.collection.objects.link(to)
         to.location = (x, 0.5, z - 1.0)
         to.rotation_euler = (math.radians(90), 0, math.radians(180))
-        m = bpy.data.materials.new(n + "_tm")
-        m.diffuse_color = (0, 0, 0, 1)
-        to.data.materials.append(m)
+        to.data.materials.append(ink)
+        labels.append(to)
+    bpy.context.view_layer.update()
+    for to in labels:                     # long names (principal, lunchlady) shrink instead of running into the next one
+        if to.dimensions.x > 3.8:
+            s = 3.8 / to.dimensions.x
+            to.scale = (s, s, s)
     R.film_transparent = False
     bg.inputs["Strength"].default_value = 1.0
     bg.inputs["Color"].default_value = (0.8, 0.8, 0.8, 1)
     rows = (len(names) + cols - 1) // cols
     cam.data.type = "ORTHO"
+    cam.data.sensor_fit = "HORIZONTAL"    # keep ortho_scale mapped to width even when the grid is taller than wide
     w, h = cols * 4.2, rows * 9.0
-    R.resolution_x, R.resolution_y = 2400, int(2400 * h / w * 1.05)
+    res = job.get("res", 2400)
+    R.resolution_x, R.resolution_y = res, int(res * h / w * 1.05)
     cam.data.ortho_scale = w * 1.05
     cam.location = ((cols - 1) * 4.2 / 2, 40, -(rows - 1) * 9.0 / 2 + 2.0)
     cam.rotation_mode = "XYZ"

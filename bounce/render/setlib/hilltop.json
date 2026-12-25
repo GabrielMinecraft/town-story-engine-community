@@ -1,0 +1,10 @@
+{
+  "use": "grassy hilltop, mountain overlook, cliff edge, sunset/day hill, looking over the town",
+  "look": "day",
+  "surface": "grass",
+  "ambience": ["amb_park", 28],
+  "regions": [[[-5, -20, 5, 20], "concrete"]],
+  "stage": [-12, -6, 12, 8],
+  "lanes": [[-24, 6, 24, 6]],
+  "spots": [[-10, -4, 15], [11, -3, -20]]
+}

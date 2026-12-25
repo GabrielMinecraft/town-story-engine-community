@@ -38,8 +38,6 @@ WANT = {
     "grandma": ("grandma cardigan", "long purple skirt"),
     "doctor": ("doctor lab coat", "plain black slacks"),
     "fogg": ("mailman uniform", "navy blue pants"),
-    "doctor_suit": ("astronaut suit", "astronaut suit pants"),
-    "dad_rain": ("yellow raincoat", "blue jeans"),
     "gary": ("old green sweater", "brown pants"),
     "pizza_guy": ("pizza delivery shirt", "black pants"),
     "santa": ("santa suit", "santa pants"),

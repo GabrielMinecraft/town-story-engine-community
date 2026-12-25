@@ -1,0 +1,9 @@
+{
+  "use": "upstairs hallway, hall, bedroom doors, landing at the top of the stairs, a real staircase down to the front hall and front door (downstairs floor at z -8: beat \"perch\": {\"name\": -8.0}, foot of the stairs ~(-37, 0)), walking to/from a bedroom at home",
+  "look": "room",
+  "surface": "wood",
+  "ambience": ["amb_house", 32],
+  "stage": [-16, -4.2, 16, 4.2],
+  "lanes": [[-20, -2.5, 40, -2.5], [-20, 2.5, 40, 2.5]],
+  "spots": [[-12, -3.6, 90], [4, 3.6, -90]]
+}

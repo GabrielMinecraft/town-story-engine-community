@@ -1,0 +1,18 @@
+{
+ "id": 9717664338,
+ "name": "Blocky Park Bench",
+ "size_studs": [
+  2.7481733560562134,
+  7.488693714141846,
+  4.766495317220688
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 52,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 2,
+  "mesh_fail": 0
+ }
+}

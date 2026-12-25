@@ -1,0 +1,10 @@
+{
+  "use": "under water: the bottom of the river, swimming, breathing under water, fish",
+  "look": "underwater",
+  "surface": "grass",
+  "ambience": ["amb_house", 30],
+  "stage": [-10, -6, 10, 6],
+  "regions": [],
+  "lanes": [],
+  "spots": []
+}

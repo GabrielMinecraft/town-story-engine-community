@@ -1,0 +1,21 @@
+{
+  "name": "yura",
+  "role": "classmate",
+  "height": 1.0,
+  "body_colors": {
+    "head": "#ffcc99",
+    "torso": "#ffcc99",
+    "left_arm": "#ffcc99",
+    "right_arm": "#ffcc99",
+    "left_leg": "#ffcc99",
+    "right_leg": "#ffcc99"
+  },
+  "face": "assets/generated/faces_classic/neutral.png",
+  "accessories": [
+    16384017357,
+    107665475383615,
+    138457251659242
+  ],
+  "shirt": 98894958066486,
+  "pants": 130593436008534
+}

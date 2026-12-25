@@ -1,0 +1,9 @@
+{
+  "use": "inside a house: living room, entry hall, stairs, front door, sofa, TV, family at home, someone knocks or comes in, home inside",
+  "look": "room",
+  "surface": "wood",
+  "ambience": ["amb_house", 34],
+  "stage": [-9, -4, 9, 6],
+  "lanes": [],
+  "spots": [[-11, -6, 30], [12.5, 3, 250]]
+}

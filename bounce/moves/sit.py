@@ -599,6 +599,9 @@ def hold(a, t0, t1, kind="alive", roll=None):
     @a.layer
     def _alive(actor, t):
         e = env(t)
+        for (f0, f1) in getattr(actor, "frozen", ()):   # a full stone statue: no drift (see use.frozen_amount)
+            if f0 - 0.12 < t < f1 + 0.12:
+                e *= 1.0 - max(0.0, min(1.0, (t - (f0 - 0.12)) / 0.12, (f1 + 0.12 - t) / 0.12))
         if e <= 0:
             return {}
         out = {"torso.roll": D * n(0, t) * e, "head.tilt": D * n(1, t) * e, "head.nod": D * 0.7 * n(2, t) * e,

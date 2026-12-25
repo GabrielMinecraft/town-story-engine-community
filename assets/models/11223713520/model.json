@@ -1,0 +1,18 @@
+{
+ "id": 11223713520,
+ "name": "Projector Screen",
+ "size_studs": [
+  21.902769088745117,
+  1.3950759172439575,
+  13.456943754102443
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 4,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

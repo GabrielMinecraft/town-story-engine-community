@@ -1,13 +1,61 @@
 # your private stuff
 keys.env
+keys.local.env
 settings.json
+!.claude/settings.json
+.env
+.env.*
+!.env.example
+# a local Python environment and test cache (from fejelude's fork)
+.venv/
+.pytest_cache/
 # made while rendering
 __pycache__/
 bounce/clips/*/
 !bounce/clips/.keep
 bounce/out/
 cast_lineup.png
+# downloaded Roblox assets: re-fetched on demand, 69 MB and growing (the folder itself stays)
+assets/cache/*
+!assets/cache/.gitkeep
+avatars_classic/previews/
+Project/*
+!Project/.gitkeep
 *.log
 
 # your own recording notes
 FILMING_NOTES.md
+
+# checkall's baseline (made from the gitignored plan.json files)
+my-notes/picture_baseline.json
+
+# your ideas backlog (dashboard Ideas page)
+my-notes/ideas.json
+my-notes/ideas.json.tmp
+
+# Golden Lantern's local state (tools/progress.py: unlocks already celebrated, break weeks)
+my-notes/progress.json
+my-notes/progress.json.tmp
+
+# the Notes page's copies of a notes file before each edit (tools/dashboard.py save_note)
+my-notes/.backups/
+
+# your own notes: your videos, channel numbers and the reviewer's lessons. Blank starters are in my-notes/templates/
+# and get copied here when missing (settings.seed_notes()). staging-issues.md and research/ stay shared.
+my-notes/video-ledger.md
+my-notes/what-works.md
+my-notes/roadmap.md
+my-notes/channel-stats.json
+my-notes/channel-stats.json.tmp
+my-notes/reviewer-log.md
+my-notes/reviewer-rules.md
+my-notes/user-taste.md
+
+# your scripts (scripts/README.md says what goes here)
+scripts/*
+!scripts/README.md
+
+# your music: add tracks you have the rights to; they stay on your computer (assets/music/README.md)
+assets/music/*
+!assets/music/README.md
+assets/music2/

@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "required": ["visible_facts", "knowledge", "events", "findings", "verdict"],
+  "properties": {
+    "visible_facts": {"type": "array", "items": {"type": "object",
+      "required": ["fact", "who_can_see", "since_when"],
+      "properties": {"fact": {"type": "string"}, "who_can_see": {"type": "string"}, "since_when": {"type": "string"}}}},
+    "knowledge": {"type": "array", "items": {"type": "object",
+      "required": ["character", "knows", "since_when", "quote"],
+      "properties": {"character": {"type": "string"}, "knows": {"type": "string"},
+                     "since_when": {"type": "string"}, "quote": {"type": "string"}}}},
+    "events": {"type": "array", "items": {"type": "object",
+      "required": ["quote", "why_now", "ok"],
+      "properties": {"quote": {"type": "string"}, "why_now": {"type": "string"}, "ok": {"type": "boolean"}}}},
+    "findings": {"type": "array", "items": {"type": "object",
+      "required": ["severity", "type", "quote", "problem", "fix"],
+      "properties": {"severity": {"enum": ["red", "yellow"]},
+                     "type": {"enum": ["unexplained_surprise", "why_now", "dumb_character", "coincidence",
+                                       "broken_rule", "motivation", "who_acts", "other"]},
+                     "quote": {"type": "string"}, "problem": {"type": "string"}, "fix": {"type": "string"}}}},
+    "verdict": {"enum": ["PASS", "FAIL"]}
+  }
+}

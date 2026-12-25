@@ -1,0 +1,17 @@
+{
+  "use": "living room with a doorway to the kitchen at the back, christmas tree, fireplace, couch; christmas morning or night",
+  "look": "cozy",
+  "builds_on": "living_room",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-8, -1, 8, 7],
+  "lanes": [],
+  "spots": [[-12.5, 4, 150], [12.5, 5, 210]],
+  "marks": {
+    "couch": [0.0, -2.0, 0.0], "couch_front_leg": [1.9, -1.2, 0.2], "ceiling_z": 11.0,
+    "tree": [10.5, -7.5, 0.0], "gift_pile": [9.0, -3.6, 0.0], "fireplace": [-10.5, -11.0, 0.0],
+    "window": [3.0, -11.8, 7.0], "side_table_top": [4.6, -2.2, 1.72],
+    "doorway": [-4.6, -12.0, 0.0], "statue": [-4.6, -15.0, 0.0], "mantel_clock": [-10.5, -9.9, 5.65]
+  },
+  "notes": "Camera from +y. +x = screen-left. Same as living_room plus a kitchen doorway (3.4 x 8.8) at x -4.6 in the back wall with a kitchen nook behind it (statue spot (-4.6, -15)). The couch is NOT part of the set: {\"prop\": \"couch\", \"pos\": [0, -2]}. Night: beat \"look\": \"cozy_night\"."
+}

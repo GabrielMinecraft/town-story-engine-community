@@ -55,6 +55,7 @@ SPRING_DEFAULT = {
     "larm": (5 * F30, 0.45), "rarm": (5 * F30, 0.45),
     "lleg": (5 * F30, 0.55), "rleg": (5 * F30, 0.55),
 }
+LAG_DEFAULT = dict(root=0.0, torso=0.0, head=F30, larm=F30, rarm=F30, lleg=0.0, rleg=0.0)  # style_smooth widens
 ALL = ["%s.%s" % (g, c) for g in GROUPS for c in CHANNELS[g]]
 
 
@@ -111,12 +112,19 @@ class Actor:
     def __init__(self, name, avatar=None, x=0.0, y=0.0, yaw=0.0, lag=None):
         self.name = name
         self.avatar = avatar or name
+        self.parts = parts_for(self.avatar)     # rig boxes: PARTS, or with this character's own (bigger) head
+        # drawn this size from the feet: the recipe's "scale" (a mascot: a short body under a big head), or plan.json
+        # "scales" (set after this by plan_story, which wins). bounds() and the bake both use it.
+        self.scale = float(recipe(self.avatar).get("scale", 1.0))
+        self.recipe_scale = self.scale          # bounds() applies the scale only while it is still this one
+        ears = (recipe(self.avatar).get("head") or {}).get("ears") or {}
+        self.top_extra = float(ears.get("height", 0.0))   # built-in ears stick up past the head: frame them too
         self.ch = {c: Channel(DEFAULT.get(c, 0.0)) for c in ALL}
         self.ch["root.x"].default = x
         self.ch["root.y"].default = y
         self.ch["root.yaw"].default = yaw
         # overlapping action defaults (seconds): measured lags go in here (see analysis/STYLE.md)
-        self.lag = dict(root=0.0, torso=0.0, head=F30, larm=F30, rarm=F30, lleg=0.0, rleg=0.0)
+        self.lag = dict(LAG_DEFAULT)
         if lag:
             self.lag.update(lag)
         # SPRING FOLLOW (the core of the style, see analysis/STYLE.md): each channel's keyed target is chased by a
@@ -311,7 +319,10 @@ class Actor:
             return arr[i] * (1 - k) + arr[i + 1] * k
         return self.ch[c].sample(t - self.lag.get(c.split(".")[0], 0.0))
 
-    def sample(self, t):
+    def sample(self, t, final=True):
+        """All channels at t (springs + layers). final=False skips the layers marked `fn.final = True` (constraint
+        layers that solve the body's FINAL pose from everything else, e.g. moves/chain.py hanging links and rope
+        clamps: they call sample(t, final=False) to see the pose they correct)."""
         out = {}
         for c in ALL:
             out[c] = self._raw(c, t)
@@ -320,14 +331,36 @@ class Actor:
             out["lleg.swing"] += k
             out["rleg.swing"] += k
         for fn in self.layers:
+            if not final and getattr(fn, "final", False):
+                continue
             for c, v in (fn(self, t) or {}).items():
                 for cc, vv in _expand({c: v}).items():
                     out[cc] = out.get(cc, 0.0) + vv
         return out
 
-    def world(self, t):
+    def world(self, t, final=True):
         """Final posed state at t (springs + layers + pivot + ground contact): loc, yaw (rad), joint eulers."""
-        p = self.sample(t)
+        return self.world_of(self.sample(t, final), self.size_at(t))
+
+    def size_at(self, t):
+        """Whole-body size at t (plan_story "size", from noahchowdhury963-hue's fork): a.size_keys [(t0, value, dur)],
+        smoothstep-eased; 1.0 without keys. Drawn about the feet, on top of any plan "scales"."""
+        ks = getattr(self, "size_keys", None)
+        if not ks:
+            return 1.0
+        v = 1.0
+        for (t0, val, dur) in sorted(ks):
+            if t >= t0 + dur:
+                v = val
+            elif t > t0:
+                u = (t - t0) / max(1e-6, dur)
+                return v + (val - v) * u * u * (3 - 2 * u)
+            else:
+                break
+        return v
+
+    def world_of(self, p, size=1.0):
+        """world() for an already sampled channel dict p (size: size_at(t), for ground contact)."""
         eul = joint_eulers(p)
         x, y = p["root.x"], p["root.y"]
         pv = p.get("root.pivot", 0.0)
@@ -343,14 +376,22 @@ class Actor:
         z = p["root.z"]
         g = max(0.0, min(1.0, p["root.ground"]))
         if g > 0:
-            z = z - g * lowest_point(eul)
+            lo = lowest_point(eul, self.parts)
+            z = z - g * lo * size
+            sc = getattr(self, "scale", 1.0) or 1.0
+            if abs(sc - 1.0) > 1e-6 and abs(sc - getattr(self, "recipe_scale", 1.0)) < 1e-6:
+                # a recipe "scale" is drawn about this root: keep the contact point (feet, or the butt on a
+                # seat) where it is, or a sitter sinks into the seat (castdemo 2026-12-22: 0.5 studs on a bench)
+                z += g * lo * (1.0 - sc)
         return dict(loc=(x, y, z), yaw=math.radians(p["root.yaw"]), eul=eul, pose=p)
 
-    def bounds(self, t, hair=0.6):
+    def bounds(self, t, hair=0.6, final=True):
         """World-space box of the posed body at t: dict(min=(x,y,z), max=(x,y,z), head=(x,y,z) head centre,
-        top=z of the head top incl. a hair/hat allowance). For camera framing of sitting/lying/jumping bodies."""
-        w = self.world(t)
-        pts, head = body_points(w["eul"])
+        top=z of the head top incl. a hair/hat allowance). For camera framing of sitting/lying/jumping bodies.
+        final=False: without the layers marked final (a "watch" gaze reads its target this way, so two people
+        watching each other don't each need the other's finished pose)."""
+        w = self.world(t, final)
+        pts, head = body_points(w["eul"], self.parts)
         yw = w["yaw"]
         c, s_ = math.cos(yw), math.sin(yw)
         lx, ly, lz = w["loc"]
@@ -359,7 +400,21 @@ class Actor:
         hw = (lx + hx * c - hy * s_, ly + hx * s_ + hy * c, lz + hz)
         mn = tuple(min(q[i] for q in wp) for i in range(3))
         mx = tuple(max(q[i] for q in wp) for i in range(3))
-        return dict(min=mn, max=mx, head=hw, top=max(mx[2], hw[2] + 0.6 + hair))
+        top = max(mx[2], hw[2] + self.parts["Head"][1][2] + max(hair, getattr(self, "top_extra", 0.0) if hair else 0.0))
+        sc = getattr(self, "scale", 1.0) or 1.0
+        # A recipe "scale" is drawn from the feet, so frame and collide the drawn size. A plan.json "scales"
+        # override keeps the old full-size bounds (old videos were staged on them; shot_check corrects for it):
+        # "scaled" tells shot_check which one it got.
+        scaled = abs(sc - 1.0) > 1e-6 and abs(sc - getattr(self, "recipe_scale", 1.0)) < 1e-6
+        if scaled:
+            f = lambda q: tuple(w["loc"][i] + (q[i] - w["loc"][i]) * sc for i in range(3))   # noqa: E731
+            mn, mx, hw, top = f(mn), f(mx), f(hw), lz + (top - lz) * sc
+        k = self.size_at(t)
+        if abs(k - 1.0) > 1e-6:                       # plan_story "size": the drawn body is k times as big
+            f = lambda q: tuple(w["loc"][i] + (q[i] - w["loc"][i]) * k for i in range(3))   # noqa: E731
+            mn, mx, hw, top = f(mn), f(mx), f(hw), lz + (top - lz) * k
+            scaled = True
+        return dict(min=mn, max=mx, head=hw, top=top, scaled=scaled)
 
     def event(self, t, name, **data):
         """Record a key moment of a move (e.g. "land", "impact", "contact", "sit", "stop") so cameras and
@@ -464,11 +519,37 @@ PARTS = {
 }
 TORSO_H = 3.0  # torso centre above the feet
 euler_matrix, mat_mul, mat_vec = _euler, _mm, _mv
+_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_PARTS_CACHE, _RECIPES = {}, {}
 
 
-def body_points(eul):
+def recipe(avatar):
+    """The character recipe avatars_classic/<avatar>.json ({} if there is none)."""
+    if avatar not in _RECIPES:
+        try:
+            _RECIPES[avatar] = json.load(open(os.path.join(_ROOT, "avatars_classic", "%s.json" % avatar), encoding="utf8"))
+        except (OSError, ValueError):
+            _RECIPES[avatar] = {}
+    return _RECIPES[avatar]
+
+
+def parts_for(avatar):
+    """PARTS for one character: the same, except a custom head from its recipe's "head" key
+    (avatars_classic/<avatar>.json, "size": [w, h, d] studs; see build_avatar.head_box: the bottom sits 0.1 into
+    the neck). Framing, bounds, collisions and ground contact then use that head."""
+    if avatar not in _PARTS_CACHE:
+        parts = PARTS
+        h = recipe(avatar).get("head")
+        if h and h.get("size"):
+            w, ht, d = h["size"]
+            parts = dict(PARTS, Head=((0, 0, 1.0), (w / 2.0, d / 2.0, ht / 2.0), (0, 0, 0.9 + ht / 2.0 - 1.0)))
+        _PARTS_CACHE[avatar] = parts
+    return _PARTS_CACHE[avatar]
+
+
+def body_points(eul, parts=PARTS):
     """Corner points of every posed part in root space (root at the feet, torso centre at z=3), and the head
-    centre. Used by bounds() for framing."""
+    centre. Used by bounds() for framing. parts: an actor's own (Actor.parts, parts_for())."""
     T = _euler(eul["Torso"])
     pts = []
     for sx in (-1, 1):
@@ -477,7 +558,7 @@ def body_points(eul):
                 v = _mv(T, (sx, sy, sz))
                 pts.append((v[0], v[1], v[2] + TORSO_H))
     head = None
-    for name, (piv, half, cen) in PARTS.items():
+    for name, (piv, half, cen) in parts.items():
         M = _mm(T, joint_matrix(name, eul[name]))
         pw = _mv(T, piv)
         for sx in (-1, 1):
@@ -491,7 +572,50 @@ def body_points(eul):
     return pts, head
 
 
-def lowest_point(eul):
+def part_boxes(w, parts=PARTS):
+    """Oriented boxes of the posed body for a world() dict: [(part, centre, (ax, ay, az) unit axes, half)] in world
+    space. Torso first. (Body parts only: hair and hats are not included.) parts: the actor's (Actor.parts)."""
+    eul, (lx, ly, lz), yw = w["eul"], w["loc"], w["yaw"]
+    c, s_ = math.cos(yw), math.sin(yw)
+
+    def rz(v):
+        return (v[0] * c - v[1] * s_, v[0] * s_ + v[1] * c, v[2])
+
+    T = _euler(eul["Torso"])
+    out = []
+    cols = lambda M: tuple(rz((M[0][k], M[1][k], M[2][k])) for k in range(3))  # noqa: E731
+    tc = rz((0.0, 0.0, TORSO_H))
+    out.append(("Torso", (lx + tc[0], ly + tc[1], lz + tc[2]), cols(T), (1.0, 0.5, 1.0)))
+    for name, (piv, half, cen) in parts.items():
+        M = _mm(T, joint_matrix(name, eul[name]))
+        pw = _mv(T, piv)
+        v = _mv(M, cen)
+        cc = rz((v[0] + pw[0], v[1] + pw[1], v[2] + pw[2] + TORSO_H))
+        out.append((name, (lx + cc[0], ly + cc[1], lz + cc[2]), cols(M), half))
+    return out
+
+
+def point_in_box(p, box, pad=0.0):
+    """Depth (> 0) of point p inside an oriented part box (part_boxes item) grown by pad, else <= 0."""
+    _n, cen, axes, half = box
+    d = (p[0] - cen[0], p[1] - cen[1], p[2] - cen[2])
+    return min(half[k] + pad - abs(d[0] * axes[k][0] + d[1] * axes[k][1] + d[2] * axes[k][2]) for k in range(3))
+
+
+def push_out_of_box(p, box, pad=0.0):
+    """p moved to the nearest face of the (grown) box if it is inside, else p unchanged."""
+    _n, cen, axes, half = box
+    d = (p[0] - cen[0], p[1] - cen[1], p[2] - cen[2])
+    loc = [d[0] * axes[k][0] + d[1] * axes[k][1] + d[2] * axes[k][2] for k in range(3)]
+    pen = [half[k] + pad - abs(loc[k]) for k in range(3)]
+    if min(pen) <= 0:
+        return p
+    k = pen.index(min(pen))
+    push = pen[k] * (1.0 if loc[k] >= 0 else -1.0)
+    return (p[0] + axes[k][0] * push, p[1] + axes[k][1] * push, p[2] + axes[k][2] * push)
+
+
+def lowest_point(eul, parts=PARTS):
     """Lowest z of the posed body in root space (root at the feet, torso centre at z=3) for ground contact."""
     T = _euler(eul["Torso"])
     low = 1e9
@@ -501,7 +625,7 @@ def lowest_point(eul):
             for sz in (-1, 1):
                 z = _mv(T, (sx, sy, sz))[2] + TORSO_H
                 low = min(low, z)
-    for name, (piv, half, cen) in PARTS.items():
+    for name, (piv, half, cen) in parts.items():
         M = _mm(T, joint_matrix(name, eul[name]))
         pw = _mv(T, piv)
         for sx in (-1, 1):
@@ -565,8 +689,9 @@ class Camera:
         pos = (v["tx"] - v["dist"] * math.sin(az) * math.cos(el),
                v["ty"] + v["dist"] * math.cos(az) * math.cos(el),
                v["tz"] + v["dist"] * math.sin(el))
-        if pos[2] < CAM_FLOOR:   # never below the floor (kicks/drops on ground-level shots)
-            pos = (pos[0], pos[1], CAM_FLOOR)
+        floor = getattr(self, "floor", CAM_FLOOR)   # LEAP Year: a plan's "cam_floor" lowers it (no floor: the sky)
+        if pos[2] < floor:       # never below the floor (kicks/drops on ground-level shots)
+            pos = (pos[0], pos[1], floor)
         return dict(pos=pos, target=(v["tx"], v["ty"], v["tz"]), roll=v["roll"], fov=v["fov"], sx=v["sx"],
                     sy=v["sy"])
 
@@ -596,18 +721,94 @@ def shake(t0, dur=0.3, amp=0.25, freq=22.0, roll=1.5):
 
 # ------------------------------------------------------------------ scene + bake
 
+FRAME_ASPECT = 9 / 16.0          # width / height of the vertical video
+
+
+def screen_point(cam, pt, aspect=FRAME_ASPECT):
+    """Where world point pt lands in the frame for a Camera.sample() dict, as (u, v) in 0..1 from the top left (may
+    be outside 0..1), or None behind the lens. Same camera as render/blender_render.py: looks at target with world
+    up, then rolled by "roll" deg about the view axis; "fov" is the vertical angle (sensor fit VERTICAL) and the
+    lens shift sx / sy is in frame heights."""
+    p, tg = cam["pos"], cam["target"]
+    f = [tg[i] - p[i] for i in range(3)]
+    n = math.sqrt(sum(v * v for v in f)) or 1.0
+    f = [v / n for v in f]
+    r = [f[1], -f[0], 0.0]                                   # fwd x world up
+    n = math.sqrt(r[0] ** 2 + r[1] ** 2)
+    if n < 1e-6:                                            # looking straight up or down
+        r = [1.0, 0.0, 0.0]
+    else:
+        r = [r[0] / n, r[1] / n, 0.0]
+    u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]]   # right x fwd
+    rl = math.radians(cam.get("roll", 0.0) or 0.0)
+    r, u = ([math.cos(rl) * r[i] + math.sin(rl) * u[i] for i in range(3)],
+            [-math.sin(rl) * r[i] + math.cos(rl) * u[i] for i in range(3)])
+    rel = [pt[i] - p[i] for i in range(3)]
+    d = sum(rel[i] * f[i] for i in range(3))
+    if d <= 0.1:
+        return None
+    th = math.tan(math.radians(cam["fov"]) / 2)
+    x = sum(rel[i] * r[i] for i in range(3)) / (d * th)      # -1..1 of the half height
+    y = sum(rel[i] * u[i] for i in range(3)) / (d * th)
+    x -= 2 * (cam.get("sx", 0.0) or 0.0)
+    y -= 2 * (cam.get("sy", 0.0) or 0.0)
+    return 0.5 + x / (2 * aspect), 0.5 - y / 2
+
+
+MODE_CODES = {"orb": {"off": 0, "glow": 1, "black": 2},
+              "fire": {"off": 0, "orange": 1, "blue": 2, "body": 3, "body_blue": 4}}
+
+
+def _mode_state(keys, t, codes):
+    """[(t0, mode, level, dur)] -> [mode code, level (eased toward each key over dur), seconds since the mode changed]
+    for the promise-light and fire kits (from noahchowdhury963-hue's fork)."""
+    mode, kv, since = "off", 0.0, 99.0
+    for (t0, md, kk, dur) in sorted(keys, key=lambda q: q[0]):
+        if t < t0:
+            break
+        kprev = kv if md == mode or mode != "off" else kk
+        if md != mode:
+            since = t - t0
+        mode = md
+        u = 1.0 if dur <= 0 else min(1.0, (t - t0) / dur)
+        kv = kprev + (kk - kprev) * u * u * (3 - 2 * u)
+    return [codes.get(mode, 0), round(kv, 4), round(min(since, 99.0), 3)]
+
+
+def _key_interp(keys, t, start=0.0):
+    """[(t0, value, dur)] -> value at t: linear ramps of dur seconds (dur 0 = a jump), from `start` before any key."""
+    g = start
+    for (t0, val, dur) in sorted(keys, key=lambda k: k[0]):
+        if t >= t0 + dur:
+            g = val
+        elif t > t0:
+            g = g + (val - g) * (t - t0) / max(1e-6, dur)
+            break
+        else:
+            break
+    return g
+
+
 class Scene:
     def __init__(self, name="scene", duration=4.0, set_name="baseplate"):
         self.name = name
         self.duration = duration
         self.set = set_name
+        self.world_grey = None   # [(t, 0..1, dur)]: set, props, extras and sky drained of colour (plan "world_grey")
+        self.aura = None         # {actor: {"color", "t0", "t1", "fade"}}: energy auras (plan "aura", render/aura.py)
         self.look = None     # optional look preset override for the renderer ("day" | "night" | "interior")
+        self.face_set = None  # plan "face_set": expressions from assets/generated/faces_<set>/ (else the shared ones)
+        self.face_rest = {}   # plan "face_rest": actor or avatar name -> face shown when no expression is keyed
         self.actors = []
         self.cam = Camera()
         self.cuts = []       # (t, Camera) camera switches: from t on use that camera
         self.captions = []   # (t0, t1, text, style)
         self.effects = []    # dict(t, kind, pos, ...)
         self.props = []      # dict(kind, pos, size, color, ...)
+        self.screen_signs = []   # plan "signs" with "screen": drawn on the finished frames by tools/post.py, so the set
+                                 # can never hide or crop them: dict(text, show, vis, color, size, at, over=actor name)
+        self.ropes = []      # objects with .polylines(t) -> [[(x, y, z), ...], ...], .color, .radius, .owner,
+                             # .handles (moves/chain.py Tether): drawn as tubes by blender_render, checked in collisions
 
     def actor(self, *a, **kw):
         act = Actor(*a, **kw)
@@ -642,10 +843,15 @@ class Scene:
         self.prepare()
         n = int(round(self.duration * fps))
         frames = []
+        fx_heads = getattr(self, "fx_heads", False) or any(e.get("kind") in ("snow", "rain") for e in self.effects)
         for i in range(n):
             t = i / fps
-            fr = dict(t=round(t, 5), actors={}, cam=self.camera_at(t).sample(t),
+            cam_now = self.camera_at(t)
+            fr = dict(t=round(t, 5), actors={}, cam=cam_now.sample(t),
                       cut=sum(1 for tt, _c in self.cuts if tt <= t + 1e-9))
+            tracked = (getattr(cam_now, "info", None) or {}).get("tracked")
+            if tracked:                              # a tracking shot's creature: the renderer never hides it
+                fr["tracked"] = tracked
             for a in self.actors:
                 w = a.world(t)
                 x, y, z = w["loc"]
@@ -676,13 +882,122 @@ class Scene:
                         else:
                             break
                     fr["actors"][a.name]["bug"] = round(g, 4)
+                if getattr(a, "stone_keys", None):                    # stone 0..1 (plan_story stone / crack)
+                    g = 0.0
+                    for (t0, val, dur) in sorted(a.stone_keys):
+                        if t >= t0 + dur:
+                            g = val
+                        elif t > t0:
+                            g = g + (val - g) * (t - t0) / dur
+                            break
+                        else:
+                            break
+                    fr["actors"][a.name]["stone"] = round(g, 4)
+                if getattr(a, "fade_keys", None):                     # see-through 0..1 (plan_story fade/unfade)
+                    fr["actors"][a.name]["fade"] = round(_key_interp(a.fade_keys, t), 4)
+                if getattr(a, "grey_keys", None):                     # colour drained 0..1 (plan_story grey/color)
+                    fr["actors"][a.name]["grey"] = round(_key_interp(a.grey_keys, t), 4)
+                for key, keys in (getattr(a, "body_keys", None) or {}).items():   # body kit: buff / pants / abs /
+                    g = 0.0                                                         # balloons (plan_story body_to)
+                    for (t0, val, dur) in sorted(keys, key=lambda kk: kk[0]):   # by time only: a key at t0 0 can
+                        if t >= t0 + dur:                                       # set a value below the start
+                            g = val
+                        elif t > t0:
+                            u = (t - t0) / dur
+                            e = 1 - (1 - u) ** 3 + 0.18 * math.sin(math.pi * u)      # springy overshoot
+                            g = g + (val - g) * e
+                            break
+                        else:
+                            break
+                    fr["actors"][a.name][key] = round(g, 4)
+                if getattr(a, "size_keys", None):                     # whole-body size (plan_story size)
+                    fr["actors"][a.name]["scale"] = round(a.size_at(t), 4)
+                for key, kind in (("orb_keys", "orb"), ("fire_keys", "fire")):   # promise light / fire kit
+                    if getattr(a, key, None):                         # (plan_story orb / fire)
+                        fr["actors"][a.name][kind] = _mode_state(getattr(a, key), t, MODE_CODES[kind])
+                for key, keys in (getattr(a, "hair_keys", None) or {}).items():   # hair kit: hairs / hair_bald
+                    fr["actors"][a.name][key] = round(_key_interp(keys, t), 4)     # (plan_story hair / shave)
+                if getattr(a, "sink_depth_at", None):                 # sunk into the floor (plan_story sink)
+                    fr["actors"][a.name]["sink"] = round(max(0.0, a.sink_depth_at(t)), 4)
+            if fx_heads:                                              # head centres for render/fxlib.py (snow/rain
+                fr["heads"] = {a.name: [round(v, 3) for v in a.bounds(t)["head"]] for a in self.actors   # keeps
+                               if a.visible_at(t) and not getattr(a, "extra", False)}                    # faces clear)
+            if self.world_grey:
+                fr["world_grey"] = round(_key_interp(self.world_grey, t), 4)
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}
+        if self.world_grey:                          # extras go grey with the world; the cast keep their colour
+            extra["extras"] = [a.name for a in self.actors if getattr(a, "extra", False)]
+        if self.screen_signs:
+            extra["screen_signs"] = self._screen_signs(frames, fps)
+        if self.ropes:                               # per-frame rope polylines (moves/chain.py Tether)
+            extra["ropes"] = [dict(color=r.color, radius=r.radius, handles=r.handles, slots=r.slots,
+                                   frames=[[[[round(v, 3) for v in q] for q in pl] for pl in r.polylines(i / fps)]
+                                           for i in range(n)]) for r in self.ropes]
+        if not getattr(self, "pits", True):          # nobody sinks in this video: no floor pits (carried riders)
+            extra["pits"] = False
+        extra["sink_baked"] = True                   # pits follow each actor's "sink", not how low the body is
+        scales = {a.name: a.scale for a in self.actors if abs(getattr(a, "scale", 1.0) - 1.0) > 1e-6}
+        if scales:                                   # plan.json "scales" (Over the Moon: Bea 0.8), applied at the feet
+            extra["scales"] = scales
+        if self.aura:                                # plan "aura": glowing energy fields (render/aura.py)
+            extra["aura"] = self.aura
+        if getattr(self, "lightshow", None):         # beat "lightshow": flicker / off / alarm (render/lightshow.py)
+            extra["lightshow"] = self.lightshow
+        if getattr(self, "stable_background", False):   # plan "stable_background" (RollyPanda's fork)
+            extra["stable_background"] = True
+        if self.face_set:                            # plan "face_set": assets/generated/faces_<set>/ first
+            extra["face_set"] = self.face_set
+        rest = {a.name: self.face_rest.get(a.name) or self.face_rest.get(a.avatar) for a in self.actors}
+        rest = {k: v for k, v in rest.items() if v}
+        if rest:                                     # plan "face_rest": the face when no expression is keyed
+            extra["rest_faces"] = rest
+        hair = {a.name: a.hair_info for a in self.actors if getattr(a, "hair_info", None)}
+        if hair:                                     # hair kit colours (plan_story hair_init)
+            extra["hair"] = hair
         return dict(name=self.name, fps=fps, set=self.set, frames=frames, **extra, joint_order=JOINT_ORDER,
                     actors={a.name: a.avatar for a in self.actors},
                     captions=self.captions, effects=self.effects, props=self.props, events=self.events(),
-                    held={a.name: a.held for a in self.actors if getattr(a, "held", None)})
+                    held={a.name: a.held for a in self.actors if getattr(a, "held", None)},
+                    worn={a.name: a.worn for a in self.actors if getattr(a, "worn", None)},
+                    bald={a.name: a.bare_head for a in self.actors if getattr(a, "bare_head", None)},
+                    **({"outfit": self.outfit} if getattr(self, "outfit", None) else {}),
+                    **({"erased": {a.name: a.erased for a in self.actors if getattr(a, "erased", None)}}
+                       if any(getattr(a, "erased", None) for a in self.actors) else {}))
+
+    def _screen_signs(self, frames, fps):
+        """Screen signs for tools/post.py. One "over" a person gets "track": [[t, u, v] | [t, None, None]] per frame
+        while it is up: the point just above their head on screen (u, v in 0..1 from the top left)."""
+        by_name = {a.name: a for a in self.actors}
+        out = []
+        for sg in self.screen_signs:
+            e = {k: sg[k] for k in ("text", "show", "vis", "color", "size", "at") if k in sg}
+            a = by_name.get(sg.get("over"))
+            if a is not None:
+                t_end = self.duration
+                for tv, on in sorted(sg.get("vis") or []):
+                    if not on and tv > sg.get("show", 0.0):
+                        t_end = min(t_end, tv)
+                track = []
+                for fr in frames:
+                    t = fr["t"]
+                    if t < sg.get("show", 0.0) - 1e-6 or t > t_end + 1e-6:
+                        continue
+                    uv = None
+                    if a.visible_at(t):
+                        b = a.bounds(t, hair=0.0)
+                        hx, hy, _hz = b["head"]
+                        top = b["top"]
+                        sc = getattr(a, "scale", 1.0) or 1.0
+                        if not b.get("scaled") and abs(sc - 1.0) > 1e-6:      # plan "scales": drawn from the feet
+                            o = a.world(t)["loc"]
+                            hx, hy, top = o[0] + (hx - o[0]) * sc, o[1] + (hy - o[1]) * sc, o[2] + (top - o[2]) * sc
+                        uv = screen_point(fr["cam"], (hx, hy, top + 0.35 + sg.get("lift", 0.0)))
+                    track.append([round(t, 4)] + ([round(uv[0], 4), round(uv[1], 4)] if uv else [None, None]))
+                e["track"] = track
+            out.append(e)
+        return out
 
     def collisions(self, fps=12, shrink=0.35, min_overlap=0.25, skip_extras=True):
         """Body-overlap check: pairs of visible actors whose posed boxes (shrunk by `shrink` studs) overlap by more
@@ -710,6 +1025,26 @@ class Scene:
                         continue
                     if ov > min_overlap and ov > worst.get((na, nb), (0, 0))[1]:
                         worst[(na, nb)] = (t, ov)
+            for r in self.ropes:                     # a rope (tether) must never pass through a body
+                pls = r.polylines(t)
+                if not pls:
+                    continue
+                for a in acts:
+                    if not a.visible_at(t):
+                        continue
+                    bxs = part_boxes(a.world(t), a.parts)
+                    for pl in pls:
+                        own = a.name == r.owner
+                        for j in range(len(pl)):
+                            pts = [pl[j]] + ([tuple((pl[j][q] + pl[j + 1][q]) / 2 for q in range(3))]
+                                             if j + 1 < len(pl) else [])
+                            for q in pts:
+                                for bx in bxs:
+                                    if own and bx[0] in getattr(r, "own_parts", ("Torso",)):   # tied at the
+                                        continue                     # waist (or held in a fist): it touches there
+                                    dep = point_in_box(q, bx, -0.08)
+                                    if dep > min_overlap * 0.4 and dep > worst.get(("rope", a.name), (0, 0))[1]:
+                                        worst[("rope", a.name)] = (t, dep)
         return [(round(t, 2), a, b, round(ov, 2)) for (a, b), (t, ov) in sorted(worst.items(), key=lambda x: x[1][0])]
 
     def events(self, name=None):

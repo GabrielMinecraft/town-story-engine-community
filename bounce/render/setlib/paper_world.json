@@ -1,0 +1,10 @@
+{
+  "use": "inside a child's drawing: a giant sheet of paper on a desk, crayon house and sun, for \"it was all a drawing\" twists (props giant_pencil, giant_eraser)",
+  "look": "aerial",
+  "surface": "carpet",
+  "ambience": ["amb_house", 34],
+  "stage": [-12, -8, 12, 10],
+  "regions": [],
+  "lanes": [],
+  "spots": []
+}

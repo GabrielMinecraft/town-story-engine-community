@@ -130,6 +130,42 @@ POSES = {
     "flex_l": {"larm.raise": -42, "larm.swing": 160, "rarm.raise": 84, "rarm.swing": 25, "head.tilt": -12,
                "head.turn": 10, "torso.twist": 25},
     "wave": {"rarm.raise": -25, "rarm.swing": 162, "head.tilt": 10},
+    # Achoo (2026-12-06): pinch the own nose shut / whisper behind a cupped hand / beg with clasped hands
+    "pinch": {"rarm.swing": 122, "rarm.twist": 56, "rarm.raise": 0, "head.nod": 4, "larm.swing": 8},
+    "whisper": {"rarm.swing": 136, "rarm.twist": 44, "rarm.raise": -4, "torso.pitch": 9, "torso.roll": -5,
+                "head.tilt": -8, "head.nod": 4, "larm.raise": 10},
+    "whisper_l": {"larm.swing": 136, "larm.twist": 44, "larm.raise": -4, "torso.pitch": 9, "torso.roll": 5,
+                  "head.tilt": 8, "head.nod": 4, "rarm.raise": 10},
+    "beg": {"arms.swing": (118, 118), "arms.twist": (40, 40), "arms.raise": (0, 0), "torso.pitch": 12, "head.nod": -8},
+    # Go Ahead (2026-12-06): a two-handed shove (arms thrust straight out, leaning in) and fists pressed together
+    # at the chest (cracking the knuckles)
+    "shove": {"arms.swing": (92, 92), "arms.raise": (-8, -8), "arms.twist": (0, 0), "torso.pitch": 14, "head.nod": -6},
+    "knuckles": {"arms.swing": (84, 84), "arms.twist": (48, 48), "arms.raise": (-6, -6), "torso.pitch": 4,
+                 "head.nod": 6, "head.tilt": 6},
+    # Knock on Wood (2026-12-07): right forearm out front at chest height, rapping forward (a spoon, a trunk)
+    "knock": {"rarm.swing": 96, "rarm.raise": -6, "rarm.twist": 8, "torso.pitch": 7, "head.nod": 8, "larm.swing": 10},
+    # Hush (2026-12-09): one finger up at the lips, leaning in (a librarian's "shh"); shush_l = the left hand
+    "shush": {"rarm.swing": 110, "rarm.twist": 46, "rarm.raise": 4, "torso.pitch": 8, "head.nod": -4, "larm.swing": 6},
+    "shush_l": {"larm.swing": 110, "larm.twist": 46, "larm.raise": 4, "torso.pitch": 8, "head.nod": -4, "rarm.swing": 6},
+    # Sore Loser (2026-12-13): hands together in front of the chest (the clap loop opens/closes them); fists balled
+    # down and back for a stomp
+    "clap": {"arms.swing": (80, 80), "arms.twist": (36, 36), "arms.raise": (0, 0), "torso.pitch": 3, "head.nod": -4},
+    "fists_down": {"arms.swing": (-14, -14), "arms.raise": (16, 16), "arms.twist": (0, 0), "torso.pitch": 4,
+                   "head.nod": 8},
+    # Rotten Egg (2026-12-14): bent right over at the hips, both hands down at the shoes (tying a lace; R6 has no
+    # knees, so it's a deep bow with the head down looking at the feet)
+    "tie_shoe": {"arms.swing": (-8, 4), "arms.twist": (18, 22), "arms.raise": (6, 6), "torso.pitch": 62,
+                 "head.nod": 14},
+    # Don't Stay Up (2026-12-17): the left forearm up across the chest, face of the wristwatch (proplib wristwatch,
+    # worn on the LEFT wrist) toward the eyes, head down looking at it
+    "check_watch": {"larm.swing": 92, "larm.twist": 58, "larm.raise": -4, "head.nod": 22, "head.turn": 14,
+                    "torso.pitch": 4, "rarm.swing": 6},
+    # LEAP Year (2026-12-22): "cross my heart" (the right hand flat on the left chest, chin up, solemn) and a
+    # determined fist punched up beside the head
+    "cross_heart": {"rarm.swing": 78, "rarm.twist": 64, "rarm.raise": -12, "head.nod": -8, "head.tilt": 6,
+                    "torso.pitch": -3, "larm.swing": 6},
+    "fist_up": {"rarm.raise": -18, "rarm.swing": 158, "rarm.twist": 10, "head.nod": -6, "head.tilt": -6,
+                "torso.pitch": -4, "larm.raise": 8},
 }
 POSES["ta-da"] = POSES["tada"] = POSES["both_arms_up"]
 POSES["carry"] = POSES["hold_forward"]
@@ -477,7 +513,18 @@ def loop(a, t0, t1, kind="scrub", scene=None):
                arm swing 70 <-> 105 + raise +-10; front arm counter-tilts +-7 half a period later; head locked
     tantrum    period 11 fr (keyed, sprung): torso roll +-15, arms in a V pumping +-15 out of phase, legs kick
                at the roll extremes
+    pinch      right hand pinching the own nose shut, small strained jiggle (Achoo, 2026-12-06)
+    whisper    hand cupped at the mouth, leaning in, head bobbing as she talks (Achoo)
+    talk       explaining with both hands: open palms in front, gesturing in turn every 8 fr (Fight kit)
+    shave      clippers running back and forth over someone's head (plan verb shave; davidhagan3211-stack's fork)
     Returns t1."""
+    if kind == "shave":
+        pose(a, t0, {"rarm.swing": 124, "rarm.raise": -6, "rarm.twist": 0, "head.nod": 12,
+                     "larm.swing": 40, "larm.raise": -12}, dip=False)
+        segs = [(1.0, 2.0, 1.0), (-1.0, 2.0, 1.0)]
+        ch = {"rarm.swing": (10, 0), "rarm.twist": (14, 0), "torso.twist": (4, 0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.15, ramp_fr=1.0)
+        return t1
     if kind in ("scrub", "headscrub"):
         pose(a, t0, kind, dip=False)
         segs = [(1.0, 2.0, 2.0), (-1.0, 2.0, 2.0)]
@@ -501,6 +548,77 @@ def loop(a, t0, t1, kind="scrub", scene=None):
         pose(a, t0, {"rarm.swing": 78, "rarm.raise": -10, "rarm.twist": 0, "head.nod": 10}, dip=False)
         segs = [(1.0, 1.5, 0.5), (-1.0, 1.5, 0.5)]
         ch = {"rarm.swing": (9, 0), "rarm.raise": (9, 1.0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.1, ramp_fr=1.0)
+        return t1
+    if kind == "pinch":                      # right hand pinching the own nose shut, a small strained jiggle
+        pose(a, t0, POSES["pinch"], dip=False)
+        segs = [(1.0, 2.0, 1.0), (-1.0, 2.0, 1.0)]
+        ch = {"rarm.swing": (2.5, 0), "head.tilt": (2.0, 1.0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.1, ramp_fr=2.0)
+        return t1
+    if kind in ("whisper", "whisper_l"):     # hand cupped at the mouth, leaning in, the head bobbing as she talks
+        pose(a, t0, POSES[kind], dip=False)   # whisper_l = the LEFT hand (when the right one would face the lens)
+        segs = [(1.0, 1.5, 1.0), (-1.0, 1.5, 1.0)]
+        ch = {"head.nod": (4.0, 0), "torso.pitch": (1.5, 1.0), ("larm" if kind == "whisper_l" else "rarm") + ".swing": (3.0, 0.5)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.12, ramp_fr=2.0)
+        return t1
+    if kind == "beg":                        # hands clasped up, pleading bob (a whole crowd begging, Go Ahead)
+        pose(a, t0, POSES["beg"], dip=False)
+        segs = [(1.0, 2.0, 1.5), (-1.0, 2.0, 1.5)]
+        ch = {"arms.swing": (7.0, 0), "torso.pitch": (3.0, 0.5), "head.nod": (-4.0, 1.0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.12, ramp_fr=2.0)
+        return t1
+    if kind == "knuckles":                   # fists together at the chest, pressed in short pops (knuckles cracking)
+        pose(a, t0, POSES["knuckles"], dip=False)
+        segs = [(1.0, 1.0, 1.0), (-1.0, 1.0, 1.5)]
+        ch = {"arms.twist": (9.0, 0), "arms.swing": (-5.0, 0), "head.tilt": (3.0, 1.0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.2, ramp_fr=1.0)
+        return t1
+    if kind == "knock":                      # rapping on wood: quick forward taps, 6 fr per knock (Knock on Wood)
+        pose(a, t0, POSES["knock"], dip=False)
+        segs = [(1.0, 1.0, 1.0), (-1.0, 2.0, 2.0)]
+        ch = {"rarm.swing": (-11.0, 0), "torso.pitch": (2.0, 0), "head.nod": (2.5, 0.5)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.2, ramp_fr=1.0)
+        return t1
+    if kind in ("shush", "shush_l"):         # finger at the lips, a forward jab on every "shh" (Hush)
+        pose(a, t0, POSES[kind], dip=False)
+        segs = [(1.0, 1.0, 2.0), (-1.0, 2.0, 3.0)]
+        ch = {"torso.pitch": (6.0, 0), "head.nod": (5.0, 0.5)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.15, ramp_fr=1.0)
+        return t1
+    if kind == "clap":                       # clapping: hands open and meet in front, 7 fr per clap (Sore Loser)
+        pose(a, t0, POSES["clap"], dip=False)
+        segs = [(1.0, 2.0, 1.5), (-1.0, 2.0, 1.5)]
+        ch = {"arms.twist": (12.0, 0), "head.nod": (-2.0, 0.5)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.2, ramp_fr=1.0)
+        return t1
+    if kind == "talk":                       # Fight kit (2026-12-23, from sahilstha0007's fork): explaining with both
+        pose(a, t0, {"arms.swing": (40, 40), "arms.raise": (14, 14), "arms.twist": (-20, 20), "torso.pitch": 3},
+             dip=False)                      # hands, open palms in front, gesturing in turn, the head bobbing along
+        segs = [(1.0, 3.0, 1.0), (-1.0, 3.0, 1.0)]
+        ch = {"larm.swing": (16.0, 0), "rarm.swing": (-16.0, 0), "torso.twist": (4.0, 0.5), "head.nod": (4.0, 1.0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.15)
+        return t1
+    if kind == "strain":                     # LEAP Year: heaving someone's arm up: both arms up, legs braced, a 6 Hz shake
+        pose(a, t0, {"arms.swing": (160, 160), "arms.twist": (-8, 8), "arms.raise": (8, 8), "head.nod": -6,
+                     "torso.pitch": 10, "lleg.swing": 16, "rleg.swing": -16}, dip=False)
+        segs = [(1.0, 1.0, 0.0), (-1.0, 1.0, 0.0)]
+        ch = {"torso.roll": (3.0, 0.5), "head.tilt": (3.0, 0), "arms.swing": (4.0, 0.5), "lleg.swing": (4.0, 0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.12, ramp_fr=1.0)
+        return t1
+    if kind == "shake":                      # LEAP Year: shaking someone lying in front by the shoulders: leaning in,
+        pose(a, t0, {"arms.swing": (62, 62), "arms.twist": (-6, 6), "arms.raise": (-10, -10), "head.nod": 10,
+                     "torso.pitch": 22}, dip=False)          # both arms forward and down, a 6 Hz side-to-side rock
+        segs = [(1.0, 1.0, 0.0), (-1.0, 1.0, 0.0)]
+        ch = {"torso.roll": (7.0, 0.5), "arms.swing": (6.0, 0.5), "head.tilt": (4.0, 0)}
+        _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.1, ramp_fr=1.0)
+        return t1
+    if kind == "shiver":                     # knees knocking, fists at the chest, a fast scared tremble (Chicken Out)
+        pose(a, t0, {"arms.swing": (38, 38), "arms.twist": (28, -28), "arms.raise": (-6, -6), "head.nod": 8,
+                     "torso.pitch": 6, "lleg.raise": 3, "rleg.raise": 3}, dip=False)
+        segs = [(1.0, 1.0, 0.0), (-1.0, 1.0, 0.0)]
+        ch = {"lleg.raise": (5.0, 0), "rleg.raise": (5.0, 0), "torso.roll": (2.2, 0.5), "head.tilt": (2.5, 0),
+              "arms.swing": (3.0, 0.5)}
         _wave_layer(a, t0 + 2 * F, t1, segs, ch, bounce=0.1, ramp_fr=1.0)
         return t1
     if kind == "tantrum":

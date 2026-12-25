@@ -38,8 +38,9 @@ and a target key at t+dur. Every channel then chases its keyed value through a d
 set to None. Explicit anticipation = an extra small key in the opposite direction before the travel.
 Per-group extra lag: `a.lag["head"] = F` (default head/arms +1 fr). Additive procedural loops:
 `@a.layer def fn(actor, t): return {"lleg.swing": ...}` (layers are not sprung, they add after the spring).
-Faces: `a.face(t, "shock")` (names in `assets/generated/faces/`: angry blank blushing cry dizzy evil furious
-grin happy joy love neutral pain sad scream shock smug sob sus talk teary terror worried).
+Faces: `a.face(t, "shock")` (names in `assets/generated/faces/`: angry blank blushing confused cry cry_laugh
+determined disgusted dizzy evil furious grin happy joy laugh love nervous neutral pain relief sad scream shock shush
+silly sleep smug sneeze sob sus talk teary terror wink worried yawn).
 
 Camera: `S.cam = anim.Camera(tx, ty, tz, dist, az, el, roll, fov, sx, sy)`; `cam.move(t, dur, ease="cam", dist=..)`
 (ease "cam" = exponential ease-out like the reference); `cam.follow(actor, lag)`; layers `anim.drift(...)`,

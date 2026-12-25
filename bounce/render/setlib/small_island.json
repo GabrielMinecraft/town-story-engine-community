@@ -1,0 +1,10 @@
+{
+  "use": "small tropical island, beach, ocean shore, wooden dock, stranded on an island, palm trees",
+  "look": "day",
+  "surface": "sand",
+  "ambience": ["amb_park", 32],
+  "regions": [[[-10, -10, 10, 10], "grass"]],
+  "stage": [-12, -10, 12, 10],
+  "lanes": [],
+  "spots": [[-10, -6, 30], [10, -5, -35]]
+}

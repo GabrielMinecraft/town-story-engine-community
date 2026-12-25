@@ -1,0 +1,12 @@
+{
+  "use": "Leo's house and front porch in spring (no snow), last spring flashback, green lawn, leafy trees, sunny",
+  "look": "spring",
+  "surface": "grass",
+  "ambience": ["amb_suburb", 32],
+  "regions": [[[-1.6, -8, 1.6, 21.5], "concrete"], [[13, -14, 23, 21.5], "concrete"], [[-4.5, -12, 4.5, -8.6], "wood"]],
+  "stage": [-11, -7, 12, 14],
+  "lanes": [[-90, 24, 90, 24], [-90, 50, 90, 50]],
+  "spots": [],
+  "marks": {"porch": [0.0, -10.3, 0.9], "door": [0.0, -12.0, 0.9], "perch": [1.9, -16.4, 13.0],
+            "dormer_sill": [7.0, -13.4, 10.6], "fence_x": -13.5}
+}

@@ -6,12 +6,53 @@
                                                                 default, see settings.json) -> vo.wav + word timings.
                                                                 Your own recording at audio/vo_raw.mp3 always wins.
                                                                 --redo makes a new voice even if one exists.
+                                                                Re-run on a voice that exists (no --redo, no
+                                                                --target): re-aligns it at the same speed.
     python make_video.py check <name>                           every beat: picture matches the line, collisions
                                                                 (incl. extras/creatures), hook motion, cut rate,
                                                                 camera (back of head, blocked, tiny, edge, inside)
+    python make_video.py checkall [--save]                      picture check on EVERY video vs my-notes/
+                                                                picture_baseline.json: run it after editing
+                                                                picture_words.json so a new word can't silently
+                                                                break a finished video (--save: new baseline)
+    python make_video.py draft <name>                           the whole video at 180x320, 1 sample: check timing, cuts
+                                                                and captions in a minute or two (replaces out.mp4; the
+                                                                next preview redraws every beat)
     python make_video.py preview <name>                         540x960 render + contact sheets (fast)
-    python make_video.py final <name>                           1080x1920 final -> bounce/clips/<name>/out.mp4
+    python make_video.py final <name> [--fast]                  1080x1920 final -> bounce/clips/<name>/out.mp4
+                                                                --fast: preview lighting at full size (12 samples,
+                                                                no raytraced GI, softer shadows): looks nearly the
+                                                                same, several times faster on a computer without a GPU
+                                                                preview / final only re-render the beats that changed
+                                                                since the last one at that size (--fresh: all of them)
+    python make_video.py verify <name> [--preview]              checks the out.mp4 FILE (size, 24 fps, sound, length vs
+                                                                timings.json, loudness, changed since the render); runs
+                                                                by itself after final (tools/verify.py)
+    python make_video.py scriptcheck <name> [--target 45]       checks a SCRIPT against the script skill's rules before
+                                                                anything is built (rule first, word budget, sentence
+                                                                length, danger / reveal timing, no moral, callback):
+                                                                a video, scripts/<name>.md or a file (tools/scriptcheck.py)
+    python make_video.py progress [--year 2026] [--break|--unbreak 2026-W52] [--seen] [--reroll]
+                                                                Golden Lantern: weekly streak, milestones, clean
+                                                                work, variety, records; --year = "Year in the Studio";
+                                                                --reroll swaps this week's challenge (tools/progress.py)
+    python make_video.py progress --remind                      one line: which channel numbers are due
     python make_video.py cast                                   list the characters you can use
+    python make_video.py dashboard [--port 8765]                local web page to review every video (script, voice,
+                                                                cast sheet, storyboard, video, check) in one place
+    python make_video.py previews [--only sets] [--force]       pictures of every character, model and set for the
+                                                                dashboard's Assets page (only what's missing)
+    python make_video.py review <name> [--done 3 --reply "..."] [--approve cast]  the user's approvals + notes from the dashboard;
+                                                                --done marks a note fixed (reply shown to them)
+    python make_video.py cleanup <name> [--yes]                 delete render leftovers (frames etc.) of a finished
+                                                                video to free disk space (asks first without --yes)
+    python make_video.py ideas [add|list|set|ref] ...           the ideas backlog (my-notes/ideas.json), see tools/ideas.py
+    python make_video.py thumbnail <name> [--at 12.4 | --auto] [--text "Over the MOON"]
+                                          [--pos auto|top|middle|bottom] [--accent yellow|red|...] [--zoom auto|1]
+                                          [--sheet]
+                                                                a caption-free frame, zoomed onto the characters, +
+                                                                a big outlined title -> thumbnail.jpg (--auto: pick
+                                                                the best frame; --sheet: the 12 best, ranked)
     python make_video.py demo [--final]                         make the built-in test video (checks everything works)
     python make_video.py post <name>                            redo grade / captions / sound mix only
     python make_video.py dub <name>_es                          translated copy of a finished clip: needs
@@ -44,7 +85,13 @@ FPS, SEGMENTS, frames_of, build = plan_story.load(os.path.dirname(os.path.abspat
 
 
 def clip_dir(name):
-    return os.path.join(CLIPS, name)
+    """bounce/clips/<name>, for a plain name only: lowercase letters, digits, _ and -, not a name Windows reserves,
+    and not a symbolic link, so nothing is read or written outside bounce/clips (idea from fejelude's fork)."""
+    import safe_paths
+    try:
+        return safe_paths.clip_dir(name, CLIPS)
+    except ValueError as e:
+        sys.exit(str(e))
 
 
 def cmd_new(a):
@@ -62,6 +109,11 @@ def cmd_new(a):
         sents = re.findall(r"[^.!?]+[.!?\"]*", text)
         beats = [dict(text=s.strip(), set="baseplate", place={}, do=[]) for s in sents if s.strip()]
         json.dump(dict(cast={}, beats=beats), open(pp, "w", encoding="utf8"), indent=2)
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import review                            # approvals/notes given on the dashboard before this folder existed
+    n = review.adopt(d, os.path.join(ROOT, "Project", a.name))
+    if n:
+        print("brought over %d approval(s)/note(s) from Project/%s/review.json" % (n, a.name))
     print("ready:", d)
     print("next: stage plan.json (sets, places, actions), then: python make_video.py voice", a.name,
           "   (or put your own recording at audio/vo_raw.mp3 first)")
@@ -78,11 +130,19 @@ def cmd_voice(a):
     d = clip_dir(a.name)
     if not os.path.exists(os.path.join(d, "script.txt")):
         sys.exit("no script.txt in %s yet: run  python make_video.py new %s --script your_script.txt" % (d, a.name))
+    for f in glob.glob(os.path.join(d, "audio", "vo_raw.*")):
+        if os.path.getsize(f) < 2000:    # an earlier failed voice try leaves an empty or half file: drop it
+                                         # (no real recording is under 2 KB; torreslarry242-spec's fork)
+            os.remove(f)
     have = glob.glob(os.path.join(d, "audio", "vo_raw.*"))
-    if not have or a.redo:
+    fresh = not have or a.redo
+    if fresh:
         make_voice(d)
+    # no --target on a take that is already prepped: keep its speed (re-aligning must not change the video's length)
+    target = a.target if a.target is not None else (
+        "keep" if not fresh and os.path.exists(os.path.join(d, "timings.json")) else 89.0)
     subprocess.run([sys.executable, os.path.join(B, "tools", "vo_prep.py"), d, os.path.join(d, "script.txt"),
-                    str(a.target)], check=True)
+                    str(target)], check=True)
 
 
 def cmd_dub(a):
@@ -99,11 +159,9 @@ def cmd_dub(a):
 
 
 def _story(d):
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("story_" + os.path.basename(d), os.path.join(d, "story.py"))
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+    sys.path.insert(0, os.path.join(B, "tools"))
+    import plan_story
+    return plan_story.load_clip(d)                  # plan.json read directly; no code from the clip folder runs
 
 
 def _prop_xyz(path, t):
@@ -122,14 +180,15 @@ def _prop_xyz(path, t):
 def _hook_action(S, secs=1.0, fps=24):
     """Does something big happen in the hook's first second? Any of: a person moves 2.5+ studs (run, fall, launch,
     crowd surge; measured as the farthest point from where they started, so a fall-and-bounce counts), a moving
-    prop travels 2.5+ studs (crash, thrown object, vehicle), or a body visibly changes size (girth 0.3+)."""
+    prop travels 2.5+ studs (crash, thrown object, vehicle), or a body visibly changes size (girth or buff 0.3+)."""
     fr = S.bake(fps)["frames"][:int(secs * fps)]
     people = size = 0.0
     for n in fr[0]["actors"]:
-        p0, g0 = fr[0]["actors"][n]["loc"], fr[0]["actors"][n].get("girth", 0.0)
+        a0 = fr[0]["actors"][n]
+        p0, g0, b0 = a0["loc"], a0.get("girth", 0.0), a0.get("buff", 0.0)
         for f in fr:
             people = max(people, math.dist(p0, f["actors"][n]["loc"]))
-            size = max(size, abs(f["actors"][n].get("girth", 0.0) - g0))
+            size = max(size, abs(f["actors"][n].get("girth", 0.0) - g0), abs(f["actors"][n].get("buff", 0.0) - b0))
     props = 0.0
     for p in S.props:
         if p.get("path") and len(p["path"]) > 1:
@@ -141,15 +200,18 @@ def _hook_action(S, secs=1.0, fps=24):
 
 def cmd_check(a):
     """Build every beat without rendering. Problems: collisions, a hook with no motion in its first second,
-    shots longer than 3 s, unknown sets."""
+    shots longer than 3 s, unknown or missing sets."""
     d = clip_dir(a.name)
     sys.path[:0] = [os.path.join(B, "core"), os.path.join(B, "moves"), os.path.join(B, "camera")]
     import setinfo
     st = _story(d)
     bad = 0
     sys.path.insert(0, os.path.join(B, "tools"))
+    import set_geo                          # set dressing for the shot check: measured once per set (Blender)
+    for sn in sorted({seg[3] for seg in st.SEGMENTS}):
+        set_geo.build(sn)
     pp = os.path.join(d, "plan.json")
-    if os.path.exists(pp):                  # the picture shows what the line says (user rule 2026-11-19)
+    if os.path.exists(pp):                  # the picture shows what the line says (house rule)
         sys.path.insert(0, os.path.join(B, "tools"))
         import picture_check
         for i, missing, waived, warn in picture_check.check_plan(json.load(open(pp, encoding="utf8"))):
@@ -160,17 +222,35 @@ def cmd_check(a):
                 print("beat %2d picture waiver %r: %s   <- show the user" % (i, word, why))
             for x in warn:
                 print("beat %2d picture warning: %s" % (i, x))
+        for i, b in enumerate(json.load(open(pp, encoding="utf8"))["beats"]):   # never a silent baseplate (idea
+            if not b.get("set"):                                                  # from Taher640's fork)
+                bad += 1
+                print("beat %2d NO SET: give it a \"set\" (the place the line happens; \"baseplate\" if you really "
+                      "mean the plain test world)" % i)
+    prev_view = None                         # (set, last camera view) of the beat before: a jump cut across beats
     for i, seg in enumerate(st.SEGMENTS):
         name, t0, t1, set_name = seg[:4]
         os.environ["SEG"] = str(i)
         S = st.build(i)
         msgs = []
+        import shot_check
+        warns = shot_check.angle_repeats(S)          # warnings only (blackkingdom204-eng's fork camera rule)
+        cuts_ = sorted(S.cuts, key=lambda c: c[0])
+        if cuts_:
+            first = shot_check.cam_view(cuts_[0][1], 0.05)
+            if prev_view and prev_view[0] == set_name:
+                why = shot_check.same_angle(prev_view[1], first)
+                if why:
+                    warns.append("the cut into this beat goes to nearly the same angle as the last shot (%s): change "
+                                 "the side, height or size" % why)
+            prev_view = (set_name, shot_check.cam_view(cuts_[-1][1], max(cuts_[-1][0], S.duration - 0.05)))
         if set_name.replace("_night", "") not in setinfo.SETS and set_name not in setinfo.SETS:
             msgs.append("unknown set %r: build it (render/setlib) first" % set_name)
         for t, x, y, ov in S.collisions():
             msgs.append("bodies overlap: %s + %s at %.2fs (%.2f studs)" % (x, y, t, ov))
         import shot_check                     # camera + extras/creature checks (OLD_VIDEO_ISSUES.md 10-18)
         msgs += shot_check.check(S)
+        msgs += ["FX: " + m for m in getattr(S, "fx_problems", [])]      # screen effects (core/fx.py)
         cuts = sorted([c[0] for c in S.cuts] + [S.duration])
         for c0, c1 in zip(cuts, cuts[1:]):
             if c1 - c0 > 3.05:
@@ -183,13 +263,71 @@ def cmd_check(a):
         print("beat %2d %-14s %5.2f-%5.2f %-16s %s" % (i, name, t0, t1, set_name, "ok" if not msgs else ""))
         for m in msgs:
             print("    - " + m)
+        for m in warns:
+            print("    ~ angle: " + m)
         bad += len(msgs)
+    if getattr(a, "through", False):          # --through: build each beat in Blender and look for things going
+        import clip_check                     # through the floor, walls, props or each other (ypv6wbr4mt-a11y's fork)
+        print("\nthings going through things (Blender, some seconds a beat):")
+        bad += clip_check.run(d, jobs=min(4, os.cpu_count() or 2))
     print("\n%d problem(s)" % bad)
+    _log(d, "check", problems=bad, by=getattr(a, "check_by", "you"), through=bool(getattr(a, "through", False)),
+         plan=_plan_hash(d))
+    return bad
+
+
+def _plan_hash(clip):
+    """A short hash of plan.json's contents (read as JSON, so spacing and key order don't count): the work log's
+    "plan version", so a check that passes the first time is counted once per version, not per rerun."""
+    import hashlib
+    try:
+        with open(os.path.join(clip, "plan.json"), encoding="utf-8-sig") as f:
+            plan = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return hashlib.sha1(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("utf8")).hexdigest()[:12]
+
+
+def _log(clip, event, **fields):
+    """One line in the clip's work log (tools/worklog.py: clean-work facts for progress.py). Never fails."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import worklog
+        worklog.record(clip, event, **fields)
+    except Exception:
+        pass
 
 
 def _render(a, extra):
     d = clip_dir(a.name)
+    if "--only-post" not in extra and not getattr(a, "force", False):   # the same audit as `check`, every time:
+        a.check_by = "render"                # the work log: this check ran before a render (it can block it)
+        print("checking the staging before drawing (make_video.py check %s)..." % a.name)   # a video never renders
+        bad = cmd_check(a)                                                                 # with problems check
+        if bad:                                                                            # would show (idea from
+            print("\nNOT RENDERING: check found %d problem(s) (above). Fix them, or add --force to render anyway."
+                  % bad)                                                                   # Taher640's fork)
+            sys.exit(2)
+    out = os.path.join(d, "out.mp4")
+    if os.path.exists(out):                  # keep the last version for the dashboard's before/after
+        import shutil
+        shutil.copy2(out, os.path.join(d, "out_prev.mp4"))
+    if getattr(a, "fresh", False):          # re-render every beat, even unchanged ones (skips the render cache)
+        extra = extra + ["--fresh"]
+    if getattr(a, "music_db", None) is not None:   # else plan.json / settings.json "music_db" (story_render.py)
+        extra = extra + ["--music-db", str(a.music_db)]
+    if getattr(a, "loudness", None):               # else plan.json / settings.json "loudness" (story_render.py)
+        extra = extra + ["--loudness", a.loudness]
     subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
+
+
+def _verify(name, preview=False):
+    """tools/verify.py on the clip's out.mp4: prints the result, returns the number of problems."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import verify
+    n = verify.report(clip_dir(name), preview)
+    _log(clip_dir(name), "verify", problems=n, preview=bool(preview))
+    return n
 
 
 def cmd_demo(a):
@@ -210,7 +348,7 @@ def cmd_demo(a):
     if a.final:
         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
     else:
-        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
+        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", a.jobs])
     print()
     print("YOUR TEST VIDEO IS READY: " + os.path.join(d, "out.mp4"))
 
@@ -219,29 +357,95 @@ def cmd_cast():
     """Every character you can put in a video (assets/avatars_classic/<name>)."""
     base = os.path.join(ROOT, "assets", "avatars_classic")
     names = sorted(n for n in os.listdir(base) if os.path.exists(os.path.join(base, n, "avatar.json")))
-    roles = {}
+    roles, base = {}, {}
     for n in names:
         spec = os.path.join(ROOT, "avatars_classic", n + ".json")
         if os.path.exists(spec):
-            roles[n] = json.load(open(spec, encoding="utf8")).get("role", "")
+            s = json.load(open(spec, encoding="utf8"))
+            roles[n] = s.get("role", "")
+            if s.get("variant_of") in names:
+                base[n] = s["variant_of"]
     print("%d characters (picture of all of them: assets/cast_lineup.jpg; after adding characters: python tools/cast_picture.py):" % len(names))
     for n in names:
-        print("  %-12s %s" % (n, roles.get(n, "")))
+        if n in base:
+            continue                                  # listed under the character it's a version of
+        print("  %-15s %s" % (n, roles.get(n, "")))
+        for v in sorted(v for v, b in base.items() if b == n):
+            print("    - %-15s %s" % (v, roles.get(v, "")))
 
 
 def main():
+    sys.path.insert(0, ROOT)
+    import settings
+    settings.seed_notes()                                  # blank ledger, channel stats... when missing (gitignored)
+    if len(sys.argv) > 1 and sys.argv[1] == "ideas":       # its own little command line (tools/ideas.py)
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import ideas
+        return ideas.main(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "progress":    # Golden Lantern: tools/progress.py
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import progress
+        sys.exit(progress.cli(sys.argv[2:]))
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
+                                    "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
+                                    "verify", "scriptcheck"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
-    ap.add_argument("--target", type=float, default=89.0)
+    ap.add_argument("--target", type=float, default=None,
+                    help="voice length to speed up to (s); default 89 for a new voice, the same speed for an old one")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
+    ap.add_argument("--fresh", action="store_true", help="preview / final: re-render every beat, even the ones that "
+                    "did not change since the last render")
+    ap.add_argument("--fast", action="store_true", help="final: 1080x1920 with the preview lighting (much faster "
+                                                        "without a GPU, looks nearly the same)")
+    ap.add_argument("--music-db", help="preview / final: music level under the voice in dB (default 21), or \"off\" "
+                                       "for no music. Also plan.json / settings.json \"music_db\"")
+    ap.add_argument("--loudness", choices=("standard", "dynamic"),
+                    help="preview / final / post: standard (default, compressed and even) or dynamic (two-pass, keeps "
+                         "whispers quiet and shouts loud). Also plan.json / settings.json \"loudness\"")
+    ap.add_argument("--preview", action="store_true", help="verify: the file is a 540x960 preview")
+    ap.add_argument("--port", type=int, default=8765, help="dashboard: port")
+    ap.add_argument("--no-open", action="store_true", help="dashboard: don't open the browser")
+    ap.add_argument("--only", choices=["characters", "models", "sets", "props", "creatures", "poses"],
+                    help="previews: one kind only")
+    ap.add_argument("--force", action="store_true", help="preview / final: render even when check finds problems; "
+                                                         "previews: redraw everything")
+    ap.add_argument("--through", action="store_true", help="check: also build every beat in Blender and look for "
+                    "body parts, held items, creatures or moving props going through the floor, walls, props or each "
+                    "other (slower; plan beat \"touch_ok\": {\"kai~nia\": \"they hug\"} allows contact on purpose)")
+    ap.add_argument("--done", type=int, help="review: mark this note id fixed")
+    ap.add_argument("--reply", help="review: short reply shown to the user with --done")
+    ap.add_argument("--all", action="store_true", help="review: include notes already done")
+    ap.add_argument("--approve", help="review: record the user's chat approval of a stop on the dashboard "
+                                      "(preprod, voice, cast, sets, storyboard, final)")
+    ap.add_argument("--yes", action="store_true", help="cleanup: really delete")
+    ap.add_argument("--save", action="store_true", help="checkall: record the current state as the new baseline")
+    ap.add_argument("--at", type=float, help="thumbnail: time in seconds of the frame to use")
+    ap.add_argument("--pos", choices=["auto", "top", "middle", "bottom"], help="thumbnail: where the title goes")
+    ap.add_argument("--auto", action="store_true", help="thumbnail: pick the best frame (ignores the saved time)")
+    ap.add_argument("--zoom", help="thumbnail: auto (default) or a number, 1 = no zoom")
+    ap.add_argument("--accent", help="thumbnail: colour of the ALL-CAPS word (yellow, red, green, cyan, pink, "
+                                     "orange, white)")
+    ap.add_argument("--sheet", action="store_true", help="thumbnail: make a sheet of candidate frames instead")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
+    if a.cmd == "previews":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import asset_previews
+        sys.exit(0 if asset_previews.run(a.only, a.force) else 1)
+    if a.cmd == "checkall":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import checkall
+        sys.exit(checkall.cli(a.save))
+    if a.cmd == "dashboard":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import dashboard
+        return dashboard.serve(a.port, not a.no_open)
     if a.jobs is None:
         sys.path.insert(0, ROOT)
         import settings
@@ -250,17 +454,49 @@ def main():
         return cmd_demo(a)
     if not a.name:
         ap.error("give the video's name, e.g.  python make_video.py %s my_video" % a.cmd)
+    if a.cmd == "cleanup":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import cleanup
+        return cleanup.cli(clip_dir(a.name), a.yes)
+    if a.cmd == "thumbnail":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import thumbnail
+        return thumbnail.cli(clip_dir(a.name), a.name, a.at, a.text, a.pos, a.accent, a.sheet, a.auto, a.zoom)
+    if a.cmd == "verify":
+        sys.exit(1 if _verify(a.name, a.preview) else 0)
+    if a.cmd == "scriptcheck":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import scriptcheck
+        try:
+            sys.exit(1 if scriptcheck.report(a.name, a.target) else 0)
+        except FileNotFoundError as e:
+            sys.exit(str(e))
+    if a.cmd == "review":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import review
+        proj = os.path.join(ROOT, "Project", a.name)
+        d = clip_dir(a.name) if os.path.isdir(clip_dir(a.name)) else proj
+        return review.cli(d, a.name, a.done, a.reply, a.all, a.approve, other=proj if d != proj else None)
     if a.cmd == "new":
         cmd_new(a)
     elif a.cmd == "voice":
         cmd_voice(a)
     elif a.cmd == "check":
-        cmd_check(a)
-    elif a.cmd == "preview":
-        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
+        if cmd_check(a):          # problems -> exit code 1, so a script or CI step can stop before rendering
+            sys.exit(1)
+    elif a.cmd == "draft":       # the whole video, tiny and rough: timing, cuts and captions in a minute or two
+        _render(a, ["--res", "180x320", "--samples", "1", "--quality", "preview", "--jobs", a.jobs])   # (xuz24's fork)
+    elif a.cmd == "preview":     # --jobs / settings.json "render_jobs" like final (was always 4; xuz24's fork)
+        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", a.jobs])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
-        _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        if a.fast:   # full size, preview lighting (blender_render.py: 1 shadow ray, no raytraced GI, half shadow res)
+            _render(a, ["--res", "1080x1920", "--samples", "12", "--quality", "preview", "--jobs", a.jobs])
+        else:
+            _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        print()
+        if _verify(a.name):
+            sys.exit(1)
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":

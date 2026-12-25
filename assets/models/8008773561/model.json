@@ -1,0 +1,18 @@
+{
+ "id": 8008773561,
+ "name": "Bench (Locker)",
+ "size_studs": [
+  10.200089991092682,
+  2.2005860209465027,
+  1.6500030551105738
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 27,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 3,
+  "mesh_fail": 0
+ }
+}

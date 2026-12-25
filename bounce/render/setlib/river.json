@@ -1,0 +1,10 @@
+{
+  "use": "a river outside town: fishing, the riverbank, a ritual by the water, swimming",
+  "look": "day",
+  "surface": "grass",
+  "ambience": ["amb_park", 28],
+  "stage": [-20, -6, 6, 8],
+  "regions": [],
+  "lanes": [[-60, -13, 1, -13], [-60, -18, 1, -18]],
+  "spots": [[-9, -9, 20], [-1, -11, -30], [-15, -10, -20]]
+}

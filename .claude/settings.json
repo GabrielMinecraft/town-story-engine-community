@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { python make_video.py progress --remind --for-assistant 2>/dev/null || python3 make_video.py progress --remind --for-assistant 2>/dev/null; }; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

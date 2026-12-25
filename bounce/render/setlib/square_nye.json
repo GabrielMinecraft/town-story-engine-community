@@ -1,0 +1,59 @@
+{
+  "use": "the town square at midnight on New Year's Eve, rows of kitchen chairs, people standing on chairs, string lights, a JUMP AT TWELVE banner, a gold glowing clock tower, snow (LEAP Year)",
+  "look": "town_night",
+  "builds_on": "town_hall_steps",
+  "surface": "concrete",
+  "ambience": [
+    "amb_street",
+    30
+  ],
+  "stage": [
+    -12,
+    2,
+    12,
+    16
+  ],
+  "lanes": [],
+  "spots": [],
+  "marks": {
+    "chair_rows_y": [
+      4.0,
+      9.0,
+      14.0
+    ],
+    "chair_xs": [
+      -10.0,
+      -5.0,
+      0.0,
+      5.0,
+      10.0
+    ],
+    "chair_seat_z": 1.7,
+    "tower_clock": [
+      0.0,
+      -18.3,
+      24.7
+    ],
+    "tower_dial": [
+      0.0,
+      -18.1,
+      27.5
+    ],
+    "banner": [
+      0.0,
+      0.45,
+      7.4
+    ],
+    "cocoa_table": [
+      17.0,
+      10.0,
+      1.98
+    ],
+    "snowbank_spot": [
+      0.0,
+      26.0,
+      0.0
+    ]
+  },
+  "notes": "Camera from +y. +x = screen-left. Chairs are part of the set (rows y 4/9/14, y 14 nearest the camera). Clock: {\"prop\": \"tower_clock:11:59\", \"pos\": [0, -18.3, 24.7]} + hands_keys. Stand on a chair: \"perch\": {name: 1.7}; hop off with a fling (z -1.7: the perch still adds 1.7)."
+}

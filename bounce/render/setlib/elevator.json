@@ -1,0 +1,14 @@
+{
+  "use": "elevator, lift, stuck in the elevator, buttons, small metal room",
+  "look": "room",
+  "surface": "tile",
+  "ambience": null,
+  "stage": [
+    -5,
+    -4.5,
+    5,
+    4.5
+  ],
+  "lanes": [],
+  "spots": []
+}

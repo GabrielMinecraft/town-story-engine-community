@@ -5,14 +5,16 @@ description: Write scripts and pitch ideas for vertical "In this town..." / "In 
 
 # Town story scripts
 
-You write the script. The `make-town-video` skill turns it into a video. Explain things simply: many users are
-beginners. Show them the script as plain text and ask before building.
+You write the script. The `make-town-video` skill turns it into a video. Explain things at the user's level
+(`python settings.py level`): simply for beginners; for advanced users you can name the beat map, word budget and
+per-question scorecard directly. Show them the script as plain text and ask before building.
 
 ## 1. Before writing
 
 1. If there's no premise, pitch ideas (section 6) and let the user pick. Ask at most one question.
-2. Length: ask, or suggest **45-60 s for a first video** (faster to render). Longer stories (90-140 s) are where this
-   format usually does best once they're comfortable.
+2. Length: **default to 45 s / about 190 words.** On this channel, achoo (190 words, 46 s) held 71% while every
+   ~260-word, 60 s script since then lost viewers in a slow, steady slide (sleep_tight: 40.5%). Go to 60 s only if
+   the user asks or the story truly can't fit, and say why. Don't pad a script to reach a length.
 3. Cast: use the bundled characters (`python make_video.py cast`, picture `assets/cast_lineup.jpg`). Use short,
    original names (Leo, Mia, Jax...).
 4. If `my-notes/what-works.md` exists, read it first: the user's own results beat anything in this file.
@@ -30,11 +32,16 @@ beginners. Show them the script as plain text and ask before building.
 | video | words | shots |
 |---|---|---|
 | 30 s | 130 | 28 |
+| **45 s (default)** | **190** | **42** |
 | 60 s | 260 | 55 |
 | 90 s | 390 | 82 |
 | 120 s | 520 | 110 |
 
-Count the words; don't estimate. Stay within 5%.
+Count the words; don't estimate. Stay within 5%. The budget is a ceiling, not a target: fewer words is fine.
+
+**Every rule has to pay off.** Each rule, fact or bit of trivia said before the danger must be used later (by the
+climax or the last line). If nothing uses it, cut it. Example: sleep_tight spent ~115 words (~27 s) on rules before
+Dad was bitten, and its "the doctor can cure you" rule never came back.
 
 **What hit videos in this format tend to do, in order:**
 1. **The rule + a cartoon-deadly or permanent consequence in sentence 1-2.** "In this town, kids who lie turn to
@@ -45,7 +52,7 @@ Count the words; don't estimate. Stay within 5%.
 5. **Someone I love** (mom, dad, best friend) **is taken or in danger by 15-40 s.**
 6. **A villain with a face**: troll, giant, monster teacher, the mayor.
 7. **Escalation**: helpers fail one after another; a counter or clock ticks.
-8. **A reveal** at ~75-80% ("That's when I realized...").
+8. **A reveal** at ~60-70% ("That's when I realized..."), leaving room for the loophole to fire and the callback.
 9. **An action climax** won with the loophole (action, not talking).
 10. **Last line: a concrete callback or gag** that echoes the start. Never a moral.
 
@@ -88,12 +95,25 @@ A good rule passes six tests:
 | ~25-30 s | loophole | The second rule, said like trivia, with its own picture. |
 | 15-40 s | loved one | Someone I love is taken or in danger. |
 | 35-55 s | first try | "So I..." it goes wrong. |
-| 55-80 s | escalation | The villain moves; helpers fail; a counter ticks. Something changes every 8-10 s. |
-| ~80-88 s | reveal | "That's when I realized..." |
-| 88-100 s | climax | The loophole fires. Fast action shots. |
+| 55-68 s | escalation | The villain moves; helpers fail; a counter ticks. Something changes every 8-10 s. |
+| ~68-76 s | reveal | "That's when I realized..." |
+| 76-100 s | climax | The loophole fires. Fast action shots. |
 | last | button | A concrete callback to the start. Hard stop. |
 
 For 30-60 s: one world example, no helper montage, reveal optional. Keep the hook, the loophole and the callback.
+
+**45 s default beat map (about 190 words):**
+
+| time | words | beat |
+|---|---|---|
+| 0-2.5 s | ~12 | hook: rule + consequence, the rule happening on screen with big motion |
+| 2.5-8 s | ~25 | ONE world example, one joke |
+| 8-12 s | ~15 | "I'm the [losing end]." + loophole said like trivia (can share a sentence) |
+| **by 15 s** | ~10 | **the loved one is in danger** (achoo: Mom sneezing by ~20 s; aim earlier) |
+| 15-27 s | ~50 | try, fail, escalate; something new every 5-6 s; a counter or clock ticks |
+| 27-31 s | ~20 | reveal: "That's when I realized..." |
+| 31-44 s | ~50 | climax: the loophole fires, action |
+| last | ~8 | callback to the start, hard stop |
 
 **Writing rules**
 - One sentence = one or two pictures. If blocky characters can't act it out, cut it.
@@ -102,6 +122,17 @@ For 30-60 s: one world example, no helper montage, reveal optional. Keep the hoo
 - Four named characters at most.
 - End on the last word. No moral, no "follow for more".
 - Original characters and stories only. Never copy another creator's script, names or channel.
+
+**The hook, in more detail**
+- **Three hooks at once:** what is *said* (the rule), what is *seen* (the rule happening, big motion in frame 1)
+  and what is *written* (the caption). They should agree, and the picture must make sense with the sound off.
+- **Open a loop in the first sentence** and don't close it until the end. "Except me." is a loop: why not you?
+- **No warm-up.** No "Hi, my name is..." before the rule. The name comes after the hook.
+- **Lead with the strangest part.** Ask "what is the single most puzzling thing in this story?" and put it first.
+
+**Keep them watching: "but" and "therefore"**
+Every beat should connect to the next with "but" or "therefore", never "and then". "And then" is a list; "but" is
+a new problem; "therefore" is a choice the hero makes. If two beats in a row are "and then", cut or merge one.
 
 ## 5. Why it works
 
@@ -122,10 +153,27 @@ back the start, so a replay feels seamless.
 5. **Give the narrator a specific weakness** (the slowest kid, a 3-letter name).
 
 Before pitching, search YouTube for the idea (a few phrasings) if you can, and drop anything already made.
-Pitch the top 3 with the 60-second test: (a) first sentence, (b) first picture, (c) who is in danger by 40 s,
+Pitch the top 3 with the quick test: (a) first sentence, (b) first picture, (c) who is in danger by 15 s,
 (d) the loophole, (e) the last line. Let the user pick.
 
-**Scorecard** (0/1/2 each, 22 max; write at 15+):
+**Check the backlog before pitching:** `python make_video.py ideas`. Offer the user's `next` ideas first, rework a
+`maybe` when they ask, never re-pitch `used` or `dropped` ones (the statuses and when to change them: CLAUDE.md
+"Keep the ideas backlog").
+
+**Save every pitch to the dashboard in the same turn, unasked** (see CLAUDE.md "Keep the ideas backlog"):
+`python make_video.py ideas` first (avoid dropped ones), then `ideas add` each pitch, `ideas ref <id> <url> "title"`
+for every look-alike the YouTube search turned up, and save the ideas you dropped as already-made too (add + refs +
+`ideas set <id> dropped`). Tell the user they're on the dashboard's Ideas page.
+
+**Scorecard** (0/1/2 each, 22 max; write at 15+). Save the per-question scores in the script file (section 8);
+the dashboard shows them on the video's page, where the user can re-score. The same 11 questions live in
+`tools/scorecard.py`: change both together.
+
+**Script check** before showing a saved script: `python make_video.py scriptcheck <slug>` checks the hard rules from
+the words alone (the "In this town," start, the word budget for its `length:`, sentence lengths, the danger and
+the reveal timing, four names at most, no "and then" twice, no moral / dream / part two / follow, a callback).
+Fix every FAIL; fix a WARN or tell the user why it stays; eyeball each LOOK. Its numbers are this skill's
+(sections 2 and 4, `tools/scriptcheck.py`): change both together.
 
 | # | question | 0 | 1 | 2 |
 |---|---|---|---|---|
@@ -134,9 +182,9 @@ Pitch the top 3 with the 60-second test: (a) first sentence, (b) first picture, 
 | 3 | Rule visible in the first frame? | a kid standing | after 2 s | frame 1 |
 | 4 | Loophole by 30 s, used at the climax? | none | a catch | yes |
 | 5 | Villain with a face? | none | a force | a character |
-| 6 | Loved one at risk by 40 s? | no | emotional | physical |
+| 6 | Loved one at risk by 15 s (45 s video) / 20 s (60 s)? | no | emotional | physical |
 | 7 | I'm on the losing end, in the way that wins? | no | mildly | exactly |
-| 8 | Reveal at ~75-80%? | none | small | reframes it |
+| 8 | Reveal at ~60-70%? | none | small | reframes it |
 | 9 | Action climax? | talk | some | action + one line |
 | 10 | Ending? | moral | an image | callback to the start |
 | 11 | Can the engine show it today? | no | one new thing | yes |
@@ -152,7 +200,7 @@ Save to `scripts/<slug>.md`:
 
 ```
 # <Title>
-length: 60 s | words: 258
+length: 45 s | words: 188
 rule: <one sentence with its consequence>
 loophole: <second rule> -> <how it wins>
 cast: I (<name> = <character>), <friend>, <loved one>, <villain>
@@ -163,7 +211,16 @@ score: <n>/22
 
 ## Pictures
 | sentence | objects | places | actions | engine has it? |
+
+## Scorecard
+
+| # | question | score | note |
+|---|---|---|---|
+| 1 | Concrete? | 2 | <why, a few words> |
+... one row per question, 1-11, question text exactly as in the table above
 ```
+
+`score:` must equal the sum of the Scorecard rows.
 
 Then give the user just the title and the script text, and ask if they want it made.
 
@@ -173,6 +230,47 @@ Then give the user just the title and the script text, and ask if they want it m
 - [ ] First sentence 12 words or fewer, with the consequence.
 - [ ] Every sentence's objects, places and actions are in the Pictures table, and the engine can show them (or
       they're flagged "to build").
-- [ ] Word count within 5% of the budget.
+- [ ] Word count at or under the budget (default 45 s = 190 words).
+- [ ] Loved one in danger by ~15 s (about word 65).
+- [ ] Every rule and fact said before the danger is used again later. No unused rules.
 - [ ] Loophole planted and paid off. Last line is a callback, not a moral.
 - [ ] Kid-safe, original names, no real brands or creator names.
+- [ ] One callback gag planted in the first third and paid off in the last 20% (section 10).
+
+## 10. Filling in the user's blanks (and the callback gag)
+
+Often the user writes the story in their own words and leaves gaps: missing in-between lines, a "...", a note
+like "(something happens here)", or they just say "fill in the blanks". Do this:
+
+1. **Their words stay.** Keep every line they wrote, word for word (tidy capitals and punctuation only). Fill only
+   the gaps. Never rewrite a line they wrote to make your addition fit.
+2. **Match their voice.** Short, plain sentences. Specific, slightly silly details said with a straight face
+   ("even the books I don't read", "a switch right on his butt"). Kid logic, not grown-up jokes.
+3. **Each filler line does a job:** it moves the story forward ("but" or "therefore"), shows a picture the engine
+   can make, or plants something for later. A line that does none of these gets cut.
+4. **Plant one callback gag. Pay it off near the end.** This is the user's signature, so every filled-in script
+   gets one (two at most).
+5. **Show what you added.** Put added lines in *italics* or [brackets] when you show the script, and name the
+   gag in one line: "Gag: X, planted at line N, pays off at line M." Then ask for their okay.
+
+**How the callback gag works**
+- **The plant** is a throwaway detail in the first third, usually inside a world-building example. It should
+  get a small laugh on its own and look unimportant. Give it a picture, so the payoff can show the same picture.
+- **Let it be forgotten.** At least 40% of the video between plant and payoff. Too soon and it's just a repeat.
+- **The payoff** is in the last 20%, often the very last line. It brings the detail back **changed**: it solves
+  the problem, proves who is real, flips its meaning, or is the one thing that didn't change. Same words or same
+  picture, so viewers recognise it, but a new meaning.
+- **Rule of three works:** mention it once, bring it back once in the middle (small), then pay it off big.
+- **Never explain it.** Show it and stop. If it needs a sentence of explanation, pick a different gag.
+
+**Patterns from this channel's own scripts (copy the shape, not the content)**
+| plant | payoff | kind |
+|---|---|---|
+| "One kid in my class is so tired he walks through walls." | last line: "Except my classmate. He's still stuck in the wall." | the gag is the last line |
+| "I did fifty squats." (staying awake) | "One last squat. I jumped." to reach the switch | the silly detail wins the climax |
+| "Two grannies fighting over one cat." | the cat sits by the real granny's stake and won't leave | the gag becomes a clue |
+| "Except me." (first line) | "Except me." with a new, darker meaning at the end | the hook line flips |
+| "Mom has a mole on her face." | the mole decides who is real | a detail becomes proof |
+
+**Quick test before showing it:** cover the payoff line and read the plant. Is it funny or odd on its own? Now
+read the payoff. Would someone who skipped the middle still get a "wait, that again!" feeling? If yes, keep it.

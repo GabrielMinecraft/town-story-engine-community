@@ -1,0 +1,48 @@
+{
+  "use": "party, birthday, backyard party, celebration, balloons, cake, presents, friends",
+  "look": "day",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [
+    -12,
+    -6,
+    12,
+    6
+  ],
+  "lanes": [
+    [
+      -40,
+      -6.5,
+      40,
+      -6.5
+    ],
+    [
+      -40,
+      7.5,
+      40,
+      7.5
+    ]
+  ],
+  "spots": [
+    [
+      -13,
+      -5,
+      30
+    ],
+    [
+      14,
+      -4.5,
+      -30
+    ],
+    [
+      -15,
+      3.5,
+      70
+    ],
+    [
+      16,
+      4.0,
+      -70
+    ]
+  ]
+}

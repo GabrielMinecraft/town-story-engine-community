@@ -1,0 +1,16 @@
+{
+  "use": "an old man's living room at night, Mr. Fogg's house, armchair, old TV, dozing off in front of the TV, lonely, no Christmas tree",
+  "look": "cozy_night",
+  "builds_on": "living_room",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-8, -1, 8, 7],
+  "lanes": [],
+  "spots": [],
+  "marks": {
+    "armchair": [0.0, -2.0, 0.0], "ceiling_z": 11.0, "tv": [-6.4, -1.2, 3.25], "bookshelf": [10.8, -10.3, 0.0],
+    "fireplace": [-10.5, -11.0, 0.0], "window": [0.0, -11.8, 7.0], "side_table_top": [3.4, -2.2, 1.72],
+    "wall_clock": [6.8, -11.6, 5.37]
+  },
+  "notes": "Camera from +y. +x = screen-left. Mr. Fogg's room: the living_room shape without Christmas, fire out, a TV screen-right whose screen faces +x (blue glow on the chair). The armchair is NOT part of the set: {\"prop\": \"armchair:olive\", \"pos\": [0, -2]}; sit with {\"do\": \"sit\", \"on\": \"armchair\"}. Wall clock: {\"prop\": \"house_clock:11:59\", \"pos\": [6.8, -11.6, 5.37]} (same spot as in Leo's living room). Look cozy_night (the set's default)."
+}

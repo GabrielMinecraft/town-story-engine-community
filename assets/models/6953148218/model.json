@@ -1,0 +1,18 @@
+{
+ "id": 6953148218,
+ "name": "Office Table",
+ "size_studs": [
+  9.000024065375328,
+  3.8999815740246504,
+  3.2999909088015613
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 12,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

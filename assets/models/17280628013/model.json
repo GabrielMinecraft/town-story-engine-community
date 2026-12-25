@@ -1,0 +1,18 @@
+{
+ "id": 17280628013,
+ "name": "Tree",
+ "size_studs": [
+  7.280180309579251,
+  13.124280067891654,
+  16.754104154932975
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 29,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

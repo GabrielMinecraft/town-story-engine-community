@@ -10,7 +10,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 names = sys.argv[1:]
-cmd = [sys.executable, os.path.join(ROOT, "bounce", "tools", "thumb.py"), "lineup", "--res", "2400"]
+cmd = [sys.executable, os.path.join(ROOT, "bounce", "tools", "thumb.py"), "lineup", "--res", "3600"]
 if names:
     cmd += ["--only", ",".join(n.lower() for n in names)]
 subprocess.run(cmd, check=True)

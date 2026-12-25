@@ -1,0 +1,18 @@
+{
+ "id": 4575790760,
+ "name": "Podium",
+ "size_studs": [
+  3.8000015914440155,
+  3.8000243306159973,
+  6.055524969696769
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 19,
+  "wedges": 8,
+  "meshes": 1,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

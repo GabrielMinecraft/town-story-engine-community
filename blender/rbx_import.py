@@ -67,11 +67,42 @@ def head_material(name, face_path, color):
     return mat
 
 
-def accessory_material(name, tex_path, tint):
+# Accessories whose texture alpha must be see-through (drawn solid, the clear parts come out black).
+# Opt-in by id, so no other character's accessories change.
+SEE_THROUGH = set()
+
+# Accessories built inside-out on purpose: Roblox hides faces pointing away from the camera, so you look through the
+# near wall into the item (and an inverted shell shows only as a glowing rim). Blender draws both sides, which
+# covers everything in the outer shell. Opt-in by id, like SEE_THROUGH.
+CULL_BACKS = set()
+
+
+def _hide_backs(mat, nt, bsdf):
+    """Back faces render fully transparent (works in EEVEE and Cycles, unlike mat.use_backface_culling alone)."""
+    out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(geo.outputs["Backfacing"], mix.inputs[0])
+    nt.links.new(bsdf.outputs[0], mix.inputs[1])
+    nt.links.new(clear.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    mat.use_backface_culling = True
+    if hasattr(mat, "blend_method"):
+        mat.blend_method = "HASHED"
+
+
+def accessory_material(name, tex_path, tint, see_through=False, cull_backs=False):
     mat, nt, bsdf = _principled(name, 0.7)
+    if cull_backs:
+        _hide_backs(mat, nt, bsdf)
     tint = lin(tint)
     if tex_path:
         tex = _tex_node(nt, tex_path)
+        if see_through:
+            nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+            if hasattr(mat, "blend_method"):
+                mat.blend_method = "HASHED"
         if tuple(round(t, 3) for t in tint) != (1, 1, 1):
             mul = nt.nodes.new("ShaderNodeMix")
             mul.data_type = "RGBA"
@@ -153,11 +184,14 @@ def import_avatar(avatar_dir, name=None):
             ob.location = conv(p["center"]) - conv(p["pivot"])
         parts[pname], joints[pname] = ob, joint
 
+    accs = []                                   # (accessory json, mesh): the hair kit hides the hair ones
     for a in data["accessories"]:
         tex = os.path.join(avatar_dir, a["texture"]) if a["texture"] else None
-        mat = accessory_material("%s_acc_%s" % (name, a["id"]), tex, a["tint"])
+        mat = accessory_material("%s_acc_%s" % (name, a["id"]), tex, a["tint"], a["id"] in SEE_THROUGH,
+                                  a["id"] in CULL_BACKS)
         ob = make_mesh("%s_%s" % (name, a["name"]), a, mat, col)
         ob.parent = parts[a["part"]]
+        accs.append((a, ob))
 
-    return dict(root=root, joints=joints, parts=parts, collection=col, height=data.get("height", 1.0),
+    return dict(root=root, joints=joints, parts=parts, collection=col, height=data.get("height", 1.0), accessories=accs,
                 type=data.get("rig", "R6"), root_part=data.get("root_part", "Torso"), data=data)

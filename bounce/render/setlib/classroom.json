@@ -1,0 +1,9 @@
+{
+  "use": "inside school classroom, teacher at chalkboard, students at desks, class lesson, test, detention",
+  "look": "hall",
+  "surface": "wood",
+  "ambience": ["amb_school_hall", 32],
+  "stage": [-8, -4, 8, 5],
+  "lanes": [],
+  "spots": [[-9.0, 2.0, 140], [9.0, 2.0, -140], [-5.0, 7.0, 180], [5.0, 7.0, 180]]
+}

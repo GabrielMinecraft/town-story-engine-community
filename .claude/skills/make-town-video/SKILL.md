@@ -1,12 +1,16 @@
 ---
 name: make-town-video
-description: Make a finished vertical "In this town..." Roblox-style story Short from an idea or a script, start to finish (script, characters, staging, voice, checks, render). Use when the user says "make a video", gives an "in this town / in this world" idea, pastes a script, or says "render it". Talks to the user like a beginner and does all the commands for them.
+description: Make a finished vertical "In this town..." Roblox-style story Short from an idea or a script, start to finish (script, characters, staging, voice, checks, render). Use when the user says "make a video", gives an "in this town / in this world" idea, pastes a script, or says "render it". Talks at the user's level (beginner or advanced, settings.json "level") and does all the commands for them.
 ---
 
 # Make a town story video
 
-The user talks; you do the work. Keep them posted in short, friendly lines ("Writing the script...", "Now drawing
-the video, this part takes a while"). Never show them JSON or code unless they ask.
+The user talks; you do the work. Check `python settings.py level` first (CLAUDE.md "Who you are talking to").
+
+- **beginner:** keep them posted in short, friendly lines ("Writing the script...", "Now drawing the video, this
+  part takes a while"). Never show them JSON or code unless they ask.
+- **advanced:** short technical updates: the commands you run, files you change (plan.json beats, sets, props),
+  `check` results and render settings. Show plan.json snippets when they help a decision. Same approval stops.
 
 ## 0. Ready?
 
@@ -16,10 +20,17 @@ If `settings.json` is missing or a command says something isn't installed, use t
 
 - **They pasted a script:** use it word for word. Only change it if they ask. If a line names something the engine
   can't show (see step 3), tell them which line and suggest a small rewording.
+- **They pasted a script with gaps** (missing in-between lines, "...", notes like "(something here)", or they say
+  "fill in the blanks"): fill only the gaps with `town-story-scripts` section 10. Keep their lines word for word,
+  plant one callback gag early that pays off near the end, and mark what you added so they can see it.
 - **They gave an idea:** write the script with the `town-story-scripts` skill. Show them the script (just the text,
   plus the title) and ask "Want me to make this, or change anything?" Wait for a yes.
-- **They have nothing:** use `town-story-scripts` to pitch 3 ideas and let them pick.
-- **Length:** for a first video suggest 45-60 seconds (renders faster). Default otherwise ~90 s.
+- **They have nothing:** run `python make_video.py ideas` first and offer the ideas marked `next` (then `maybe`,
+  if they want more). Only if none fit, use `town-story-scripts` to pitch 3 new ones and let them pick.
+- **Ideas backlog:** once they pick an idea, `ideas set <id> next`; right after `make_video.py new <name>`, set it
+  `used <name>` (CLAUDE.md "Keep the ideas backlog" has every status).
+- **Length:** default **45 seconds (about 190 words)**; see `town-story-scripts` section 1 and
+  `my-notes/what-works.md` for why. Go longer only if the user asks.
 - Pick a short folder name: lowercase, underscores (`nose_grows`).
 
 ## 2. Start it
@@ -58,7 +69,7 @@ Then fill in every beat:
 python make_video.py voice <name> --target <seconds>
 ```
 
-Uses the voice in settings.json (free Microsoft voice by default; falls back to free Kokoro if that fails).
+Uses the voice in settings.json (free Microsoft voice by default; falls back to Kokoro only if it is set up, never to an online voice nobody picked: if it stops, tell the user and offer `--provider edge`, which sends the script to Microsoft).
 `--target` is the length they wanted. If the user recorded their own voice, put it at
 `bounce/clips/<name>/audio/vo_raw.mp3` first; it always wins. `--redo` makes a fresh voice after a script change.
 
@@ -104,6 +115,7 @@ Run it in the background if you can. If the computer struggles, set `"render_job
 - Say what you checked (the pictures) and what you could not (you can't hear it): ask them to listen to the voice.
 - **Music (optional):** without a music file, a soft background bed is made automatically. For real music: free
   instrumental tracks from the YouTube Audio Library (studio.youtube.com -> Audio library) or pixabay.com/music.
-  Save it as `bounce/clips/<name>/audio/music.mp3` (no singing!), then run `python make_video.py post <name>` (a
-  few seconds; it only redoes the sound and captions).
+  Save them in `assets/music/` (no singing!) and every video from then on uses them — a track saved as
+  `bounce/clips/<name>/audio/music.mp3` overrides that for one video. After adding music to a finished video, run
+  `python make_video.py post <name>` (a few seconds; it only redoes the sound and captions).
 - Want changes? Small sound/caption changes: `post`. Picture changes: edit plan.json, `check`, then `final` again.

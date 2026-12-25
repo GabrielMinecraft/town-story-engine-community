@@ -1,0 +1,43 @@
+{
+  "use": "city street, town, downtown, bakery, baker, shops, sidewalk, storefront",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [
+    -14,
+    -4,
+    14,
+    5
+  ],
+  "lanes": [
+    [
+      -70,
+      -4.6,
+      70,
+      -4.6
+    ],
+    [
+      -70,
+      5.0,
+      70,
+      5.0
+    ]
+  ],
+  "spots": [
+    [
+      -15,
+      -4.5,
+      20
+    ],
+    [
+      16,
+      -4.0,
+      -30
+    ],
+    [
+      -18,
+      4.0,
+      160
+    ]
+  ]
+}

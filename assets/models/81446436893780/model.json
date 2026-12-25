@@ -1,0 +1,28 @@
+{
+ "id": 81446436893780,
+ "name": "momousa :3",
+ "size_studs": [
+  1.3429281466720475,
+  2.4594164029920087,
+  2.40528442852726
+ ],
+ "textured": [
+  {
+   "index": 0,
+   "tex": "tex_14466774593.png",
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ ],
+ "stats": {
+  "parts": 6,
+  "wedges": 0,
+  "meshes": 2,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

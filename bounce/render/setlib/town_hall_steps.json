@@ -1,0 +1,9 @@
+{
+  "use": "outside the town hall, front steps of city hall, columns, clock tower, town square plaza, riding down the steps, leaving a meeting",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": ["amb_street", 30],
+  "stage": [-10, -1, 10, 10],
+  "lanes": [[-60, 8.0, 60, 8.0], [-60, 14.0, 60, 14.0]],
+  "spots": [[-11.0, 3.0, 20], [11.0, 3.5, -25], [-9.0, 9.0, 160], [9.0, 10.0, -160]]
+}

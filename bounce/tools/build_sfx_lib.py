@@ -31,9 +31,31 @@ def save(name, a, peak=0.9, fade=0.01):
     w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
 
 
+def leap_year_sfx(bsb):
+    """LEAP Year (2026-12-22): "Party horn" #1 / #3 / #5 (1553, 1555, 1557) -> party_horn_0..2, and the loudest 1.6 s
+    of "Mobile Vibrator in a Hand" (1035) -> phone_buzz, and a muffled far crowd roar -> crowd_far_0..1. Run alone: build_sfx_lib.py --leap <bigsoundbank_mp3_dir>."""
+    for i, n in enumerate(("1553", "1555", "1557")):
+        save("party_horn_%d" % i, load(os.path.join(bsb, n + ".mp3")), peak=0.85)
+    a = load(os.path.join(bsb, "1035.mp3"), af="highpass=f=60")
+    L = int(1.6 * SR)
+    c = np.concatenate([[0], np.cumsum(a * a)])
+    i = int(np.argmax(c[L:] - c[:-L]))
+    save("phone_buzz", a[i:i + L], peak=0.8, fade=0.08)
+    L = int(2.5 * SR)                                # "Shouts and Applauses of Teens" #1 / #2 (0236, 0237), muffled:
+    for i_, n in enumerate(("0236", "0237")):        # the square's roar heard from 85 studs up -> crowd_far_0..1
+        a = load(os.path.join(bsb, n + ".mp3"), af="lowpass=f=900,highpass=f=90")
+        c = np.concatenate([[0], np.cumsum(a * a)])
+        i = int(np.argmax(c[L:] - c[:-L])) if len(a) > L else 0
+        save("crowd_far_%d" % i_, a[i:i + L], peak=0.8, fade=0.3)
+
+
 def ken(pattern):
     return sorted(glob.glob(os.path.join(KEN, "**", pattern), recursive=True))
 
+
+if KEN == "--leap":                                  # only the LEAP Year additions
+    leap_year_sfx(BSB)
+    sys.exit(0)
 
 # --- one-shots (numbered variants: name_0, name_1 ... the mixer picks at random) -----------------------------
 groups = {
@@ -67,6 +89,14 @@ e = np.zeros(len(a)); e[SR // 2:SR // 2 + len(a) - SR] = (c[SR:] - c[:-SR])[:len
 i = int(np.argmax(e[3 * SR:-3 * SR])) + 3 * SR
 b = a[i - 3 * SR:i + 3 * SR]; b *= np.sin(np.linspace(0, np.pi, len(b))) ** 1.5
 save("bus_pass", b, peak=0.8, fade=0.6)
+# Rotten Egg (2026-12-14): "Bus horns" (3593, three honks) and the busiest 3 s of "Many flies" (0822)
+save("honk", load(os.path.join(BSB, "3593.mp3"), af="highpass=f=80"), peak=0.85)
+a = load(os.path.join(BSB, "0822.mp3"), af="highpass=f=120")
+c = np.concatenate([[0], np.cumsum(a * a)])
+e = c[3 * SR:] - c[:-3 * SR]
+i = int(np.argmax(e[SR:-SR])) + SR
+save("flies", a[i:i + 3 * SR] * np.sin(np.linspace(0, np.pi, 3 * SR)) ** 0.5, peak=0.7, fade=0.3)
+leap_year_sfx(BSB)
 
 # --- ambience beds (40 s loops, faded ends; mixer loops and crossfades) -----------------------------------------
 AMB = {

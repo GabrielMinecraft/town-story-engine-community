@@ -1,0 +1,18 @@
+{
+ "id": 16637971059,
+ "name": "Kako9's Tree",
+ "size_studs": [
+  10.999969482421875,
+  11.000015258789062,
+  15.999999821186066
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 22,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

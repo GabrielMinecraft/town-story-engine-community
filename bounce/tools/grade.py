@@ -2,7 +2,7 @@
 
     python bounce/tools/grade.py <src_dir> <dst_dir> [--preset vivid] [--jobs N]
 
-Target look (user references 2026-11-18): saturated, contrasty, warm-lit Roblox renders - bright colour that
+Target look: saturated, contrasty, warm-lit Roblox renders - bright colour that
 reads instantly on a phone, never flat or washed. Order of operations, in display (sRGB) space:
   1. local contrast ("clarity"): luminance detail against a wide blur, so shapes separate from the background
   2. S-curve contrast pivoting on mid grey, with a slightly deeper black point
@@ -18,9 +18,13 @@ import cv2
 import numpy as np
 
 PRESETS = {
-    # v2 (user 2026-11-18: "slightly brighter, slightly less contrast and saturation, don't change it a lot")
+    # v2: slightly brighter, slightly less contrast and saturation than v1 (a small change on purpose)
     "vivid": dict(clarity=0.35, clarity_sigma=0.022, contrast=0.30, black=0.012, gamma=0.93, vibrance=0.55,
                   sat=1.05, warm=0.04, shadow_cool=0.0, green_damp=0.3, green_warm=0.10),
+    # "rich" (risstxx8-hue's fork, their "goat"; plan.json "grade": "rich"): darker and more saturated than vivid,
+    # stronger local contrast so textures read (measured: saturation ~140, value ~145; vivid: 115 / 194)
+    "rich": dict(clarity=0.6, clarity_sigma=0.022, contrast=0.45, black=0.02, gamma=1.12, exposure=0.76,
+                 vibrance=0.5, sat=1.2, warm=0.03, shadow_cool=0.0, green_damp=0.2, green_warm=0.10),
     "vivid_v1": dict(clarity=0.45, clarity_sigma=0.022, contrast=0.42, black=0.025, gamma=1.0, vibrance=0.75,
                      sat=1.12, warm=0.05, shadow_cool=0.0, green_damp=0.3, green_warm=0.10),
 }
@@ -40,6 +44,7 @@ def grade(rgb, p):
     x = x + p["contrast"] * (s - x)
     x = (x - p["black"]) / (1 - p["black"])
     x = np.clip(x, 0, 1) ** p.get("gamma", 1.0)          # gamma < 1 lifts the mids (brighter, no clipping)
+    x = x * p.get("exposure", 1.0)                          # < 1 darkens everything (richer, less washed out)
     # 3. vibrance + saturation
     L = (x @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
     mx, mn = x.max(2, keepdims=True), x.min(2, keepdims=True)

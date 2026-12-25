@@ -1,0 +1,9 @@
+{
+  "use": "inside the town hall, town meeting, mayor's speech at a podium on a stage, rows of pews, a lecture, an audience, locked doors",
+  "look": "hall",
+  "surface": "wood",
+  "ambience": ["amb_school_hall", 26],
+  "stage": [-6, -8, 6, 12],
+  "lanes": [],
+  "spots": [[-12.0, 12.5, 160], [12.0, 12.5, -160], [-13.0, -6.5, 120], [13.0, -6.5, -120]]
+}

@@ -1,1000 +1,237 @@
 {
- "_doc": "Words a line can name that MUST be visibly staged in that beat (user rule 2026-11-19: the picture shows what the narrator says). Each entry: words (forms that trigger it), need (ANY one of these satisfies it; 'a+b' = both). Evidence: set:<set>, prop:<name> (a plan prop with that name), model:<name> (a prop with a real model, not a box), held:<item> (do hold/selfie/photo), verb:<verb>, creature:<style> (turkeys entry), bus, crowd (followers block or 6+ extras). Add words as new stories need them. A beat may waive one with \"not_shown\": {\"word\": \"why\"}; check prints every waiver for the user.",
+ "_doc": "Words a line can name that MUST be visibly staged in that beat (house rule: the picture shows what the narrator says). Each entry: words (forms that trigger it), need (ANY one of these satisfies it; 'a+b' = both). Evidence: set:<set>, prop:<name> (a plan prop with that name), model:<name> (a prop with a real model, not a box), held:<item> (do hold/selfie/photo), verb:<verb>, creature:<style> (turkeys entry), bus, crowd (followers block or 6+ extras). Add words as new stories need them. A beat may waive one with \"not_shown\": {\"word\": \"why\"}; check prints every waiver for the user. Keep one entry per line: {\"words\": [...], \"need\": [...]} (don't re-dump with indent).",
  "entries": [
-  {
-   "words": [
-    "controller",
-    "controllers"
-   ],
-   "need": [
-    "held:controller"
-   ]
-  },
-  {
-   "words": [
-    "phone",
-    "phones",
-    "selfie",
-    "selfies"
-   ],
-   "need": [
-    "held:phone"
-   ]
-  },
-  {
-   "words": [
-    "camera"
-   ],
-   "need": [
-    "held:camera"
-   ]
-  },
-  {
-   "words": [
-    "pizza"
-   ],
-   "need": [
-    "held:pizza",
-    "prop:pizza",
-    "held:pizza_box",
-    "prop:pizza_box",
-    "held:pizza_box_open",
-    "prop:pizza_box_open",
-    "held:pizza_slice",
-    "set:maze_exit"
-   ]
-  },
-  {
-   "words": [
-    "skateboard",
-    "skateboards"
-   ],
-   "need": [
-    "held:skateboard",
-    "prop:skateboard"
-   ]
-  },
-  {
-   "words": [
-    "soda",
-    "sodas",
-    "drink"
-   ],
-   "need": [
-    "held:soda",
-    "prop:soda"
-   ]
-  },
-  {
-   "words": [
-    "homework",
-    "notebook"
-   ],
-   "need": [
-    "prop:homework",
-    "held:homework"
-   ]
-  },
-  {
-   "words": [
-    "knife"
-   ],
-   "need": [
-    "held:knife",
-    "prop:knife"
-   ]
-  },
-  {
-   "words": [
-    "coffee",
-    "mug"
-   ],
-   "need": [
-    "held:mug",
-    "prop:mug"
-   ]
-  },
-  {
-   "words": [
-    "lamp"
-   ],
-   "need": [
-    "prop:lamp"
-   ]
-  },
-  {
-   "words": [
-    "mud",
-    "muddy"
-   ],
-   "need": [
-    "prop:mud"
-   ]
-  },
-  {
-   "words": [
-    "cookie",
-    "cookies"
-   ],
-   "need": [
-    "prop:cookie jar",
-    "prop:cookies",
-    "held:cookie"
-   ]
-  },
-  {
-   "words": [
-    "plate",
-    "plates"
-   ],
-   "need": [
-    "prop:plates",
-    "set:dining_room"
-   ]
-  },
-  {
-   "words": [
-    "remote"
-   ],
-   "need": [
-    "prop:remote",
-    "held:remote"
-   ]
-  },
-  {
-   "words": [
-    "bike",
-    "bicycle"
-   ],
-   "need": [
-    "prop:bike",
-    "verb:ride"
-   ]
-  },
-  {
-   "words": [
-    "toothbrush",
-    "teeth"
-   ],
-   "need": [
-    "held:toothbrush"
-   ]
-  },
-  {
-   "words": [
-    "ticket",
-    "tickets"
-   ],
-   "need": [
-    "held:ticket",
-    "prop:ticket"
-   ]
-  },
-  {
-   "words": [
-    "tray",
-    "trays"
-   ],
-   "need": [
-    "prop:tray",
-    "held:tray",
-    "set:cafeteria"
-   ]
-  },
-  {
-   "words": [
-    "lunch"
-   ],
-   "need": [
-    "set:cafeteria",
-    "prop:lunch",
-    "held:lunch",
-    "held:tray"
-   ]
-  },
-  {
-   "words": [
-    "door"
-   ],
-   "need": [
-    "prop:door",
-    "verb:open_door",
-    "set:school_hall",
-    "set:bedroom",
-    "set:maze_deadend",
-    "set:maze_exit",
-    "prop:door_leaf"
-   ]
-  },
-  {
-   "words": [
-    "nest"
-   ],
-   "need": [
-    "prop:nest"
-   ]
-  },
-  {
-   "words": [
-    "ham"
-   ],
-   "need": [
-    "set:dining_room"
-   ]
-  },
-  {
-   "words": [
-    "turkey",
-    "turkeys",
-    "gobble"
-   ],
-   "need": [
-    "creature:turkey",
-    "set:dining_room"
-   ]
-  },
-  {
-   "words": [
-    "pigeon",
-    "pigeons"
-   ],
-   "need": [
-    "creature:pigeon"
-   ]
-  },
-  {
-   "words": [
-    "bus"
-   ],
-   "need": [
-    "bus",
-    "prop:bus"
-   ]
-  },
-  {
-   "words": [
-    "desk"
-   ],
-   "need": [
-    "set:bedroom",
-    "prop:desk"
-   ]
-  },
-  {
-   "words": [
-    "bed"
-   ],
-   "need": [
-    "set:bedroom"
-   ]
-  },
-  {
-   "words": [
-    "mirror"
-   ],
-   "need": [
-    "set:bedroom",
-    "prop:mirror"
-   ]
-  },
-  {
-   "words": [
-    "night-lights",
-    "night-light",
-    "nightlight"
-   ],
-   "need": [
-    "prop:night-lights"
-   ]
-  },
-  {
-   "words": [
-    "swing",
-    "swings"
-   ],
-   "need": [
-    "prop:swing",
-    "verb:swing"
-   ]
-  },
-  {
-   "words": [
-    "bleachers"
-   ],
-   "need": [
-    "prop:bleachers"
-   ]
-  },
-  {
-   "words": [
-    "stairs",
-    "steps",
-    "staircase"
-   ],
-   "need": [
-    "prop:stairs"
-   ]
-  },
-  {
-   "words": [
-    "table"
-   ],
-   "need": [
-    "set:dining_room",
-    "set:cafeteria",
-    "prop:table"
-   ]
-  },
-  {
-   "words": [
-    "bathroom",
-    "toilet"
-   ],
-   "need": [
-    "set:bathroom"
-   ]
-  },
-  {
-   "words": [
-    "kitchen"
-   ],
-   "need": [
-    "set:dining_room",
-    "set:kitchen"
-   ]
-  },
-  {
-   "words": [
-    "classroom",
-    "class"
-   ],
-   "need": [
-    "set:classroom",
-    "set:school_hall"
-   ]
-  },
-  {
-   "words": [
-    "lawn",
-    "yard"
-   ],
-   "need": [
-    "set:driveway"
-   ]
-  },
-  {
-   "words": [
-    "cafeteria"
-   ],
-   "need": [
-    "set:cafeteria"
-   ]
-  },
-  {
-   "words": [
-    "hallway",
-    "hall",
-    "halls"
-   ],
-   "need": [
-    "set:school_hall",
-    "set:school_hall_night",
-    "set:maze_hall",
-    "set:maze_deadend"
-   ]
-  },
-  {
-   "words": [
-    "bedroom",
-    "room"
-   ],
-   "need": [
-    "set:bedroom"
-   ]
-  },
-  {
-   "words": [
-    "park",
-    "playground",
-    "recess"
-   ],
-   "need": [
-    "set:park",
-    "set:playground"
-   ]
-  },
-  {
-   "words": [
-    "sidewalk",
-    "street",
-    "road"
-   ],
-   "need": [
-    "set:school_front",
-    "set:driveway"
-   ]
-  },
-  {
-   "words": [
-    "driveway",
-    "house",
-    "home"
-   ],
-   "need": [
-    "set:driveway",
-    "set:bedroom",
-    "set:dining_room"
-   ]
-  },
-  {
-   "words": [
-    "bench"
-   ],
-   "need": [
-    "set:park",
-    "set:school_front",
-    "prop:bench"
-   ]
-  },
-  {
-   "words": [
-    "slide"
-   ],
-   "need": [
-    "prop:slide",
-    "verb:slide_down"
-   ]
-  },
-  {
-   "words": [
-    "sit",
-    "sat",
-    "sitting",
-    "seat",
-    "seated"
-   ],
-   "need": [
-    "verb:sit"
-   ]
-  },
-  {
-   "words": [
-    "sleep",
-    "slept",
-    "sleeping",
-    "asleep"
-   ],
-   "need": [
-    "verb:sleep",
-    "verb:lie",
-    "face:sleep"
-   ]
-  },
-  {
-   "words": [
-    "eat",
-    "ate",
-    "eating"
-   ],
-   "need": [
-    "verb:eat"
-   ]
-  },
-  {
-   "words": [
-    "ride",
-    "rode",
-    "riding"
-   ],
-   "need": [
-    "verb:ride"
-   ]
-  },
-  {
-   "words": [
-    "brush",
-    "brushed",
-    "brushing"
-   ],
-   "need": [
-    "verb:loop+held:toothbrush"
-   ]
-  },
-  {
-   "words": [
-    "hug",
-    "hugged",
-    "hugging"
-   ],
-   "need": [
-    "verb:hug"
-   ]
-  },
-  {
-   "words": [
-    "carry",
-    "carried",
-    "carrying"
-   ],
-   "need": [
-    "verb:carry",
-    "held:*"
-   ]
-  },
-  {
-   "words": [
-    "gave",
-    "give",
-    "handed",
-    "hands"
-   ],
-   "need": [
-    "verb:give"
-   ]
-  },
-  {
-   "words": [
-    "fall",
-    "fell",
-    "falls",
-    "falling",
-    "faceplant",
-    "faceplanted"
-   ],
-   "need": [
-    "verb:fall",
-    "verb:drop",
-    "verb:fall_back",
-    "verb:sink"
-   ]
-  },
-  {
-   "words": [
-    "jump",
-    "jumped",
-    "jumps"
-   ],
-   "need": [
-    "verb:jump",
-    "verb:hop"
-   ]
-  },
-  {
-   "words": [
-    "sink",
-    "sank",
-    "sinks"
-   ],
-   "need": [
-    "verb:sink"
-   ]
-  },
-  {
-   "words": [
-    "popped",
-    "pop"
-   ],
-   "need": [
-    "bug:antennae",
-    "verb:pop"
-   ]
-  },
-  {
-   "words": [
-    "wave",
-    "waved"
-   ],
-   "need": [
-    "verb:wave"
-   ]
-  },
-  {
-   "words": [
-    "point",
-    "pointed"
-   ],
-   "need": [
-    "verb:point"
-   ]
-  },
-  {
-   "words": [
-    "walk",
-    "walked",
-    "walking"
-   ],
-   "need": [
-    "verb:walk",
-    "verb:run"
-   ]
-  },
-  {
-   "words": [
-    "run",
-    "ran",
-    "running",
-    "sprint",
-    "sprinted"
-   ],
-   "need": [
-    "verb:run"
-   ]
-  },
-  {
-   "words": [
-    "cry",
-    "cried",
-    "crying",
-    "tears"
-   ],
-   "need": [
-    "face:cry",
-    "face:sob",
-    "face:teary"
-   ]
-  },
-  {
-   "words": [
-    "laugh",
-    "laughed",
-    "laughing"
-   ],
-   "need": [
-    "face:joy",
-    "face:grin",
-    "face:happy"
-   ]
-  },
-  {
-   "words": [
-    "gasp",
-    "gasped"
-   ],
-   "need": [
-    "verb:shock",
-    "face:shock"
-   ]
-  },
-  {
-   "words": [
-    "followers",
-    "crowd",
-    "parade"
-   ],
-   "need": [
-    "crowd"
-   ]
-  },
-  {
-   "words": [
-    "spots",
-    "spot",
-    "spotted"
-   ],
-   "need": [
-    "bug:spots"
-   ]
-  },
-  {
-   "words": [
-    "antennae",
-    "antenna"
-   ],
-   "need": [
-    "bug:antennae",
-    "creature:bug"
-   ]
-  },
-  {
-   "words": [
-    "wings",
-    "wing"
-   ],
-   "need": [
-    "bug:wings",
-    "creature:firefly",
-    "creature:queen"
-   ]
-  },
-  {
-   "words": [
-    "beetle",
-    "beetles"
-   ],
-   "need": [
-    "creature:beetle"
-   ]
-  },
-  {
-   "words": [
-    "ladybug",
-    "ladybugs"
-   ],
-   "need": [
-    "creature:ladybug"
-   ]
-  },
-  {
-   "words": [
-    "firefly",
-    "fireflies"
-   ],
-   "need": [
-    "creature:firefly"
-   ]
-  },
-  {
-   "words": [
-    "bug",
-    "bugs",
-    "cooties",
-    "cootie"
-   ],
-   "need": [
-    "bug:spots",
-    "creature:bug",
-    "verb:draw"
-   ]
-  },
-  {
-   "words": [
-    "queen"
-   ],
-   "need": [
-    "creature:queen"
-   ]
-  },
-  {
-   "words": [
-    "marker",
-    "markers"
-   ],
-   "need": [
-    "held:marker",
-    "prop:marker"
-   ]
-  },
-  {
-   "words": [
-    "draw",
-    "drew",
-    "drawing",
-    "circle"
-   ],
-   "need": [
-    "verb:draw"
-   ]
-  },
-  {
-   "words": [
-    "high-five",
-    "high-fived",
-    "high-fives",
-    "fives"
-   ],
-   "need": [
-    "verb:high_five"
-   ]
-  },
-  {
-   "words": [
-    "flying",
-    "flew",
-    "fly",
-    "hover",
-    "landed"
-   ],
-   "need": [
-    "verb:fly",
-    "verb:land",
-    "creature:firefly"
-   ]
-  },
-  {
-   "words": [
-    "sandbox",
-    "sand"
-   ],
-   "need": [
-    "prop:sandbox",
-    "set:playground"
-   ]
-  },
-  {
-   "words": [
-    "doctor",
-    "hospital",
-    "clinic"
-   ],
-   "need": [
-    "set:doctor_office",
-    "verb:scoop"
-   ]
-  },
-  {
-   "words": [
-    "weddings",
-    "wedding",
-    "bride",
-    "groom"
-   ],
-   "need": [
-    "prop:wedding_arch"
-   ]
-  },
-  {
-   "words": [
-    "noodles",
-    "noodle"
-   ],
-   "need": [
-    "held:pool_noodle",
-    "prop:pool_noodle"
-   ]
-  },
-  {
-   "words": [
-    "mitts",
-    "mitt"
-   ],
-   "need": [
-    "held:oven_mitt",
-    "prop:oven_mitt"
-   ]
-  },
-  {
-   "words": [
-    "tv",
-    "television"
-   ],
-   "need": [
-    "prop:console",
-    "prop:tv"
-   ]
-  },
-  {
-   "words": [
-    "announcements",
-    "microphone",
-    "mic"
-   ],
-   "need": [
-    "prop:microphone"
-   ]
-  },
-  {
-   "words": [
-    "soccer",
-    "ball"
-   ],
-   "need": [
-    "prop:soccer_ball"
-   ]
-  },
-  {
-   "words": [
-    "breakfast",
-    "cereal"
-   ],
-   "need": [
-    "prop:cereal_bowl",
-    "set:dining_room"
-   ]
-  },
-  {
-   "words": [
-    "photo",
-    "photos",
-    "picture"
-   ],
-   "need": [
-    "verb:photo",
-    "prop:shelf_photo",
-    "held:camera"
-   ]
-  },
-  {
-   "words": [
-    "dog",
-    "dogs",
-    "puppy"
-   ],
-   "need": [
-    "creature:dog"
-   ]
-  },
-  {
-   "words": [
-    "maze",
-    "mazes"
-   ],
-   "need": [
-    "set:maze_gate",
-    "set:maze_hall",
-    "set:maze_deadend",
-    "set:maze_exit",
-    "set:maze_aerial"
-   ]
-  },
-  {
-   "words": [
-    "gate",
-    "gates"
-   ],
-   "need": [
-    "set:maze_gate",
-    "prop:maze_door"
-   ]
-  },
-  {
-   "words": [
-    "gatekeeper",
-    "gatekeeper's"
-   ],
-   "need": [
-    "creature:gatekeeper"
-   ]
-  },
-  {
-   "words": [
-    "walls",
-    "wall"
-   ],
-   "need": [
-    "set:maze_gate",
-    "set:maze_hall",
-    "set:maze_deadend",
-    "set:maze_exit",
-    "set:maze_aerial",
-    "prop:maze_slab"
-   ]
-  },
-  {
-   "words": [
-    "statue"
-   ],
-   "need": [
-    "prop:statue_broken"
-   ]
-  },
-  {
-   "words": [
-    "puddle"
-   ],
-   "need": [
-    "prop:puddle"
-   ]
-  },
-  {
-   "words": [
-    "map",
-    "maps"
-   ],
-   "need": [
-    "held:map_paper",
-    "prop:map_pile",
-    "prop:map_stack",
-    "set:map_room"
-   ]
-  },
-  {
-   "words": [
-    "rocking"
-   ],
-   "need": [
-    "verb:rock_race",
-    "prop:rocking_chair"
-   ]
-  },
-  {
-   "words": [
-    "race"
-   ],
-   "need": [
-    "verb:rock_race",
-    "verb:run",
-    "prop:finish_ribbon"
-   ]
-  }
+  {"words": ["controller", "controllers"], "need": ["held:controller"]},
+  {"words": ["phone", "phones", "selfie", "selfies"], "need": ["held:phone"]},
+  {"words": ["camera"], "need": ["held:camera"]},
+  {"words": ["pizza"], "need": ["held:pizza", "prop:pizza", "held:pizza_box", "prop:pizza_box", "held:pizza_box_open", "prop:pizza_box_open", "held:pizza_slice", "set:maze_exit"]},
+  {"words": ["skateboard", "skateboards"], "need": ["held:skateboard", "prop:skateboard", "creature:board:skate", "creature:board:skate:cap"]},
+  {"words": ["soda", "sodas", "drink"], "need": ["held:soda", "prop:soda"]},
+  {"words": ["homework", "notebook"], "need": ["prop:homework", "held:homework"]},
+  {"words": ["knife"], "need": ["held:knife", "prop:knife"]},
+  {"words": ["coffee", "mug"], "need": ["held:mug", "prop:mug"]},
+  {"words": ["lamp"], "need": ["prop:lamp"]},
+  {"words": ["mud", "muddy"], "need": ["prop:mud"]},
+  {"words": ["cookie", "cookies"], "need": ["prop:cookie jar", "prop:cookies", "held:cookie", "prop:cookie_plate"]},
+  {"words": ["plate", "plates"], "need": ["prop:plates", "set:dining_room", "prop:dinner_plate", "prop:plate_stack", "prop:cookie_plate", "held:dinner_plate:pea", "held:dinner_plate:licked"]},
+  {"words": ["remote"], "need": ["prop:remote", "held:remote"]},
+  {"words": ["bike", "bicycle"], "need": ["prop:bike", "verb:ride"]},
+  {"words": ["toothbrush", "teeth"], "need": ["held:toothbrush"]},
+  {"words": ["ticket", "tickets"], "need": ["held:ticket", "prop:ticket", "held:lottery_ticket"]},
+  {"words": ["tray", "trays"], "need": ["prop:tray", "held:tray", "set:cafeteria"]},
+  {"words": ["lunch"], "need": ["set:cafeteria", "prop:lunch", "held:lunch", "held:tray"]},
+  {"words": ["door"], "need": ["prop:door", "verb:open_door", "set:school_hall", "set:bedroom", "set:leo_room", "set:maze_deadend", "set:maze_exit", "prop:door_leaf", "set:home_hallway", "set:living_room_stairs", "set:classroom_desks"]},
+  {"words": ["nest"], "need": ["prop:nest"]},
+  {"words": ["ham"], "need": ["set:dining_room_thanksgiving"]},
+  {"words": ["turkey", "turkeys", "gobble"], "need": ["creature:turkey", "set:dining_room_thanksgiving"]},
+  {"words": ["pigeon", "pigeons"], "need": ["creature:pigeon"]},
+  {"words": ["bus"], "need": ["bus", "prop:bus"]},
+  {"words": ["desk"], "need": ["set:bedroom", "set:leo_room", "prop:desk", "prop:school_desk", "set:classroom_desks"]},
+  {"words": ["gem", "gems", "crystal", "crystals", "jewel"], "need": ["prop:gem", "held:gem"]},
+  {"words": ["envelope", "envelopes"], "need": ["held:envelope", "prop:envelope"]},
+  {"words": ["treasure"], "need": ["prop:treasure_chest", "prop:gold_heap", "prop:loot_sack", "held:loot_sack"]},
+  {"words": ["key", "keys"], "need": ["held:silver_key", "held:golden_key", "prop:silver_key", "prop:golden_key"]},
+  {"words": ["bed"], "need": ["set:bedroom", "set:leo_room"]},
+  {"words": ["mirror"], "need": ["set:bedroom", "set:leo_room", "prop:mirror"]},
+  {"words": ["night-lights", "night-light", "nightlight"], "need": ["prop:night-lights"]},
+  {"words": ["clock", "clocks", "alarm"], "need": ["prop:alarm_clock", "creature:clock_man", "prop:house_clock"]},
+  {"words": ["swing", "swings"], "need": ["prop:swing", "verb:swing"]},
+  {"words": ["bleachers"], "need": ["prop:bleachers"]},
+  {"words": ["stairs", "steps", "staircase"], "need": ["prop:stairs", "set:town_hall_steps"], "ignore_phrases": ["\\bdance\\s+steps?\\b", "\\b(?:her|his|their)\\s+steps?\\b", "\\b(?:take|takes|took|taking)\\s+(?:(?:a\\s+couple(?:\\s+of)?|a\\s+few|a|an|one|two|three|four|five|six|seven|eight|nine|ten|few|several|some|many|another|\\d+)\\s+(?:\\w+\\s+)?)?steps?\\b", "(?<!\\bthe )(?<!\\bthese )(?<!\\bthose )(?<!\\ba )(?<!\\ban )(?<!\\bsome )(?<!\\bmy )(?<!\\bhis )(?<!\\bher )(?<!\\btheir )(?<!\\bour )(?<!\\byour )(?<!\\bits )\\bsteps?\\s+(?:forward|forwards|back|backward|backwards|closer|nearer|away|aside)\\b", "\\bsteps?\\s+(?:in|into|inside|onto|through|past|over|out of|up to|down to)\\b"]},
+  {"words": ["table"], "need": ["set:dining_room", "set:cafeteria", "prop:table", "set:dining_room_christmas", "set:dining_room_christmas_open", "prop:pie_table"], "ignore_phrases": ["\\b(?:multiplication|periodic|times|truth)\\s+table\\b", "\\btable\\s+of\\s+contents\\b"]},
+  {"words": ["bathroom", "toilet"], "need": ["set:bathroom"]},
+  {"words": ["counter", "counters", "countertop"], "need": ["set:kitchen", "set:kitchen_doorway", "set:dining_room"]},
+  {"words": ["stove", "oven"], "need": ["set:kitchen", "set:kitchen_doorway", "prop:oven_front", "prop:bakery_oven"]},
+  {"words": ["fridge", "refrigerator"], "need": ["set:kitchen", "set:kitchen_doorway"]},
+  {"words": ["kitchen"], "need": ["set:dining_room", "set:kitchen", "set:kitchen_doorway"]},
+  {"words": ["classroom", "class"], "need": ["set:classroom", "set:school_hall"]},
+  {"words": ["lawn", "yard"], "need": ["set:driveway", "prop:lawn_patch", "prop:lawn", "worn:lawn_hat", "set:yards_snow", "set:yards_hole", "set:yards_spring"]},
+  {"words": ["cafeteria"], "need": ["set:cafeteria"]},
+  {"words": ["hallway", "hall", "halls"], "need": ["set:school_hall", "set:school_hall_night", "set:maze_hall", "set:maze_deadend", "set:home_hallway", "set:town_hall", "set:town_hall_steps"]},
+  {"words": ["bedroom"], "need": ["set:bedroom", "set:leo_room"]},
+  {"words": ["room"], "need": ["set:bedroom", "set:leo_room", "set:town_hall", "set:classroom", "set:kitchen", "set:kitchen_doorway", "set:dining_room", "set:map_room"]},
+  {"words": ["park", "playground", "recess"], "need": ["set:park", "set:playground"]},
+  {"words": ["sidewalk", "street", "road"], "need": ["set:school_front", "set:driveway", "set:bakery_street", "set:city_street"]},
+  {"words": ["driveway", "house", "home"], "need": ["set:driveway", "set:bedroom", "set:leo_room", "set:dining_room", "set:kitchen", "set:kitchen_doorway", "set:home_hallway", "set:living_room_stairs"]},
+  {"words": ["bench"], "need": ["set:park", "set:school_front", "prop:bench", "set:city_street"]},
+  {"words": ["city", "downtown", "traffic", "crosswalk", "skyscraper", "skyscrapers", "bus stop"], "need": ["set:city_street"]},
+  {"words": ["upstairs"], "need": ["set:living_room_stairs", "prop:stairs"]},
+  {"words": ["sofa", "living room"], "need": ["set:living_room_stairs", "set:living_room", "set:living_room_doorway", "prop:couch"]},
+  {"words": ["chalkboard", "blackboard", "teacher's desk"], "need": ["set:classroom_desks"]},
+  {"words": ["slide"], "need": ["prop:slide", "verb:slide_down", "set:playground"]},
+  {"words": ["sit", "sat", "sitting", "seat", "seated"], "need": ["verb:sit"], "ignore_phrases": ["\\b(?:offer|offers|offered|save|saves|saved|keep|keeps|kept|give|gives|gave)\\s+(?:\\w+\\s+){0,3}?(?:a|the|his|her|their|your|my|our)\\s+seat\\b"]},
+  {"words": ["sleep", "slept", "sleeping", "asleep"], "need": ["verb:sleep", "verb:lie", "face:sleep"]},
+  {"words": ["eat", "ate", "eating"], "need": ["verb:eat", "creature:queen:open", "prop:pie_tin+verb:burst"]},
+  {"words": ["ride", "rode", "riding"], "need": ["verb:ride"]},
+  {"words": ["brush", "brushed", "brushing"], "need": ["verb:loop+held:toothbrush"]},
+  {"words": ["hug", "hugged", "hugging"], "need": ["verb:hug"]},
+  {"words": ["carry", "carried", "carrying"], "need": ["verb:carry", "held:*"]},
+  {"words": ["gave", "give", "handed", "hands"], "need": ["verb:give"], "ignore_phrases": ["\\b(?:my|your|his|her|its|our|their|the|both|own)\\s+hands?\\b"]},
+  {"words": ["fall", "fell", "falls", "falling", "faceplant", "faceplanted"], "need": ["verb:fall", "verb:drop", "verb:fall_back", "verb:sink"]},
+  {"words": ["jump", "jumped", "jumps"], "need": ["verb:jump", "verb:hop", "verb:fling"]},
+  {"words": ["sink", "sank", "sinks"], "need": ["verb:sink"]},
+  {"words": ["popped", "pop"], "need": ["bug:antennae", "verb:pop", "verb:appear", "verb:unturkey", "verb:burst"]},
+  {"words": ["wave", "waved"], "need": ["verb:wave"]},
+  {"words": ["point", "pointed"], "need": ["verb:point"]},
+  {"words": ["walk", "walked", "walking"], "need": ["verb:walk", "verb:run"]},
+  {"words": ["run", "ran", "running", "sprint", "sprinted"], "need": ["verb:run"]},
+  {"words": ["cry", "cried", "crying", "tears"], "need": ["face:cry", "face:sob", "face:teary", "face:cry_laugh"]},
+  {"words": ["laugh", "laughed", "laughing"], "need": ["face:joy", "face:grin", "face:happy", "face:laugh", "face:cry_laugh"]},
+  {"words": ["gasp", "gasped"], "need": ["verb:shock", "face:shock"]},
+  {"words": ["followers", "crowd", "parade"], "need": ["crowd"]},
+  {"words": ["spots", "spot", "spotted"], "need": ["bug:spots"]},
+  {"words": ["antennae", "antenna"], "need": ["bug:antennae", "creature:bug"]},
+  {"words": ["wings", "wing"], "need": ["bug:wings", "creature:firefly", "creature:queen", "creature:beetle", "creature:ladybug"]},
+  {"words": ["beetle", "beetles"], "need": ["creature:beetle"]},
+  {"words": ["ladybug", "ladybugs"], "need": ["creature:ladybug"]},
+  {"words": ["firefly", "fireflies"], "need": ["creature:firefly"]},
+  {"words": ["bug", "bugs", "cooties", "cootie"], "need": ["bug:spots", "creature:bug", "verb:draw"]},
+  {"words": ["queen"], "need": ["creature:queen"]},
+  {"words": ["marker", "markers"], "need": ["held:marker", "prop:marker"]},
+  {"words": ["draw", "drew", "drawing", "circle"], "need": ["verb:draw"], "ignore_phrases": ["\\b(?:in|into|form|forming|formed|make|making|made|stand|standing|stood|gather|gathering|gathered|sit|sitting|sat|arrange|arranged|around)\\s+(?:a|the|one|their|our|his|her|its)?\\s*(?:big|small|wide|tight|loose|perfect)?\\s*circle\\b", "\\bcircle\\s+(?:of|around)\\b"]},
+  {"words": ["high-five", "high-fived", "high-fives", "fives"], "need": ["verb:high_five"]},
+  {"words": ["flying", "flew", "fly", "hover", "landed"], "need": ["verb:fly", "verb:land", "creature:firefly"]},
+  {"words": ["sandbox", "sand"], "need": ["prop:sandbox", "set:playground"]},
+  {"words": ["doctor", "hospital", "clinic"], "need": ["set:doctor_office", "verb:scoop"]},
+  {"words": ["weddings", "wedding", "bride", "groom"], "need": ["prop:wedding_arch"]},
+  {"words": ["noodles", "noodle"], "need": ["held:pool_noodle", "prop:pool_noodle"]},
+  {"words": ["mitts", "mitt"], "need": ["held:oven_mitt", "prop:oven_mitt"]},
+  {"words": ["tv", "television"], "need": ["prop:console", "prop:tv"]},
+  {"words": ["announcements", "microphone", "mic"], "need": ["prop:microphone"]},
+  {"words": ["soccer", "ball"], "need": ["prop:soccer_ball"]},
+  {"words": ["breakfast", "cereal"], "need": ["prop:cereal_bowl", "set:dining_room"]},
+  {"words": ["photo", "photos", "picture"], "need": ["verb:photo", "prop:shelf_photo", "held:camera"]},
+  {"words": ["dog", "dogs", "puppy"], "need": ["creature:dog"]},
+  {"words": ["maze", "mazes"], "need": ["set:maze_gate", "set:maze_hall", "set:maze_deadend", "set:maze_exit", "set:maze_aerial"]},
+  {"words": ["gate", "gates"], "need": ["set:maze_gate", "prop:maze_door"]},
+  {"words": ["gatekeeper", "gatekeeper's"], "need": ["creature:gatekeeper"]},
+  {"words": ["walls", "wall"], "need": ["set:maze_gate", "set:maze_hall", "set:maze_deadend", "set:maze_exit", "set:maze_aerial", "prop:maze_slab"]},
+  {"words": ["statue"], "need": ["prop:statue_broken", "prop:statue", "prop:statue_mustache"]},
+  {"words": ["puddle"], "need": ["prop:puddle"]},
+  {"words": ["map", "maps"], "need": ["held:map_paper", "prop:map_pile", "prop:map_stack", "set:map_room"]},
+  {"words": ["rocking"], "need": ["verb:rock_race", "prop:rocking_chair"]},
+  {"words": ["race"], "need": ["verb:rock_race", "verb:run", "prop:finish_ribbon", "held:trophy"]},
+  {"words": ["giant", "giant's"], "need": ["creature:giant", "creature:magnet_giant", "prop:fan", "creature:moon_face", "held:giant_spoon", "held:giant_spoon:full", "size:giant"]},
+  {"words": ["toe", "toes", "fist"], "need": ["creature:giant"]},
+  {"words": ["tape", "taped"], "need": ["held:tape_roll", "creature:giant:tape"]},
+  {"words": ["teleported", "teleports"], "need": ["verb:appear"]},
+  {"words": ["present", "presents", "wrapped", "unwrap", "bow", "ribbon"], "need": ["creature:present", "prop:gift_pile", "held:gift_box"]},
+  {"words": ["box", "boxes"], "need": ["creature:present", "prop:gift_pile", "prop:presents", "held:gift_box"]},
+  {"words": ["soap"], "need": ["held:soap"]},
+  {"words": ["fruitcake"], "need": ["held:fruitcake"]},
+  {"words": ["socks"], "need": ["held:socks", "prop:socks"]},
+  {"words": ["necklace"], "need": ["held:macaroni_necklace", "prop:necklace"]},
+  {"words": ["hat"], "need": ["held:macaroni_hat", "creature:present:purple:hat", "held:top_hat", "held:pirate_hat", "worn:*", "not:hat", "worn:santa_hat"]},
+  {"words": ["bald", "hairless", "shaved", "shiny"], "need": ["verb:bald", "verb:shave"]},
+  {"words": ["hair", "hairs", "haircut"], "need": ["verb:hair", "verb:shave", "verb:bald", "hair:state"], "ignore_phrases": ["\\bhair\\s+(?:salon|dryer|brush|gel|band|tie|clip)\\b"]},
+  {"words": ["shave", "shaving", "shaves"], "need": ["verb:shave"]},
+  {"words": ["clippers", "clipper"], "need": ["held:clippers", "prop:clippers", "verb:shave"]},
+  {"words": ["money", "cash", "dollar", "dollars"], "need": ["held:cash", "prop:cash", "prop:money_pile"]},
+  {"words": ["rich"], "need": ["held:cash", "prop:money_pile", "prop:gold_heap"]},
+  {"words": ["glue"], "need": ["held:glue_bottle", "prop:glue"]},
+  {"words": ["tree"], "need": ["prop:tree", "prop:tree_roots"]},
+  {"words": ["cake"], "need": ["prop:birthday_cake", "prop:cake_smashed", "prop:cake", "set:party"]},
+  {"words": ["goat"], "need": ["creature:goat"]},
+  {"words": ["cat", "cats", "kitten", "kittens", "kitty"], "need": ["creature:cat"]},
+  {"words": ["chicken", "chickens", "hen", "hens", "rooster", "roosters", "chickened", "bawk", "cluck", "clucking"], "need": ["creature:chicken"]},
+  {"words": ["egg", "eggs"], "need": ["prop:egg", "held:egg", "creature:egg"]},
+  {"words": ["stink", "stinks", "stinky", "smell", "smelly"], "need": ["creature:egg", "verb:pinch"]},
+  {"words": ["flies", "housefly"], "need": ["creature:housefly", "creature:firefly", "verb:fly"]},
+  {"words": ["cardigan"], "need": ["creature:egg:grandma"]},
+  {"words": ["honk", "honked", "honks", "horn"], "need": ["bus", "prop:bus", "held:party_horn", "prop:party_horn"]},
+  {"words": ["meatloaf"], "need": ["prop:meatloaf", "held:meatloaf"]},
+  {"words": ["feather", "feathers"], "need": ["held:feathers", "prop:feathers", "creature:chicken"]},
+  {"words": ["crown", "king"], "need": ["worn:crown", "held:crown", "prop:crown"]},
+  {"words": ["mouse", "mice"], "need": ["creature:mouse"]},
+  {"words": ["parrot"], "need": ["creature:parrot"]},
+  {"words": ["couch", "couches"], "need": ["prop:couch", "set:harbor", "set:living_room", "set:living_room_doorway", "set:living_room_stairs"]},
+  {"words": ["bathtub", "bathtubs"], "need": ["prop:bathtub", "set:harbor"]},
+  {"words": ["mailbox"], "need": ["prop:mailbox"]},
+  {"words": ["gold", "loot"], "need": ["prop:gold_heap", "held:loot_sack", "prop:gold"]},
+  {"words": ["shoes"], "need": ["prop:shoes"]},
+  {"words": ["ship", "deck"], "need": ["set:harbor", "set:ship_deck"]},
+  {"words": ["harbor"], "need": ["set:harbor"]},
+  {"words": ["cabin"], "need": ["set:ship_deck"]},
+  {"words": ["chair"], "need": ["prop:rocking_chair", "prop:chair"]},
+  {"words": ["strings"], "need": ["prop:balloon_strings", "prop:strings"]},
+  {"words": ["sneeze", "sneezes", "sneezed", "sneezing", "achoo"], "need": ["verb:sneeze", "prop:sneeze_cloud", "face:sneeze"]},
+  {"words": ["gossip", "gossips", "gossiped", "gossiped-about", "gossiping", "whisper", "whispers", "whispered", "whispering", "muttered", "mutter"], "need": ["verb:whisper"]},
+  {"words": ["pinch", "pinched", "pinching"], "need": ["verb:pinch"]},
+  {"words": ["nose", "noses"], "need": ["verb:pinch", "verb:sneeze"]},
+  {"words": ["pie", "pies"], "need": ["prop:pie", "held:pie", "prop:pie_tin", "prop:pie_table"]},
+  {"words": ["tissue", "tissues"], "need": ["held:tissue_box", "prop:tissue_box"]},
+  {"words": ["hill", "hills"], "need": ["prop:hill"]},
+  {"words": ["launched", "blasted", "blown", "launch"], "need": ["verb:launch", "verb:fly", "verb:jump"]},
+  {"words": ["trip", "trips", "tripped", "tripping"], "need": ["verb:belly_slide", "verb:fall"]},
+  {"words": ["shove", "shoves", "shoved", "shoving"], "need": ["verb:shove"]},
+  {"words": ["pier", "piers"], "need": ["set:pier", "set:harbor"]},
+  {"words": ["splash", "splashed"], "need": ["fx:splash"]},
+  {"words": ["sea", "ocean"], "need": ["set:pier", "set:harbor"]},
+  {"words": ["spoon", "spoons"], "need": ["held:wooden_spoon", "held:spoon_handle", "prop:wooden_spoon", "prop:spoon_head", "prop:spoon", "held:giant_spoon", "held:giant_spoon:full"]},
+  {"words": ["knock", "knocked", "knocking", "knocks"], "need": ["verb:knock", "verb:knockback", "verb:punch"]},
+  {"words": ["package", "packages", "parcel", "parcels"], "need": ["prop:gift_pile", "prop:packages", "held:gift_box", "prop:gift_box"]},
+  {"words": ["snap", "snapped"], "need": ["prop:spoon_head", "held:spoon_handle", "prop:snap", "tether:snap"]},
+  {"words": ["blanket", "blankets", "quilt"], "need": ["prop:blanket", "creature:queen:blanket", "creature:queen:blanket:sleep"]},
+  {"words": ["pillow", "pillows"], "need": ["prop:pillow", "held:pillow"]},
+  {"words": ["kick", "kicks", "kicked", "kicking"], "need": ["verb:kick"]},
+  {"words": ["punch", "punches", "punched", "punching", "uppercut", "uppercuts", "jab", "jabbed"], "need": ["verb:punch"]},
+  {"words": ["dodge", "dodges", "dodged", "dodging"], "need": ["verb:dodge", "verb:punch", "verb:kick"]},
+  {"words": ["throw", "threw", "thrown", "throws"], "need": ["verb:throw"]},
+  {"words": ["story", "storybook", "book", "reading"], "need": ["held:storybook", "prop:storybook"]},
+  {"words": ["mailbag"], "need": ["held:mailbag", "prop:mailbag"]},
+  {"words": ["bite", "bites", "bit", "bitten", "bedbug", "bedbugs"], "need": ["creature:cootie", "creature:queen", "creature:queen:open", "bug:spots", "prop:dinner_plate", "held:fork:bite", "prop:pie_tin"]},
+  {"words": ["yawn", "yawned", "yawning"], "need": ["creature:queen:open", "creature:queen:blanket:open", "face:yawn"]},
+  {"words": ["snore", "snores", "snored", "snoring", "snorer"], "need": ["verb:snore", "creature:queen:sleep", "creature:queen:blanket:sleep", "verb:sleep", "face:sleep"]},
+  {"words": ["tuck", "tucks", "tucked"], "need": ["verb:tuck", "prop:blanket", "creature:queen:blanket:sleep"]},
+  {"words": ["shush", "shushed", "shushes", "shushing", "shh", "shhhhhhhh"], "need": ["verb:shush"]},
+  {"words": ["squeak", "squeaks", "squeaked", "squeaking"], "need": ["creature:mouse"]},
+  {"words": ["goal", "goals"], "need": ["prop:soccer_goal"]},
+  {"words": ["trees"], "need": ["prop:tree", "set:park", "set:playground"]},
+  {"words": ["wink", "winks", "winked", "winking"], "need": ["face:wink"]},
+  {"words": ["fan", "fans"], "need": ["prop:fan"]},
+  {"words": ["stone", "statue", "statues"], "need": ["stone", "prop:statue", "prop:statue_mustache"]},
+  {"words": ["gray", "grey"], "need": ["stone", "grey"]},
+  {"words": ["wind", "breeze", "gust", "whoosh"], "need": ["fx:gust", "prop:fan"]},
+  {"words": ["crack", "cracks", "cracked"], "need": ["verb:crack"]},
+  {"words": ["broccoli"], "need": ["held:broccoli", "prop:broccoli"]},
+  {"words": ["math"], "need": ["held:worksheet", "prop:worksheet"]},
+  {"words": ["confused"], "need": ["face:confused"]},
+  {"words": ["disgusted", "gross", "grossest"], "need": ["face:disgusted", "face:silly"]},
+  {"words": ["nervous"], "need": ["face:nervous"]},
+  {"words": ["silliest", "tongue", "crossed", "nostrils"], "need": ["face:silly"]},
+  {"words": ["smiling", "smile"], "need": ["face:happy", "face:joy", "face:grin", "face:smug"]},
+  {"words": ["stomp", "stomped", "stomps", "stomping"], "need": ["verb:stomp"]},
+  {"words": ["clap", "clapped", "claps", "clapping"], "need": ["verb:clap"]},
+  {"words": ["moon", "moons"], "need": ["creature:moon_face", "set:moon_surface", "set:living_room", "set:living_room_doorway"]},
+  {"words": ["rope", "ropes"], "need": ["tether", "prop:jump_rope_end"]},
+  {"words": ["ankle", "ankles"], "need": ["chain", "verb:grab_ankle", "verb:sink"]},
+  {"words": ["ceiling"], "need": ["set:living_room", "set:living_room_doorway", "set:school_hall", "set:school_hall_night", "set:cafeteria", "set:bedroom", "set:classroom", "set:dining_room", "set:kitchen", "set:kitchen_doorway", "set:doctor_office", "set:home_hallway", "set:leo_room", "set:town_hall", "set:map_room"]},
+  {"words": ["attic"], "need": ["set:yards_hole", "set:yards_snow"]},
+  {"words": ["clouds", "cloud"], "need": ["set:sky_clouds", "prop:cloud", "prop:cloud_big", "prop:cloud_small"]},
+  {"words": ["treetops", "treetop"], "need": ["prop:snowy_pine", "set:sky_dawn"]},
+  {"words": ["snowbank"], "need": ["prop:snowbank"]},
+  {"words": ["lottery"], "need": ["held:lottery_ticket"]},
+  {"words": ["kazoo"], "need": ["held:kazoo"]},
+  {"words": ["unicorn"], "need": ["held:unicorn"]},
+  {"words": ["slime", "glitter"], "need": ["held:slime_jar", "held:slime_jar_open"]},
+  {"words": ["thousand"], "need": ["prop:height_counter", "prop:height_counter_2k", "prop:height_counter_3k", "sign"]},
+  {"words": ["blower"], "need": ["held:leaf_blower", "prop:leaf_blower"]},
+  {"words": ["movie", "movies"], "need": ["prop:console", "prop:tv"]},
+  {"words": ["dumped", "poured", "pour"], "need": ["verb:pour"]},
+  {"words": ["pulled", "pull", "pulling"], "need": ["verb:pull"]},
+  {"words": ["carpet", "sleepover", "sleepovers"], "need": ["set:bedroom", "set:bedroom_classic", "set:leo_room", "set:driveway"]},
+  {"words": ["fish", "fishes"], "need": ["creature:fish", "held:fish", "held:fish_blue", "held:fish_pink"]},
+  {"words": ["river", "riverbank"], "need": ["set:river", "set:underwater"]},
+  {"words": ["rod", "rods"], "need": ["held:fishing_rod", "held:fishing_rod_backwards"]},
+  {"words": ["underwater"], "need": ["set:underwater"]},
+  {"words": ["donkey"], "need": ["creature:donkey"]},
+  {"words": ["lake", "frozen"], "need": ["set:frozen_lake", "set:lake_shore", "prop:danger_sign"]},
+  {"words": ["village"], "need": ["set:frozen_lake", "set:lake_shore", "set:snow_village"]},
+  {"words": ["skates", "skating", "skate", "skated"], "need": ["verb:skate", "worn:skates", "held:boot_skate", "prop:boot_skate", "prop:skate_blade"]},
+  {"words": ["boots"], "need": ["worn:boots", "worn:skates", "prop:boot", "prop:boot_skate"]},
+  {"words": ["scarf"], "need": ["worn:scarf"]},
+  {"words": ["pencil", "pencils"], "need": ["held:pencil", "held:pencil_stub", "prop:pencil", "prop:pencil_stub", "prop:giant_pencil"]},
+  {"words": ["eraser", "rubber"], "need": ["held:eraser", "prop:eraser", "prop:giant_eraser", "verb:erase"]},
+  {"words": ["sketchbook", "sketchpad"], "need": ["prop:sketchbook", "prop:sketchpad", "held:sketchbook", "held:sketchpad"]}
  ]
 }

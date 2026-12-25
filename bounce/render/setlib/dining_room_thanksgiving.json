@@ -1,0 +1,9 @@
+{
+  "use": "thanksgiving dinner, holiday meal, autumn, turkey, ham, pumpkins, grandma's house at the holidays",
+  "look": "room",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-10, -2, 10, 6],
+  "lanes": [],
+  "spots": [[-12, 4, 140], [12.5, 6, 200]]
+}

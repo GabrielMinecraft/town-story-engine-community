@@ -1,0 +1,18 @@
+{
+ "id": 605485203,
+ "name": "ChurchPew",
+ "size_studs": [
+  9.400001525878906,
+  3.375,
+  3.002945899963379
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 21,
+  "wedges": 4,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 4,
+  "mesh_fail": 0
+ }
+}

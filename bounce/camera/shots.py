@@ -350,17 +350,20 @@ def _backing_az(S, centre, caz, fov):
 
 
 def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0.0, el=None, face_y=None,
-          backing=False, width=None, world_az=False, top_y=None):
+          backing=False, width=None, world_az=False, top_y=None, aim=None):
     """Camera channel values framing `subject` (actor, box prop dict, or a LIST of them) at t, from the posed
     bodies (actor.bounds). size: wide | medium | close | xclose | group | a number (projected span / frame
     height). height: chest | ground | high | top | shoulder | studs. az: degrees around the first subject from
     its front (world_az=True: absolute). side: head x offset, fraction of frame width (-0.17 = left third).
     top_y: head top (incl. hair) from the top at settle (medium 0.34, close 0.35); face_y: or give the head
     centre directly. Wides put the body centre at 0.60 (head top never above 31 %).
-    backing: turn up to +-60 deg to get a prop 5-25 studs behind the subject. width: group span (0.9)."""
+    backing: turn up to +-60 deg to get a prop 5-25 studs behind the subject. width: group span (0.9).
+    A lone prop has no head: the shot centres its middle, or aim=(x, y, z) in the prop's own space (yaw turns it;
+    z from its base) to frame a detail (idea from Taher640's fork)."""
     prepare(S)
     subs = subject if isinstance(subject, (list, tuple)) else [subject]
     group = len(subs) > 1 or size == "group"
+    lone_prop = not group and not _is_actor(subs[0])
     pts, heads = [], []
     for s in subs:
         p, h = points(s, t)
@@ -374,6 +377,11 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
         tgt = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, sum(h[2] for h in heads) / len(heads))
     else:
         tgt = heads[0]
+    if lone_prop:
+        px, py, pz = subs[0]["pos"]
+        ax, ay, az_ = aim if aim is not None else (0.0, 0.0, subs[0]["size"][2] / 2)
+        yr = math.radians(_yaw(subs[0], t))
+        tgt = (px + ax * math.cos(yr) - ay * math.sin(yr), py + ax * math.sin(yr) + ay * math.cos(yr), pz + az_)
     frac = None
     if size != "group":
         frac = P["size"].get(size, size) if isinstance(size, str) else float(size)
@@ -410,6 +418,8 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
     top_u = max(_dot((h[0], h[1], h[2] + 1.2), up) for h in heads)   # head top incl. hair (bounds: +0.6+0.6)
     if face_y is not None:
         v_head = face_y
+    elif lone_prop:                                     # no head and no hair: the aim point in the middle
+        v_head = 0.5
     elif group or (frac is not None and frac < 0.4):
         v_head = P["wide_centre"] - (head_u - cu) / vh  # span centre at 60 % from the top
         v_head = max(v_head, 0.31 + (top_u - head_u) / vh)   # ... but never a head top above 31 %
@@ -473,7 +483,7 @@ def _cut(S, t, v, subjects, kind, move="push", amount=None, drift=None, roll=0.0
 def shot(S, t, subject, size="medium", height="chest", az=0.0, move="push", amount=None, drift=None,
          roll=0.0, fov=None, side=0.0, el=None, face_y=None, backing=False, width=None, world_az=False,
          orbit=None, orbit_drift=None, pan=0.0, tilt=0.0, dolly=None, decay=None, follow=None, lead=None,
-         start=None, fg=None, pose_t=None, top_y=None):
+         start=None, fg=None, pose_t=None, top_y=None, aim=None):
     """Hard cut at t to a camera on `subject` (actor, box prop or a list = two-shot / group) that opens at FULL
     speed and eases out exponentially (velocity x0.85/fr: 85 % of the move done by fr 12), then drifts at a
     constant rate forever. The framing given (see `frame`) is where the ease-out SETTLES.
@@ -487,16 +497,17 @@ def shot(S, t, subject, size="medium", height="chest", az=0.0, move="push", amou
     Ref: V2 S1 trunk push (8.70, 7.70, 6.87 ... %/fr, x0.885, then 0.82 %/fr), V1 S4 pull -15.5 % in 8 fr.
     Returns the new Camera."""
     v = frame(S, subject, t if pose_t is None else pose_t, size, height, az, fov, side, el, face_y, backing,
-              width, world_az, top_y)
+              width, world_az, top_y, aim)
     return _cut(S, t, v, subject, "shot", move, amount, drift, roll, orbit, orbit_drift, pan, tilt, dolly, decay,
                 follow, lead, start, fg)
 
 
 def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, move="push", amount=None,
-        drift=None, **kw):
+        drift=None, lateral=0.9, **kw):
     """Over-the-shoulder (V3 S6/S10, V3 S9): the camera sits behind `over`'s shoulder at shoulder height and
     looks at `subject`'s head; `over`'s head and shoulder fill ~25-50 % of the frame on `side` ("right" /
-    "left"), the subject sits at `size` in the opposite third. The distance comes from size + fov.
+    "left"), the subject sits at `size` in the opposite third. The distance comes from size + fov; `lateral` is how
+    far (studs) the camera sits to the side of `over`'s head.
     Returns the new Camera."""
     prepare(S)
     hs = over_head = None
@@ -505,7 +516,7 @@ def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, mov
     over_head = bo["head"]
     sgn = 1 if side == "right" else -1
     d = _norm((over_head[0] - hs[0], over_head[1] - hs[1], 0))       # subject -> over (horizontal)
-    lat = (d[1], -d[0], 0)                                           # right of the view (camera looks along -d)
+    lat = (-d[1], d[0], 0)                                           # right of the view (camera looks along -d)
     ev = 5.6
     dist = ev / (size * 2 * math.tan(math.radians(fov) / 2))
     so = math.hypot(over_head[0] - hs[0], over_head[1] - hs[1])
@@ -514,7 +525,8 @@ def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, mov
         print("shots.ots WARNING: camera %.1f studs behind %s's head (wants 1.5-2.5); adjust size/fov"
               % (dist - so, over.name))
     hz = (bo["top"] - 1.6) if height is None else height                # shoulder height (~4 studs standing)
-    pos = (over_head[0] + d[0] * back - lat[0] * sgn * 0.9, over_head[1] + d[1] * back - lat[1] * sgn * 0.9, hz)
+    pos = (over_head[0] + d[0] * back - lat[0] * sgn * lateral, over_head[1] + d[1] * back - lat[1] * sgn * lateral,
+           hz)
     dist, caz, el = _orbit_of(pos, hs)
     v = dict(tx=hs[0], ty=hs[1], tz=hs[2], dist=dist, az=caz, el=el, fov=fov, roll=0.0,
              sx=-(-0.17 * sgn) * ASPECT, sy=0.40 - 0.5)

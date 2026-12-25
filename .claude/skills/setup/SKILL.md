@@ -1,11 +1,22 @@
 ---
 name: setup
-description: First-time setup for the Town Story Engine, explained like to a total beginner. Checks the computer, installs what is missing (Python packages, FFmpeg, Blender), picks a voice, and makes a test video to prove it works. Use when the user is new, says "set me up", "get started", "install", "how do I start", "does it work", when settings.json does not exist yet, or when anything fails because a program is missing.
+description: First-time setup for the Town Story Engine, at the user's level (a plain-words walkthrough for beginners, a short technical track for advanced users). Checks the computer, installs what is missing (Python packages, FFmpeg, Blender), picks a voice, and makes a test video to prove it works. Use when the user is new, says "set me up", "get started", "install", "how do I start", "does it work", when settings.json does not exist yet, or when anything fails because a program is missing.
 ---
 
-# Setup: get a beginner from zero to their first video
+# Setup: get someone from zero to their first video
 
-The person may be 12 years old and has maybe never used a terminal. Your job: do everything you can yourself, explain
+## First: which level?
+
+Run `python settings.py level`. If `settings.json` doesn't exist yet, ask once, in one line: "Have you used a
+terminal / Python before, or should I explain everything as we go?" Then `python settings.py level advanced` or
+leave the default `beginner` (CLAUDE.md "Who you are talking to"). The user can switch any time.
+
+- **advanced** -> follow "Advanced track" at the end of this file and skip the rest.
+- **beginner** -> follow Steps 0-5 below.
+
+---
+
+The beginner may be 12 years old and has maybe never used a terminal. Your job: do everything you can yourself, explain
 each step in one or two plain sentences, and only ask them to do the things you truly can't (click an installer,
 approve something, sign in on a website).
 
@@ -78,7 +89,7 @@ Explain the three choices in plain words, and recommend the free default:
   you) and paste it after `ELEVENLABS_API_KEY=`. Save it. Don't paste the key here in the chat." Open `keys.env`
   for them if you can. Then set `"provider": "elevenlabs"` in settings.json.
 
-Never ask for, print or repeat a key. If the voice fails, `make_voice.py` falls back to the free voices on its own.
+Never ask for, print or repeat a key. If the voice fails, `make_voice.py` tries Kokoro only if it is set up; it never switches to an online voice on its own, so ask before using `--provider edge` (it sends the script to Microsoft).
 
 ## Step 4: the test video
 
@@ -104,5 +115,30 @@ Finish with something like:
 > - **Make a video:** just tell me an idea, like "In this town, if you lie, your nose grows", or paste a script.
 > - **Get ideas:** say "give me video ideas".
 > - **Make a character:** say "make a new character" (see the cast: assets/cast_lineup.jpg).
+> - **Follow along:** say "open the dashboard". Its Home page has a **Getting started** card with the next step
+>   to your first upload and what to say to me for each one.
 
 Don't explain all the commands. They talk to you; you run the commands.
+
+---
+
+## Advanced track
+
+Same steps, no hand-holding. Be brief, show real output and commands, and offer the choices instead of picking.
+
+1. **Check:** run `python setup_check.py` and show its `[OK]/[MISSING]/[OPTIONAL]` lines as they are.
+2. **Fix:** say exactly what `python setup_check.py --fix` will install and how (pip packages; FFmpeg via
+   `winget install Gyan.FFmpeg` / `brew install ffmpeg`; Blender via `winget install BlenderFoundation.Blender` /
+   `brew install --cask blender`), then run it unless they'd rather install something themselves. On failures, paste
+   the trimmed error and your fix. If Blender isn't found, ask for or find the `blender.exe` path and set
+   `settings.json` `"blender"`. Note that new installs may need a new terminal (PATH).
+3. **Settings:** walk through `settings.json` (never print `keys.env`), offering choices:
+   - voice: `provider` edge | kokoro (`setup_check.py --kokoro`, ~340 MB, offline) | elevenlabs (key in `keys.env`,
+     `ELEVENLABS_API_KEY=`, never in chat); `speed`, `pitch`, the voice id (`python audio_tools/make_voice.py --list`)
+   - `render_jobs` (parallel beat renders; default 3, lower it if the machine struggles)
+   - `blender` path override
+4. **Test:** offer `python make_video.py demo` (preview, 1-5 min) or `--final` (full res), or skipping it. Show where
+   the output and logs are (`bounce/clips/demo/`). You can't hear audio: say so.
+5. **Next:** point at the tools in one short list: `make_video.py` commands (`new/voice/check/preview/final`,
+   `review`, `ideas`, `cleanup`), `python make_video.py dashboard` (review, assets, history, ideas), `CLAUDE.md` and
+   `bounce/STORY_PIPELINE.md` for the full workflow and staging rules.

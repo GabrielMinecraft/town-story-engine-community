@@ -1,0 +1,9 @@
+{
+  "use": "harbor, dock, pier, port, pirate ship moored, waterfront, stolen loot on a ship",
+  "look": "day",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-12, -7, 12, 8],
+  "lanes": [],
+  "spots": []
+}

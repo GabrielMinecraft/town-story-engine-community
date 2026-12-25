@@ -1,0 +1,419 @@
+"""Pictures of every character, model and set, for the dashboard's Assets page.
+
+    python make_video.py previews                     render whatever is missing or out of date
+    python make_video.py previews --only sets         just one kind: characters | models | sets | props | creatures | poses
+    python make_video.py previews --force             render everything again
+    python tools/asset_previews.py --only sets --names school_front,bedroom    redraw just these (always redrawn;
+                                                      models by id, creatures by spec, e.g. giant:grab)
+
+Where the pictures go (all ignored by git, safe to delete; they are rebuilt next time):
+    characters  avatars_classic/previews/<name>_full.png    (tools/avatar_previews.py)
+    models      bounce/out/previews/models/<id>.png         (bounce/tools/model_preview.py)
+    sets        bounce/out/previews/sets/<set>_<view>.jpg   (bounce/tools/set_preview.py; views front/back/wide)
+    props       bounce/out/previews/props/prop__<name>.png  (bounce/tools/object_preview.py; + sizes.json)
+    creatures   bounce/out/previews/creatures/creature__<style>[__<variant>].png   (same tool; CREATURES below)
+    poses       bounce/out/previews/poses/<pose>_full.png   (POSE_AVATAR in each pose of moves/act.py POSES)
+
+Redrawn when the source is newer than the picture: a model's files, a saved set's .py/.json, render/proplib.py
+(props), render/creatures.py (creatures), moves/act.py (poses). Built-in sets (render/sets.py) are only drawn when
+missing; use --force after changing them. Faces, sounds and music need no pictures (the dashboard shows them as is).
+"""
+import argparse
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+B = os.path.join(ROOT, "bounce")
+OUT = os.path.join(B, "out", "previews")
+MODELS_OUT = os.path.join(OUT, "models")
+SETS_OUT = os.path.join(OUT, "sets")
+CHAR_OUT = os.path.join(ROOT, "avatars_classic", "previews")
+SETLIB = os.path.join(B, "render", "setlib")
+MODELS = os.path.join(ROOT, "assets", "models")
+SET_VIEWS = ("front", "back", "wide")
+PROPS_OUT = os.path.join(OUT, "props")
+CREATURES_OUT = os.path.join(OUT, "creatures")
+POSES_OUT = os.path.join(OUT, "poses")
+PROPLIB = os.path.join(B, "render", "proplib.py")
+CREATURES_PY = os.path.join(B, "render", "creatures.py")
+ACT_PY = os.path.join(B, "moves", "act.py")
+POSE_AVATAR = "ben"
+# creature specs to draw (style[:variant...], see the render/creatures.py docstring): the base look plus the
+# variants stories have used
+CREATURES = [
+    "turkey", "pigeon",                     # drawn by render/sets_school.turkey(), not creatures.py (see TURKEY_NOTES)
+    "beetle", "ladybug", "ladybug:sash", "firefly", "housefly", "cootie", "cootie:sleep", "queen", "queen:open",
+    "dog", "goat", "parrot", "chicken", "chicken:brown:rooster", "chicken:black:angry", "mouse", "mouse:stand",
+    "mouse:white:angry", "bunny", "bunny:brown:stand", "bunny:grey:lop:angry",
+    "present", "present:blue:open", "egg", "egg:grandma", "egg:hat", "gatekeeper",
+    "gatekeeper:reach", "clock_man", "clock_man:reach", "clock_man:reach:red",
+    "clock_man:frozen", "clock_man:red:kid", "clock_man:grip:red:open", "clock_man:arm:red", "giant", "giant:grab", "giant:open", "giant:sleep", "giant:cry",
+    "giant:old_year", "giant:old_year:pinch", "giant:old_year:carry:down", "giant:old_year:fist:empty", "giant:old_year:hand",
+    "board:surf", "board:snow", "board:plank", "board:plank:mustache", "board:skate:cap", "board:keys",
+    "present:holes", "moon_face:people", "moon_face:open", "moon_face:grin", "moon_face:pout:dim:level",
+    # from the forks: the cat, the monster, the fish and winter kits, the living drawings, ypv6wbr4mt-a11y's five
+    "cat", "cat:orange:sit", "cat:black:angry", "monster", "monster:red:reach", "fish", "fish:gold:crown",
+    "donkey", "donkey:scarf:snow", "doodle_dog", "stickman", "dragon", "potato_cat", "pigeon:hat",
+    "moss_bear", "paper_moth", "glass_tiger", "storm_jelly", "magnet_giant", "dog:shadow",
+]
+# prop specs drawn besides the plain builders (proplib.OPTS: name:variant:H:MM; the colour rule shows at 12:00 / 7:40)
+PROP_VARIANTS = [
+    "house_clock:12:00", "house_clock:7:40", "house_clock:cracked:7:40", "house_clock:mantel:11:59",
+    "house_clock:pendulum:7:40", "alarm_clock:7:40", "microwave:12:00", "microwave:7:40", "wristwatch:7:40",
+    "wristwatch:digital:7:40", "party_horn:out", "party_hat:pink:crooked", "armchair:rose",
+]
+# sounds and pictures shown as they are
+SFX = os.path.join(ROOT, "assets", "sfx")
+MUSIC_DIRS = [os.path.join(ROOT, "assets", "music"), os.path.join(ROOT, "assets", "music2")]
+FACE_DIRS = [os.path.join(ROOT, "assets", "generated", "faces")]     # faces_classic left out on purpose
+AUDIO_EXT = (".wav", ".mp3", ".ogg", ".flac", ".m4a")
+sys.path.insert(0, os.path.join(B, "core"))
+sys.path.insert(0, os.path.join(B, "moves"))
+sys.path.insert(0, os.path.join(B, "tools"))
+
+
+def _mtime(p):
+    return os.path.getmtime(p) if os.path.exists(p) else 0.0
+
+
+# ---------------------------------------------------------------- what exists
+
+def character_names():
+    return sorted(os.path.basename(os.path.dirname(p))
+                  for p in glob.glob(os.path.join(ROOT, "assets", "avatars_classic", "*", "avatar.json")))
+
+
+def character_picture(name, kind="full"):
+    for f in ("%s_%s.png" % (name, kind), "%s.png" % name) if kind == "full" else ("%s_%s.png" % (name, kind),):
+        p = os.path.join(CHAR_OUT, f)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def model_ids():
+    return sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(MODELS, "*", "model.json")))
+
+
+def model_picture(mid):
+    p = os.path.join(MODELS_OUT, mid + ".png")
+    return p if os.path.exists(p) else None
+
+
+def model_stale(mid):
+    src = max(_mtime(f) for f in glob.glob(os.path.join(MODELS, mid, "*")))
+    return _mtime(os.path.join(MODELS_OUT, mid + ".png")) < src
+
+
+def set_names():
+    import setinfo
+    return sorted(setinfo.SETS)
+
+
+def set_source(name):
+    """'saved' (render/setlib/<name>.py) or 'built-in' (render/sets.py)."""
+    return "saved" if os.path.exists(os.path.join(SETLIB, name + ".py")) else "built-in"
+
+
+def set_pictures(name):
+    return [p for p in (os.path.join(SETS_OUT, "%s_%s.jpg" % (name, v)) for v in SET_VIEWS) if os.path.exists(p)]
+
+
+def set_stale(name):
+    pics = [os.path.join(SETS_OUT, "%s_%s.jpg" % (name, v)) for v in SET_VIEWS]
+    oldest = min(_mtime(p) for p in pics)
+    if not oldest:
+        return True
+    if set_source(name) == "saved":
+        src = max(_mtime(os.path.join(SETLIB, name + ext)) for ext in (".py", ".json"))
+        return oldest < src
+    return False
+
+
+def prop_names():
+    """render/proplib.py BUILDERS names, read from the source (no Blender needed)."""
+    import re
+    s = open(PROPLIB, encoding="utf8").read()
+    block = s[s.index("BUILDERS = "):]
+    block = block[block.index("in (") + 4:block.index(").split()")]
+    extra = [n for m in re.findall(r"BUILDERS\.update\(([^)]*)\)", s) for n in re.findall(r"(\w+)\s*=", m)]
+    # BUILDERS.update({n_: globals()[n_] for n_ in ("fishing_rod fish ... ").split()}): the kits added in bulk
+    for m in re.finditer(r"BUILDERS\.update\(\{\w+: globals\(\)\[\w+\] for \w+ in \((.*?)\)\.split\(\)", s, re.S):
+        extra += " ".join(re.findall(r'"([^"]*)"', m.group(1))).split()
+    return sorted(set(" ".join(re.findall(r'"([^"]*)"', block)).split()) | set(extra) | set(PROP_VARIANTS))
+
+
+def _pic(outdir, spec):
+    import object_preview
+    p = os.path.join(outdir, object_preview.file_name(spec))
+    return p if os.path.exists(p) else None
+
+
+def prop_picture(name):
+    return _pic(PROPS_OUT, "prop:" + name)
+
+
+def creature_picture(spec):
+    return _pic(CREATURES_OUT, "creature:" + spec)
+
+
+def object_sizes(outdir):
+    p = os.path.join(outdir, "sizes.json")
+    return json.load(open(p, encoding="utf8")) if os.path.exists(p) else {}
+
+
+def creature_notes():
+    """{style: first line of its description} from the render/creatures.py docstring."""
+    import re
+    s = open(CREATURES_PY, encoding="utf8").read()
+    doc = s[s.index('"""') + 3:]
+    doc = doc[:doc.index('"""')]
+    out = {m.group(1): re.sub(r"\s+", " ", m.group(2)).strip()
+           for m in re.finditer(r"^ {2}(\w+) {2,}(.+)$", doc, re.M)}
+    return dict(TURKEY_NOTES, **DOODLE_NOTES, **out)
+
+
+# the living drawings (render/doodles.py, samjennings975-oss's fork), not in the creatures.py docstring either
+DOODLE_NOTES = {"doodle_dog": "a child's drawing of a dog come alive (:pee); mouth in its \"talk\" windows",
+                "stickman": "a stick man drawing (:0..3 limbs left, :roll)", "dragon": "a drawn dragon (:cry)",
+                "potato_cat": "a potato-shaped drawn cat (:scream)"}
+
+
+# the default creature of a beat's "turkeys" (no "style"), built in render/sets_school.py, so not in that docstring
+TURKEY_NOTES = {"turkey": "the blocky turkey a person turns into (cold_turkey); the default when a beat's "
+                          "\"turkeys\" entry has no \"style\"",
+                "pigeon": "a city pigeon: plump horizontal body, green/purple neck, barred wings, flat tail "
+                          "(\"style\": \"pigeon\", scale ~0.35)"}
+
+
+def pose_names():
+    """Poses in moves/act.py POSES, without aliases (ta-da, tada, carry point at another pose)."""
+    import act
+    seen, out = set(), []
+    for n, v in act.POSES.items():
+        if id(v) not in seen:
+            seen.add(id(v))
+            out.append(n)
+    return out
+
+
+def pose_picture(name):
+    p = os.path.join(POSES_OUT, name + "_full.png")
+    return p if os.path.exists(p) else None
+
+
+def _files(dirs, exts):
+    out = []
+    for d in dirs:
+        if os.path.isdir(d):
+            out += [os.path.join(d, f) for f in sorted(os.listdir(d)) if f.lower().endswith(exts)]
+    return out
+
+
+def sound_files():
+    return _files([SFX], AUDIO_EXT)
+
+
+MIX_PY = os.path.join(ROOT, "audio_tools", "mix.py")
+SYNTH_OUT = os.path.join(OUT, "sounds")
+
+
+def _mix_defs():
+    """audio_tools/mix.py up to where it starts mixing (it's a script): its imports, helpers and the SFX table."""
+    s = open(MIX_PY, encoding="utf8").read()
+    return s[:s.index("\nvo = load(")]
+
+
+def synth_sound_names():
+    """The sounds audio_tools/mix.py makes itself (its SFX table) that have no file in assets/sfx."""
+    import re
+    s = _mix_defs()
+    names = re.findall(r"^\s{4}'([a-z_0-9]+)':", s[s.index("SFX = {"):], re.M)
+    for m in re.findall(r"SFX\.update\(([^)]*)\)", s):
+        names += re.findall(r"(\w+)=", m)
+    have = {os.path.splitext(os.path.basename(p))[0].rsplit("_", 1)[0] if re.search(r"_\d+$", os.path.splitext(
+        os.path.basename(p))[0]) else os.path.splitext(os.path.basename(p))[0] for p in sound_files()}
+    m = re.search(r"^ALIAS = (\{.*?\})", open(MIX_PY, encoding="utf8").read(), re.M)   # thud -> hit_soft.wav, ...
+    alias = __import__("ast").literal_eval(m.group(1)) if m else {}
+    out = []
+    for n in names:
+        if n not in out and n not in have and alias.get(n, n) not in have:
+            out.append(n)
+    return out
+
+
+def synth_sound_file(name):
+    """bounce/out/previews/sounds/<name>.wav, made from mix.py's own recipe (again whenever mix.py changes)."""
+    p = os.path.join(SYNTH_OUT, name + ".wav")
+    if os.path.exists(p) and _mtime(p) >= _mtime(MIX_PY):
+        return p
+    import wave
+    import numpy as np
+    ns = {"__name__": "mix_defs"}
+    exec(compile(_mix_defs(), MIX_PY, "exec"), ns)
+    x = np.asarray(ns["SFX"][name](), dtype=np.float32)
+    x = x / max(1e-6, float(np.abs(x).max())) * 0.8           # a steady listening level (the mixer sets the real one)
+    os.makedirs(SYNTH_OUT, exist_ok=True)
+    tmp = p + ".tmp"
+    with wave.open(tmp, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(ns["SR"])
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+    os.replace(tmp, p)
+    return p
+
+
+def music_files():
+    return _files(MUSIC_DIRS, AUDIO_EXT)
+
+
+def face_files():
+    return _files(FACE_DIRS, (".png", ".jpg"))
+
+
+# ---------------------------------------------------------------- rendering
+
+PICK = None          # set of names from --names: draw only these, always (the dashboard's per-item Redraw button)
+
+
+def _pick(items, key=lambda x: x):
+    return [x for x in items if key(x) in PICK]
+
+
+def render_characters(force, log):
+    names = character_names() if force else [n for n in character_names() if not character_picture(n)]
+    if PICK is not None:
+        names = _pick(character_names())
+    if not names:
+        log("characters: all %d have pictures" % len(character_names()))
+        return True
+    log("characters: drawing %d (%s)" % (len(names), ", ".join(names)))
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "avatar_previews.py"), "--only", ",".join(names)],
+                       cwd=ROOT, capture_output=True, text=True, encoding="utf8", errors="replace")
+    if r.returncode != 0:
+        log("  FAILED: " + " | ".join((r.stdout + r.stderr).strip().splitlines()[-6:]))
+        return False
+    return True
+
+
+def render_models(force, log):
+    ids = model_ids() if force else [m for m in model_ids() if model_stale(m)]
+    if PICK is not None:
+        ids = _pick(model_ids())
+    if not ids:
+        log("models: all %d have pictures" % len(model_ids()))
+        return True
+    log("models: drawing %d" % len(ids))
+    os.makedirs(MODELS_OUT, exist_ok=True)
+    for mid in ids:                      # a forced redraw must not keep yesterday's picture on failure
+        if os.path.exists(os.path.join(MODELS_OUT, mid + ".png")):
+            os.remove(os.path.join(MODELS_OUT, mid + ".png"))
+    import set_preview                   # its _settings() finds Blender
+    exe = set_preview._settings().blender_exe()
+    # model_preview.py's Blender half: one 320x320 tile per id -> <dir>/<id>.png
+    r = subprocess.run([exe, "-b", "--factory-startup", "-P", os.path.join(B, "tools", "model_preview.py"), "--",
+                        MODELS_OUT] + ids, capture_output=True, text=True, encoding="utf8", errors="replace")
+    for ln in (r.stdout or "").splitlines():
+        if ln.startswith("fail "):
+            log("  " + ln)
+    missing = [m for m in ids if not model_picture(m)]
+    if missing:
+        log("  no picture for: " + ", ".join(missing))
+    return r.returncode == 0 and not missing
+
+
+def render_sets(force, log):
+    names = set_names() if force else [n for n in set_names() if set_stale(n)]
+    if PICK is not None:
+        names = _pick(set_names())
+    if not names:
+        log("sets: all %d have pictures" % len(set_names()))
+        return True
+    log("sets: drawing %d" % len(names))
+    import set_preview
+    return not set_preview.render_sets(SETS_OUT, names, log=log)
+
+
+def _render_objects(kind, outdir, specs, src, force, log):
+    stale = [s for s in specs if force or _mtime(_pic(outdir, s) or "") < _mtime(src)]
+    if PICK is not None:
+        stale = _pick(specs, key=lambda s: s.split(":", 1)[1])
+    if not stale:
+        log("%s: all %d have pictures" % (kind, len(specs)))
+        return True
+    log("%s: drawing %d" % (kind, len(stale)))
+    import object_preview
+    missing = object_preview.render(outdir, stale, log=log)
+    if missing:
+        log("  no picture for: " + ", ".join(s.split(":", 1)[1] for s in missing))
+    return not missing
+
+
+def render_props(force, log):
+    return _render_objects("props", PROPS_OUT, ["prop:" + n for n in prop_names()], PROPLIB, force, log)
+
+
+def render_creatures(force, log):
+    return _render_objects("creatures", CREATURES_OUT, ["creature:" + c for c in CREATURES], CREATURES_PY, force, log)
+
+
+def render_poses(force, log):
+    names = [n for n in pose_names() if force or _mtime(pose_picture(n) or "") < _mtime(ACT_PY)]
+    if PICK is not None:
+        names = _pick(pose_names())
+    if not names:
+        log("poses: all %d have pictures" % len(pose_names()))
+        return True
+    log("poses: drawing %d (on %s)" % (len(names), POSE_AVATAR))
+    import thumb
+    os.makedirs(POSES_OUT, exist_ok=True)
+    try:
+        # yaw -35: a 3/4 view, so arms held forward read
+        st, order = thumb.bake({n: dict(avatar=POSE_AVATAR, pose=n, face="smile", yaw=-35) for n in names})
+        thumb.run_blender(dict(mode="previews", chars=st, joint_order=order, out=POSES_OUT, res=640, samples=16,
+                               engine="cycles"))
+    except SystemExit as e:
+        log("  FAILED: %s" % e)
+        return False
+    missing = [n for n in names if not pose_picture(n)]
+    if missing:
+        log("  no picture for: " + ", ".join(missing))
+    return not missing
+
+
+KINDS = ("characters", "models", "sets", "props", "creatures", "poses")
+
+
+def run(only=None, force=False, log=print, names=None):
+    global PICK
+    PICK = set(names) if names else None
+    t0 = time.time()
+    ok = True
+    for kind, fn in (("characters", render_characters), ("models", render_models), ("sets", render_sets),
+                     ("props", render_props), ("creatures", render_creatures), ("poses", render_poses)):
+        if only in (None, kind):
+            ok = fn(force, log) and ok
+    log("done in %d s%s" % (time.time() - t0, "" if ok else " (some failed, see above)"))
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--only", choices=KINDS)
+    ap.add_argument("--force", action="store_true", help="redraw everything, not just missing/out-of-date pictures")
+    ap.add_argument("--names", help="comma-separated: redraw only these (always), e.g. --only sets --names bedroom")
+    a = ap.parse_args()
+
+    def log(msg):
+        print(msg, flush=True)
+    names = [n.strip() for n in a.names.split(",") if n.strip()] if a.names else None
+    sys.exit(0 if run(a.only, a.force, log, names) else 1)
+
+
+if __name__ == "__main__":
+    main()

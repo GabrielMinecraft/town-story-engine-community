@@ -1,0 +1,18 @@
+{
+ "id": 124853917327640,
+ "name": "Studded bush",
+ "size_studs": [
+  9.57756877556588,
+  8.475793277543445,
+  4.0
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 5,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

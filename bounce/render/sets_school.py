@@ -5,7 +5,7 @@ in core/setinfo.py. Conventions as in sets.py: studs, actors around the origin, 
 
 Indoor rooms: every wall (with everything mounted on it) and the ceiling are separate cutaway groups
 (sets.cutaway): a group is hidden on frames where the camera is behind it, so any shot angle sees into the room.
-Colour plan (user refs 2026-11-18): saturated, harmonious, never empty. Cool big surfaces (blue/teal lockers,
+Colour plan: saturated, harmonious, never empty. Cool big surfaces (blue/teal lockers,
 mint walls), warm accents (wood doors, cork boards, orange/yellow posters), white trim, glossy floors.
 """
 import math
@@ -20,7 +20,7 @@ from sets import occluder, grass_mat, concrete_mat, asphalt_mat
 M = {}   # model ids (assets/models, preview with bounce/tools/model_preview.py)
 M.update(bus="9680600452", caf_table="14012601044", tray="14281230139", desk="13060448511",
          mailbox="16368315268", fence="115166383514065", hedge="14355085874", vending="10904552162",
-         playground="118079122259276", park_bench="14874085291", picnic="393609716", bin="9523877223",
+         playground="118079122259276", park_bench="9717664338", picnic="393609716", bin="9523877223",
          lamp="15077974482", trophy="11518282299", trophy2="246291205", flowers="9053621191",
          bookshelf="15077805709", alarm="109259926195185", clock="116789605263815",
          houses=("8881398029", "9870718323", "8990504731"), bush="1353190583", bush2="5003870763")
@@ -77,6 +77,8 @@ def text(body, loc, size, color, rot=(math.radians(90), 0, math.radians(180)), e
     cu.align_y = "CENTER"
     for path in (r"C:\Windows\Fonts\ARLRDBD.TTF", r"C:\Windows\Fonts\arialbd.ttf",
                  S.os.path.join(S.ROOT, "assets", "fonts", "Montserrat-800.ttf")):
+        if not S.os.path.exists(path):                 # Windows fonts are missing on Mac/Linux: use the bundled one
+            continue
         try:
             cu.font = bpy.data.fonts.load(path, check_existing=True)
             break
@@ -87,6 +89,25 @@ def text(body, loc, size, color, rot=(math.radians(90), 0, math.radians(180)), e
     ob.location = loc
     ob.rotation_euler = rot
     ob.data.materials.append(emit_mat("txt", color, emit) if emit else mat("txt", color, 0.5))
+    return ob
+
+
+def center_caps(ob):
+    """Shift a text() object so its capital letters sit centred on its z (signs, labels). align_y alone centres the
+    font's line box, which differs per font (Arial Rounded on Windows, Montserrat elsewhere); this measures a capital
+    "H" in the same font and size instead, so descenders (g, y, commas) hang below like on a real sign."""
+    ref = text("H", (0, 0, 0), ob.data.size, "#ffffff", rot=tuple(ob.rotation_euler), extrude=ob.data.extrude)
+    ref.data.font = ob.data.font
+    bpy.context.view_layer.update()
+    ev = ref.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    me = ev.to_mesh()
+    zs = [(ev.matrix_world @ v.co).z for v in me.vertices]
+    ev.to_mesh_clear()
+    cu = ref.data
+    bpy.data.objects.remove(ref)
+    bpy.data.curves.remove(cu)
+    if zs:
+        ob.location.z -= (min(zs) + max(zs)) / 2
     return ob
 
 
@@ -396,7 +417,12 @@ def cafeteria(rng, lk):
 # ------------------------------------------------------------------ bedroom
 
 
-def bedroom(rng, lk):
+def bedroom_classic(rng, lk, clock_window=False):
+    """The original bright kid's bedroom (mint walls, yellow stripe, pink rug); leo_room builds on it.
+    Night looks (lk "windows": "night", e.g. room_night): a night window card (clock_window: the neighbour's red
+    12:00 clock in it, leo_room), the ceiling lamp off, moonlight through the window, the desk lamp stays on."""
+    import night_kit as NK
+    nightwin = NK.windows(lk)
     X, Y, H = 12.0, 10.0, 10.0
     planks = _noise_mat("planks", "#c98f58", "#b77c48", scale=6.0, rough=0.5, bump=0.1, detail=2)
     plane("room_floor", -X - 20, -Y - 20, X + 20, Y + 20, 0.0, planks)
@@ -424,7 +450,11 @@ def bedroom(rng, lk):
         fr.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)
         out += fr.build()
         wb = Batch("window")
-        wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", "#bfe6ff", 1.8))
+        if nightwin:
+            NK.window_card(wb, (7.0, -Y + 0.34, 5.6), 5.0, 4.4, (0, 1, 0), seed=5, clock=clock_window,
+                           moon=not clock_window)
+        else:
+            wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", "#bfe6ff", 1.8))
         wb.box((7.0, -Y + 0.35, 5.6), (5.4, 0.2, 0.25), trim)
         wb.box((7.0, -Y + 0.35, 5.6), (0.25, 0.2, 4.8), trim)
         wb.box((4.1, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), mat("curtain", "#ff5d73", 0.8))
@@ -457,7 +487,9 @@ def bedroom(rng, lk):
         for k in range(3):
             db.box((X - 0.1, -1.0 + k * 3.0, 7.0), (0.08, 2.2, 2.8), rng.choice(pcols))
         out += db.build()
-        point((X - 1.8, 4.3, 4.6), "#ffcf8a", 120.0, 0.4)
+        lamp = point((X - 1.8, 4.3, 4.6), "#ffcf8a", 120.0, 0.4)
+        if nightwin:                             # night: the desk lamp is the warm key (not dimmed)
+            NK.keep(lamp).data.energy = 260.0
         return out
 
     wall("room_back", (0, -Y - 0.25), (2 * X, 0.5), (0, -Y, 0), (0, 1, 0), back)
@@ -488,10 +520,178 @@ def bedroom(rng, lk):
     tb.build()
     C = Batch("room_ceiling")
     C.box((0, 0, H + 0.2), (2 * X + 40, 2 * Y + 40, 0.4), mat("ceiling", "#fbfbfb", 0.8))
-    C.cone((0.0, 0.0, H - 0.25), 1.6, 1.4, 0.25, emit_mat("ceil_lamp", "#fff7e8", 2.5), sides=20)
+    C.cone((0.0, 0.0, H - 0.25), 1.6, 1.4, 0.25, emit_mat("ceil_lamp", "#fff7e8", 0.15 if nightwin else 2.5), sides=20)
     cutaway(C.build(shadows=False), (0, 0, H), (0, 0, -1))
     area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 900.0, "#fff1e0", shadow=True, square=True)
-    area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 500.0, "#d9efff", shadow=False, rot=(math.radians(90), 0, 0))
+    if nightwin:
+        NK.moonlight((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 420.0, (math.radians(90), 0, 0))
+        NK.front_fill((0.0, Y - 1.0, 6.0), (2 * X - 4.0, 6.0))
+    else:
+        area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 500.0, "#d9efff", shadow=False, rot=(math.radians(90), 0, 0))
+
+
+def bedroom(rng, lk):
+    """Cozy kid's bedroom: soft blue walls over cream panelling, string lights, a puffy duvet bed with a headboard,
+    a nightstand lamp, a shelf of toys, a corkboard of photos, a rectangular rug. Same layout as bedroom_classic
+    (mirror centre-back, window back-right, bed on the left wall, desk + bookshelf on the right, door front-left),
+    so the bed/desk tops and the `bed` seat in core/propinfo.py and the carpet region fit both.
+    Night looks (lk "windows": "night", room_night): a night window card, string lights at ~20 %, the ceiling lamp
+    off, moonlight through the window and the laptop's blue glow on whoever is at the desk side."""
+    import night_kit as NK
+    nightwin = NK.windows(lk)
+    X, Y, H = 12.0, 10.0, 10.0
+    planks = _noise_mat("planks", "#d2a477", "#c19266", scale=6.0, rough=0.5, bump=0.1, detail=2)
+    plane("room_floor", -X - 20, -Y - 20, X + 20, Y + 20, 0.0, planks)
+    wallm = mat("room_wall", "#c3d3ea", 0.85)
+    wain = mat("room_wain", "#f6efe2", 0.7)
+    trim = mat("trim", "#ffffff", 0.5)
+    wood = mat("frame_wood", "#a8774c", 0.5)
+    bulb = emit_mat("string_bulb", "#ffa938", 0.45 if nightwin else 2.2)
+    wire = mat("string_wire", "#3a3a3a", 0.6)
+
+    def wall(name, c, size, p, n, extra=None):
+        B = Batch(name)
+        B.box((c[0], c[1], H / 2), (size[0], size[1], H), wallm)
+        B.box((c[0], c[1], 1.6), (size[0] + 0.02, size[1] + 0.02, 3.2), wain)
+        B.box((c[0], c[1], 3.25), (size[0] + 0.04, size[1] + 0.04, 0.2), trim)
+        B.box((c[0], c[1], 0.25), (size[0] + 0.04, size[1] + 0.04, 0.5), trim)
+        objs = B.build()
+        if extra:
+            objs += extra()
+        cutaway(objs, p, n)
+
+    def string_lights(B, a, b, z, sag=0.6, n=14):  # a drooping wire of warm bulbs from a to b (x, y on the wall)
+        for k in range(n + 1):
+            t = k / n
+            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+            zz = z - sag * math.sin(math.pi * t)
+            B.box((x, y, zz + 0.12), (0.08, 0.08, 0.2), wire)
+            B.cone((x, y, zz - 0.2), 0.14, 0.1, 0.3, bulb, sides=6)
+
+    def back():                                  # y = -Y: mirror (centre), window (right), corkboard (left), lights
+        out = [mirror((0.0, -Y + 0.46, 4.6), 3.6, 7.2)]
+        wb = Batch("window")
+        wb.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)                    # mirror frame
+        if nightwin:
+            NK.window_card(wb, (7.0, -Y + 0.34, 5.6), 5.0, 4.4, (0, 1, 0), seed=2)
+        else:
+            wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", "#c9e6ff", 1.8))
+        wb.box((7.0, -Y + 0.35, 5.6), (5.4, 0.2, 0.25), trim)
+        wb.box((7.0, -Y + 0.35, 5.6), (0.25, 0.2, 4.8), trim)
+        wb.box((7.0, -Y + 0.4, 3.35), (5.8, 0.5, 0.2), trim)                    # sill
+        curtain = mat("curtain", "#f3d27a", 0.85)
+        for cx in (4.1, 9.9):
+            wb.box((cx, -Y + 0.5, 5.6), (1.1, 0.4, 5.6), curtain)
+        wb.box((7.0, -Y + 0.6, 8.5), (7.4, 0.12, 0.12), wood)                   # curtain rod
+        wb.box((-6.5, -Y + 0.15, 6.2), (4.0, 0.2, 2.8), mat("cork", "#c49a6c", 0.9))   # corkboard + photos
+        wb.box((-6.5, -Y + 0.1, 6.2), (4.3, 0.15, 3.1), wood)
+        for i, (px, pz, c) in enumerate(((-7.8, 6.8, "#f6c1cf"), (-6.6, 5.7, "#9fd3c7"), (-5.4, 6.7, "#ffe08a"),
+                                         (-7.2, 5.5, "#b8c4f2"), (-5.6, 5.4, "#ffffff"))):
+            wb.box((px, -Y + 0.3, pz), (0.9, 0.05, 0.75), mat("photo%d" % i, c, 0.6))
+        string_lights(wb, (-X + 0.3, -Y + 0.35), (X - 0.3, -Y + 0.35), 9.3, sag=0.5, n=24)
+        out += wb.build()
+        return out
+
+    def left():                                  # x = -X: bed (head at the back wall), shelf of toys, nightstand
+        bb = Batch("bed")
+        bx = -X + 3.4
+        bb.box((bx, -3.0, 0.9), (6.4, 10.5, 1.8), mat("bed_frame", "#f2ebe0", 0.6))
+        bb.box((bx, -3.0, 2.1), (6.0, 10.0, 0.8), mat("mattress", "#ffffff", 0.7))
+        duvet, fold = mat("duvet", "#7f9fd6", 0.9), mat("duvet_fold", "#fdf6ea", 0.9)
+        bb.box((bx, -0.9, 2.65), (6.3, 6.6, 0.45), duvet)                        # puffy duvet over the foot
+        bb.box((bx, -4.5, 2.7), (6.3, 0.9, 0.5), fold)                           # folded-back top edge
+        for py, c in ((-6.6, "#fff8ec"), (-6.4, "#f6c1cf")):
+            bb.box((bx + (1.4 if c == "#fff8ec" else -1.4), py, 2.85), (2.6, 1.6, 0.75), mat("pillow" + c[1:], c, 0.85))
+        bb.box((bx, -8.45, 2.8), (6.6, 0.4, 5.6), mat("headboard", "#e7dccb", 0.7))   # headboard on the back end
+        bb.box((bx, -8.45, 5.75), (5.6, 0.4, 0.5), mat("headboard_top", "#d9cbb4", 0.7))
+        bear = mat("bear", "#b07a4f", 0.9)                                       # teddy by the pillows
+        bb.cone((bx - 1.6, -5.2, 2.5), 0.55, 0.45, 0.9, bear, sides=10)
+        bb.cone((bx - 1.6, -5.2, 3.35), 0.42, 0.35, 0.6, bear, sides=10)
+        for ex in (-0.3, 0.3):
+            bb.cone((bx - 1.6 + ex, -5.2, 3.9), 0.16, 0.16, 0.12, bear, sides=8)
+        sh = mat("shelf", "#f2ebe0", 0.6)                                        # wall shelf over the bed
+        bb.box((-X + 0.6, -2.0, 7.0), (1.0, 6.0, 0.2), sh)
+        bb.box((-X + 0.6, -4.2, 7.55), (0.7, 0.7, 0.9), mat("toy_robot", "#9aa7b8", 0.4))
+        bb.cone((-X + 0.6, -2.6, 7.1), 0.3, 0.05, 1.6, mat("toy_rocket", "#e85d5d", 0.5), sides=8)
+        for k, c in enumerate(("#4f8fa6", "#f2c230", "#8bbf3f", "#e0782a")):    # books
+            bb.box((-X + 0.6, -0.8 + k * 0.35, 7.6), (0.8, 0.28, 1.0 + 0.1 * (k % 2)), mat("sbook%d" % k, c, 0.7))
+        nb = mat("nightstand", "#a8774c", 0.55)                                  # nightstand + lamp at the bed foot
+        bb.box((-X + 1.4, 3.7, 1.25), (2.2, 2.0, 2.5), nb)
+        bb.box((-X + 2.52, 3.7, 1.5), (0.05, 1.6, 0.8), mat("drawer", "#c79a6e", 0.5))
+        bb.cone((-X + 1.4, 3.7, 2.5), 0.35, 0.2, 0.8, mat("lamp_base", "#f2ebe0", 0.4), sides=10)
+        bb.cone((-X + 1.4, 3.7, 3.3), 0.8, 0.45, 0.8, emit_mat("lamp_shade", "#ffe2a8", 2.5), sides=14)
+        out = bb.build()
+        point((-X + 1.4, 3.7, 3.7), "#ffcf8a", 150.0, 0.4)
+        return out
+
+    def right():                                 # x = +X: desk with lamp + laptop, bookshelf, pictures
+        out = [place("bookshelf", (X - 1.4, -6.5, 0.0), yaw=-90, scale=0.9)]
+        db = Batch("desk")
+        dwood = mat("desk_wood", "#f2ebe0", 0.5)
+        db.box((X - 1.8, 2.5, 3.0), (3.2, 6.0, 0.3), dwood)
+        for dy in (-0.3, 5.3):
+            db.box((X - 1.8, dy, 1.45), (3.0, 0.3, 2.9), dwood)
+        db.box((X - 1.9, 1.5, 3.2), (1.4, 2.0, 0.1), mat("laptop", "#c9ccd2", 0.3))
+        db.box((X - 1.2, 1.5, 3.9), (0.08, 2.0, 1.3), mat("laptop", "#c9ccd2", 0.3))
+        db.box((X - 1.26, 1.5, 3.9), (0.03, 1.8, 1.1), emit_mat("screen", "#9fd0ff", 1.6 if nightwin else 1.0))
+        if nightwin:                                                             # the laptop's blue glow
+            NK.keep(point((X - 2.4, 1.5, 4.3), "#6fb0ff", 160.0, 0.6))
+        db.box((X - 1.8, 4.3, 3.5), (0.6, 0.6, 0.7), mat("lamp", "#7f9fd6", 0.5))
+        db.cone((X - 1.8, 4.3, 3.85), 0.6, 0.35, 0.6, emit_mat("desk_lamp", "#ffe8c0", 2.0), sides=12)
+        db.cone((X - 2.3, 0.0, 3.15), 0.25, 0.25, 0.6, mat("pencil_cup", "#f2c230", 0.5), sides=8)
+        frames = (("#9fd3c7", -1.0), ("#f6c1cf", 2.4))
+        for c, fy in frames:
+            db.box((X - 0.1, fy, 7.0), (0.1, 2.4, 2.0), wood)
+            db.box((X - 0.18, fy, 7.0), (0.06, 2.0, 1.6), mat("art" + c[1:], c, 0.7))
+        out += db.build()
+        point((X - 1.8, 4.3, 4.6), "#ffcf8a", 120.0, 0.4)
+        return out
+
+    def front():                                 # y = +Y: bedroom door, growth chart, hamper (seen in the mirror)
+        fb = Batch("room_front_dressing")
+        fb.box((-6.0, Y - 0.15, 4.0), (4.6, 0.3, 8.2), trim)
+        fb.box((-6.0, Y - 0.3, 3.9), (3.8, 0.2, 7.8), mat("room_door", "#f2f2ee", 0.5))
+        fb.box((-4.7, Y - 0.45, 3.8), (0.25, 0.2, 0.25), mat("knob", "#d4a017", 0.3))
+        fb.box((-2.6, Y - 0.1, 4.5), (0.9, 0.1, 6.0), mat("growth_chart", "#fdf6ea", 0.7))
+        for k in range(6):
+            fb.box((-2.6, Y - 0.17, 2.0 + k * 1.0), (0.5, 0.05, 0.08), mat("tick", "#7f9fd6", 0.6))
+        for c, fx in (("#b8c4f2", 3.0), ("#ffe08a", 6.4)):
+            fb.box((fx, Y - 0.1, 6.6), (2.4, 0.1, 2.0), wood)
+            fb.box((fx, Y - 0.18, 6.6), (2.0, 0.06, 1.6), mat("fart" + c[1:], c, 0.7))
+        fb.cone((8.0, Y - 1.5, 0.0), 1.1, 1.2, 2.4, mat("hamper", "#d9cdb8", 0.85), sides=12)
+        string_lights(fb, (-X + 0.3, Y - 0.35), (X - 0.3, Y - 0.35), 9.3, sag=0.5, n=24)
+        return fb.build()
+
+    wall("room_back", (0, -Y - 0.25), (2 * X, 0.5), (0, -Y, 0), (0, 1, 0), back)
+    wall("room_front", (0, Y + 0.25), (2 * X, 0.5), (0, Y, 0), (0, -1, 0), front)
+    wall("room_left", (-X - 0.25, 0), (0.5, 2 * Y), (-X, 0, 0), (1, 0, 0), left)
+    wall("room_right", (X + 0.25, 0), (0.5, 2 * Y), (X, 0, 0), (-1, 0, 0), right)
+    rb = Batch("rug")                                        # rug = the carpet region (-4.5,-6.5)-(4.5,2.5)
+    rb.box((0.0, -2.0, 0.03), (9.0, 9.0, 0.06), mat("rug", "#9fbf9a", 0.95))
+    rb.box((0.0, -2.0, 0.05), (7.6, 7.6, 0.06), mat("rug2", "#f6efe2", 0.95))
+    rb.box((0.0, -2.0, 0.07), (5.0, 5.0, 0.06), mat("rug3", "#c3d3ea", 0.95))
+    rb.build(shadows=False)
+    bb = Batch("beanbag")                                    # beanbag (cold_turkey)
+    bb.cone((-5.2, 2.0, 0.0), 1.6, 1.3, 1.1, mat("beanbag", "#e9a3b4", 0.85), sides=14)
+    bb.cone((-5.2, 2.0, 1.1), 1.3, 0.5, 0.6, mat("beanbag", "#e9a3b4", 0.85), sides=14)
+    bb.build()
+    tb = Batch("toys")
+    tb.box((5.5, 6.5, 1.0), (3.0, 2.0, 2.0), mat("toybox", "#a8774c", 0.6))
+    tb.box((5.5, 6.5, 2.05), (3.1, 2.1, 0.15), mat("toybox_lid", "#c79a6e", 0.6))
+    for k, c in enumerate(("#e85d5d", "#f2c230", "#7f9fd6")):                 # blocks on top
+        tb.box((4.6 + k * 0.9, 6.5, 2.5), (0.7, 0.7, 0.7), mat("block%d" % k, c, 0.5), yaw=15 * k)
+    tb.build()
+    C = Batch("room_ceiling")
+    C.box((0, 0, H + 0.2), (2 * X + 40, 2 * Y + 40, 0.4), mat("ceiling", "#fbfbfb", 0.8))
+    C.cone((0.0, 0.0, H - 0.25), 1.6, 1.4, 0.25, emit_mat("ceil_lamp", "#fff2dc", 0.15 if nightwin else 2.5), sides=20)
+    cutaway(C.build(shadows=False), (0, 0, H), (0, 0, -1))
+    area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 850.0, "#ffecd6", shadow=True, square=True)
+    if nightwin:
+        NK.moonlight((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 420.0, (math.radians(90), 0, 0))
+        NK.front_fill((0.0, Y - 1.0, 6.0), (2 * X - 4.0, 6.0))
+    else:
+        area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 450.0, "#d9efff", shadow=False, rot=(math.radians(90), 0, 0))
+    point((0.0, -Y + 1.5, 8.8), "#ffd89a", 120.0, 2.0)                       # string-light glow
 
 
 # ------------------------------------------------------------------ park
@@ -505,6 +705,50 @@ def _round_tree(B, x, y, s, leaf, trunk, rng):
         r = (2.8 - k * 0.5) * s
         B.cone((x + ox, y + oy, z), r, r * 0.9, 1.4 * s, leaf, 9, rng.uniform(0, 1))
         B.cone((x + ox, y + oy, z + 1.4 * s), r * 0.9, r * 0.35, 1.2 * s, leaf, 9, rng.uniform(0, 1))
+
+
+BENCH_SEAT = 1.75      # top of park_bench_box's seat slats (propinfo SEATS "bench" h = this + the floor under it)
+
+
+def park_bench_box(loc, yaw=0.0, length=7.0):
+    """A built park bench (rebuilt 2026-12-23 from Adria418's fork; replaces the catalogue model): 3 wood seat slats
+    (top BENCH_SEAT), a 2-slat backrest on the far side (-y at yaw 0: the sitter faces +y, the camera), black iron
+    legs and armrests. 7 x 2.4 x 3.4 studs. An occluder: hidden on frames it would block the subject."""
+    x0, y0, z0 = loc
+    wood, iron = mat("bench_wood", "#a8662f", 0.6), mat("bench_iron", "#26262b", 0.45)
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    B = Batch("bench")
+    P = lambda lx, ly, z: (x0 + lx * c - ly * s_, y0 + lx * s_ + ly * c, z0 + z)  # noqa: E731
+    for ly in (-0.55, 0.0, 0.55):                                             # seat slats
+        B.box(P(0, ly, BENCH_SEAT - 0.15), (length, 0.45, 0.3), wood, yaw=yaw)
+    for z in (2.35, 3.0):                                                     # backrest slats
+        B.box(P(0, -0.95, z), (length, 0.18, 0.45), wood, yaw=yaw)
+    for lx in (-length / 2 + 0.5, length / 2 - 0.5):
+        B.box(P(lx, 0.5, 0.72), (0.3, 0.3, 1.45), iron, yaw=yaw)               # front leg
+        B.box(P(lx, -0.95, 1.55), (0.3, 0.3, 3.1), iron, yaw=yaw)              # back leg up to the backrest
+        B.box(P(lx, -0.2, 2.3), (0.25, 1.6, 0.22), iron, yaw=yaw)              # armrest
+        B.box(P(lx, 0.5, 2.0), (0.25, 0.25, 0.6), iron, yaw=yaw)
+    occluder(B.build())
+
+
+def picnic_table_box(loc, yaw=0.0):
+    """A built picnic table with its two benches, all on legs, 7 x 6 x 2.9 studs (rebuilt 2026-12-23 from Adria418's
+    fork; replaces the catalogue model). An occluder."""
+    x0, y0, z0 = loc
+    wood = mat("picnic_wood", "#b07040", 0.65)
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    B = Batch("picnic")
+    P = lambda lx, ly, z: (x0 + lx * c - ly * s_, y0 + lx * s_ + ly * c, z0 + z)  # noqa: E731
+    B.box(P(0, 0, 2.75), (7.0, 2.6, 0.3), wood, yaw=yaw)                     # table top
+    for ly in (-2.3, 2.3):
+        B.box(P(0, ly, 1.55), (7.0, 1.0, 0.25), wood, yaw=yaw)                 # benches
+    for lx in (-2.8, 2.8):
+        for ly in (-0.9, 0.9):
+            B.box(P(lx, ly, 1.3), (0.3, 0.3, 2.6), wood, yaw=yaw)              # table legs
+        for ly in (-2.3, 2.3):
+            B.box(P(lx, ly, 0.72), (0.3, 0.3, 1.44), wood, yaw=yaw)            # bench legs
+        B.box(P(lx, 0, 1.0), (0.25, 5.4, 0.25), wood, yaw=yaw)                 # cross brace
+    occluder(B.build())
 
 
 def park(rng, lk):
@@ -525,12 +769,12 @@ def park(rng, lk):
                    rng.choice(beds), 6)
     G.build()
     place("playground", (2.0, -40.0, 0.0), yaw=0, scale=0.42)
-    for x in (-22.0, -6.0, 10.0, 34.0):
-        place("park_bench", (x, -4.6, 0.0), yaw=180, occ=True)
+    for x in (-22.0, -6.0, 10.0, 34.0):                 # propinfo SEATS park "bench1".."bench4"
+        park_bench_box((x, -4.6, 0.0), yaw=0)
     for x in (-18.0, 18.0):
         place("bin", (x + 3.0, -4.5, 0.0), yaw=0, occ=True)
     for (x, y) in ((-16.0, 16.0), (14.0, 18.0), (40.0, 14.0)):
-        place("picnic", (x, y, 0.0), yaw=rng.uniform(-20, 20), occ=True)
+        picnic_table_box((x, y, 0.0), yaw=rng.uniform(-20, 20))
     for x in (-40.0, -8.0, 22.0, 52.0):
         place("lamp", (x, 4.2, 0.1), yaw=0, scale=0.9, occ=True)
         place("lamp", (x + 16, -4.2, 0.1), yaw=180, scale=0.9, occ=True)
@@ -574,7 +818,7 @@ def school_front(rng, lk):
     G = Batch("sf_ground")
     G.box((0, 0.25, 0.08), (900.0, 9.5, 0.16), concrete)                      # main sidewalk y -4.5 .. 5
     for k in range(-60, 61):
-        G.box((k * 6.0, 0.25, 0.165), (0.12, 9.5, 0.01), mat("joint", "#a9a5b0", 0.9))
+        G.box((k * 6.0, 0.25, 0.175), (0.12, 9.5, 0.01), mat("joint", "#a9a5b0", 0.9))   # clear of the top
     G.box((0, -4.7, 0.12), (900.0, 0.5, 0.24), mat("curb", "#e2dfe6", 0.8))
     G.box((0, -13.5, 0.03), (900.0, 17.0, 0.06), asphalt)                     # road y -22 .. -5
     G.box((0, -13.3, 0.07), (900.0, 0.25, 0.02), yellow)
@@ -587,7 +831,10 @@ def school_front(rng, lk):
     G.box((0, -31.0, 0.08), (12.0, 10.0, 0.16), concrete)                     # walk to the doors
     G.build()
     # school building: two storeys of red brick, white trim, rows of windows, entrance with canopy
-    brick = _brick_mat("school_brick", "#c4523f", "#b14634", "#efe2da", scale=1.4)
+    if lk.get("stable_background"):               # plan "stable_background": plain brick (no shimmer at distance)
+        brick = mat("school_masonry_smooth", "#b85449", 0.88)
+    else:
+        brick = _brick_mat("school_brick", "#c4523f", "#b14634", "#efe2da", scale=1.4)
     trim = mat("trim", "#ffffff", 0.5)
     glass = emit_mat("school_glass", "#bfe3ff", 1.1)
     frame = mat("frame", "#f4f4f4", 0.5)
@@ -596,11 +843,8 @@ def school_front(rng, lk):
     B.box((0, Y0 - 12.0, H / 2), (W, 24.0, H), brick)
     B.box((0, Y0 + 0.1, H + 0.6), (W + 1.0, 1.2, 1.2), trim)
     B.box((0, Y0 + 0.1, 11.8), (W, 0.6, 0.5), trim)
-    for row, z in enumerate((6.0, 17.6)):
-        for k in range(-11, 12):
-            x = k * 6.4
-            if (row == 0 and abs(x) < 9) or (row == 1 and abs(x) < 18):
-                continue
+    for z in (6.0, 17.6):                          # the same columns on both floors, 9.8 apart (a clear wall gap
+        for x in [sx * (13.0 + 9.8 * n) for sx in (-1, 1) for n in range(7)]:   # between), none by the door or sign
             B.box((x, Y0 + 0.08, z), (4.4, 0.25, 4.6), frame)
             B.box((x, Y0 + 0.2, z), (3.8, 0.1, 4.0), glass)
             B.box((x, Y0 + 0.24, z), (0.18, 0.1, 4.0), frame)
@@ -608,22 +852,25 @@ def school_front(rng, lk):
     # entrance: pillars, canopy, glass doors, steps
     B.box((0, Y0 + 0.2, 4.8), (11.0, 0.4, 9.6), frame)
     for k in (-1, 1):
-        B.box((k * 2.4, Y0 + 0.3, 4.3), (4.4, 0.2, 8.6), glass)
+        B.box((k * 2.4, Y0 + 0.46, 4.3), (4.4, 0.1, 8.6), glass)   # front face 0.1 proud of the frame (was coplanar: z-fighting)
+        B.box((k * 0.5, Y0 + 0.62, 4.6), (0.18, 0.1, 1.4), frame)   # door handles
         B.box((k * 6.6, Y0 + 5.0, 5.5), (1.2, 1.2, 11.0), trim)
+    B.box((0, Y0 + 0.58, 4.3), (0.3, 0.1, 8.6), frame)             # middle post between the doors
     B.box((0, Y0 + 3.0, 11.2), (16.0, 7.0, 0.8), trim)
-    for k in range(3):
-        B.box((0, Y0 + 1.0 + k * 1.0, 0.25 + k * 0.4), (14.0 - k * 0.0, 2.0, 0.5 + k * 0.8), concrete)
-    B.box((0, Y0 + 0.3, 15.0), (30.0, 0.3, 4.0), mat("school_sign", "#1d4ed8", 0.5))
+    for k in range(3):                                             # 3 real steps, the highest at the door
+        B.box((0, Y0 + 1.6 + k * 1.4, 0.36 - k * 0.1), (12.0 + k * 1.0, 1.4, 0.72 - k * 0.2), concrete)
+    B.box((0, Y0 + 0.3, 15.6), (20.4, 0.3, 3.4), mat("school_sign", "#1d4ed8", 0.5))   # clear of the windows
     B.build()
-    text("MAPLE HILL SCHOOL", (0, Y0 + 0.5, 15.0), 2.2, "#ffffff", rot=(math.radians(90), 0, math.radians(180)))
+    text("MAPLE HILL SCHOOL", (0, Y0 + 0.5, 15.6), 1.75, "#ffffff", rot=(math.radians(90), 0, math.radians(180)))
     # grounds between the road and the school: hedges, flagpole, sign, trees, bike rack, bus
     flag = Batch("flag")
     flag.box((-22.0, -29.0, 9.0), (0.35, 0.35, 18.0), mat("pole", "#d9dde5", 0.3))
     flag.box((-20.2, -29.0, 16.4), (3.4, 0.08, 2.2), mat("flag", "#ef4444", 0.6))
     flag.box((-21.3, -29.0, 16.95), (1.2, 0.09, 1.1), mat("flag2", "#2563eb", 0.6))
     flag.box((24.0, -27.5, 2.6), (12.0, 0.6, 3.4), mat("signboard", "#14532d", 0.6))
-    flag.box((19.0, -27.5, 0.8), (0.6, 0.6, 1.6), concrete)
-    flag.box((29.0, -27.5, 0.8), (0.6, 0.6, 1.6), concrete)
+    # sign posts: 0.5 deep inside the 0.6-deep board, so where they run up into it no faces share a plane (z-fighting)
+    flag.box((19.0, -27.5, 0.8), (0.6, 0.5, 1.6), concrete)
+    flag.box((29.0, -27.5, 0.8), (0.6, 0.5, 1.6), concrete)
     for k in range(6):
         flag.box((-40.0 + k * 1.4, -29.5, 1.0), (0.15, 2.4, 2.0), mat("rack", "#64748b", 0.4))
     flag.build()
@@ -654,13 +901,18 @@ def school_front(rng, lk):
     bs.box((12.0, -3.8, 4.0), (0.2, 0.2, 8.0), mat("pole2", "#94a3b8", 0.3))
     bs.box((12.0, -3.8, 7.4), (1.6, 0.1, 1.2), mat("busstop", "#facc15", 0.5))
     bs.build()
-    place("park_bench", (30.0, 3.9, 0.16), yaw=180, occ=True)
+    park_bench_box((30.0, 3.9, 0.16), yaw=0)            # faces +y like the park's: SEATS "bench" yaw 0
     for x in (-40.0, 70.0):
         place("mailbox", (x, 4.2, 0.16), yaw=180, occ=True)
 
 
-def school_bus(loc=(0, 0, 0), yaw=0.0):
-    """Blocky Roblox-style school bus, front toward +x at yaw 0, 38 x 8.6 x 10.5 studs. Returns the root empty."""
+BUS_STEP = (12.0, 4.3 + 0.45, 1.6)   # door=True: top step (bus-local x, y, z) where someone stands "in the bus door"
+
+
+def school_bus(loc=(0, 0, 0), yaw=0.0, door=False):
+    """Blocky Roblox-style school bus, front toward +x at yaw 0, 38 x 8.6 x 10.5 studs. Returns the root empty.
+    door=True (Rotten Egg, 2026-12-14): the +y-side door stands open (a dark doorway, the two glass leaves folded
+    back) with two steps sticking out of it; BUS_STEP is the top step, where a kid stands in the doorway."""
     root = bpy.data.objects.new("bus", None)
     bpy.context.scene.collection.objects.link(root)
     yel, blk = mat("bus_yellow", "#ffb81c", 0.45), mat("bus_black", "#1b1b1f", 0.5)
@@ -681,7 +933,19 @@ def school_bus(loc=(0, 0, 0), yaw=0.0):
             B.box((-14.5 + k * 3.35, y, z0 + 6.4), (2.7, 0.08, 2.6), glass)
         for zz in (z0 + 4.4, z0 + 2.6, z0 + 0.9):                        # black rub rails
             B.box((-2.0, y, zz), (L, 0.1, 0.32), blk)
-        B.box((12.0, y, z0 + 4.2), (1.6, 0.1, 6.6), glass)               # door
+        if door and side > 0:                                            # open door: dark doorway + folded leaves
+            B.box((12.0, y + 0.01, z0 + 3.6), (2.4, 0.1, 7.2), mat("bus_inside", "#141418", 0.9))
+            B.box((12.0, y + 0.03, z0 + 7.3), (2.6, 0.12, 0.25), chrome)                  # door header
+            for sx in (-1, 1):
+                B.box((12.0 + sx * 1.3, y + 0.7, z0 + 3.6), (0.1, 1.3, 7.0), glass)       # leaves folded out
+                B.box((12.0 + sx * 1.3, y + 0.7, z0 + 3.6), (0.16, 1.4, 0.2), chrome)
+            step = mat("bus_step", "#3a3d44", 0.7)
+            B.box((12.0, y + 0.45, 1.6 - 0.35), (2.4, 0.9, 0.7), step)                    # top step (z 1.6)
+            B.box((12.0, y + 1.35, 0.8 - 0.37), (2.4, 0.9, 0.74), step)                   # bottom step (z 0.8)
+            for zz, yy in ((1.6, y + 0.03), (0.8, y + 0.93)):
+                B.box((12.0, yy, zz - 0.02), (2.4, 0.08, 0.06), mat("bus_edge", "#facc15", 0.5))   # yellow nosing
+        else:
+            B.box((12.0, y, z0 + 4.2), (1.6, 0.1, 6.6), glass)           # door
     B.box((-17.25, 0, z0 + 6.4), (0.1, W - 2.0, 2.6), glass)             # back window
     for side in (-1, 1):
         B.box((18.0, side * 3.2, z0 + 2.6), (0.15, 1.0, 0.8), light)      # headlights
@@ -712,14 +976,63 @@ def school_bus(loc=(0, 0, 0), yaw=0.0):
     return root
 
 
-def turkey(loc=(0, 0, 0), yaw=0.0, scale=1.0, style="turkey"):
-    """Blocky Roblox-style turkey, faces +y at yaw 0, ~3.6 studs tall (a kid-sized character). Root empty."""
+def pigeon(loc=(0, 0, 0), yaw=0.0, scale=1.0, hat=False):
+    """Blocky Roblox-style pigeon, faces +y at yaw 0, ~3.3 studs tall and ~4.6 long at scale 1 (plans use ~0.35).
+    Its own build, not a grey turkey (it read as one): a plump HORIZONTAL body leaning forward, a small
+    head low on a short thick neck with the green/purple sheen, blue-grey wings with two black bars, a flat tail
+    straight out the back with a dark tip, a dark beak with the white cere, orange eyes on the sides, short pink
+    legs. Root empty (named "turkey": plan_story/shot_check treat pigeons as turkey props).
+    hat (style "pigeon:hat"): a little black top hat with a teal band (samjennings975-oss's fork)."""
     root = bpy.data.objects.new("turkey", None)
     bpy.context.scene.collection.objects.link(root)
-    if style == "pigeon":                                   # grey pigeon: same build, no fan, pink feet
-        brown, dark = mat("pg_body", "#8c94a3", 0.7), mat("pg_dark", "#5d6573", 0.7)
-    else:
-        brown, dark = mat("tk_brown", "#7a4a26", 0.7), mat("tk_dark", "#4e2e16", 0.7)
+    body, belly = mat("pg_body", "#9aa3b0", 0.7), mat("pg_belly", "#aeb5c0", 0.7)
+    wing, head = mat("pg_wing", "#a9b2c0", 0.7), mat("pg_head", "#5c6677", 0.7)
+    dark, bar = mat("pg_dark", "#4a5160", 0.7), mat("pg_bar", "#1d2027", 0.6)
+    green, purple = mat("pg_green", "#3a9d7a", 0.35), mat("pg_purple", "#7d4fa0", 0.35)   # the neck sheen
+    pink, beak = mat("pg_pink", "#d9707e", 0.5), mat("pg_beak", "#34363b", 0.5)
+    white, eye, blk = mat("tk_white", "#ffffff", 0.4), mat("pg_eye", "#f07a20", 0.4), mat("tk_black", "#111111", 0.4)
+    B = Batch("pigeon")
+    for sx in (-1, 1):
+        B.box((sx * 0.35, 0.3, 0.42), (0.18, 0.18, 0.7), pink)                  # short legs
+        B.box((sx * 0.35, 0.55, 0.05), (0.42, 0.6, 0.1), pink)                  # feet
+    B.box((0, -0.1, 1.35), (1.7, 2.7, 1.3), body)                               # the plump body, lying long
+    B.box((0, 0.95, 1.5), (1.55, 0.95, 1.45), belly)                            # puffed chest, leaning forward
+    B.box((0, -1.3, 1.5), (1.25, 0.8, 0.85), body)                              # rump, down to the tail
+    B.box((0, -2.05, 1.6), (1.0, 1.3, 0.22), body)                              # flat tail, straight out the back
+    B.box((0, -2.75, 1.6), (1.05, 0.3, 0.24), bar)                              # its dark tip band
+    for sx in (-1, 1):
+        B.box((sx * 0.9, -0.3, 1.55), (0.22, 2.2, 1.0), wing)                   # folded wings
+        for wy in (-0.25, -0.75):
+            B.box((sx * 1.03, wy, 1.5), (0.05, 0.2, 0.85), bar)                 # the two black wing bars
+        B.box((sx * 0.85, -1.55, 1.65), (0.2, 0.7, 0.75), dark)                 # dark wing tips over the rump
+    B.box((0, 1.15, 2.15), (1.1, 0.95, 0.45), green)                            # short thick neck: green ...
+    B.box((0, 1.2, 2.5), (1.0, 0.9, 0.3), purple)                               # ... then purple
+    B.box((0, 1.35, 2.95), (0.8, 0.85, 0.7), head)                              # small head, low
+    B.box((0, 1.92, 2.85), (0.22, 0.4, 0.18), beak)                             # beak
+    B.box((0, 1.82, 2.98), (0.26, 0.16, 0.1), white)                            # the white cere at its base
+    for sx in (-1, 1):
+        B.box((sx * 0.41, 1.55, 3.02), (0.04, 0.24, 0.24), eye)                 # eyes on the sides of the head
+        B.box((sx * 0.43, 1.57, 3.02), (0.03, 0.11, 0.11), blk)
+    if hat:                                                                     # top hat on the small head
+        B.box((0, 1.3, 3.35), (1.2, 1.2, 0.1), blk)                             # brim
+        B.box((0, 1.3, 3.53), (0.78, 0.78, 0.26), mat("pg_hatband", "#22b8c4", 0.5))
+        B.box((0, 1.3, 3.98), (0.76, 0.76, 0.66), blk)                          # crown
+    for o in B.build():
+        o.parent = root
+    root.location = loc
+    root.rotation_euler = (0, 0, math.radians(yaw))
+    root.scale = (scale, scale, scale)
+    return root
+
+
+def turkey(loc=(0, 0, 0), yaw=0.0, scale=1.0, style="turkey"):
+    """Blocky Roblox-style turkey, faces +y at yaw 0, ~3.6 studs tall (a kid-sized character). Root empty.
+    style "pigeon": pigeon() (its own build)."""
+    if str(style).split(":")[0] == "pigeon":               # "pigeon:hat" = in a top hat
+        return pigeon(loc, yaw, scale, hat="hat" in str(style).split(":")[1:])
+    root = bpy.data.objects.new("turkey", None)
+    bpy.context.scene.collection.objects.link(root)
+    brown, dark = mat("tk_brown", "#7a4a26", 0.7), mat("tk_dark", "#4e2e16", 0.7)
     orange, red = mat("tk_orange", "#f39a1e", 0.5), mat("tk_red", "#d9262c", 0.5)
     yel, white, blk = mat("tk_yellow", "#f6c445", 0.5), mat("tk_white", "#ffffff", 0.4), mat("tk_black", "#111111", 0.4)
     B = Batch("turkey")
@@ -736,7 +1049,7 @@ def turkey(loc=(0, 0, 0), yaw=0.0, scale=1.0, style="turkey"):
         B.box((sx * 0.45, 0.1, 0.45), (0.22, 0.22, 0.9), orange)   # legs
         B.box((sx * 0.45, 0.35, 0.06), (0.5, 0.7, 0.12), orange)   # feet
     cols = [red, orange, yel, brown, yel, orange, red]
-    for k in (range(7) if style != "pigeon" else ()):             # fan tail
+    for k in range(7):                                             # fan tail
         a = math.radians(-75 + k * 25)
         r_ = 1.9
         cx, cz = math.sin(a) * r_, 2.3 + math.cos(a) * r_
@@ -753,5 +1066,5 @@ def turkey(loc=(0, 0, 0), yaw=0.0, scale=1.0, style="turkey"):
 
 
 def build(name, rng, lk):
-    {"school_hall": school_hall, "cafeteria": cafeteria, "bedroom": bedroom, "park": park,
+    {"school_hall": school_hall, "cafeteria": cafeteria, "bedroom": bedroom, "bedroom_classic": bedroom_classic, "park": park,
      "school_front": school_front}[name](rng, lk)

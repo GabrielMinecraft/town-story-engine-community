@@ -1,0 +1,11 @@
+{
+  "use": "flying, floating up into the sky at dawn, high above the town, rising past rooftops, sky, the moon in the sky",
+  "look": "dawn",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-8, -4, 8, 6],
+  "lanes": [],
+  "spots": [],
+  "marks": {"town_z": -90.0, "moon_far": [0.0, -60.0, 20.0]},
+  "notes": "No ground near the actors: keep everyone flying (\"flying\" heights >= 0 are fine; the town is 90 studs down). Moon: moon_face creature ~60 studs behind (-y), z ~20, \"solid\": true."
+}

@@ -1,0 +1,15 @@
+{
+  "use": "living room, christmas morning, opening presents, couch, christmas tree, fireplace, family at home, lounge",
+  "look": "cozy",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-8, -1, 8, 7],
+  "lanes": [],
+  "spots": [[-12.5, 4, 150], [12.5, 5, 210]],
+  "marks": {
+    "couch": [0.0, -2.0, 0.0], "couch_front_leg": [1.9, -1.2, 0.2], "ceiling_z": 11.0,
+    "tree": [10.5, -7.5, 0.0], "gift_pile": [9.0, -3.6, 0.0], "fireplace": [-10.5, -11.0, 0.0],
+    "window": [0.0, -11.8, 7.0], "side_table_top": [-4.6, -2.2, 1.72]
+  },
+  "notes": "Camera from +y. +x = screen-left. The couch is NOT part of the set: put {\"prop\": \"couch\", \"pos\": [0, -2]} in every living-room beat; sit on couch_l / couch_m / couch_r (moves/chain.prop_seat) and tether from \"couch\". The ceiling (z 11) stays for cameras below it."
+}

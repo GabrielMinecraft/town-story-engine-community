@@ -1,0 +1,9 @@
+{
+  "use": "city alleyway, brick buildings, secret meeting, chase in an alley, urban street corner",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": ["amb_street", 30],
+  "stage": [-7, -14, 7, 10],
+  "lanes": [[0, -24, 0, 22]],
+  "spots": [[-6.0, -8.0, 25], [6.0, -10.0, -25]]
+}

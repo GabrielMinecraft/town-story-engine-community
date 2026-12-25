@@ -37,12 +37,26 @@ def num(n):
     return num(n // 10 ** 6) + ["million"] + (num(n % 10 ** 6) if n % 10 ** 6 else [])
 
 
+def year(n):
+    """1100-2099 read the way people say years: 2019 "twenty nineteen", 1980 "nineteen eighty", 1900 "nineteen
+    hundred", 1905 "nineteen oh five"; 2000-2009 stay "two thousand (five)". The aligner needs the words the voice
+    really said (go_ahead's "from 2019" broke the alignment of everything after it)."""
+    if 2000 <= n <= 2009:
+        return num(n)
+    hi, lo = divmod(n, 100)
+    return num(hi) + (["hundred"] if lo == 0 else ["oh"] + num(lo) if lo < 10 else num(lo))
+
+
 def spoken(tok):
     out = []
     for part in re.split(r"-", tok):
         m = re.fullmatch(r"(\$?)(\d+)(%?)(st|nd|rd|th|s)?", part)
         if m:
-            out += num(int(m.group(2))) + (["dollars"] if m.group(1) else []) + (["percent"] if m.group(3) else [])
+            n = int(m.group(2))
+            if not (m.group(1) or m.group(3) or m.group(4) in ("st", "nd", "rd", "th")) and 1100 <= n <= 2099:
+                out += year(n)
+                continue
+            out += num(n) + (["dollars"] if m.group(1) else []) + (["percent"] if m.group(3) else [])
         elif part:
             out.append(part)
     return [re.sub(r"[^a-z']", "", p) for p in out if re.sub(r"[^a-z']", "", p)]
@@ -96,9 +110,21 @@ def tidy(a, sr, max_pause=None):
     return np.concatenate(parts)
 
 
+WIDE_BEAMS = dict(beam=1e-300, wbeam=1e-200, pbeam=1e-300, maxhmmpf=-1, maxwpf=-1)
+TAIL_BACK = (0, 2, 4)          # tail re-align starts: after the last good word, and 2 / 4 words before it
+
+
+def good(x):
+    return x is not None and x[1] - x[0] >= 0.04
+
+
 def aligner():
+    """align(a, toks) -> [[start, end] or None per token]. Passes, best kept (2026-12-22, measured on all clips):
+    1. default beams: aligned 12 of 21 videos with no misses at all; 2. the old wide beams when (1) missed words
+    (default beams found nothing in some, e.g. achoo); 3. a missing tail (the decoder loses its path near the end
+    and drops every word after: 7-21 words in 7 videos) is re-aligned on the leftover audio alone, from a few
+    starting words, both beam widths. What is still missing, fill() spreads over the speech."""
     from pocketsphinx import Decoder
-    d = Decoder(samprate=16000, loglevel="FATAL", beam=1e-300, wbeam=1e-200, pbeam=1e-300, maxhmmpf=-1, maxwpf=-1)
     L = dict(a="AE", b="B", c="K", d="D", e="EH", f="F", g="G", h="HH", i="IH", j="JH", k="K", l="L", m="M", n="N", o="OW",
              p="P", q="K", r="R", s="S", t="T", u="AH", v="V", w="W", x="K S", y="Y", z="Z")
     DG = dict(sh="SH", ch="CH", th="TH", ph="F", ck="K", ng="NG", ee="IY", oo="UW", ou="AW", ow="OW", ai="EY", ay="EY",
@@ -115,9 +141,12 @@ def aligner():
                 i += 1
         return " ".join(o) or "AH"
 
-    def align(a, toks):
-        """a: float mono at SR. Returns [[start, end] or None per token]."""
+    def run(a, toks, wide):
+        """One forced-alignment pass with a fresh decoder (its live normalisation must not carry over)."""
         import difflib
+        if not toks or len(a) < SR * 0.1:
+            return [None] * len(toks)
+        d = Decoder(samprate=16000, loglevel="FATAL", **(WIDE_BEAMS if wide else {}))
         pcm = (np.clip(resample_poly(a, 2, 3), -1, 1) * 32767).astype(np.int16).tobytes()      # 24k -> 16k
         seq = []
         for i, t in enumerate(toks):
@@ -140,12 +169,54 @@ def aligner():
                 ti = seq[i + k][0]; s, e = segs[j + k][1], segs[j + k][2]
                 T[ti] = [s, e] if T[ti] is None else [T[ti][0], e]
         return T
+
+    def count(T):
+        return sum(1 for x in T if good(x))
+
+    def align(a, toks):
+        """a: float mono at SR. Returns [[start, end] or None per token]."""
+        n = len(toks)
+        T = run(a, toks, False)
+        if count(T) < n:
+            T2 = run(a, toks, True)
+            if count(T2) > count(T):
+                T = T2
+        for _ in range(3):                         # a lost tail: re-align the leftover words on the leftover audio
+            ok = [i for i, x in enumerate(T) if good(x)]
+            last = ok[-1] if ok else -1
+            if last >= n - 1:
+                break
+            best, best_k = None, None
+            for back in TAIL_BACK:
+                k = max(0, last + 1 - back)
+                s0 = T[k][0] if back and good(T[k]) else (T[last][1] if last >= 0 else 0.0)
+                if back and not good(T[k]):
+                    continue
+                for wide in (False, True):
+                    R = [None if x is None else [x[0] + s0, x[1] + s0] for x in run(a[int(s0 * SR):], toks[k:], wide)]
+                    # judge by the words after the last good one (the restart words are aligned already)
+                    gain = sum(1 for x in R[last + 1 - k:] if good(x))
+                    if gain and (best is None or gain > best[0]):
+                        best, best_k = (gain, R), k
+                    if gain == n - 1 - last:
+                        break
+                if best and best[0] == n - 1 - last:
+                    break
+            if not best:
+                break
+            T = T[:last + 1] + best[1][last + 1 - best_k:]
+        return T
     return align
 
 
-def fill(T, toks, dur):
-    """Give sensible times to words the aligner skipped or squashed."""
+def fill(T, toks, dur, a=None):
+    """Give sensible times to words the aligner skipped or squashed. With the audio `a` (mono at SR), a run of
+    missing words is laid over the SPEECH in its gap (loud 10 ms frames), skipping the pauses, instead of evenly."""
     n = len(T)
+    loud = None
+    if a is not None and len(a):
+        db = envelope_db(a, SR)
+        loud = db > np.percentile(db, 95) - 38
     for i in range(n):
         if T[i] and T[i][1] - T[i][0] < 0.04:
             T[i] = None
@@ -166,10 +237,19 @@ def fill(T, toks, dur):
         s = T[i - 1][1] if i else 0.0
         e = T[j][0] if j < n else dur
         ws = [weight(t) for t in toks[i:j]]
-        t = s
-        for k in range(i, j):
-            dd = (e - s) * ws[k - i] / sum(ws)
-            T[k] = [t, t + dd]; t += dd
+        cum = np.cumsum([0.0] + ws) / sum(ws)                     # each word's share, start / end fractions
+        f0, f1 = int(round(s * 100)), int(round(e * 100))
+        seg = loud[f0:f1] if loud is not None else None
+        if seg is not None and seg.sum() >= 4 * (j - i):          # enough speech: 40 ms+ per word
+            idx = np.nonzero(seg)[0]                               # speech frames in the gap, in order
+            cut = [int(round(u * len(idx))) for u in cum]          # word k = speech frames idx[cut[k]:cut[k+1]]
+            for k in range(i, j):
+                fr = idx[cut[k - i]:max(cut[k - i] + 1, cut[k + 1 - i])]
+                st = max(s, f0 / 100 + fr[0] / 100)
+                T[k] = [st, min(e, max(st + 0.04, f0 / 100 + (fr[-1] + 1) / 100))]
+        else:
+            for k in range(i, j):
+                T[k] = [s + (e - s) * cum[k - i], s + (e - s) * cum[k + 1 - i]]
         i = j
     return T
 
@@ -225,7 +305,7 @@ def main():
                 print("voice: sped to %.2f words/s (x%.3f)" % (n_words / (len(a) / SR), k))
         toks = [t for ts in sent_toks for t in ts]
         dur = len(a) / SR
-        T = fill(aligner()(a, toks), toks, dur)
+        T = fill(aligner()(a, toks), toks, dur, a)
         times = [[round(LEAD + s0, 3), round(LEAD + e0, 3)] for s0, e0 in T]
         audio = np.concatenate([np.zeros(int(LEAD * SR), dtype=np.float32), a])
         report = [dict(text="(external voice: %s)" % os.path.basename(ext), words=n_words, seconds=round(dur, 2),
@@ -249,7 +329,7 @@ def main():
     for text, toks, a0, a in zip(sentences, sent_toks, takes, takes2):
         natural = len(a0) / SR
         dur = len(a) / SR
-        T = fill(align(a, toks), toks, dur)
+        T = fill(align(a, toks), toks, dur, a)
         times += [[round(pos + s, 3), round(pos + e, 3)] for s, e in T]
         report.append(dict(text=text, words=len(toks), seconds=round(dur, 2), natural_seconds=round(natural, 2),
                            speed=round(speed, 2), syllables_per_s=round(syllables(toks) / dur, 2)))

@@ -4,7 +4,10 @@ Make **"In this town..."** story videos: the vertical Roblox-style Shorts where 
 Blocky characters in real Roblox clothing, bouncy animation, a narrator, one-word captions, fast cuts. You
 describe the idea; **Claude writes it, stages it, voices it and renders it** on your own computer.
 
-![The 33 characters that come with it](assets/cast_lineup.jpg)
+![The 34 characters that come with it](assets/cast_lineup.jpg)
+
+This README describes release **1.2: Golden Lantern** (streaks, rewards and TikTok numbers). See all releases on the
+[milestones page](../../milestones).
 
 **Cost:** everything is free except Claude. You need a **Claude Pro plan** (or higher) to use Claude Code. Voices,
 music, Blender and all the tools are free.
@@ -14,6 +17,8 @@ music, Blender and all the tools are free.
 ## Start here (about 15 minutes, no coding)
 
 New to all of this? **[TUTORIAL.md](TUTORIAL.md)** walks through every click, with what you'll see at each step.
+Not sure which page you need, or want to change the engine itself? **[START_HERE.md](START_HERE.md)** points you
+to the right one.
 
 ### 1. Get Claude
 
@@ -46,6 +51,90 @@ Just talk to Claude:
 
 Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready for Shorts / TikTok / Reels).
 
+New here? Until your first upload, the dashboard's Home page shows a **Getting started** card that walks you through
+the first steps, from setup to that first upload. The full walkthrough is in [TUTORIAL.md](TUTORIAL.md).
+
+### 5. Your dashboard
+
+Say *"open the dashboard"* (or run `python make_video.py dashboard`). It's a page in your browser at
+**http://127.0.0.1:8765** that only works on your own computer, and it's where you check Claude's work.
+
+The pages are listed down the left side, in three groups. The **Find a video** box at the top (or press **/**) jumps
+straight to any video.
+
+**Make**
+
+- **Home** greets you with the best next step, then lists each video that's waiting on you (notes Claude hasn't
+  fixed yet, steps ready for your OK, renders in progress, check problems, videos ready to upload), each with its own
+  button. A red banner appears here if the picture check finds a new problem.
+- Home's **This week** card shows your weekly streak and one goal for the week, plus "Next to earn": the three
+  rewards you're closest to. Breaks, and one free week a month, keep the streak going. Under the streak, a mark counts
+  the weeks you kept your channel numbers up; it never costs you the streak. **Taking a break?** plans a break for this
+  week or next (**Take it back** undoes it). A "new rewards in the Studio" link shows when something new is unlocked.
+- The card also has a **weekly challenge** (for example, use a set no video has used yet). **Swap it** gives you a
+  different one, once a week.
+- Before your first upload, the **Getting started** card takes the place of This week.
+- The **Enter numbers** card lists the uploads whose channel numbers are due, each opening its form on the Channel
+  page.
+- From mid-December to mid-January, Home links to **Year in the Studio**, a recap of your year.
+- **Videos** shows all your videos as covers, with how far along each one is. Filter them by **All**, **In progress**
+  or **Uploaded**.
+- **Ideas** is your list of future videos, shown as a compact list (click a row to open it) or as cards. Each idea is
+  checked against your other ideas and videos so you don't make the same one twice.
+- **Studio** is a cartoon office that shows your videos being made. The assistant's real helpers sit at the desks,
+  the walls show your real numbers and notes, and the yellow **!** marks stand for work that's waiting. Your Golden
+  Lantern rewards live here too: trophies, lanterns by the doors, the Growth plaque and a certificate wall. New ones
+  sparkle once. The office's panel lists "Everything to earn", and the Growth desk lists your clean scripts and
+  records (quickest idea to upload, cleanest first check, best script score).
+
+**Each video's page**
+
+- A row of steps across the top shows how far the video has got. Under it, a **"your turn"** card says what to do
+  next, with a button for it.
+- On the left are the player and a strip of the video's beats (one beat per sentence). Click the strip to jump to a
+  beat. Press **T** to pause and leave a note about that exact moment.
+- The tabs on the right: **Beats** (each sentence with its key frames and check problems; **stage** lets you drag
+  the characters and camera into place on a map of the set), **Notes & approvals**, **Script & voice** (Claude can't
+  hear audio, so listen here; caption words whose timing was guessed are flagged for you to check), **Pictures**
+  (characters, sets and storyboard), **Upload**, **Planning** and **Logs**.
+- The **Upload** tab has the title, description and tags (with a counter for each limit), a TikTok caption box if you
+  post there, and a **Ledger** box to mark the video uploaded or scheduled for a date, with a note.
+- **Approve** each step or **leave a note** on a beat. Claude reads your notes and replies when they're fixed.
+- **Make a new preview**, or **redo one beat** after a fix (about a minute or two), and watch the progress bar.
+  Full-quality renders are still something you ask Claude for.
+
+**Library**
+
+- **Assets** has every character, set, model, prop, creature, pose, face, sound and music track, and shows which videos
+  use each one. Sets have a **3D** button so you can look around them. Assets > Characters > **New character** is a
+  form for making a new character.
+- **Moves** lists everything a beat can ask a character to do, each with a real line from your videos.
+- **Notes** collects what staging has taught so far, what worked on the channel, and what's planned next. **Edit**
+  changes a notes file right there; the old copy is kept in `my-notes/.backups/`.
+
+**Track**
+
+- **History** lists every video, newest first, with its numbers and the disk space it uses, plus a button to free
+  that space.
+- **Channel** is where you type in each upload's numbers from YouTube Studio, TikTok Studio, or both (pick in
+  Settings > Where you post; posting to both gives a tab per platform). Numbers are due on day 2 and day 7 after an
+  upload, and the page marks "day N due" and "not settled yet". It shows what the numbers say about hooks and video
+  length.
+- **Health** runs the picture check over every video and checks that this computer still has everything installed.
+- **Year in the Studio** is your yearly recap. It isn't in the side bar: open it from Home's banner, or at
+  <http://127.0.0.1:8765/#@year/2026> (also `python make_video.py progress --year 2026`).
+
+At the bottom of the side bar:
+
+- **Settings** shows one tab at a time: **Appearance** (three themes), **Voice**, **Captions** (style, colour,
+  watermark), **Music** (including loudness), **Rendering** (including the GPU backend), **Where you post** (YouTube,
+  TikTok or both), **Upload text** (the title pattern, description footer, tags and TikTok hashtags a new video's
+  Upload tab starts with), **Streaks & rewards**, **How the assistant talks** and **Keys**. Streaks & rewards has the
+  Golden Lantern switch (off hides the streak and rewards, but your progress is still counted), a chime for a new
+  reward, and the reminder: when channel numbers are due, Claude mentions it once a day at the start of a session.
+- **Shortcuts** (or press **?**) lists the keyboard shortcuts.
+- **Help** lists the guides, and the side bar shows which version you have.
+
 ---
 
 ## Free vs paid options
@@ -54,12 +143,13 @@ Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready f
 |---|---|---|
 | the brain (script, staging) | (needs Claude Pro) | Claude API key also works in Claude Code |
 | voice | **Microsoft voices** via edge-tts: free, no account | **Kokoro**: free, offline, runs on your PC · **ElevenLabs**: best quality, free plan ~10 min/month, then paid |
-| music | a soft background bed is made for you | drop any instrumental in `audio/music.mp3` (free: YouTube Audio Library, pixabay.com/music) |
+| music | a soft background bed is made for you | drop free instrumentals in `assets/music/` and every video uses them (free: YouTube Audio Library, pixabay.com/music) |
 | drawing the video | **Blender** (free) | |
-| characters | 33 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
+| characters | 63 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
 
-Change the voice in `settings.json` (Claude can do it for you: *"use a girl's voice"*, *"switch to Kokoro"*).
-Keys you add (ElevenLabs, Roblox) go in `keys.env`, which never leaves your computer.
+Change the voice on the dashboard's **Settings** page, or ask Claude (*"use a girl's voice"*, *"switch to
+Kokoro"*). Both write `settings.json`. Keys you add (ElevenLabs, Roblox) go in `keys.env`, which never leaves your
+computer. The dashboard only shows whether each key is set, never the key itself.
 
 **This project never asks for your Roblox password or browser cookie.** If any tool asks for your `.ROBLOSECURITY`
 cookie, don't give it: that's how accounts get stolen.
@@ -81,11 +171,33 @@ python setup_check.py --fix                         install / check everything
 python make_video.py demo                           test video -> bounce/clips/demo/out.mp4
 python make_video.py new my_video --text "In this town, ..."
 # write bounce/clips/my_video/plan.json  (format: top of bounce/tools/plan_story.py; example: examples/demo)
+python make_video.py scriptcheck my_video          check the script against the house rules first
 python make_video.py voice my_video --target 30     narration + word timings
 python make_video.py check my_video                 fix every problem it lists
+python make_video.py checkall                       the picture check on every video
+python make_video.py draft my_video                 tiny whole-video render: timing, cuts, captions
 python make_video.py preview my_video               quick look
 python make_video.py final my_video                 full quality
+python make_video.py final my_video --fast          full size, lighter lighting (much faster with no GPU)
+python make_video.py verify my_video                check the out.mp4 file (runs by itself after final)
+python make_video.py post my_video                  redo only the colour, captions and sound mix
+python make_video.py thumbnail my_video --auto      thumbnail.jpg from the best frame
+python make_video.py dub my_video_es                translated copy (needs beats_es.json)
+python make_video.py review my_video                your approvals and notes from the dashboard
+python make_video.py cleanup my_video               free the disk space a finished video uses
+python make_video.py ideas                          the ideas list (add / set / ref to change it)
+python make_video.py cast                           list the characters you can use
+python make_video.py progress                       Golden Lantern: streak, rewards, records
+python make_video.py progress --year 2026           Year in the Studio
+python make_video.py progress --break 2026-W52      plan a break week (--unbreak 2026-W52 undoes it)
+python make_video.py progress --reroll              swap this week's challenge
+python make_video.py progress --seen                mark new rewards as seen
+python make_video.py progress --remind              which channel numbers are due
+python make_video.py dashboard                      review page -> http://127.0.0.1:8765
 ```
+
+Full list, with every option: the top of [make_video.py](make_video.py) (`python make_video.py --help` gives the
+short form).
 
 How it works: `plan.json` says, for each sentence, where it happens, who stands where and what they do on which
 word. The engine animates it with spring physics, picks camera shots, adds extras, footsteps and effects, and
@@ -96,6 +208,11 @@ Blender renders it. Details: [bounce/STORY_PIPELINE.md](bounce/STORY_PIPELINE.md
 Tell Claude what happened (*"it says Blender was not found"*). The `setup` skill knows the usual fixes. Or run
 `python setup_check.py` and read the `[MISSING]` lines.
 
+## Roadmap
+
+Next up are **1.3: Silver Screen** and **1.4: Copper Wire**. What's in each is on the
+[milestones page](../../milestones).
+
 ## License
 
 The code and docs are MIT licensed (see [LICENSE](LICENSE)): use them, change them, make money with your videos.
@@ -103,3 +220,8 @@ Included third-party assets keep their own terms: Roblox avatar items and models
 creators (bundled so the tool works out of the box; use them under Roblox's terms); sound effects are from Kenney
 (CC0) and BigSoundBank (free, don't resell the raw sounds), see `assets/sfx/LICENSES.md`; ground textures are
 ambientCG (CC0); fonts Fredoka and Montserrat are SIL Open Font License. Not affiliated with Roblox.
+
+Pieces brought over from other people's forks, and where each came from (the fork reviews done for
+1.1: Neon Circuit), are listed in [CREDITS.md](CREDITS.md).
+What goes online, what to keep private and how to report a security problem: [SECURITY.md](SECURITY.md).
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).

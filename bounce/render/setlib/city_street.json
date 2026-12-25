@@ -1,0 +1,9 @@
+{
+  "use": "city, downtown, city street, sidewalk, shops and stores outside, restaurant outside, bus stop, traffic, crosswalk, buildings, skyscrapers, walking in the city, outside the office or the bank, rich guy, crowd on the street",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": ["amb_street", 30],
+  "stage": [-14, -3, 14, 8],
+  "lanes": [[-90, -1.8, 90, -1.8], [-90, 9.5, 90, 9.5]],
+  "spots": [[-19, 9.5, 160], [-17, 10.0, 210], [19, 10.0, 200], [21, 9.0, 150], [24, -1.0, 10], [31, -2.2, 0]]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "shadow",
+  "role": "a living shadow: dark, a little see-through, glowing eyes and no mouth (plan_story fades it 0.3; casts no shadow)",
+  "height": 1.0,
+  "body_colors": {
+    "head": "#101018",
+    "torso": "#101018",
+    "left_arm": "#101018",
+    "right_arm": "#101018",
+    "left_leg": "#101018",
+    "right_leg": "#101018"
+  },
+  "face": "assets/generated/faces_shadow/neutral.png",
+  "faces": "assets/generated/faces_shadow",
+  "accessories": []
+}

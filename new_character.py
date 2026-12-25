@@ -4,6 +4,7 @@ Mix and match from the characters you already have (works offline, no account ne
 
     python new_character.py sam --like ben --shirt-from mia --pants-from dad --hair-from zoe --skin tan
     python new_character.py coach --like dad --role "the gym coach" --height 1.1
+    python new_character.py dad_beach --variant-of dad --shirt-from ben     another outfit of dad
 
 Use any Roblox catalog item or account (needs the free ROBLOX_API_KEY in keys.env, see CHARACTERS.md):
 
@@ -52,6 +53,9 @@ def item(value):
     path = os.path.abspath(value)
     if not os.path.exists(path):
         sys.exit("Can't find the picture %s" % value)
+    rel = os.path.relpath(path, ROOT)
+    if not rel.startswith(".."):                      # inside the project: store it relative so it works anywhere
+        return rel.replace(os.sep, "/")
     return path
 
 
@@ -67,7 +71,12 @@ def main():
     ap.add_argument("--hair", action="append", default=[], help="catalog id of a hat/hair/accessory (repeatable)")
     ap.add_argument("--bald", action="store_true")
     ap.add_argument("--copy-user", help="copy what a Roblox account is wearing (needs ROBLOX_API_KEY)")
+    ap.add_argument("--variant-of", help="another outfit/look of this character (starts from them unless --like)")
     a = ap.parse_args()
+    if a.variant_of:
+        a.variant_of = a.variant_of.lower().strip()
+        spec_of(a.variant_of)                         # exits with the list of names if it doesn't exist
+        a.like = a.like or a.variant_of
 
     name = a.name.lower().strip()
     if not name.replace("_", "").isalnum():
@@ -78,12 +87,15 @@ def main():
     import build_avatar
     from rbx import fetch
     if a.copy_user:
-        build_avatar_copy(build_avatar, a.copy_user, name)
+        build_avatar_copy(build_avatar, a.copy_user, name, a.variant_of)
         return
 
     spec = spec_of(a.like or "ben")
     spec = dict(spec, name=name)
     spec.pop("source_user", None)
+    spec.pop("variant_of", None)                      # only a variant if asked (--variant-of)
+    if a.variant_of:
+        spec["variant_of"] = a.variant_of
     if a.role:
         spec["role"] = a.role
     if a.height:
@@ -132,7 +144,7 @@ def _undo(path, old, name):
         open(path, "w", encoding="utf8").write(old)
 
 
-def build_avatar_copy(build_avatar, user, name):
+def build_avatar_copy(build_avatar, user, name, variant_of=None):
     """Copy a Roblox account's outfit (public info) into a new classic character."""
     from rbx import fetch
     import urllib.request
@@ -142,15 +154,23 @@ def build_avatar_copy(build_avatar, user, name):
                                      headers={"Content-Type": "application/json", "User-Agent": "town-story-engine"})
         return json.loads(urllib.request.urlopen(req, timeout=30).read())
 
-    hit = call("https://users.roblox.com/v1/usernames/users", {"usernames": [user], "excludeBannedUsers": True})["data"]
-    if not hit:
-        sys.exit("No Roblox user named %r" % user)
+    if str(user).isdigit():
+        found = call("https://users.roblox.com/v1/users/%s" % user)
+        if found.get("errors"):
+            sys.exit("No Roblox user with id %r" % user)
+        hit = [{"id": found["id"], "name": found["name"]}]
+    else:
+        hit = call("https://users.roblox.com/v1/usernames/users", {"usernames": [user], "excludeBannedUsers": True})["data"]
+        if not hit:
+            sys.exit("No Roblox user named %r" % user)
     av = call("https://avatar.roblox.com/v2/avatar/users/%d/avatar" % hit[0]["id"])
     c3 = av.get("bodyColor3s") or {}
     col = lambda k: "#" + (c3.get(k) or "F5CDB0").lstrip("#")
     spec = dict(name=name, role="copied from %s" % hit[0]["name"], height=1.0,
                 body_colors={p: col(p.replace("_a", "A").replace("_l", "L") + "Color3") for p in PARTS},
                 face="assets/generated/faces_classic/neutral.png", accessories=[], shirt=None, pants=None)
+    if variant_of:
+        spec["variant_of"] = variant_of
     for x in av.get("assets", []):
         t = x["assetType"]["id"]
         if t == 11:

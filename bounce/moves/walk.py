@@ -420,8 +420,9 @@ def walk(a, t, x, y, scene=None, gait="walk", stop_at_end=True):
         if G.get("arm"):
             A = G["arm"] * (0.7 if k == 1 else 1.0)
             sgn = 1 if k % 2 == 1 else -1        # contact 1 = right foot forward -> left arm forward
-            a.move(tk + G["arm_lag"] - F, 2 * F, {"larm.swing": G["arm_fwd"] + sgn * A,
-                                                  "rarm.swing": G["arm_fwd"] - sgn * A}, ease="out")
+            trav = G.get("arm_travel", 2 * F)    # big walk (style_smooth.walk_big): the swing flows over the step
+            a.move(tk + G["arm_lag"] - F, trav, {"larm.swing": G["arm_fwd"] + sgn * A,
+                                                 "rarm.swing": G["arm_fwd"] - sgn * A}, ease=G.get("arm_ease", "out"))
         if gait == "carry" and k < n:
             a.move(tk, 1.5 * F, {"arms.swing": G["carry_swing"] - G["load_bob"]}, ease="out")
             a.move(tk + 1.5 * F, 2 * F, {"arms.swing": G["carry_swing"]}, ease="smooth")
@@ -455,6 +456,8 @@ def walk(a, t, x, y, scene=None, gait="walk", stop_at_end=True):
         _, rc = _leg_comp(0.0, rl)
         out = {"lleg.swing": lt, "rleg.swing": rt, "root.z": bob * w * bobn(tt), "torso.pitch": pb,
                "torso.roll": roll_l, "lleg.raise": -rc, "rleg.raise": rc}
+        if G.get("twist"):                         # big walk: the shoulders counter-rotate against the stride
+            out["torso.twist"] = G["twist"] * w * math.cos(math.pi * phi_at(tt - F))
         if G.get("swing_raise"):
             ue = 0.4 if ph >= n else 1.0          # the final half step lands at u = 0.4
             q = max(0.0, min(1.0, (ph - j - P["toe_off"]) / (ue - P["toe_off"])))

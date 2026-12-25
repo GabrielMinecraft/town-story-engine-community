@@ -1,0 +1,15 @@
+{
+  "use": "high over the town at night, in the giant's hand, the Old Year's palm, high over the rooftops, the town far below, midnight countdown from the sky, falling",
+  "look": "night_sky",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-6, -4, 6, 4],
+  "lanes": [],
+  "spots": [],
+  "marks": {
+    "palm_z": 0.0, "finger_lip": [-6.0, 0.0, 0.0], "heel": [6.5, 0.5, 0.0], "thumb": [2.2, -7.1, 5.2],
+    "town_z": -85.0, "square": [0.0, -15.0, -85.0], "clock_tower": [0.0, -22.0, -85.0], "fogg_house": [46.0, 6.0, -85.0],
+    "moon": [60.0, 520.0, 190.0]
+  },
+  "notes": "Camera from +y. +x = screen-left. The floor is the Old Year's left palm (top z 0, x -7..7, y -5.5..5.5): fingers curl up along -x (screen-right) into a ~2-stud lip, the thumb rises ~5 at the back (-y), the heel/wrist/robe cuff along +x. Actors on the palm need no perch. The palm piece is open-backed: never shoot from beyond its -y / +x edges. The town is 85 below: the square at (0, -15) with the gold clock tower at (0, -22), Fogg's house with the hole in its roof at (46, 6). No palm (the fall, the giant from below): beat \"look\": {\"base\": \"night_sky\", \"palm\": false}. The set is static: the walking bob and the town drifting past are camera / plan work."
+}

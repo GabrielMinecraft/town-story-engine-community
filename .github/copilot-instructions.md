@@ -1,0 +1,69 @@
+# Town Story Engine: instructions for GitHub agents
+
+This repo makes vertical "In this town..." Roblox-style story Shorts (30-150 s). Blender draws the pictures, Python does
+everything else. Full guide: `CLAUDE.md` (written for Claude Code, but the rules and commands apply to you too).
+The environment (Python deps, FFmpeg, Blender) is installed by `.github/workflows/copilot-setup-steps.yml`.
+
+## Commands
+
+```
+python setup_check.py                              is everything installed?
+python make_video.py cast                          list characters
+python make_video.py new <name> --script file.txt  start a video (bounce/clips/<name>/)
+python make_video.py voice <name> --target <sec>   narration + word timings (needs internet: edge-tts)
+python make_video.py check <name>                  staging problems: must report 0
+python make_video.py checkall                      picture check on every video vs my-notes/picture_baseline.json
+                                                   (run after editing picture_words.json; --save: new baseline)
+python make_video.py preview <name>                low-res render + contact sheets
+python make_video.py final <name>                  1080x1920 -> bounce/clips/<name>/out.mp4
+python make_video.py final <name> --fast           1080x1920, preview lighting (much faster without a GPU)
+python make_video.py verify <name>                 out.mp4 file check (runs after final): must report 0
+python new_character.py <name> --like <x> ...      new character (see CHARACTERS.md)
+```
+
+There is no unit-test suite. Validate changes with `python setup_check.py`, then `check` / `preview` on
+`examples/demo` (`python make_video.py demo`) or on a clip you touched.
+
+## Rules
+
+- Read `bounce/STORY_PIPELINE.md` and the docstring of `bounce/tools/plan_story.py` before changing staging, sets,
+  props, creatures or verbs. Read `my-notes/staging-issues.md` before staging a new plan.json.
+- Never read, print, log or commit `keys.env` or `settings.json` (private). `keys.example.env` / `settings.example.json`
+  are the templates. Roblox catalog items need `ROBLOX_API_KEY`; without it use `--shirt-from/--hair-from` mixes.
+- Clothes for a new character: search the Roblox catalog first, then borrow from the cast (`--shirt-from` etc.), and
+  only if both fail draw your own 585x559 template PNG (`--shirt`/`--pants`). Details: `.claude/skills/new-character`.
+- Rendered output is ignored by git (`bounce/clips/*/`, `bounce/out/`, `cast_lineup.png`). Do not commit it.
+  Hand-written sources worth committing: `my-notes/staging-issues.md`, `my-notes/research/`,
+  `my-notes/templates/`, `avatars_classic/*.json`, `assets/avatars_classic/<name>/`, `bounce/render/**`,
+  `bounce/core/**`, `bounce/tools/**`.
+- The user's own notes are private and gitignored: their scripts (`scripts/*.md`), music (`assets/music/*`), and
+  `my-notes/` ledger, channel stats, what-works, roadmap, reviewer log/rules and user-taste. Blank starters live in
+  `my-notes/templates/` (copied in when missing by `settings.seed_notes()`); change a template, never commit a copy.
+- Commit messages: Conventional Commits + gitmoji. One change per commit where practical. Layout:
+
+  ```
+  <type>(<scope>)[!]: :<gitmoji>: <imperative summary, ≤ 72 chars, no full stop>
+
+  <body: optional. Add it when the subject isn't enough: a few sentences or bullets on what changed and why,
+  what the user will notice, anything left out or still to do. Wrap at ~100 chars.>
+
+  BREAKING CHANGE: <what stops working / must be done differently, and how to adapt>
+  Closes #<issue>
+  ```
+
+  Footers go after a blank line, one per line, only when they apply: `BREAKING CHANGE:` for anything that changes
+  how an existing command, file or setting behaves (also add `!` after the type/scope, e.g. `feat(render)!:`);
+  `Closes #N` / `Fixes #N` / `Refs #N` for GitHub issues it resolves or touches (never invent issue numbers).
+  Pairs: `feat` :sparkles:, `fix` :bug:, `docs` :memo:, `refactor` :recycle:, `perf` :zap:, `style` :lipstick:,
+  `chore` :wrench: (config) / :card_file_box: (ledger, notes, data), `feat(assets)` :bento: (music, models, characters),
+  `revert` :rewind:, removals :fire:. Example: `fix(sets): :bug: stop school_front doors z-fighting with their frame`.
+  Reword a commit into this style only while it is unpushed; never rewrite pushed history without the user's OK.
+- Only commit when the user says so: finishing a task is not permission. Leave the changes uncommitted and say
+  they're ready. Never push unless asked.
+- A user-provided script is used word for word. Original characters/stories only; kid-safe cartoon peril.
+- House style: the rule is visible and something big moves in the first second; every place/object/action a line names
+  is on screen; no shot over 3 s; no back-of-head shots; `check` must pass.
+- Agents cannot hear audio: say so, and never claim the voice/music was verified.
+- After `preview`/`final`, add a row to `my-notes/video-ledger.md`. Log new staging traps in `my-notes/staging-issues.md`.
+- Rendering is slow (final: 5-30+ min). Prefer `check` and `preview`; only run `final` when asked.
+- Windows-first project (PowerShell paths in notes), but the code runs on Linux. Use `os.path`, no hard-coded drive paths.

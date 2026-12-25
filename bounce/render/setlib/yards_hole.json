@@ -1,0 +1,17 @@
+{
+  "use": "Leo's snowy roof with a hole burst through it, the attic dormer window, the roof at christmas dawn (yards_snow after the roof breaks)",
+  "look": "dawn",
+  "surface": "grass",
+  "ambience": ["amb_suburb", 32],
+  "regions": [[[-1.6, -8, 1.6, 21.5], "concrete"], [[13, -14, 23, 21.5], "concrete"], [[-4.5, -12, 4.5, -8.6], "wood"]],
+  "stage": [-11, -7, 12, 14],
+  "lanes": [],
+  "spots": [],
+  "marks": {
+    "porch": [0.0, -10.3, 0.9], "door": [0.0, -12.0, 0.9], "roof_hole": [-2.1, -16.5, 12.8],
+    "roof_hole_rect_x": [-4.0, -0.2], "attic_floor_z": 9.0,
+    "perch": [1.9, -16.4, 13.0], "dormer_sill": [7.0, -13.4, 10.6], "dormer_inside": [7.0, -16.0, 10.6],
+    "lawn_pit_centre": [-21.0, 0.0, -1.0], "lawn_pit_rect": [-24.0, -3.0, -18.0, 3.0], "fence_x": -13.5,
+    "snowbank": [16.5, 3.0, 0.0], "moon_land": [0.0, -1.0, 0.0], "ridge_z": 17.4, "roof_pitch_deg": 40
+  }
+}

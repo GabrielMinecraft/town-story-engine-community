@@ -1,0 +1,9 @@
+{
+  "use": "Mayor Plank's yard, a long wooden plank fence running to the horizon, backyard fence, a fence made of people, nailed into the fence",
+  "look": "day",
+  "surface": "grass",
+  "ambience": ["amb_park", 30],
+  "stage": [-10, -3, 10, 8],
+  "lanes": [[-60, 12.0, 60, 12.0]],
+  "spots": [[-12.0, 2.0, 25], [12.0, 6.0, -30]]
+}

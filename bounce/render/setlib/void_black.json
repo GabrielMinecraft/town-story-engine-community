@@ -1,0 +1,10 @@
+{
+  "use": "a black screen: only voices",
+  "look": "aerial",
+  "surface": "carpet",
+  "ambience": ["amb_house", 40],
+  "stage": [-12, -8, 12, 10],
+  "regions": [],
+  "lanes": [],
+  "spots": []
+}

@@ -1,0 +1,18 @@
+{
+ "id": 18641721460,
+ "name": "Old Fashioned Desk",
+ "size_studs": [
+  7.199999809265137,
+  3.299999250099063,
+  3.002999246120453
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 20,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

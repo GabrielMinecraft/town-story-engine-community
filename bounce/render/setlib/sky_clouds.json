@@ -1,0 +1,11 @@
+{
+  "use": "above the clouds, high in the sky, floating past clouds, thousands of feet up, sky",
+  "look": "sky_high",
+  "surface": "grass",
+  "ambience": null,
+  "stage": [-8, -4, 8, 6],
+  "lanes": [],
+  "spots": [],
+  "marks": {"cloud_sea_z": -30.0, "moon_far": [0.0, -60.0, 20.0]},
+  "notes": "No ground near the actors: keep everyone flying. The cloud sea is 30 studs down. Slide cloud props on paths for the rising illusion."
+}

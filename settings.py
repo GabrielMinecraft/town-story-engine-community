@@ -2,6 +2,13 @@
 
 settings.json and keys.env live next to this file. Both are optional: anything missing uses the defaults below.
 keys.env is never uploaded anywhere by these tools and is listed in .gitignore.
+
+    python settings.py level              show the user's experience level (beginner | advanced)
+    python settings.py level advanced     change it (only that key is touched; the rest of settings.json is kept)
+
+"level" sets how the assistant talks and works (CLAUDE.md "Who you are talking to"): beginner = plain words, no
+jargon, the assistant does everything; advanced = short and technical, real commands/paths/errors shown, more
+choices offered.
 """
 import glob
 import json
@@ -14,11 +21,47 @@ SETTINGS = os.path.join(ROOT, "settings.json")
 KEYS = os.path.join(ROOT, "keys.env")
 
 DEFAULTS = {
-    "voice": {"provider": "edge", "speed": 1.1,
-              "edge_voice": "en-US-AndrewNeural", "kokoro_voice": "am_puck", "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ"},
+    # stability / style: ElevenLabs only, 0..1 (ypv6wbr4mt-a11y's fork); lower stability = livelier, style = more acted
+    "voice": {"provider": "edge", "speed": 1.1, "pitch": 1.0, "clear": False,
+              "edge_voice": "en-US-AndrewNeural", "kokoro_voice": "am_puck", "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ",
+              "stability": 0.45, "style": 0.0},
     "blender": "",
     "render_jobs": 3,
+    "level": "beginner",
+    "theme": "studio_dark",
+    # Golden Lantern: gamify = the dashboard's game layer (This week card, year banner, Studio trophies,
+    # lanterns, plaque, celebrations); off hides it but progress is still counted. unlock_sound = a chime with a
+    # new unlock, off by default and separate from the Studio's own Sound button.
+    "gamify": True,
+    "unlock_sound": False,
+    # at the start of an assistant session, mention channel numbers that are due (once a day; the hook in
+    # .claude/settings.json runs make_video.py progress --remind --for-assistant)
+    "numbers_reminder": True,
+    # where you post: youtube and/or tiktok, the main one first (records and hook averages use it). The Channel
+    # page and Home's "Enter numbers" card ask for each one's numbers (tools/channel.py platforms()).
+    "platforms": ["youtube"],
+    # the final loudness pass (audio_tools/mix.py): standard (compressed, even) or dynamic (keeps whisper / shout
+    # contrast); a video's plan.json "loudness" wins
+    "loudness": "standard",
+    # what the Upload panel suggests for a video with no saved text yet (tools/upload.py load()): title_pattern
+    # ("{title} #shorts"; only {title}), a footer under the description, default YouTube tags (comma-separated) and
+    # TikTok hashtags (space-separated, each starting with #)
+    "upload": {"title_pattern": "", "footer": "", "tags": "", "tiktok_hashtags": ""},
 }
+LEVELS = ("beginner", "advanced")
+# the dashboard's looks (tools/themes.css has one block per theme; the Settings page picks one)
+THEMES = ("studio_dark", "block_party", "clean_light")
+
+
+def theme():
+    t = load().get("theme", "studio_dark")
+    return t if t in THEMES else "studio_dark"
+
+
+def flag(name):
+    """A true/false setting such as "gamify" or "unlock_sound" (true, "on", "yes", "1" count as on)."""
+    v = load().get(name, DEFAULTS.get(name, False))
+    return v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "on", "yes")
 
 
 def load():
@@ -33,6 +76,37 @@ def load():
     return cfg
 
 
+def set_value(name, value):
+    """Change one top-level key in settings.json, keeping everything else as it is."""
+    mine = json.load(open(SETTINGS, encoding="utf8")) if os.path.exists(SETTINGS) else {}
+    mine[name] = value
+    tmp = SETTINGS + ".tmp"
+    json.dump(mine, open(tmp, "w", encoding="utf8"), indent=2)
+    os.replace(tmp, SETTINGS)
+
+
+def update(changes):
+    """Write only the given keys into settings.json (a dict value such as "voice" is merged one level deep), keeping
+    every other key exactly as it is. Used by the dashboard's Settings page."""
+    mine = json.load(open(SETTINGS, encoding="utf8")) if os.path.exists(SETTINGS) else {}
+    for k, v in changes.items():
+        if isinstance(v, dict):
+            cur = mine.get(k) if isinstance(mine.get(k), dict) else {}
+            cur.update(v)
+            mine[k] = cur
+        else:
+            mine[k] = v
+    tmp = SETTINGS + ".tmp"
+    with open(tmp, "w", encoding="utf8") as f:
+        json.dump(mine, f, indent=2)
+    os.replace(tmp, SETTINGS)
+
+
+def level():
+    lv = load().get("level", "beginner")
+    return lv if lv in LEVELS else "beginner"
+
+
 def key(name):
     """A key from the environment or from keys.env (lines like NAME=value). Never printed."""
     if os.environ.get(name):
@@ -45,6 +119,26 @@ def key(name):
                 if k.strip() == name and v.strip().strip('"'):
                     return v.strip().strip('"')
     return None
+
+
+NOTES = os.path.join(ROOT, "my-notes")
+NOTE_TEMPLATES = os.path.join(NOTES, "templates")
+
+
+def seed_notes():
+    """Copy each blank starter in my-notes/templates/ into my-notes/ if it isn't there yet (the ledger, channel
+    numbers, reviewer notes...). Those copies are the user's own and gitignored; an existing file is never touched.
+    Returns the names it copied. Never raises: a missing or read-only folder just means nothing is copied."""
+    made = []
+    try:
+        for name in sorted(os.listdir(NOTE_TEMPLATES)):
+            src, dst = os.path.join(NOTE_TEMPLATES, name), os.path.join(NOTES, name)
+            if name != "README.md" and os.path.isfile(src) and not os.path.exists(dst):
+                shutil.copyfile(src, dst)
+                made.append(name)
+    except OSError:
+        pass
+    return made
 
 
 def blender_exe(required=True):
@@ -75,3 +169,14 @@ def _ver(path):
     import re
     m = re.search(r"Blender\s*([\d.]+)", path)
     return tuple(int(x) for x in m.group(1).split(".") if x) if m else (0,)
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    if args[:1] == ["level"] and len(args) == 1:
+        print(level())
+    elif args[:1] == ["level"] and len(args) == 2 and args[1] in LEVELS:
+        set_value("level", args[1])
+        print("level:", args[1])
+    else:
+        sys.exit("usage: python settings.py level [%s]" % "|".join(LEVELS))

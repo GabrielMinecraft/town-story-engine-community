@@ -1,0 +1,2114 @@
+/* The Studio page: a little pixel-art office of the pipeline, drawn on a canvas.
+ *
+ * An ES module like the rest of tools/dash/: the router (main.js) calls showStudio(), and calls S.studioStop
+ * (set here) when you leave the page. tools/dashboard.py serves it from disk on every load, so a change shows
+ * after a browser refresh (no restart), exactly like the page itself.
+ */
+
+import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn} from "./core.js";
+import {renderList} from "./list.js";
+import {ISTL} from "./ideas.js";
+import {makeLook} from "./studio_look.js";
+
+// ------------------------------------------------ studio: a little pixel office of the pipeline
+async function showStudio(){
+  S.current=null; setNav("studio"); renderList(false);
+  $("#main").innerHTML=`<div class="page studio">
+    <div class="phead"><div><h1>Studio</h1>
+      <p class="sub">A cartoon office of how your videos get made. The video characters, notes and yellow <b style="color:var(--accent)">!</b> are your real work.</p></div>
+      <div class="grow"></div>
+      <div class="stu-ctrls">
+        <button class="sm" id="stuZoomOut" hidden title="See the whole office again (Esc)">Zoom out</button>
+        <button class="ghost sm" id="stuPause" aria-pressed="false" title="Pause the cartoon office">Pause</button>
+        <button class="ghost sm" id="stuSpeed" title="Change how fast the cartoon moves">1&times; speed</button>
+        <button class="ghost sm" id="stuSound" aria-pressed="false" title="Tiny footsteps and typing sounds">Sound: off</button>
+        <button class="ghost sm" id="stuFit" aria-pressed="false" title="Shrink the office to fit your screen">Fit screen</button>
+        <button class="ghost sm" id="stuGuideBtn" title="How to read the office">Guide</button>
+      </div></div>
+    <div class="studio-grid">
+      <div>
+        <div class="stu-live idle" id="stuLive"><span class="dot"></span><span>Reading your videos...</span></div>
+        <div class="stu-today" id="stuToday"><b>Today at the studio</b><span>reading your videos...</span></div>
+        <div class="stu-notice" id="stuNotice">Director: starting the day.</div>
+        <div class="stu-render" id="stuRender" hidden></div>
+        <div class="stu-stage">
+          <div class="stu-wrap"><canvas id="stuCv" width="1680" height="1470" tabindex="0" aria-label="Top-down pixel office. Click a video character to approve a stop, run a check or start a preview for that video, a person for their job, an idea note in Ideas for the ideas page, or a room to see what that team has. Hover for labels. With the keyboard, use the arrow keys to move and Enter to open."></canvas></div>
+          <div class="stu-cheer" id="stuCheer" hidden role="region" aria-labelledby="stuCheerHead"></div>
+          <div class="stu-power" id="stuPower" hidden><div class="sign"><b>POWER CUT</b><span>The dashboard server isn't answering.<br>Trying again in a few seconds...</span></div></div>
+          <div class="stu-guide" id="stuGuide" hidden><div class="stu-guide-card" role="dialog" aria-labelledby="stuGuideH">
+            <h2 id="stuGuideH">Welcome to the studio</h2>
+            <p class="note" style="margin:0 0 10px">This is a little cartoon office of how your videos get made. Here is how to read it:</p>
+            <ul>
+              <li><b>Rooms</b> are the steps a video goes through, from Ideas to Upload.</li>
+              <li><b>The little people</b> are the team (a cartoon). Click one for their job.</li>
+              <li><b>Video characters</b> are your real videos. Click one to approve a stop, run <code>check</code> or start a preview without leaving the office.</li>
+              <li><b>Yellow !</b> means real work is waiting on you. Click it to deal with it here.</li>
+              <li><b>Lamps over rooms:</b> <span class="stu-lamp g"></span> working, <span class="stu-lamp a"></span> busy, <span class="stu-lamp r"></span> waiting on you, <span class="stu-lamp o"></span> quiet.</li>
+              <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
+              <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
+              <li><b>Red light turning in the Study:</b> the Health page's picture check found a new problem in a finished video. Click the Study, then open Health.</li>
+              <li><b>Grey shirts</b> are our real agents (<code>.claude/agents/</code>): the scriptwriter, reviewer, stager and the rest, at the desks where they do their work. Hover one for its model and job.</li>
+              <li${gameOn()?'':' hidden'}><b>Golden Lantern rewards:</b> a lantern hangs on a room's brass hook once its work earns one, your office shelf gets a trophy for each kind of milestone (bronze, silver, then gold; click your office for <b>everything still to earn</b> and how close you are), the frames on your office wall fill with a certificate for each first step (first voice, first upload and the rest), the Ideas room's whiteboard has this week's challenge pinned up (green once done), the Growth plaque names your best-retention video, and Growth keeps your <b>records</b> (quickest idea to upload, cleanest first check, best script score). A first clean script (scriptcheck passed before the voice, scorecard 15+) lights the Script room. New ones sparkle once. Hover a piece to see what it was for.</li>
+            </ul>
+            <p class="note" style="margin:0 0 12px">Keyboard: Tab to the office, use the arrow keys to move, and press Enter to open.</p>
+            <button class="ghost sm" id="stuGuideOk">Got it, let's look</button>
+          </div></div>
+        </div>
+        <p class="note stu-hint">Click a <b style="color:var(--accent)">video character</b> to approve, check or preview it right here, or a person, a note or a room to see more. Click a room to zoom in on it; Esc or a corridor zooms back out. Ctrl-click a video for its full page.</p>
+        <div class="stu-legend"><span><i class="stu-lamp g"></i> working</span><span><i class="stu-lamp a"></i> busy</span><span><i class="stu-lamp r"></i> waiting on you</span><span><i class="stu-lamp o"></i> quiet</span></div>
+        <div class="stu-mobile" id="stuMobile"></div>
+        <div class="stu-card stu-who" id="stuWho" aria-live="polite"><p class="role" style="margin:0">Pick a video, a person or a room.</p></div>
+      </div>
+      <aside>
+        <div class="stu-card first"><h2>Waiting on you</h2><div id="stuNeeds"><p class="note" style="margin:0">Reading your videos...</p></div></div>
+        <details class="stu-card" open><summary><h2>Studio log</h2></summary><ul class="stu-log" id="stuLog" style="margin-top:8px"><li>Reading your videos...</li></ul></details>
+        <details class="stu-card"><summary><h2>Office chatter</h2></summary><ul class="stu-log" id="stuComms" style="margin-top:8px"><li>Quiet for now.</li></ul></details>
+        <details class="stu-card"><summary><h2>Pipeline</h2></summary><div class="stu-flow" id="stuFlow" style="margin-top:10px"></div><p class="note" style="margin:10px 0 0">Every stop waits for your OK. Click a step to see the videos there.</p></details>
+        <details class="stu-card"><summary><h2>House rules</h2></summary><ol class="stu-rules" id="stuRules" style="margin-top:10px"></ol></details>
+      </aside>
+    </div></div>
+    <div class="stu-tip" id="stuTip"></div>`;
+  startStudio();
+}
+
+function startStudio(){
+  /* ---------------- office canvas engine (adapted from kimcm86's studio/office.html) ---------------- */
+  const SC=3, W=560, H=490;
+  const cv=$("#stuCv"), g=cv.getContext("2d");
+  g.imageSmoothingEnabled=false;
+  const P=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
+  const REDUCED=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /* ---------------- rooms (office pixels) ---------------- */
+  const HALL_X=8, CORS=[100,232,364], LAST_ROW=3;
+  const ROOMS=[
+   {id:'ceo',  n:'You',      title:'You (the boss)', x:16, y:4,  w:108,h:86, row:0, floor:'carpet', wall:'#7a2e25',
+    lead:'You', job:['Approve each stop when it looks right','Pick which ideas to make next','Watch the video and listen to the voice before upload'], out:[]},
+   {id:'gm',   n:'Control',  title:'Control room', x:124,y:4,  w:108,h:86, row:0, floor:'wood', wall:'#6d4c2e',
+    lead:'Director (Claude main session)', job:['Turn an idea or script into work orders','Fix review notes and check staging','Run voice, renders and upload prep'], out:['scripts/','my-notes/']},
+   {id:'legal',n:'Review',   title:'Review desk', x:232,y:4,  w:108,h:86, row:0, floor:'wood', wall:'#5b4a7a',
+    lead:'Review lead', job:['Show every stop and note that waits for you','Keep track of open notes and fixes','Send each video back for a re-check after a fix'], out:['review.json']},
+   {id:'study',n:'Study',    title:'Study & notes', x:340,y:4,  w:108,h:86, row:0, floor:'green', wall:'#3e6b3a',
+    lead:'Lead: Director', job:['Read the staging-issues log before staging','Keep the house style in STORY_PIPELINE.md','Write down each trap so it is not hit twice'], out:['my-notes/staging-issues.md']},
+   {id:'arch', n:'Archive',  title:'Archive', x:448,y:4,  w:108,h:86, row:0, floor:'light', wall:'#5a5f66',
+    lead:'Keeper: Director', job:['Keep the video ledger row by row','Store out.mp4 paths and upload status','Keep past scripts and plans'], out:['my-notes/video-ledger.md']},
+   {id:'meet', n:'Ideas',    title:'Ideas room', x:16, y:110,w:135,h:112,row:1, floor:'blue', wall:'#2d4a5e',
+    lead:'Pitch: Director', job:['Pitch ideas with a rule and a hook','Check each pitch against videos already made','Save every pitch to the ideas backlog'], out:['my-notes/ideas.json']},
+   {id:'plan', n:'Pre-pro',  title:'Pre-production', x:151,y:110,w:135,h:112,row:1, floor:'check', wall:'#3f6fb5',
+    lead:'Story lead', job:['Premise, beats, hook and ending','Pre-production docs before any render','Decide what sets and characters the script needs'], out:['preprod/','scripts/<name>.md']},
+   {id:'script',n:'Script',  title:'Script room', x:286,y:110,w:135,h:112,row:1, floor:'check', wall:'#3f6fb5',
+    lead:'Script lead', job:['Write the 40-150 s script','Short lines, easy to say and animate','Every line names something the camera can show'], out:['script.txt']},
+   {id:'sound',n:'Voice',    title:'Voice booth', x:421,y:110,w:135,h:112,row:1, floor:'check', wall:'#c86a1c',
+    lead:'Voice lead', job:['Narration with the free voice by default','Word timings for every beat','Keep the voice louder than the music'], out:['audio/vo.wav','timings.json']},
+   {id:'rvc',  n:'Cast',     title:'Cast room', x:421,y:242,w:135,h:112,row:2, floor:'check', wall:'#a8457f',
+    lead:'Cast lead', job:['Cast sheet: who is in the video','Faces, outfits, hands, cropping','Make sure nobody is hidden or tiny'], out:['cast_sheet.jpg']},
+   {id:'rndv', n:'Sets lab', title:'Sets & animation lab', x:286,y:242,w:135,h:112,row:2, floor:'lab', wall:'#1f8a76',
+    lead:'Sets lead (animation)', job:['Build sets and props the script asks for','Smooth moves: anticipation, follow-through','Reuse models from assets/models first'], out:['bounce/render/setlib/','assets/models/']},
+   {id:'rndc', n:'Character',title:'Character lab', x:151,y:242,w:135,h:112,row:2, floor:'lab', wall:'#1f8a76',
+    lead:'Character lead', job:['Build a new character when the script needs one','Outfits, faces and poses','Keep the cast sheet up to date'], out:['new_character.py','CHARACTERS.md']},
+   {id:'rvv',  n:'Staging',  title:'Staging & storyboard', x:16,y:242,w:135,h:112,row:2, floor:'check', wall:'#a8457f',
+    lead:'Staging lead', job:['Every line plays in the place it names','No overlaps, no back-of-head shots','Storyboard sheets for your OK'], out:['sets_sheet.jpg','sheet_*.jpg']},
+   {id:'prod', n:'Render',   title:'Render floor', x:16,y:374,w:180,h:112,row:3, floor:'check', wall:'#c86a1c',
+    lead:'Render lead', job:['Stage plan.json, then run check','Preview first, then the 1080x1920 final','Re-render only the beats that changed'], out:['plan.json','bounce/clips/<name>/']},
+   {id:'copy', n:'Upload',   title:'Upload desk', x:196,y:374,w:180,h:112,row:3, floor:'check', wall:'#55616e',
+    lead:'Upload lead', job:['Thumbnail, title and description','Upload checklist and ledger status','You do the upload yourself'], out:['upload.json','thumbnail.jpg']},
+   {id:'grow', n:'Growth',   title:'Growth desk', x:376,y:374,w:180,h:112,row:3, floor:'check', wall:'#5f8f2e',
+    lead:'Growth lead', job:['Titles that tell the truth','Watch what the numbers say','No clickbait'], out:['my-notes/video-ledger.md']},
+  ];
+  ROOMS.forEach(r=>{r.dx=r.x+Math.floor(r.w/2)});
+  const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
+  // the Archive's uploaded videos line up on a fixed shelf grid instead of scattering to find empty floor
+  // the Archive's 6 stand shoulder to shoulder in two tight groups of 3, close to the door, with room for it between them
+  const ARCH_SPOTS=(()=>{const r=RM.arch,y=r.y+76,sp=13,sides=[r.dx-26,r.dx+26];return sides.flatMap(cx=>[-1,0,1].map(o=>({x:cx+o*sp,y})));})();
+
+  /* ---------------- staff ---------------- */
+  const TC={ceo:'#e0b040',gm:'#e8604c',legal:'#8a63d2',plan:'#3f8efc',script:'#3f8efc',rndv:'#20b39a',rndc:'#20b39a',
+            prod:'#f08a24',sound:'#f08a24',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57'};
+  const SUB='#c9c4b8';                                   // the agents' grey shirt: no team colour may match it
+  // [name, role, agent]: a worker with an agent is one of our real subagents (.claude/agents/), named after it
+  // and in the grey shirt; only real agents wear grey. If its file is gone (/api/agents doesn't list it), the
+  // worker goes back to being ordinary crew under its crew name. An agent that works in two rooms has a desk in
+  // each (the scriptwriter pitches in Pre-production and writes in Script; the reviewer reviews in Staging and at
+  // the Review desk), so every room still shows who does its work.
+  const STAFF_DEF={
+   ceo:[['You','Boss']],
+   gm:[['Director','Director'],['Deputy','Crew']],
+   legal:[['Review lead','Team lead'],['Stop checker','Crew','reviewer'],['Commit checker','Crew','change-reviewer']],
+   arch:[['Archivist','Crew']],
+   plan:[['Story lead','Team lead'],['Pitch writer','Crew','scriptwriter'],['Beat mapper','Crew']],
+   script:[['Script lead','Team lead'],['Line writer','Crew','scriptwriter'],['Picture checker','Crew']],
+   rndv:[['Sets lead','Team lead'],['Set builder','Crew','asset-builder'],['Test renderer','Crew']],
+   rndc:[['Character lead','Team lead'],['Model maker','Crew','character-builder'],['Outfit fitter','Crew']],
+   prod:[['Render lead','Team lead'],['Frame checker','Crew'],['Queue runner','Crew'],['Tester','Crew','engine-dev']],
+   sound:[['Voice lead','Team lead'],['Timing checker','Crew']],
+   rvc:[['Cast lead','Team lead'],['Outfit checker','Crew'],['Sheet printer','Crew','character-builder']],
+   rvv:[['Staging lead','Team lead'],['Overlap checker','Crew','stager'],['Sheet checker','Crew','reviewer']],
+   copy:[['Upload lead','Team lead'],['Thumbnail maker','Crew','publisher']],
+   grow:[['Growth lead','Team lead'],['Title writer','Crew','publisher']],
+  };
+  const HAIR=['#2b1d14','#4a2f1d','#1c1c22','#6b4423','#a0522d','#3b2a20','#d8b26a'];
+  const SKIN=['#f4cfae','#eebf98','#d9a27a','#f7d9bd','#c98d64'];
+  const STYLES=['short','bob','long','bun','curly','ponytail','cap'];
+  const CAPS=['#3a2f28','#2c3446','#5c4632'];
+  function hex(c){c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');return [parseInt(c.slice(0,2),16),parseInt(c.slice(2,4),16),parseInt(c.slice(4,6),16)];}
+  function mix(c,to,amt){const a=hex(c),b=hex(to);const m=a.map((v,i)=>Math.round(v+(b[i]-v)*amt));return '#'+m.map(v=>v.toString(16).padStart(2,'0')).join('');}
+  const light=(c,a=.25)=>mix(c,'#ffffff',a), dark=(c,a=.28)=>mix(c,'#000000',a);
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  // floors, walls, doors that open, day and night, lighting and the small things that move (studio_look.js)
+  const LOOK=makeLook({g,W,H,ROOMS,RM,CORS,TC,REDUCED,light,dark,LAST_ROW});
+
+  function seatsFor(r,n){
+    if(r.id==='ceo') return [{x:r.dx,y:r.y+58,desk:{x:r.dx-11,y:r.y+38,w:22,big:1}}];
+    if(r.id==='gm') return [{x:r.dx,y:r.y+58,desk:{x:r.dx-11,y:r.y+38,w:22,big:1}},{x:r.x+r.w-18,y:r.y+60,desk:null}];
+    if(r.id==='arch') return [{x:r.dx,y:r.y+32,desk:null}];
+    if(r.id==='legal'){const cols=[r.x+24,r.dx,r.x+r.w-24];return cols.map(cx=>({x:cx,y:r.y+56,desk:{x:cx-9,y:r.y+38,w:18}}));}
+    const s=[],wide=r.w>=160,pad=wide?32:28;
+    const cols=[r.x+pad,r.x+r.w-pad],rows=r.h>=100?[r.y+50,r.y+88]:[r.y+54];
+    for(let i=0;i<n;i++){const cx=cols[i%2],cy=rows[Math.floor(i/2)]||rows[0];s.push({x:cx,y:cy,desk:{x:cx-9,y:cy-18,w:18}});}
+    return s;
+  }
+  const staff=[];
+  Object.entries(STAFF_DEF).forEach(([rid,list])=>{
+    const r=RM[rid],seats=seatsFor(r,list.length);
+    list.forEach(([name,role,agent],i)=>{
+      const st=seats[i];
+      const lead=role==='Team lead'||role==='Director'||role==='Boss';
+      const style=pick(STYLES);
+      staff.push({name:agent||name,role:agent?'Agent':role,room:rid,where:rid,sub:!!agent,lead,
+        agent:agent||null,crew:{name,role},model:'',job:'',
+        shirt:agent?SUB:TC[rid],hair:pick(HAIR),skin:pick(SKIN),
+        style,cap:style==='cap'?pick(CAPS):null,
+        glasses:rnd()<.35,beard:rnd()<.18,headset:rnd()<.22,
+        lanyard:lead?pick(['#ffcf5a','#c9c4b8','#8a94a3']):null,
+        seat:{x:st.x,y:st.y},desk:st.desk,x:st.x,y:st.y,path:[],state:'work',wait:1+rnd()*8,
+        face:'down',step:0,doing:'',real:null});
+    });
+  });
+  const jobOf=p=>p.real||(p.sub?'Working on their part: ':'')+pick(RM[p.room].job);
+  staff.forEach(p=>p.doing=jobOf(p));
+  // The real team, read once from .claude/agents/ (GET /api/agents): names, models and jobs for the agent workers.
+  // AGENTS.extra = agents with no desk yet, listed in the Control room so the office keeps up with the team.
+  let AGENTS={list:null,extra:[]};
+  const agentRooms=name=>staff.filter(p=>p.agent===name).map(p=>RM[p.room].title);
+  async function loadAgents(){
+    let list=null;
+    try{const r=await fetch('/api/agents');if(r.ok){const d=await r.json();list=Array.isArray(d.agents)?d.agents:null;}}catch(e){}
+    if(!list) return;                                    // no answer: keep the agent workers as they are
+    const by=Object.fromEntries(list.map(a=>[a.name,a]));
+    staff.forEach(p=>{
+      if(!p.agent) return;
+      const a=by[p.agent];
+      if(a){p.name=a.name;p.role='Agent';p.sub=true;p.shirt=SUB;p.model=a.model||'';p.job=a.job||'';}
+      else{p.name=p.crew.name;p.role=p.crew.role;p.sub=false;p.shirt=TC[p.room];p.agent=null;}   // file gone: crew again
+    });
+    const seated=new Set(staff.map(p=>p.agent).filter(Boolean));
+    AGENTS={list,extra:list.filter(a=>!seated.has(a.name))};
+  }
+  const agentLine=p=>p.agent?`${p.model?p.model+' agent':'Agent'}${p.job?': '+p.job:''}`:'';
+
+  /* ---------------- our real data ---------------- */
+  let DATA={videos:[],home:{videos:[],ideas:[],idea_counts:{},ideas_total:0},ideas:[]};
+  let RENDER={}, OFFLINE=false;
+  const STAGE_ROOM={preprod:'plan',script:'script',voice:'sound',cast:'rvc',sets:'rndv',plan:'rvv',board:'rvv',final:'prod'};
+  const STEPS=[['Ideas','meet'],['Pre-production','plan'],['Script','script'],['Voice','sound'],['Cast','rvc'],['Sets','rndv'],['Staging','rvv','plan'],['Storyboard','rvv','board'],['Final','prod','final'],['Upload','copy']];
+  const STU_ICON={stalled:'alert',render:'spin',notes:'pencil',approve:'check',check:'alert',timing:'alert',upload:'upload'};
+  const RULES=[
+   '<b>Hook first:</b> the rule is visible and something big moves in the first second.',
+   '<b>Every line plays where it says.</b> A place that is not built yet gets a real set, not a flat baseplate.',
+   '<b>The picture shows what the line says</b> &mdash; every object, place and action.',
+   '<b>Nothing blocked, overlapping, tiny or seen from the back of the head.</b> <code>check</code> reports all of it.',
+   '<b>Story first:</b> write the best script, then build the sets and characters it needs.',
+   '<b>Short and bouncy:</b> 40&ndash;150 s, one-word captions, a cut every second or two.',
+   '<b>Your OK at every stop,</b> and every note gets fixed and marked done.',
+   '<b>No repeats:</b> ideas are checked against the ledger and the other ideas.',
+   '<b>Never rewrite pushed history,</b> and ask before anything outward-facing.'
+  ];
+  // the Archive only has room for a few people: the rest of your uploaded videos are "filed" (counted, no character)
+  const ARCH_CAP=6;
+  const archShown=()=>(DATA.videos||[]).filter(v=>v.uploaded).sort((a,b)=>(b.changed||0)-(a.changed||0)).slice(0,ARCH_CAP).map(v=>v.name);
+  let archSet=new Set();
+  const roomOf=v=>{
+    if(v.uploaded) return archSet.has(v.name)?'arch':'filed';
+    if(v.stages&&v.stages.length&&v.stages.every(s=>s.done)) return 'copy';
+    const s=(v.stages||[]).find(s=>!s.done);
+    return STAGE_ROOM[s&&s.key]||'plan';
+  };
+  const stageLabel=v=>{const s=(v.stages||[]).find(s=>!s.done);return s?s.label:'Final'};
+  const directorTarget=()=>{
+    const vs=DATA.videos||[];
+    const v=vs.filter(x=>!x.uploaded).sort((a,b)=>(b.changed||0)-(a.changed||0))[0]
+      ||vs.slice().sort((a,b)=>(b.changed||0)-(a.changed||0))[0];
+    return v?{v,room:roomOf(v)}:null;
+  };
+  const renderMap=()=>{const m={};(DATA.home.videos||[]).forEach(v=>v.items.forEach(i=>{if(i.kind==='render'||i.kind==='stalled')m[v.name]=i.text}));return m};
+
+  /* ---------------- real clips (one little character per video) ---------------- */
+  const CLIP_KEY='studioClipRooms';
+  const clips=[], clipByName=new Map();
+  const CLIP_SHIRTS=['#f3ede0','#7fd0ff','#ffcf5a','#ff9a76','#a9e58a','#d8a7ff','#ffb3c7','#79d6d0'];
+  const IDEA_COLORS={next:'#ffcf5a',new:'#7fd0ff',maybe:'#d8a7ff'}, IDEA_RANK={next:0,new:1,maybe:2};
+  const IDEA_WALL_CAP=16;   // the cork board's two panels each hold 4 columns x 2 rows (see ideaBoard)
+  const hashStr=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;};
+  const trunc=(s,n)=>{s=String(s||'');return s.length>n?s.slice(0,n-1)+'…':s;};
+  const allIdeas=()=>DATA.ideas&&DATA.ideas.length?DATA.ideas:(DATA.home.ideas||[]).map(i=>({...i,status:'next'}));
+  const wallIdeas=()=>allIdeas().filter(i=>['next','new','maybe'].includes(i.status))
+    .sort((a,b)=>((IDEA_RANK[a.status]??9)-(IDEA_RANK[b.status]??9))||(b.id-a.id)).slice(0,IDEA_WALL_CAP);
+  function seenMap(){try{const x=JSON.parse(store.get(CLIP_KEY)||'{}');return x&&typeof x==='object'?x:{}}catch(e){return {}}}
+  function saveSeen(obj){store.set(CLIP_KEY,JSON.stringify(obj));}
+  function findClipSpot(roomId,exclude){
+    const r=RM[roomId], used=[];
+    staff.forEach(p=>{if(p.room===roomId&&p.seat)used.push({x:p.seat.x,y:p.seat.y});});
+    clips.forEach(p=>{if(p!==exclude&&p.room===roomId&&p.spot)used.push({x:p.spot.x,y:p.spot.y});});
+    used.push(...propSpots(r));
+    if(roomId==='arch'){
+      const free=ARCH_SPOTS.find(s=>!used.some(u=>Math.hypot(s.x-u.x,s.y-u.y)<8));
+      if(free) return free;
+    }
+    const seed=hashStr(roomId),yMax=r.y+r.h-(roomId==='prod'?BELT_ROOM_GAP:9);
+    let best=null,bd=-1;
+    for(let y=r.y+27;y<=yMax;y+=4)for(let x=r.x+11;x<=r.x+r.w-11;x+=4){
+      let d=used.length?1e9:0;
+      used.forEach(u=>{d=Math.min(d,Math.hypot(x-u.x,y-u.y));});
+      const wall=Math.min(x-r.x,r.x+r.w-x,y-r.y,r.y+r.h-y);
+      const score=d*0.9+wall*0.14+((x*7+y*13+seed)%17)*0.012;
+      if(score>bd){bd=score;best={x,y};}
+    }
+    return best||{x:r.x+r.w/2,y:r.y+r.h-14};
+  }
+  function startClipWalk(p,toRoom,fromRoom,toSpot){
+    p.room=toRoom; p.spot=toSpot;
+    p.path=route({x:p.x,y:p.y},fromRoom,toRoom,toSpot);
+    p.where=toRoom; p.state='walk'; p.carry=true; p.after='clipwork'; p.step=0; p.face='down';
+  }
+  function syncClips(){
+    archSet=new Set(archShown());
+    const seen=seenMap(), present=new Set(), nextSeen={};
+    (DATA.videos||[]).forEach(v=>{
+      const target=roomOf(v);
+      if(target==='filed') return;                 // an older upload: counted in the Archive, no character
+      present.add(v.name); nextSeen[v.name]=target;
+      let p=clipByName.get(v.name);
+      if(p){
+        p.v=v;
+        if(p.room!==target){
+          const dest=findClipSpot(target,p), fromRoom=p.where;
+          startClipWalk(p,target,fromRoom,dest);
+        }
+      }else{
+        const dest=findClipSpot(target,null), prev=seen[v.name];
+        const startRoom=(prev&&RM[prev]&&prev!==target)?prev:target;
+        const startSpot=startRoom===target?dest:findClipSpot(startRoom,null);
+        const h=hashStr(v.name);
+        p={name:v.name,isClip:true,v:v,role:'Video',room:target,where:startRoom,spot:dest,
+           x:startSpot.x,y:startSpot.y,path:[],state:'work',after:'clipwork',step:0,face:'down',
+           seat:startSpot,desk:null,sub:false,lead:false,real:null,carry:false,
+           shirt:v.uploaded?'#8b93a3':CLIP_SHIRTS[h%CLIP_SHIRTS.length],hair:HAIR[h%HAIR.length],skin:SKIN[(h>>>3)%SKIN.length]};
+        clipByName.set(v.name,p); clips.push(p);
+        if(startRoom!==target) startClipWalk(p,target,startRoom,dest);
+      }
+    });
+    for(let i=clips.length-1;i>=0;i--){
+      const p=clips[i];
+      if(!present.has(p.name)){clipByName.delete(p.name);clips.splice(i,1);}
+    }
+    saveSeen(nextSeen);
+  }
+  function arriveClip(p){
+    p.state='work'; p.carry=false; p.where=p.room; p.face='down';
+    p.x=p.spot.x; p.y=p.spot.y;
+  }
+  function firstTarget(kinds){
+    for(const v of DATA.home.videos||[])for(const i of v.items||[]){
+      if(!kinds||kinds.includes(i.kind)) return {name:v.name,go:i.kind||'review'};
+    }
+    return null;
+  }
+  function staffTarget(p){
+    if(p.name==='Director') return firstTarget(null);
+    if(p.name==='Review lead') return firstTarget(['approve','notes','check','timing','render','stalled','upload']);
+    if(p.name==='Render lead') return firstTarget(['render','stalled']);
+    if(p.name==='Timing checker') return firstTarget(['timing']);
+    if(p.name==='Upload lead') return firstTarget(['upload']);
+    if(p.page) return null;                            // their work is on a page (the Growth lead: Channel)
+    return firstTarget(null);
+  }
+  function renderPct(p){
+    if(!p) return 0;
+    if(p.phase&&/join/i.test(p.phase)) return 100;
+    return p.expected?Math.max(0,Math.min(100,Math.round(100*p.done/p.expected))):0;
+  }
+  function agoText(secs){
+    secs=Math.max(0,Math.round(secs||0));
+    if(secs<5) return 'just started';
+    if(secs<60) return `started ${secs} second${secs===1?'':'s'} ago`;
+    const m=Math.round(secs/60);
+    if(m<60) return `started ${m} minute${m===1?'':'s'} ago`;
+    const h=Math.floor(m/60); return `started ${h} hour${h===1?'':'s'} ago`;
+  }
+  function agoWords(secs){                         // "5 minutes ago", "3 hours ago"
+    const m=Math.max(0,Math.round(secs/60));
+    if(m<1) return 'just now';
+    if(m<60) return `${m} minute${m===1?'':'s'} ago`;
+    const h=Math.round(m/60); return `${h} hour${h===1?'':'s'} ago`;
+  }
+  function renderStartedSecs(p){
+    if(p.job&&p.job.running&&p.job.seconds!=null) return p.job.seconds;
+    if(p.started) return Math.max(0,Date.now()/1000-p.started);
+    return null;
+  }
+  function roomBrief(r){
+    const count=DATA.videos.filter(v=>roomOf(v)===r.id).length, bits=[];
+    bits.push(count?`${count} video${count===1?'':'s'} here`:'no videos here right now');
+    if(r.id==='meet'){const n=wallIdeas().length;bits.push(`${n} idea${n===1?'':'s'} on the wall`);}
+    if(r.id==='legal'){const n=(DATA.home.videos||[]).reduce((a,v)=>a+v.items.length,0);bits.push(n?`${n} waiting on you`:'nothing waiting on you');}
+    if(r.id==='prod'){const js=Object.entries(RENDER);if(js.length)bits.push(js.map(([n,p])=>`rendering ${n}: ${p.stalled?'stalled':renderPct(p)+'%'}`).join(', '));}
+    bits.push('room is '+STATUS_WORD[statusMap()[r.id]]);
+    return bits.join(' · ');
+  }
+  const STATUS_WORD={green:'working',amber:'busy',red:'waiting on you',off:'quiet'};
+  function statusMap(lit){
+    lit=lit||litRooms();
+    const needs=DATA.home.videos||[],m={};
+    const stalled=Object.values(RENDER).some(p=>p&&p.stalled);
+    ROOMS.forEach(r=>{
+      if(r.id==='prod'&&stalled) m[r.id]='red';
+      else if((r.id==='ceo'||r.id==='legal')&&needs.length) m[r.id]='red';
+      else if(r.id==='copy'&&needs.some(v=>v.items.some(i=>i.kind==='upload'))) m[r.id]='red';
+      else if(r.id==='sound'&&needs.some(v=>v.items.some(i=>i.kind==='timing'))) m[r.id]='red';   // Timing checker
+      else if(r.id==='study'&&healthAlarm()) m[r.id]='red';                  // the Health alarm
+      else if(r.id==='grow'&&readingsDue().length) m[r.id]='red';            // channel numbers to type in
+      else if(r.id==='prod'&&Object.keys(RENDER).length) m[r.id]='amber';
+      else m[r.id]=lit.has(r.id)?'green':'off';
+    });
+    return m;
+  }
+  function litRooms(){
+    const s=new Set(), vs=DATA.videos||[], needs=DATA.home.videos||[];
+    if(vs.length||DATA.home.ideas_total||allIdeas().length)s.add('gm');
+    vs.forEach(v=>s.add(roomOf(v)));
+    if(needs.length){s.add('ceo');s.add('legal');}
+    if(needs.some(v=>v.items.some(i=>i.kind==='upload')))s.add('copy');
+    if(allIdeas().some(i=>['next','new','maybe'].includes(i.status)))s.add('meet');
+    if(Object.keys(RENDER).length||vs.some(v=>v.rendering))s.add('prod');
+    if(healthAlarm()||studyFresh())s.add('study');
+    if(readingsDue().length||readingFresh())s.add('grow');
+    staff.forEach(p=>{if(p.real)s.add(p.room);});
+    return s;
+  }
+
+  function applyReal(){
+    syncClips();
+    const renders=renderMap(),needs=DATA.home.videos||[],finals=[];
+    needs.forEach(v=>v.items.forEach(i=>{if(i.kind==='upload')finals.push(v.name)}));
+    const waiting=needs.reduce((a,v)=>a+v.items.length,0);
+    const set=(name,text)=>{const p=staff.find(x=>x.name===name);if(p){p.real=text;if(p.state==='work')p.doing=jobOf(p);}};
+    set('Director',waiting?`Checking what is waiting on you: ${waiting} thing${waiting===1?'':'s'} across ${needs.length} video${needs.length===1?'':'s'}`:'All clear: nothing is waiting on you right now');
+    set('Review lead',waiting?`Collecting the stops and notes waiting on you: ${waiting} thing${waiting===1?'':'s'}`:null);
+    const rl=Object.entries(renders);
+    set('Render lead',rl.length?rl.map(([n,t])=>n+': '+t).join(' · '):null);
+    set('Upload lead',finals.length?`Final ready to upload: ${finals.join(', ')}`:null);
+    growthReal();
+    // the voice aligner's lost words (timings.json "guessed", runs of 3+): placed over the speech, need your ears
+    const timing=[];needs.forEach(v=>v.items.forEach(i=>{if(i.kind==='timing')timing.push([v.name,i])}));
+    set('Timing checker',timing.length?'Caption words placed by guess, please listen: '+timing.map(([n,i])=>{
+      const w=i.words||[],c=i.count||w.length;
+      return `${n} (${w.length>3?`"${w.slice(0,3).join(' ')}..."`:`"${w.join(' ')}"`}, ${c} word${c===1?'':'s'})`;}).join(' · '):null);
+    reactToChanges();
+    const d=staff.find(x=>x.name==='Director');
+    if(d&&mode==='work'&&d.state!=='walk'&&d.state!=='talk'&&d.state!=='stay'){
+      const t=directorTarget(),rid=t?t.room:'gm';
+      if(d.where!==rid) d.wait=Math.min(d.wait,0.2);
+    }
+  }
+
+  const whoEl=$('#stuWho');
+  let lastWho='';
+  function vrow(v,note,go){
+    return `<a class="stu-vrow" href="#${esc(v.name)}${go?`?go=${encodeURIComponent(go)}`:''}" data-stu-act="${esc(v.name)}"${go?` data-stu-go="${esc(go)}"`:''} title="Deal with it here in the office (Ctrl-click to open the video page)">${v.thumb?`<img src="${esc(v.thumb)}" alt="">`:'<span class="ph">VID</span>'}<div><b>${esc(v.title||v.name)}</b><small>${esc(note||'')}</small></div></a>`;
+  }
+  // a row about a real video opens the action card instead of leaving the office (modifier-click still navigates)
+  function wireActLinks(root){
+    root.querySelectorAll('[data-stu-act]').forEach(a=>a.onclick=e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.button) return;
+      e.preventDefault();
+      openActions(a.dataset.stuAct,a.dataset.stuGo||'');
+    });
+  }
+  function showWho(p){
+    if(!whoEl)return;
+    const r=RM[p.room],where=RM[p.where],target=!p.isClip&&p.real?staffTarget(p):null;
+    const also=p.agent?agentRooms(p.agent).filter(t=>t!==r.title):[];
+    const agentHtml=p.agent?`<p class="role" style="margin:6px 0 0">A real agent (<code>.claude/agents/${esc(p.agent)}.md</code>)${p.model?`, runs on <b>${esc(p.model)}</b>`:''}. ${esc(p.job)}${also.length?` Also has a desk in: ${esc(also.join(', '))}.`:''}</p>`:'';
+    const html=`<h3>${esc(p.name)}</h3><div class="role">${esc(r.title)} &middot; ${esc(p.role)}${p.real?' &middot; <span class="tag" style="margin-left:0;background:var(--accent-soft);color:var(--accent)">real work</span>':''}</div>
+     <div class="doing">${esc(p.doing)}${p.where!==p.room&&p.state!=='walk'?` <span style="color:var(--dim)">(now in ${esc(where.title)})</span>`:''}</div>
+     ${agentHtml}
+     ${target?`<p class="role" style="margin:8px 0 0"><a href="#${esc(target.name)}?go=${encodeURIComponent(target.go)}">Open what's waiting for you &rarr;</a></p>`:''}
+     ${!p.isClip&&p.real&&p.page?`<p class="role" style="margin:8px 0 0"><a href="${esc(p.page)}">Open the Channel page to type them in &rarr;</a></p>`:''}`;
+    if(html!==lastWho){whoEl.innerHTML=html;lastWho=html;}
+  }
+  // every unlock, earned or not, grouped by what it's for: locked ones dimmed with "3 of 5" and what's left.
+  // progress.py ladder(); folded shut so the shelf and the wall stay on top.
+  const SERIES={ship:'Videos out',streak:'The weekly streak',sets:'Different sets',cast:'Different characters cast',clean:'Plans that passed check the first time',
+    scripts:'Clean scripts',kits:'Kits tried',challenges:'Weekly challenges',retention:'Retention (day 7)',upkeep:'Numbers in on time',tidy:'Tidying up',start:'First steps'};
+  function nextList(nx){
+    const groups=[];(nx.all||[]).forEach(x=>{let g=groups.find(g=>g.k===x.series); if(!g) groups.push(g={k:x.series,items:[]}); g.items.push(x)});
+    const row=x=>`<div class="stu-ul${x.earned?'':' locked'}" title="${esc(x.piece?'Becomes '+x.piece:'A celebration, no piece')}">${x.earned?'&#10003;':'&middot;'} ${esc(x.what)}${x.earned?'':
+      ` <span class="n">${x.need>1?`${x.have} of ${x.need}: `:''}${esc(x.left)}</span>`}${x.piece?` <small>&rarr; ${esc(x.piece)}</small>`:''}</div>`;
+    return `<details class="doing stu-next"><summary><b>Everything to earn</b> <span style="color:var(--dim)">${nx.earned} of ${nx.total}</span></summary>
+      ${(nx.closest||[]).length?`<div style="margin-top:6px">Closest: ${nx.closest.map(x=>esc(x.left)).join('; ')}.</div>`:''}
+      ${groups.map(g=>`<div class="stu-ug"><b>${esc(SERIES[g.k]||g.k)}</b> <span style="color:var(--dim)">${g.items.filter(x=>x.earned).length} of ${g.items.length}</span>${g.items.map(row).join('')}</div>`).join('')}</details>`;
+  }
+  function showRoom(r){
+    if(!whoEl)return;
+    lastWho='';
+    const note=v=>{const bits=[stageLabel(v)];if(v.rendering)bits.push('rendering');if(v.open_notes)bits.push(v.open_notes+' open note'+(v.open_notes===1?'':'s'));return bits.join(' · ')};
+    const here=DATA.videos.filter(v=>roomOf(v)===r.id);
+    let rows=here.map(v=>vrow(v,note(v),v.rendering?'render':null)).join('');
+    let extra='';
+    if(r.id==='ceo'){
+      const needs=DATA.home.videos||[],waiting=needs.reduce((a,v)=>a+v.items.length,0),items=[];
+      needs.forEach(v=>v.items.forEach(i=>items.push([v,i])));
+      rows=items.map(([v,i])=>vrow(v,i.text,i.kind)).join('');
+      extra=waiting?`<p class="role" style="margin:10px 0 0">${waiting} thing${waiting===1?'':'s'} across ${needs.length} video${needs.length===1?'':'s'}. <a href="#">Open Home</a> to see them all.</p>`
+        :`<p class="role" style="margin:10px 0 0">Nothing is waiting on you right now.</p>`;
+      const tr=(REWARDS&&REWARDS.trophies)||[];
+      if(gameOn()) extra+=`<div class="doing"><b>Trophy shelf</b><div style="margin-top:6px">${tr.length?tr.map(t=>`${esc(t.metal)}, ${esc(t.about||'')}: ${esc(t.what)}`).join('<br>')
+        :'Empty for now: each kind of milestone (videos out, the weekly streak, sets, cast, clean checks, kits) puts a trophy here.'}</div></div>`;
+      const cs=(REWARDS&&REWARDS.certificates)||[];
+      if(gameOn()&&WALLS.next) extra+=nextList(WALLS.next);
+      if(gameOn()&&cs.length) extra+=`<div class="doing"><b>Certificate wall</b> <span style="color:var(--dim)">${cs.filter(c=>c.done).length} of ${cs.length}</span><div style="margin-top:6px">${cs.map(c=>`${c.done?'&#10003;':'&middot;'} ${esc(c.what)}`).join('<br>')}</div></div>`;
+    }else if(r.id==='gm'){
+      const renders=Object.keys(renderMap()).length,needs=(DATA.home.videos||[]).length;
+      rows='';
+      extra=`<div class="doing"><b>Today</b><div style="margin-top:6px">${DATA.videos.length} video${DATA.videos.length===1?'':'s'} on disk &middot; ${renders} rendering &middot; ${needs} waiting on you &middot; ${DATA.home.ideas_total||0} ideas saved.</div></div>`;
+      const team=AGENTS.list;
+      if(team) extra+=`<div class="doing"><b>The team</b><div style="margin-top:6px">${team.length} real agent${team.length===1?'':'s'} in <code>.claude/agents/</code>, in grey shirts: ${team.map(a=>`${esc(a.name)} <span style="color:var(--dim)">(${esc(a.model||'?')}; ${esc(agentRooms(a.name).join(', ')||'no desk yet')})</span>`).join(', ')}.${AGENTS.extra.length?` <b style="color:var(--warn)">No desk yet:</b> ${esc(AGENTS.extra.map(a=>a.name).join(', '))}; give them one in <code>STAFF_DEF</code> in <code>tools/dash/studio.js</code>.`:''}</div></div>`;
+    }else if(r.id==='meet'){
+      const ideas=wallIdeas(),c=DATA.home.idea_counts||{};
+      rows=ideas.map(i=>`<a class="stu-vrow" href="#@ideas/all" data-stu-idea="${i.id}"><span class="ph">IDEA</span><div><b>#${i.id} ${esc(i.title)}</b><small>${esc(i.rule||ISTL[i.status]||i.status)}</small></div></a>`).join('');
+      extra=`<p class="role" style="margin:10px 0 0">${c.next||0} next &middot; ${c.new||0} new &middot; ${c.maybe||0} maybe &middot; ${DATA.home.ideas_total||0} in all. <a href="#@ideas/all">Open the ideas page</a>.</p>`;
+      const ch=gameOn()&&WALLS.challenges, cc=ch&&ch.current;
+      if(cc) extra+=`<div class="doing"><b>Challenge board</b><div style="margin-top:6px">This week (${esc(cc.level)}): <b>${esc(cc.text)}</b>${cc.done?` &#10003; done with ${esc(cc.video)}`:''}. ${esc(cc.how)}</div>
+        ${(ch.history||[]).filter(h=>h.done).length?`<div style="margin-top:6px;color:var(--dim)">Filed: ${(ch.history||[]).filter(h=>h.done).slice(-5).map(h=>`${esc(h.week)} ${esc(h.text)}`).join('; ')}.</div>`:''}
+        <div style="margin-top:6px;color:var(--dim)">${ch.done||0} done so far. Swap it on <a href="#">Home</a>.</div></div>`;
+    }else if(r.id==='legal'){
+      const items=[];(DATA.home.videos||[]).forEach(v=>v.items.filter(i=>['notes','approve','check','timing','stalled'].includes(i.kind)).forEach(i=>items.push([v,i])));
+      rows=items.map(([v,i])=>vrow(v,i.text,i.kind)).join('');
+      const open=openNotes();
+      extra=`<p class="role" style="margin:10px 0 0">The whiteboard counts open review notes: ${open?`<b>${open}</b> right now`:'none right now (the green tick)'}. Approvals and notes live on each video's page. <a href="#">Open Home</a> for the full list.</p>`;
+    }else if(r.id==='sound'){                   // the Timing checker's work: voices with caption words placed by guess
+      const items=[];(DATA.home.videos||[]).forEach(v=>v.items.filter(i=>i.kind==='timing').forEach(i=>items.push([v,i])));
+      rows=items.map(([v,i])=>vrow(v,i.text,'timing')).join('')+rows;
+      extra=items.length?`<p class="role" style="margin:10px 0 0">The voice aligner couldn't find these words, so they were laid over the speech. Only you can hear if the captions land.</p>`:'';
+    }else if(r.id==='arch'){
+      const up=DATA.videos.filter(v=>v.uploaded).sort((a,b)=>(b.changed||0)-(a.changed||0));
+      rows=up.slice(0,ARCH_CAP).map(v=>vrow(v,'uploaded'+(v.status?' · '+v.status:''))).join('');
+      const filed=up.length-here.length;
+      extra=`<p class="role" style="margin:10px 0 0">${up.length} video${up.length===1?'':'s'} uploaded in all; the newest ${here.length} stand here`+
+        (filed>0?`, and ${filed} older one${filed===1?'':'s'} are filed away.`:'.')+` Each book on the shelves is one upload, oldest first. <a href="#@history">Open History</a>.</p>`;
+    }else if(r.id==='grow'){
+      const titled=DATA.videos.filter(v=>v.title);
+      rows=titled.slice(0,6).map(v=>vrow(v,'title in the ledger')).join('');
+      const st=WALLS.stayed||[],due=readingsDue();
+      extra=(due.length?`<div class="doing"><b style="color:var(--bad)">Numbers to type in</b><div style="margin-top:6px">${due.length} video${due.length===1?'':'s'}: ${esc(dueWords(due))}. Day 2 is the early reading (views and stayed); day 7 the settled one with retention, the only one records count. <a href="#@channel">Open Channel</a>.</div></div>`
+        :readingFresh()?`<p class="role" style="margin:10px 0 0">Lit because channel numbers came in on ${esc(WALLS.lastReading)}.</p>`:'')+
+        (st.length?`<div class="doing"><b>On the TV</b><div style="margin-top:6px">How long viewers stayed, newest last: ${st.map(v=>`${esc(v.name)} ${Math.round(v.stayed)}%`).join(' &middot; ')}. Green dots stayed 50% or more. <a href="#@channel">Open Channel</a>.</div></div>`:'')+
+        `<p class="role" style="margin:10px 0 0">${titled.length} video${titled.length===1?'':'s'} with a title in the ledger. <a href="#@history">Open History</a>.</p>`+
+        (gameOn()&&(WALLS.records||[]).length?`<div class="doing"><b>Records</b><div style="margin-top:6px">${WALLS.records.map(r=>`${esc(r.text.replace(/^./,c=>c.toUpperCase()))}${r.counts?'':` <span style="color:var(--dim)">(needs a second video to compare)</span>`}`).join('<br>')}</div>
+          <div style="margin-top:6px;color:var(--dim)">Retention only counts day-7 readings; ties go to whoever got there first. A new record is celebrated once.</div></div>`:'');
+    }else if(r.id==='copy'){
+      rows=here.map(v=>vrow(v,'final ready · '+(v.title?'title set':'no title yet'),'upload')).join('');
+      extra=`<p class="role" style="margin:10px 0 0">Uploads are yours: the dashboard only prepares the thumbnail and ledger row. <a href="#@history">Open History</a>.</p>`;
+    }else if(r.id==='prod'){
+      const js=Object.entries(RENDER);
+      if(js.length) extra+=`<div class="doing"><b>Rendering right now</b>${js.map(([n,p])=>{
+        const secs=renderStartedSecs(p);
+        return `<div style="margin-top:6px"><a href="#${esc(n)}?go=${p.stalled?'stalled':'render'}">${esc(n)}</a> &mdash; ${renderPct(p)}% &middot; ${esc(p.phase||'rendering')}${p.stalled?' &middot; no new frames for '+Math.round((p.quiet||0)/60)+' min':''}${secs!=null?' &middot; '+agoText(secs):''}</div>`;
+      }).join('')}</div>`;
+    }else if(r.id==='rndc'){
+      extra=`<p class="role" style="margin:10px 0 0">A new character is built here only when a script needs one (see CHARACTERS.md).</p>`;
+    }else if(r.id==='study'){
+      if(healthAlarm()) extra=`<div class="doing"><b style="color:var(--bad)">Alarm</b><div style="margin-top:6px">${esc(healthWords().replace(/^./,c=>c.toUpperCase()))}. <a href="#@health">Open Health</a>.</div></div>`;
+      const tr=WALLS.traps;
+      if(!healthAlarm()&&studyFresh()) extra+=`<p class="role" style="margin:10px 0 0">Lit because the traps log changed ${esc(agoWords(Date.now()/1000-WALLS.trapsAt))}: lessons are being written down. It goes quiet a day later.</p>`;
+      if(tr&&tr.length){const all=tr.reduce((n,s)=>n+s.count,0),big=tr.reduce((a,s)=>s.count>a.count?s:a);
+        extra+=`<p class="role" style="margin:10px 0 0">The binders on the shelf are the ${tr.length} sections of the traps log, ${all} traps in all; the tallest is ${esc(big.title)} (${big.count}). <a href="#@notes">Open Notes</a>.</p>`;}
+      extra+=`<p class="role" style="margin:10px 0 0">Traps go in <code>my-notes/staging-issues.md</code> and the rules in <code>bounce/STORY_PIPELINE.md</code>.</p>`;
+    }
+    whoEl.innerHTML=`<h3>${esc(r.title)}</h3><div class="role">${esc(r.lead)}</div>
+     <div class="doing"><b>What this team does</b><ul style="margin:6px 0 0;padding-left:18px">${r.job.map(j=>`<li>${esc(j)}</li>`).join('')}</ul></div>
+     ${rows?`<div class="doing"><b>In this room right now</b>${rows}</div>`:''}
+     ${extra}
+     ${r.out.length?`<p class="role" style="margin:10px 0 0">Files: ${r.out.map(o=>`<code>${esc(o)}</code>`).join(' ')}</p>`:''}`;
+    whoEl.querySelectorAll('[data-stu-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuIdea;location.hash='#@ideas/all';});
+    wireActLinks(whoEl);
+  }
+
+  /* ---------------- the action card: the stops a video is waiting on, done from here ---------------- */
+  const R2S={preprod:'preprod',voice:'voice',cast:'cast',sets:'sets',storyboard:'board',final:'final'};
+  let actName=null,actD=null,actBusy=null,actMsg='',actSeq=0,actGo='';
+  function closeActions(){actName=null;actD=null;actMsg='';actGo='';actSeq++;}
+  function actHtml(d){
+    const name=actName,v=(DATA.videos||[]).find(x=>x.name===name)||{};
+    const head=`<h3>${esc(v.title||(d&&d.title)||name)}</h3>`;
+    const msg=actMsg?`<p class="stu-msg ${/^Could not/.test(actMsg)?'bad':actBusy?'':'good'}">${esc(actMsg)}</p>`:'';
+    if(!d) return head+`<div class="role">${esc(name)}</div>
+      <p class="role" style="margin:8px 0 0">Could not read this video right now.</p>
+      <p class="stu-links"><a href="#${esc(name)}">Open its page &rarr;</a></p>`;
+    const appr=(d.review&&d.review.approved)||{};
+    const st={};(d.stages||[]).forEach(s=>{st[s.key]=s.done});
+    const waiting=(d.review_stages||[]).filter(s=>st[R2S[s[0]]]&&!appr[s[0]]);
+    const notes=((d.review&&d.review.notes)||[]).filter(n=>(n.status||'open')==='open');
+    const guessRun=((d.timing&&d.timing.guessed)||[]).filter(g=>g.run>=3);   // the Timing checker's runs
+    const prog=RENDER[name],running=!!(prog&&(prog.active||prog.stalled));
+    const busyElsewhere=Object.keys(RENDER).some(n=>n!==name);
+    const staged=!!(d.beats&&d.beats.beats&&d.beats.beats.length);
+    const btn=(act,label,ghost)=>`<button class="${ghost?'ghost ':''}sm" data-sact="${esc(act)}"${actBusy?' disabled':''}>${actBusy===act?'Working...':esc(label)}</button>`;
+    let acts='';
+    waiting.forEach(([k,label])=>{acts+=btn('approve:'+k,'Approve: '+label);});
+    if(running) acts+=btn('stop','Stop the render',1);
+    else if(d.can_preview&&!busyElsewhere) acts+=btn('preview','Make a new preview',1);
+    if(staged) acts+=btn('check','Run check',1);
+    const nope=[];
+    if(!waiting.length&&!notes.length) nope.push('No stop is waiting for your OK.');
+    if(!staged) nope.push('Nothing to check yet: staging is not done.');
+    if(!d.can_preview&&!running) nope.push('A preview needs the script, voice and staging first.');
+    else if(busyElsewhere&&!running) nope.push('Another video is rendering, so a preview has to wait.');
+    const where=RM[roomOf(d)]||RM.arch;
+    return head+`<div class="role">${esc(name)} &middot; ${esc(stageLabel(d))} &middot; ${esc(where.title)}</div>
+      ${running?`<div class="doing"><b>Rendering</b> &mdash; ${renderPct(prog)}% &middot; ${esc(prog.phase||'rendering')}${prog.stalled?' &middot; no new frames for '+Math.max(1,Math.round((prog.quiet||0)/60))+' min':''}</div>`:''}
+      ${notes.length?`<div class="doing"><b>${notes.length} open note${notes.length===1?'':'s'}</b><div style="margin-top:5px;color:var(--dim)">${esc(notes[0].text.slice(0,120))}${notes.length>1?' …and '+(notes.length-1)+' more':''}</div></div>`:''}
+      ${guessRun.length?`<div class="doing"><b>${guessRun.length} caption word${guessRun.length===1?'':'s'} placed by guess</b><div style="margin-top:5px;color:var(--dim)">"${esc(guessRun.slice(0,8).map(g=>g.word).join(' '))}${guessRun.length>8?' …':''}"${guessRun[0].at!=null?' from '+guessRun[0].at.toFixed(1)+' s':''}. Listen and check the captions: <a href="#${esc(name)}?go=timing">open them</a>.</div></div>`:''}
+      <div class="stu-acts">${acts}${acts?'':''}${nope.length?`<small class="nope">${esc(nope.join(' '))}</small>`:''}</div>
+      ${msg}
+      <p class="stu-links">${actGo?`<a href="#${esc(name)}?go=${encodeURIComponent(actGo)}">Go to what is waiting &rarr;</a>`:''}<a href="#${esc(name)}">Open the full video page &rarr;</a>${notes.length?`<a href="#${esc(name)}?go=notes">See the notes</a>`:''}${staged?`<a href="#${esc(name)}?go=check">See the last check</a>`:''}</p>`;
+  }
+  async function drawActions(cached){
+    if(!whoEl||!actName) return;
+    const name=actName,seq=++actSeq;
+    let d=actD;
+    if(!cached){
+      d=null;
+      try{const r=await fetch('/api/video/'+encodeURIComponent(name)); if(r.ok) d=await r.json();}catch(e){}
+      if(seq!==actSeq||actName!==name||!stuAlive) return;
+      actD=d;
+    }
+    whoEl.innerHTML=actHtml(d);
+    whoEl.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>runAct(b.dataset.sact));
+  }
+  async function openActions(name,go){
+    if(!whoEl) return;
+    sel=null;selRoom=null;lastWho='';kbHit=null;
+    actName=name;actD=null;actBusy=null;actMsg='';actGo=go||'';
+    whoEl.innerHTML=`<h3>${esc(name)}</h3><p class="role" style="margin:6px 0 0">Reading this video...</p>`;
+    const b=whoEl.getBoundingClientRect();              // on a phone the card sits under the office
+    if(b.top<0||b.top>innerHeight-80) whoEl.scrollIntoView({behavior:'smooth',block:'center'});
+    if(paused)draw();
+    await drawActions();
+  }
+  async function runAct(a){
+    if(actBusy||!actName) return;
+    const name=actName;
+    const hdr={'X-Dashboard':'1'};
+    let url,body=null,done='';
+    if(a.indexOf('approve:')===0){
+      url='/api/review/'+encodeURIComponent(name);body={action:'approve',stage:a.slice(8)};done='Approved. Thank you!';
+    }else if(a==='check'){
+      url='/api/check/'+encodeURIComponent(name);done='check is running. Its report lands on the video page.';
+    }else if(a==='preview'){
+      if(!confirm('Start a whole preview render of '+name+'?\n\nThat takes a while, and only one render runs at a time.')) return;
+      url='/api/render/'+encodeURIComponent(name);body={kind:'preview'};done='Preview render started.';
+    }else if(a==='stop'){
+      if(!confirm('Stop the render that is running on '+name+'?')) return;
+      url='/api/render-stop';done='Render stopped.';
+    }else return;
+    actBusy=a;actMsg='Working...';await drawActions(true);
+    let res=null,err='';
+    try{
+      const r=await fetch(url,{method:'POST',headers:body?{...hdr,'Content-Type':'application/json'}:hdr,
+                               body:body?JSON.stringify(body):undefined});
+      if(!r.ok) err=(await r.text())||('the server said '+r.status);
+      else{try{res=await r.json()}catch(e){res={}}}
+    }catch(e){err='the server did not answer';}
+    actBusy=null;
+    actMsg=err?('Could not do that: '+err):(res&&res.error)?('Could not do that: '+res.error):done;
+    await load();
+    if(actName===name) await drawActions();
+  }
+
+  function renderBox(){
+    const box=$('#stuRender'); if(!box) return;
+    const entries=Object.entries(RENDER).filter(([n,p])=>p&&(p.active||p.stalled||(p.job&&p.job.running)));
+    if(!entries.length||OFFLINE){box.hidden=true;box.innerHTML='';return}
+    box.hidden=false;
+    box.innerHTML=entries.map(([n,p])=>{
+      const pct=renderPct(p),secs=renderStartedSecs(p),job=p.job&&p.job.running?p.job:null;
+      const phase=p.phase||(job&&job.label)||'rendering';
+      const left=p.seconds_left!=null&&!p.stalled?` &middot; about ${dur(p.seconds_left)} left`:'';
+      return `<a class="stu-rrow ${p.stalled?'stalled':''}" href="#${esc(n)}?go=${p.stalled?'stalled':'render'}" style="text-decoration:none;color:inherit">
+        <b>${esc(n)}</b><span class="pct">${pct}%</span>
+        <div class="stu-rbar"><i style="width:${pct}%"></i></div>
+        <small>${esc(phase)}${p.kind?` (${esc(p.kind)})`:''} &middot; ${secs!=null?esc(agoText(secs)):(job?'just started':'starting')}${left}${p.stalled?` &middot; <b style="color:var(--bad)">no new frames for ${Math.max(1,Math.round((p.quiet||0)/60))} min</b>`:''}${p.beats?` &middot; ${p.beats_done||0} / ${p.beats} beats`:''}</small>
+      </a>`;
+    }).join('');
+  }
+  function renderMobile(){
+    const box=$('#stuMobile'); if(!box) return;
+    const needs=DATA.home.videos||[],vids=DATA.videos||[],ideas=DATA.home.ideas||[];
+    let h='';
+    if(needs.length){
+      h+='<div class="stu-mob-h">Waiting on you</div>';
+      needs.forEach(v=>v.items.forEach(i=>{
+        h+=`<a class="stu-mob-row" href="#${esc(v.name)}?go=${encodeURIComponent(i.kind||'review')}" data-stu-act="${esc(v.name)}" data-stu-go="${esc(i.kind||'review')}"><span>${esc(v.title||v.name)} &middot; ${esc(i.text)}</span><small>Fix here</small></a>`;
+      }));
+    }
+    if(Object.keys(RENDER).length){
+      h+='<div class="stu-mob-h">Rendering now</div>';
+      Object.entries(RENDER).forEach(([n,p])=>{
+        h+=`<a class="stu-mob-row" href="#${esc(n)}?go=${p.stalled?'stalled':'render'}"><span>${esc(n)} &middot; ${renderPct(p)}%</span><small>${esc(p.phase||'rendering')}</small></a>`;
+      });
+    }
+    if(vids.length){
+      h+='<div class="stu-mob-h">All videos</div>';
+      vids.forEach(v=>{
+        const r=RM[roomOf(v)]||RM.arch;
+        h+=`<a class="stu-mob-row" href="#${esc(v.name)}"><span>${esc(v.title||v.name)}</span><small>${esc(r.n)}${v.uploaded?' &middot; uploaded':v.rendering?' &middot; rendering':''}</small></a>`;
+      });
+    }
+    if(ideas.length){
+      h+='<div class="stu-mob-h">Ideas up next</div>';
+      ideas.forEach(i=>{h+=`<a class="stu-mob-row" href="#@ideas/all" data-stu-mob-idea="${i.id}"><span>#${i.id} ${esc(i.title)}</span><small>Idea</small></a>`});
+    }
+    if(!h) h='<p class="note" style="margin:8px 2px">Nothing in the works right now.</p>';
+    box.innerHTML=h;
+    box.querySelectorAll('[data-stu-mob-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuMobIdea;location.hash='#@ideas/all';});
+    wireActLinks(box);
+  }
+  function renderPanels(){
+    const needs=DATA.home.videos||[],renders=renderMap();
+    const waiting=needs.reduce((a,v)=>a+v.items.length,0),next=(DATA.home.ideas||[]).length;
+    const live=$('#stuLive');
+    if(live){
+      live.classList.toggle('idle',!waiting&&!Object.keys(renders).length);
+      live.innerHTML=`<span class="dot"></span><span>${Object.keys(renders).length?`<b>Rendering:</b> ${esc(Object.keys(renders).join(', '))}`:waiting?`<b>${waiting} thing${waiting===1?'':'s'}</b> waiting on you across ${needs.length} video${needs.length===1?'':'s'}`:'<b>All clear.</b> Nothing is waiting on you right now.'}${next?` &middot; <b>${next}</b> idea${next===1?'':'s'} up next`:''}</span>`;
+    }
+    const box=$('#stuNeeds');
+    if(box){
+      box.innerHTML=needs.length?needs.map(v=>`<div class="stu-need"><a href="#${esc(v.name)}">${esc(v.title||v.name)}</a>${v.items.map(i=>`<a class="it" href="#${esc(v.name)}?go=${encodeURIComponent(i.kind||'review')}" data-stu-act="${esc(v.name)}" data-stu-go="${esc(i.kind||'review')}" title="Deal with it here in the office (Ctrl-click to open the video page)">${ic(STU_ICON[i.kind]||'alert',13)}<span>${esc(i.text)}</span></a>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Nothing is waiting on you right now.</p>';
+      wireActLinks(box);
+    }
+    const log=$('#stuLog');
+    if(log){
+      const lines=[],shown=new Set(archShown());let filed=0;
+      Object.entries(renders).forEach(([n,t])=>lines.push([n,t]));
+      DATA.videos.slice().sort((a,b)=>(b.changed||0)-(a.changed||0)).forEach(v=>{
+        const name=v.title||v.name;
+        if(v.rendering) return;
+        // like the Archive room, the log only names the 6 latest uploads; older ones are counted at the end
+        if(v.uploaded){if(shown.has(v.name))lines.push([name,'uploaded']);else filed++;}
+        else{
+          const r=RM[roomOf(v)];
+          lines.push([name,'in '+r.n+(v.open_notes?` · ${v.open_notes} open note${v.open_notes===1?'':'s'}`:'')]);
+        }
+      });
+      (DATA.home.ideas||[]).forEach(i=>lines.push(['Idea #'+i.id,'marked next: '+i.title]));
+      const top=lines.slice(0,filed?11:12);
+      if(filed) top.push([`${filed} older upload${filed===1?'':'s'}`,'filed away']);
+      log.innerHTML=top.length?top.map(([n,t])=>`<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join(''):'<li>Quiet right now.</li>';
+    }
+    const flow=$('#stuFlow');
+    if(flow){
+      const countFor=(rid,key)=>{
+        if(rid==='meet') return (DATA.home.ideas||[]).length;
+        return DATA.videos.filter(v=>{
+          if(v.uploaded) return false;
+          const all=(v.stages||[]).every(s=>s.done);
+          if(key) return !all&&(v.stages||[]).find(s=>!s.done)?.key===key;
+          return roomOf(v)===rid;
+        }).length;
+      };
+      flow.innerHTML=STEPS.map(([label,rid,key],i)=>{
+        const n=countFor(rid,key);
+        return `${i?'<span class="arw">&rarr;</span>':''}<button data-stu-room="${rid}">${esc(label)}${n?` <b>${n}</b>`:''}</button>`;
+      }).join('');
+      flow.querySelectorAll('[data-stu-room]').forEach(b=>b.onclick=()=>{const r=RM[b.dataset.stuRoom];if(r){closeActions();sel=null;selRoom=r;lastWho='';showRoom(r);}});
+    }
+    const rules=$('#stuRules');
+    if(rules) rules.innerHTML=RULES.map(t=>`<li>${t}</li>`).join('');
+    const today=$('#stuToday');
+    if(today){
+      const onDisk=(DATA.videos||[]).length,rend=Object.keys(RENDER).length,ideas=DATA.home.ideas_total||0;
+      today.innerHTML=`<b>Today at the studio</b><span>${onDisk} video${onDisk===1?'':'s'} on disk</span><span>&middot; ${rend} rendering</span><span>&middot; ${waiting} waiting on you</span><span>&middot; ${ideas} idea${ideas===1?'':'s'} saved</span>`;
+    }
+    if(sel) showWho(sel);
+    if(selRoom) showRoom(selRoom);
+    renderBox();
+    renderMobile();
+  }
+
+  async function loadProgress(){
+    const names=new Set();
+    (DATA.videos||[]).forEach(v=>{if(v.rendering) names.add(v.name);});
+    (DATA.home.videos||[]).forEach(v=>{if((v.items||[]).some(i=>i.kind==='render'||i.kind==='stalled')) names.add(v.name);});
+    Object.keys(RENDER).forEach(n=>names.add(n));
+    const next={};
+    await Promise.all([...names].map(async n=>{
+      try{
+        const r=await fetch('/api/progress/'+encodeURIComponent(n));
+        if(!r.ok) return;
+        const p=await r.json();
+        if(p&&(p.active||p.stalled||(p.job&&p.job.running))) next[n]=p;
+      }catch(e){}
+    }));
+    RENDER=next;
+  }
+  // The Health page's picture check (GET /api/health, about half a second), read once a minute: when it finds a new
+  // problem in a finished video, or a plan.json it can't read, a red light turns in the Study (studio_look.js).
+  let HEALTH=null,healthAt=0;
+  const healthAlarm=()=>!!HEALTH&&(HEALTH.status==='new'||HEALTH.status==='broken');
+  const healthWords=()=>!HEALTH?'':HEALTH.status==='broken'?`${(HEALTH.broken||[]).length} plan.json can't be read`
+    :`the picture check found ${HEALTH.new} new problem${HEALTH.new===1?'':'s'} in finished videos`;
+  async function loadHealth(){
+    if(Date.now()-healthAt<60000) return;
+    healthAt=Date.now();
+    try{
+      const r=await fetch('/api/health'); if(!r.ok) return;
+      const h=await r.json(),was=healthAlarm();
+      HEALTH=h&&h.picture||null;
+      if(healthAlarm()&&!was) said('Director',`Alarm in the Study: ${healthWords()}. See the Health page.`);
+      else if(!healthAlarm()&&was) said('Director','The Study alarm is off: the picture check is clean again.');
+      if(selRoom&&selRoom.id==='study') showRoom(selRoom);
+    }catch(e){}
+  }
+  // Real numbers on the walls, read once a minute: the Study's binders are the sections of staging-issues.md (taller =
+  // more traps), and the Growth TV plots how long viewers stayed in the last 8 videos with channel numbers. The
+  // Archive's books (uploads) and the Review whiteboard (open notes) come from the video list every load.
+  // The same minute's reads also say when the Study and Growth are at work: the Study when a trap went into the log in
+  // the last day (or red while the Health alarm is on), Growth when channel numbers are due (red, and the Growth
+  // lead holds the "!": progress.py readings_due) or one was typed in the last two days.
+  let WALLS={traps:null,stayed:null,trapsAt:0,due:null,lastReading:null,challenges:null},wallsAt=0;
+  const studyFresh=()=>!!WALLS.trapsAt&&Date.now()/1000-WALLS.trapsAt<86400;
+  const readingsDue=()=>WALLS.due||[];
+  const readingFresh=()=>{if(!WALLS.lastReading)return false;const d=new Date(WALLS.lastReading+'T00:00:00');return Date.now()-d<3*86400000;};
+  const dueWords=d=>d.slice(0,4).map(x=>`${x.name} day ${x.day}`).join(', ')+(d.length>4?`, and ${d.length-4} more`:'');
+  function growthReal(){
+    const d=readingsDue(),p=staff.find(x=>x.name==='Growth lead'); if(!p) return;
+    p.real=d.length?`Channel numbers to type in: ${d.length} video${d.length===1?'':'s'} (${dueWords(d)})`:null;
+    p.page=d.length?'#@channel':null;
+    if(p.state==='work') p.doing=jobOf(p);
+  }
+  function trapSections(text){
+    const out=[];let cur=null;
+    String(text||'').split('\n').forEach(l=>{
+      if(l.startsWith('## ')){cur={title:l.slice(3).trim(),count:0};out.push(cur);}
+      else if(cur&&l.startsWith('- ')) cur.count++;
+    });
+    return out.filter(s=>s.count);
+  }
+  async function loadWalls(){
+    if(Date.now()-wallsAt<60000) return;
+    wallsAt=Date.now();
+    const get=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch(e){return null}};
+    const [n,c,pg]=await Promise.all([get('/api/notes'),get('/api/channel'),get('/api/progress-summary')]);
+    const f=n&&(n.files||[]).find(f=>f.key==='traps');
+    if(f){WALLS.traps=trapSections(f.text);WALLS.trapsAt=+f.mtime||0;}
+    if(pg&&pg.readings){WALLS.due=Array.isArray(pg.readings.due)?pg.readings.due:[];WALLS.lastReading=pg.readings.last||null;}
+    if(pg&&pg.rewards) applyRewards(pg);
+    if(pg) WALLS.challenges=pg.challenges||null;              // the Ideas room's challenge board
+    if(pg){WALLS.next=pg.next||null; WALLS.records=(pg.records&&pg.records.list)||[];}   // the office list and the Growth records
+    growthReal();
+    if(c&&Array.isArray(c.videos)) WALLS.stayed=c.videos.filter(v=>v.latest&&typeof v.latest.stayed==='number')
+      .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).slice(-8)
+      .map(v=>({name:v.name,stayed:v.latest.stayed}));
+    if(selRoom&&['study','grow','ceo'].includes(selRoom.id)) showRoom(selRoom);
+    if(sel) showWho(sel);
+  }
+  // Golden Lantern: progress.py's rewards fill the trophy shelf in your office, the lanterns by the
+  // doors and the Growth plaque. Unlocks not celebrated yet (new) get a banner over the office listing them, a
+  // sparkle on their pieces, a line in Office chatter and a chime (settings "unlock_sound", off by default; not the
+  // Studio's Sound button). They only go to /api/progress-seen when you close the banner, so a celebration nobody
+  // saw comes back next time. The banner takes focus (Nice! is focused, Esc closes it) and gives it back after.
+  // With the gamify switch off there are no pieces and no banner; unlocks wait, unseen, for it to come back on.
+  // window.STUDIO_REWARDS (a preview, see studio_look.js) wins over the real ones.
+  let REWARDS=null;const cheered=new Set();
+  const PIECE_OF=id=>!REWARDS?'':id.startsWith('start_')?'a certificate on your wall':id.startsWith('record_')?'the Records in Growth':(REWARDS.lanterns||[]).some(l=>l.ids.includes(id))?'a lantern':
+    REWARDS.plaque&&REWARDS.plaque.ids.includes(id)?'the plaque':(REWARDS.trophies||[]).some(t=>t.ids.includes(id))?'a trophy':'';
+  function applyRewards(pg){
+    if(!gameOn()){REWARDS=null;if(!window.STUDIO_REWARDS) LOOK.setRewards(null);return;}
+    REWARDS=pg.rewards;
+    if(!window.STUDIO_REWARDS) LOOK.setRewards(REWARDS);
+    const fresh=(pg.unlocks||[]).filter(u=>u.new&&!cheered.has(u.id));
+    if(!fresh.length) return;
+    fresh.forEach(u=>cheered.add(u.id));
+    celebrate(fresh);
+  }
+  let cheerLater=null;                                           // waits while the Studio guide covers the office
+  function celebrate(fresh){
+    const box=$('#stuCheer'); if(!box) return;
+    const gd=$('#stuGuide'); if(gd&&!gd.hidden){cheerLater=fresh;return;}
+    LOOK.sparkleFor(10*60000);                                   // twinkles while the banner is up
+    const words=fresh.slice(0,3).map(u=>u.what).join('; ')+(fresh.length>3?`; and ${fresh.length-3} more`:'');
+    said('Director',`Golden Lantern! New in the office: ${words}.`);
+    say(`${fresh.length} new Golden Lantern reward${fresh.length===1?'':'s'}!`);
+    const SHOW=8,list=fresh.slice(0,SHOW).map(u=>{const p=PIECE_OF(u.id);return `<li>${esc(u.what)}${p?` <small>&rarr; ${p}</small>`:''}</li>`;}).join('');
+    const back=document.activeElement;
+    box.innerHTML=`<div class="card"><div class="lamp" aria-hidden="true"></div><div>
+      <b id="stuCheerHead" role="status">Golden Lantern: ${fresh.length} new reward${fresh.length===1?'':'s'}!</b>
+      <ul>${list}${fresh.length>SHOW?`<li><small>and ${fresh.length-SHOW} more</small></li>`:''}</ul>
+      <p>The sparkling pieces are new: trophies on your office shelf, certificates on its wall, lanterns by the doors, the plaque in Growth. Hover one to see what it was for.</p>
+      <div class="row"><button class="sm" id="stuCheerOk" aria-describedby="stuCheerHead">Nice!</button><button class="ghost sm" id="stuCheerShow">Show my shelf</button></div></div></div>`;
+    box.hidden=false;
+    if(chimeOn()){ensureAudio();[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>blip(f,.18,.035,'sine',true),i*110));}
+    const esc_=e=>{
+      if(!document.contains(box)){document.removeEventListener('keydown',esc_,true);return;}   // left the Studio
+      if(e.key==='Escape'&&!box.hidden){e.preventDefault();e.stopPropagation();done();}};
+    const done=()=>{
+      document.removeEventListener('keydown',esc_,true);
+      box.hidden=true;box.innerHTML='';LOOK.sparkleFor(20000);
+      fetch('/api/progress-seen',{method:'POST',headers:{'X-Dashboard':'1','Content-Type':'application/json'},
+        body:JSON.stringify({ids:fresh.map(u=>u.id)})}).catch(()=>{});
+      (back&&back!==document.body&&document.contains(back)?back:cv).focus();
+    };
+    document.addEventListener('keydown',esc_,true);           // capture: before the canvas's own Esc (zoom out)
+    $('#stuCheerOk').onclick=done;
+    $('#stuCheerOk').focus({preventScroll:true});
+    $('#stuCheerShow').onclick=()=>{done();const r=RM.ceo;if(r){closeActions();sel=null;selRoom=r;showRoom(r);zoomTo(r);if(paused)draw();}};
+  }
+  const uploadedOldestFirst=()=>(DATA.videos||[]).filter(v=>v.uploaded).sort((a,b)=>(a.changed||0)-(b.changed||0));
+  const openNotes=()=>(DATA.videos||[]).reduce((n,v)=>n+(v.open_notes||0),0);
+  // 3x5 pixel digits for the whiteboard
+  const DIGITS=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001',
+                '111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];
+  function digits(n,x,y,c){String(n).split('').forEach((d,i)=>{const m=DIGITS[+d];
+    for(let k=0;k<15;k++)if(m[k]==='1')P(x+i*4+k%3,y+Math.floor(k/3),1,1,c);});}
+  let loading=false;
+  async function load(){
+    if(loading) return;
+    loading=true;
+    const prevOffline=OFFLINE;
+    let ok=true;
+    try{
+      const [vr,hr,ir]=await Promise.all([fetch('/api/videos'),fetch('/api/home'),fetch('/api/ideas')]);
+      if(!vr.ok||!hr.ok||!ir.ok) throw new Error('server');
+      const [vs,h,id]=await Promise.all([vr.json(),hr.json(),ir.json()]);
+      if(!Array.isArray(vs)||!h||!Array.isArray(h.videos)) throw new Error('bad data');
+      DATA={videos:vs,home:{videos:h.videos,ideas:Array.isArray(h.ideas)?h.ideas:[],idea_counts:h.idea_counts||{},ideas_total:h.ideas_total||0},
+            ideas:Array.isArray(id&&id.ideas)?id.ideas:[]};
+    }catch(e){ok=false;}
+    if(ok) await loadProgress();
+    loading=false;
+    if(!stuAlive) return;
+    const pw=$('#stuPower');
+    if(!ok){
+      OFFLINE=true; RENDER={};
+      if(pw) pw.hidden=false;
+      hideTip();
+      const live=$('#stuLive'); if(live){live.classList.add('idle');live.innerHTML='<span class="dot"></span><span><b>Power cut.</b> The dashboard server is not answering. Trying again...</span>';}
+      const notice=$('#stuNotice'); if(notice) notice.textContent='Director: the lights went out. Trying to reconnect...';
+      const box=$('#stuRender'); if(box){box.hidden=true;box.innerHTML='';}
+      return;
+    }
+    OFFLINE=false;
+    loadHealth();loadWalls();
+    if(pw) pw.hidden=true;
+    if(prevOffline){const notice=$('#stuNotice'); if(notice) notice.textContent='Director: power is back. Back to work!';}
+    applyReal(); renderPanels();
+    if(paused) draw();
+  }
+
+  /* ---------------- paths ---------------- */
+  function doorOut(r,ci){
+    if(ci===r.row) return [{x:r.dx,y:r.y+r.h-6},{x:r.dx,y:CORS[ci]}];
+    return [{x:r.dx,y:r.y+8},{x:r.dx,y:CORS[ci]}];
+  }
+  function corridorFor(r,otherRow){
+    if(r.row===otherRow) return r.row>0?r.row-1:0;
+    return r.row<otherRow?r.row:r.row-1;
+  }
+  function route(from,fromRoom,toRoom,to){
+    const A=RM[fromRoom],B=RM[toRoom];
+    if(A===B) return [{x:A.dx,y:from.y},{x:A.dx,y:to.y},to];
+    const ca=corridorFor(A,B.row),cb=corridorFor(B,A.row);
+    const a=doorOut(A,ca),b=doorOut(B,cb);
+    const pts=[{x:A.dx,y:from.y},...a];
+    if(ca!==cb) pts.push({x:HALL_X,y:CORS[ca]},{x:HALL_X,y:CORS[cb]});
+    pts.push(b[1],b[0],{x:B.dx,y:to.y},to);
+    return pts;
+  }
+  function spotIn(r,k){
+    if(r.id==='meet'){
+      if(k===0) return {x:r.dx,y:r.y+30};
+      const j=k-1,cols=11;
+      return {x:r.x+12+(j%cols)*((r.w-24)/(cols-1)),y:r.y+44+Math.floor(j/cols)*14};
+    }
+    if(r.id==='study'){const j=k%15;return {x:r.x+18+(j%5)*16,y:r.y+44+Math.floor(j/5)*14};}
+    const y0=r.row===0?r.y+46:r.y+52;
+    return {x:r.x+14+rnd()*(r.w-28),y:y0+rnd()*16};
+  }
+
+  /* ---------------- behaviour (the cartoon) ---------------- */
+  let mode='work',speed=1,paused=false,actx=null,soundOn=false,sndClock=0;
+  const AUTO=[
+   ['idea',''],
+   ['leads','A review pass is done. The team leads share what needs fixing.'],
+   ['study','New entry in the staging-issues log. The leads read it together.'],
+   ['idea',''],
+   ['leads','The sets lab brought new pictures. The leads compare them with the script.'],
+   ['study','The house rules in STORY_PIPELINE.md changed. A quick study session.'],
+   ['leads','Check found a problem. The leads find the cause, fix it, then run check again.'],
+   ['idea',''],
+   ['leads','A render came out with a blocked shot. The leads decide what to re-render.'],
+   ['leads','A line does not match its picture. The script goes back one step.'],
+   ['meeting','An idea is approved. A new video starts, so everyone hears the plan once.'],
+  ];
+  let autoK=0,nextAuto=35,endAt=null,callAt=0,why='',idea=null;
+  const notice=$('#stuNotice');
+  function say(t){if(notice)notice.textContent='Director: '+t;}
+  function schedule(){
+    if(idea){
+      const {m,q}=idea;
+      if(!m.talk&&!m.meet&&T-idea.at>2||T-idea.at>30){
+        idea=null;
+        why=`${q.name} liked ${m.name}'s idea. The leads share it and the Director checks.`;
+        logComm(`${q.name} → team leads: new idea shared (from ${m.name})`);
+        say(why); setMode('leads'); endAt=null; callAt=T;
+      }
+    }else if(mode==='work'&&T>=nextAuto){
+      const a=AUTO[autoK++%AUTO.length];
+      if(a[0]==='idea'){
+        const cands=staff.filter(p=>!p.lead&&!p.sub&&p.state==='work'&&p.where===p.room&&!p.talk&&staff.some(q=>q.room===p.room&&q.lead&&q.where===q.room&&q.state==='work'&&!q.talk));
+        if(!cands.length){nextAuto=T+5;return;}
+        const m=pick(cands),q=staff.find(x=>x.room===m.room&&x.lead);
+        m.meet={q,topic:'a new idea'}; idea={m,q,at:T};
+        go(m,m.room,{x:q.seat.x+(q.seat.x<RM[m.room].dx?9:-9),y:q.seat.y+1},`heading to ${q.name} to pitch a new idea`,'talk');
+        say(`${m.name} has a new idea for ${q.name}. The lead listens first.`);
+        nextAuto=T+9999; return;
+      }
+      why=a[1]; say(why); setMode(a[0]); endAt=null; callAt=T;
+    }else if(mode!=='work'&&endAt===null){
+      const want=staff.filter(p=>p.after==='stay'||p.state==='stay');
+      const inRoom=want.filter(p=>p.state==='stay'),late=want.filter(p=>p.state!=='stay');
+      const what=mode==='meeting'?'all-hands':mode==='leads'?'leads meeting':'study session';
+      if(!late.length){say(`Everyone is here (${inRoom.length}/${want.length}). The ${what} starts! `+why);endAt=T+22;}
+      else if(T-callAt>30){
+        say(`${late.map(p=>p.name).join(', ')} are still walking over. We start now and send them the notes.`);
+        late.forEach(p=>logComm(`Director → ${p.name}: ${what} notes (late arrival)`)); endAt=T+22;
+      }else if(notice) notice.textContent=`Director: ${what} starting. Here ${inRoom.length}/${want.length} · still coming: ${late.slice(0,4).map(p=>p.name).join(', ')}${late.length>4?' +'+(late.length-4):''}`;
+    }else if(mode!=='work'&&T>=endAt){
+      logComm(mode==='leads'?'Director → team leads: all checked, pass the result on':'Director → everyone: meeting notes shared');
+      say(mode==='meeting'?'Meeting over! Back to your desks.':mode==='leads'?'Leads meeting over! Pass the result to your team.':'Study over! Share what you learned.');
+      setMode('work'); endAt=null; nextAuto=T+45+rnd()*40;
+    }
+  }
+  function go(p,roomId,spot,doing,after){
+    p.path=route({x:p.x,y:p.y},p.where,roomId,spot);
+    p.where=roomId; p.state='walk'; p.doing=doing; p.after=after;
+  }
+  const COLLAB={
+   gm:[['plan','the next video direction'],['rvc','the new cast sheet'],['rvv','the check results'],['legal','what is waiting on you'],['copy','the upload checklist']],
+   legal:[['copy','the upload rules'],['script','a line that is hard to show'],['gm','the review results']],
+   arch:[['gm','the ledger and notes'],['rvv','last time\'s staging traps']],
+   plan:[['script','the new idea and script direction'],['grow','what titles worked'],['rndc','which character the story needs']],
+   script:[['plan','the running time'],['sound','line length and voice speed'],['rvv','a line the camera cannot show'],['legal','a line to check']],
+   rndv:[['prod','a new move'],['rndc','a character rig'],['rvv','an odd move']],
+   rndc:[['rvc','a new character sheet'],['copy','whether a character looks too close to one that exists'],['rndv','how a joint should move'],['gm','the reference pictures']],
+   prod:[['sound','scene length and the voice'],['rvv','the storyboard sheets'],['rndv','a shot that came out odd'],['rndc','a character face']],
+   sound:[['prod','when the sound lands'],['script','how a line is said']],
+   rvc:[['rndc','what to fix'],['copy','the review result'],['prod','how a character looks in a shot']],
+   rvv:[['prod','the shots to fix'],['script','a hard line'],['gm','the second check']],
+   copy:[['legal','the rules'],['rndc','a name or look that is too close'],['grow','the title and thumbnail wording']],
+   grow:[['plan','a popular theme'],['prod','a shot for the thumbnail'],['copy','the thumbnail wording']],
+  };
+  // Office chatter: a line is "Who: what they said". The part before the first ": " is shown in bold, with
+  // the time at the end. Lines come from talks and meetings, from desk chatter (ambient) and from reactions to
+  // real changes in your videos (reactToChanges).
+  let commsN=0,lastComm='';
+  const commsEl=$('#stuComms'),COMMS_CAP=24,SAY_FOR=3.5;
+  function logComm(t){
+    if(!commsEl||t===lastComm)return;
+    lastComm=t; commsN++;
+    if(commsN===1) commsEl.innerHTML='';
+    const i=t.indexOf(': '),li=document.createElement('li');
+    const b=document.createElement('b'),s=document.createElement('span'),tm=document.createElement('small');
+    b.textContent=i>0?t.slice(0,i):t; s.textContent=i>0?t.slice(i+2):'';
+    const d=new Date(); tm.textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+    tm.style.cssText='margin-left:auto;color:var(--faint)';
+    li.append(b,s,tm); commsEl.prepend(li);
+    while(commsEl.children.length>COMMS_CAP) commsEl.lastChild.remove();
+  }
+  function said(name,line){
+    const p=staff.find(x=>x.name===name);
+    if(p) p.say=T+SAY_FOR;
+    logComm(`${name}: ${line}`);
+  }
+  // desk chatter, one pool per room. A function makes a line from the real data, or returns null to skip.
+  const HERE=p=>{const c=clips.find(c=>c.room===p.room&&c.state!=='walk');return c?`Looking over ${c.name} now.`:null;};
+  const WAITING=()=>{const n=(DATA.home.videos||[]).reduce((a,v)=>a+v.items.length,0);return n?`${n} thing${n===1?'':'s'} waiting on the boss. No rush.`:'Nothing is waiting on the boss. Nice.';};
+  const CHAT={
+   gm:[WAITING,'Remember: every stop waits for the boss.','Who has the latest plan.json?','Quick check: is anything stuck on me?'],
+   legal:[WAITING,'Marking that note as done.','This stop is ready for the boss.','Sending it back for a re-check after the fix.'],
+   arch:[()=>{const n=(DATA.videos||[]).filter(v=>v.uploaded).length;return n?`${n} video${n===1?'':'s'} uploaded so far.`:null;},'The ledger is up to date.','Filing the old scripts.'],
+   plan:[()=>{const n=(DATA.home.ideas||[]).length;return n?`${n} idea${n===1?'':'s'} marked next. Which one first?`:null;},HERE,'What is the rule, in one sentence?','The hook has to land in the first second.','Does the ending pay off the rule?'],
+   script:[HERE,'Can we say that in five words?','That line has nothing to show.','Every line needs something the camera can see.','Trimming it under 150 seconds.'],
+   sound:[HERE,'Mic check, one two.','The voice is louder than the music. Good.','Re-timing that beat.'],
+   rvc:[HERE,'Nobody is hidden on the cast sheet.','Hands look right this time.','Is that face too small?'],
+   rndv:['The new set needs a door.','Checking assets/models before building anything.','Smoother on the landing, please.'],
+   rndc:['New outfit fitted.','That face reads well at phone size.','Only a new character if the script needs one.'],
+   rvv:[HERE,'Is that the back of a head?','Two people overlap there. Moving one.','Storyboard sheet printed.'],
+   prod:[()=>{const e=Object.entries(RENDER)[0];return e?`${e[0]} is at ${renderPct(e[1])}%.`:null;},HERE,'Preview first, then the final.','Only re-render the beats that changed.','Frames look clean.'],
+   copy:[HERE,'The thumbnail needs bigger text.','The upload checklist is ready.'],
+   grow:['Titles that tell the truth.','That title is clickbait. Try again.','Which thumbnail got the most clicks?'],
+  };
+  const CHAT_ANY=['Coffee, anyone?','Back in five.','Nice work, team.','Has anyone seen my stapler?','Is it lunch yet?'];
+  const REPLIES=['Got it, thanks.','On it.','Let me check and get back to you.','Good catch.','Write that down for the Study.','Makes sense.'];
+  let nextChat=6;
+  function ambient(){
+    if(mode!=='work'||OFFLINE||T<nextChat) return;
+    nextChat=T+7+rnd()*8;
+    const cands=staff.filter(p=>p.room!=='ceo'&&p.state==='work'&&p.where===p.room&&!p.talk);
+    if(!cands.length) return;
+    const p=pick(cands),pool=[...(CHAT[p.room]||[]),...(rnd()<.25?CHAT_ANY:[])];
+    let line=null;
+    for(let k=0;k<4&&!line;k++){const c=pick(pool);line=typeof c==='function'?c(p):c;}
+    if(line) said(p.name,line);
+  }
+  // reactions to what really changed between two loads (the first load only sets the starting point)
+  let prevSnap=null;
+  function snapshot(){
+    const needs=new Map();
+    (DATA.home.videos||[]).forEach(v=>v.items.forEach(i=>needs.set(v.name+'|'+i.kind+'|'+i.text,[v,i])));
+    return {needs,renders:new Map(Object.entries(RENDER).map(([n,p])=>[n,!!(p&&p.stalled)])),
+      ups:new Set((DATA.videos||[]).filter(v=>v.uploaded).map(v=>v.name)),ideas:DATA.home.ideas_total||0,
+      rooms:new Map((DATA.videos||[]).map(v=>[v.name,roomOf(v)]))};
+  }
+  function reactToChanges(){
+    const now=snapshot(),was=prevSnap; prevSnap=now;
+    if(!was) return;
+    now.needs.forEach(([v,i],k)=>{if(!was.needs.has(k))said('Review lead',`${v.name}: ${i.text}. Over to you, boss.`);});
+    was.needs.forEach(([v,i],k)=>{if(!now.needs.has(k)&&i.kind==='approve')said('Director',`Thanks for the OK on ${v.name}!`);});
+    now.renders.forEach((st,n)=>{
+      const w=was.renders.get(n);
+      if(w===undefined) said('Render lead',`The belt is running: ${n} is rendering.`);
+      else if(st&&!w) said('Render lead',`${n} stopped making frames. Can someone look?`);
+      else if(!st&&w) said('Render lead',`${n} is moving again.`);
+    });
+    was.renders.forEach((st,n)=>{if(!now.renders.has(n))said('Render lead',`${n} is off the belt.`);});
+    now.ups.forEach(n=>{if(!was.ups.has(n))said('Archivist',`Filed ${n} in the Archive. Nice one!`);});
+    if(now.ideas>was.ideas){const d=now.ideas-was.ideas;said((staff.find(p=>p.room==='plan'&&p.crew&&p.crew.name==='Pitch writer')||{}).name||'Pitch writer',`${d} new idea${d===1?'':'s'} on the wall.`);}
+    now.rooms.forEach((rid,n)=>{
+      const w=was.rooms.get(n);
+      if(!w||w===rid||!RM[rid]||!RM[w]) return;
+      const lead=staff.find(p=>p.room===rid&&p.lead);
+      if(lead) said(lead.name,`${n} just came over from ${RM[w].n}. Welcome!`);
+    });
+  }
+  function collab(p){
+    const opts=(COLLAB[p.room]||[]).map(([rid,topic])=>[rid,topic,
+      staff.filter(q=>q.room===rid&&q.where===rid&&q.state==='work'&&!q.talk&&q!==p)]).filter(o=>o[2].length);
+    if(!opts.length)return false;
+    const [rid,topic,cands]=pick(opts),q=pick(cands);
+    const side=q.seat.x<RM[rid].dx?9:-9;
+    p.meet={q,topic};
+    go(p,rid,{x:q.seat.x+side,y:q.seat.y+1},`heading to ${q.name} about ${topic}`,'talk');
+    return true;
+  }
+  function endTalk(p){
+    const q=p.talk; p.talk=null; p.meet=null;
+    if(q){q.talk=null;q.state='work';q.wait=3+rnd()*6;q.doing=jobOf(q);}
+  }
+  function think(p){
+    if(mode!=='work')return;
+    if(p.name==='Director'){
+      const t=directorTarget(),rid=t?t.room:'gm';
+      if(p.where!==rid){
+        const r=RM[rid],spot=rid==='gm'?{...p.seat}:spotIn(r,98);
+        go(p,rid,spot,t?`heading to ${r.title} to check ${t.v.title||t.v.name}`:'heading back to Control','director');
+        return;
+      }
+      p.state='work';p.wait=4+rnd()*5;
+      p.doing=t?`Watching ${t.v.title||t.v.name} at ${stageLabel(t.v)} in ${RM[rid].title}`:jobOf(p);
+      return;
+    }
+    if(p.where!==p.room){go(p,p.room,{...p.seat},'heading back to my desk','work');return;}
+    if(p.room==='ceo'||rnd()<(p.real ? .6 : .4)){p.state='work';p.wait=6+rnd()*9;p.doing=jobOf(p);return;}
+    if(rnd()<.6&&collab(p))return;
+    const u=rnd();
+    let target,doing;
+    if(u<.25&&p.room!=='gm'){target='gm';doing='heading to Control to report';}
+    else if(u<.5){target='arch';doing='heading to the Archive to read the notes';}
+    else if(u<.65){target='study';doing='heading to Study to read';}
+    else{const o=pick(ROOMS.filter(r=>r.row>0&&r.id!==p.room));target=o.id;doing=`heading to ${o.n} to compare notes`;}
+    if(target===p.room){p.wait=4;return;}
+    go(p,target,spotIn(RM[target],99),doing,'visit');
+  }
+  function setMode(m){
+    mode=m;
+    staff.forEach(p=>{if(p.state==='talk'){p.state='work';p.wait=1+rnd()*2;}p.talk=null;p.meet=null;});
+    if(m==='work'){staff.forEach(p=>{if(p.state!=='walk'){p.state='visit';p.wait=rnd()*2;}else p.after='visit';});return;}
+    const roomId=m==='study'?'study':'meet';
+    const director=staff.find(p=>p.role==='Director');
+    let who=m==='meeting'?staff.filter(p=>p.room!=='ceo'):staff.filter(p=>p.lead&&(m==='leads'||p.role!=='Director'));
+    let k=0;
+    if(m!=='study') who=[director,...who.filter(p=>p!==director)];
+    const inGroup=new Set(who); if(m==='study') inGroup.add(director);
+    staff.forEach(p=>{
+      if(!inGroup.has(p)&&p.where!==p.room) go(p,p.room,{...p.seat},'heading back to my desk','work');
+      else if(!inGroup.has(p)&&p.state==='stay'){p.state='work';p.doing=jobOf(p);}
+    });
+    if(m==='study') go(director,'study',{x:RM.study.dx,y:RM.study.y+36},'heading to the study session','stay');
+    who.forEach(p=>go(p,roomId,spotIn(RM[roomId],k++),m==='meeting'?'heading to the all-hands':m==='leads'?'heading to the leads meeting':'heading to the study session','stay'));
+  }
+  function arrive(p){
+    if(p.after==='director'){
+      p.state='work';p.face='down';p.wait=5+rnd()*6;
+      const t=directorTarget();
+      p.doing=t?`Watching ${t.v.title||t.v.name} at ${stageLabel(t.v)} in ${RM[t.room].title}`:'Watching the office from Control';
+      return;
+    }
+    if(p.after==='talk'){
+      const m=p.meet,q=m&&m.q;
+      if(q&&mode==='work'&&q.where===q.room&&q.state==='work'&&!q.talk){
+        p.state=q.state='talk';p.talk=q;q.talk=p;p.host=true;q.host=false;
+        p.wait=6+rnd()*5;p.face=q.x>p.x?'right':'left';q.face=p.x>q.x?'right':'left';
+        p.doing=`talking with ${q.name}: ${m.topic}`;q.doing=`talking with ${p.name}: ${m.topic}`;
+        logComm(`${p.name} → ${q.name}: ${m.topic}`);
+      }else{
+        p.state='visit';p.wait=2+rnd()*2;p.face='down';
+        p.doing=`${q?q.name:'They'} were away, so I left a note: ${m?m.topic:''}`;
+        if(m)logComm(`${p.name}: left ${q?q.name:'the room'} a note about ${m.topic}`);
+        p.meet=null;
+      }
+      return;
+    }
+    p.state=p.after;p.face='down';p.wait=5+rnd()*6;
+    if(p.state==='stay') p.doing=mode==='meeting'?(p.role==='Director'?'Running the all-hands: the new video plan':'All-hands: hearing the plan')
+      :mode==='leads'?(p.role==='Director'?'Leads meeting: checking what the leads shared':'Leads meeting: sharing what my team found')
+      :(p.role==='Director'?'Study session: what makes a short hold':'Study session: how the best shorts hook');
+    else if(p.state==='visit') p.doing=p.doing.replace(/^heading to /,'at ');
+    else p.doing=jobOf(p);
+  }
+  function update(dt){
+    clips.forEach(p=>{
+      if(p.state!=='walk') return;
+      const t=p.path[0];
+      if(!t){arriveClip(p);return;}
+      const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),v=34*dt;
+      if(d<=v){p.x=t.x;p.y=t.y;p.path.shift();}
+      else{p.x+=dx/d*v;p.y+=dy/d*v;}
+      if(d>.01)p.face=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+      p.step+=dt*8;
+    });
+    staff.forEach(p=>{
+      if(p.state==='walk'){
+        const t=p.path[0];
+        if(!t){arrive(p);return;}
+        const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),v=(p.after==='stay'?40:28)*dt;
+        if(d<=v){p.x=t.x;p.y=t.y;p.path.shift();}
+        else{p.x+=dx/d*v;p.y+=dy/d*v;}
+        if(d>.01)p.face=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+        p.step+=dt*8;
+        return;
+      }
+      if(p.state==='stay')return;
+      if(p.state==='talk'){
+        if(!p.host)return;
+        p.wait-=dt;
+        if(p.wait<=0){
+          const q=p.talk;                  // the other one answers before they both go back to work
+          if(q&&rnd()<.6){q.say=T+SAY_FOR;logComm(`${q.name} → ${p.name}: ${pick(REPLIES)}`);}
+          endTalk(p);p.state='visit';think(p);
+        }
+        return;
+      }
+      p.wait-=dt;
+      if(p.wait<=0)think(p);
+    });
+  }
+
+  /* ---------------- drawing ---------------- */
+  // Floors and walls (with their doors) are drawn by studio_look.js.
+  function desk(d,on){
+    LOOK.shadow(d.x+1,d.y+14,d.w);
+    P(d.x,d.y+6,d.w,7,'#8b5a2b');P(d.x,d.y+6,d.w,1,'#a9743c');P(d.x,d.y+12,d.w,2,'#6b4320');
+    const mw=d.big?10:8,mx=d.x+d.w/2-mw/2;
+    P(mx-1,d.y-1,mw+2,8,'#2b2f36');
+    P(mx,d.y,mw,6,on?(Math.floor(T*2+d.x)%7?'#7fd0ff':'#c4ecff'):'#1d2b3a');
+    if(on)P(mx+1,d.y+1+Math.floor(T*3+d.x)%4,mw-3,1,'#e8f7ff');
+    P(d.x+d.w/2-1,d.y+7,2,1,'#2b2f36');
+    LOOK.mug(d,on,T);
+  }
+  function plant(x,y){
+    const s=LOOK.plantSway(x,T);
+    P(x-4,y+5,9,2,'rgba(0,0,0,.18)');
+    P(x-3,y,6,5,'#b5653a');P(x-3,y,6,1,'#cf7c4c');P(x-4,y-6,8,6,'#3f9a4a');P(x-2+s,y-8,4,3,'#58b85e');P(x-4+s,y-6,1,2,'#58b85e');
+  }
+  function clockFace(x,y){
+    const d=new Date(),h=d.getHours()%12,m=d.getMinutes();
+    P(x-4,y-4,9,9,'#3a2f28');P(x-3,y-3,7,7,'#f7f1e3');P(x,y,1,1,'#3a2f28');
+    const ha=(h+m/60)/12*Math.PI*2-Math.PI/2,ma=m/60*Math.PI*2-Math.PI/2;
+    for(let i=1;i<=2;i++)P(Math.round(x+Math.cos(ha)*i),Math.round(y+Math.sin(ha)*i),1,1,'#3a2f28');
+    for(let i=1;i<=3;i++)P(Math.round(x+Math.cos(ma)*i),Math.round(y+Math.sin(ma)*i),1,1,'#e8604c');
+  }
+  function statusLights(lit){
+    const st=statusMap(lit),col={green:'#6ee36e',amber:'#ffc247',red:'#ff6b5e',off:'#4a4f58'};
+    ROOMS.forEach(r=>{
+      const s=st[r.id],x=r.x+r.w-9,y=r.y+1;
+      const blink=s==='red'&&!REDUCED&&Math.floor(T*2)%2===0;
+      P(x-1,y-1,5,5,'rgba(0,0,0,.45)');
+      P(x,y,3,3,blink?col.off:col[s]);
+      if(s!=='off'&&!blink) P(x+1,y+1,1,1,'rgba(255,255,255,.7)');
+    });
+  }
+  // The delivery cart does a loop in the middle corridor that follows the pipeline. It goes right along the
+  // top doors (Ideas, Pre-pro, Script, Voice), drops down to the other lane at Cast, then goes left along the
+  // bottom doors (Sets, Staging) and back up to Ideas. It stops at each door to pick up that team's work: the
+  // box tape turns that team's colour. Its position comes only from T, so pausing and the speed button
+  // just work, and it never jumps.
+  const CART=(()=>{
+    const cy=CORS[1],top=cy+2,bot=cy+8,SPEED=14,STOP=1.8;
+    const stops=[['meet',top],['plan',top],['script',top],['sound',top],['rvc',bot],['rndv',bot],['rvv',bot]]
+      .map(([id,y])=>({id,x:RM[id].dx,y}));
+    const legs=[];let t=0;
+    stops.forEach((s,i)=>{
+      const n=stops[(i+1)%stops.length],d=Math.hypot(n.x-s.x,n.y-s.y);
+      legs.push({s,n,t0:t,stopEnd:t+STOP,end:t+STOP+d/SPEED});
+      t+=STOP+d/SPEED;
+    });
+    return {legs,total:t};
+  })();
+  function cart(){
+    const tt=REDUCED?CART.legs[0].stopEnd-.1:T%CART.total;
+    const L=CART.legs.find(l=>tt<l.end)||CART.legs[CART.legs.length-1];
+    let cx,by,dir,hop=0,tape;
+    if(tt<L.stopEnd){                     // parked at a door: load up, and the tape turns this team's colour
+      const k=(tt-L.t0)/(L.stopEnd-L.t0);
+      cx=L.s.x;by=L.s.y;
+      const prev=CART.legs[(CART.legs.indexOf(L)+CART.legs.length-1)%CART.legs.length];
+      tape=TC[(k<.5?prev.s:L.s).id];
+      hop=!REDUCED&&k>.25&&k<.75&&Math.floor(T*6)%2?1:0;
+      dir=L.n.x>=L.s.x?1:-1;
+    }else{
+      const k=(tt-L.stopEnd)/(L.end-L.stopEnd);
+      cx=L.s.x+(L.n.x-L.s.x)*k;by=L.s.y+(L.n.y-L.s.y)*k;
+      tape=TC[L.s.id];
+      dir=L.n.x>L.s.x?1:L.n.x<L.s.x?-1:(L.s.y<L.n.y?1:-1);
+    }
+    const x=Math.round(cx-6);by=Math.round(by);
+    const hx=dir>0?x-2:x+12;              // the push handle trails behind the way it is going
+    P(hx,by-8,2,4,'#59616e');P(dir>0?hx:hx-1,by-9,3,1,'#8b95a5');
+    P(x,by-5,12,5,'#6b4320');P(x+1,by-6,10,1,'#8b5a2b');
+    P(x+2,by-9-hop,8,3,'#c9975a');P(x+3,by-8-hop,6,1,'#e3b878');P(x+5,by-9-hop,2,3,tape);
+    const spin=REDUCED?0:Math.floor(cx/2)%2;  // the wheels tick round as it rolls
+    P(x+2,by,3,2,'#242932');P(x+8,by,3,2,'#242932');
+    P(x+3+spin,by,1,1,'#59616e');P(x+9+spin,by,1,1,'#59616e');
+  }
+  function furniture(r){
+    const {x,y,w,h}=r;
+    if(r.id==='ceo'){
+      P(x+w-12,y+16,3,38,'#e0c06a');P(x+w-10,y+14,7,5,'#ffd23f');
+      P(x+8,y+60,w-16,16,'#b8902f');P(x+10,y+62,w-20,12,'#c9a443');plant(x+12,y+30);
+    }
+    if(r.id==='gm'){
+      P(x+8,y+62,16,10,'#2b2f36');P(x+10,y+64,12,6,'#4b6a8a');plant(x+w-10,y+28);
+      P(x+8,y+14,28,9,'#f3ede0');P(x+12,y+17,14,1,'#e8604c');P(x+12,y+20,10,1,'#3f8efc');
+      clockFace(x+w-22,y+20);
+    }
+    if(r.id==='legal'){
+      for(let i=0;i<4;i++)P(x+6+i*6,y+14,5,12,['#8a63d2','#c9c4b8','#5b4a7a','#e0b040'][i]);
+      // the whiteboard counts the open review notes across every video (a green tick when there are none)
+      P(x+42,y+14,40,12,'#f7f3ea');P(x+42,y+25,40,1,'#9aa3ad');
+      const open=openNotes();
+      if(!open){P(x+46,y+19,1,1,'#2e9e4f');P(x+47,y+20,1,1,'#2e9e4f');P(x+48,y+21,1,1,'#2e9e4f');for(let i=0;i<4;i++)P(x+49+i,y+20-i,1,1,'#2e9e4f');
+        P(x+56,y+18,20,1,'#c9c4b8');P(x+56,y+21,14,1,'#c9c4b8');}
+      else{
+        digits(Math.min(99,open),x+45,y+17,'#c0392b');
+        for(let i=0;i<Math.min(open,15);i++){const gx=x+55+Math.floor(i/5)*9+(i%5)*1.5;
+          if(i%5===4)for(let k=0;k<7;k++)P(gx-5+k,y+22-Math.floor(k*.7),1,1,'#8a63d2');else P(gx,y+17,1,6,'#8a63d2');}
+      }
+      plant(x+w-10,y+28);
+    }
+    if(r.id==='meet'){
+      P(r.dx-24,y+14,48,12,'#f8f8f4');P(r.dx-20,y+17,24,2,'#e8604c');P(r.dx-20,y+21,32,2,'#3f8efc');
+      P(r.dx-24,y+26,48,1,'#9aa3ad');
+      ideaWalls(r);
+      // the challenge board: this week's card pinned up on the whiteboard (yellow, green once done),
+      // and a tab under the board for every challenge done so far
+      const ch=gameOn()&&WALLS.challenges;
+      if(ch&&ch.current){
+        const c=ch.current,cx=r.dx+13,cy=y+15;
+        P(cx,cy,9,9,c.done?'#9ad48a':'#ffe27a');P(cx,cy+8,9,1,c.done?'#6fae5f':'#d9b84e');P(cx+4,cy,1,1,'#c0392b');
+        if(c.done){P(cx+2,cy+5,1,1,'#2e7d32');P(cx+3,cy+6,1,1,'#2e7d32');for(let i=0;i<3;i++)P(cx+4+i,cy+5-i,1,1,'#2e7d32');}
+        else{P(cx+2,cy+3,5,1,'#8a7a3a');P(cx+2,cy+5,4,1,'#8a7a3a');}
+      }
+      if(ch) for(let i=0;i<Math.min(12,ch.done||0);i++) P(r.dx-23+i*4,y+27,3,2,['#e8604c','#3f8efc','#20b39a','#e0b040'][i%4]);
+    }
+    if(r.id==='study'){
+      P(x+8,y+14,44,14,'#f8f8f4');P(x+12,y+17,22,2,'#e8604c');P(x+12,y+22,16,2,'#3f8efc');
+      P(x+w-9,y+24,3,42,'#c94f3d');P(x+w-14,y+24,3,42,'#e0b040');plant(x+w-12,y+h-12);
+    }
+    if(r.id==='arch'){
+      // one book per uploaded video, oldest first; the empty slots fill up as you upload
+      const up=uploadedOldestFirst(),per=Math.floor((w-18)/5.5);
+      for(let i=0;i<3;i++){
+        const sy=y+12+i*18;
+        P(x+6,sy,w-12,13,'#7a5a3a');P(x+6,sy+11,w-12,2,'#5a3f26');
+        for(let j=0;j<per;j++){
+          const v=up[i*per+j],bx=x+8+j*5.5;
+          if(!v){P(bx,sy+10,4,1,'#6b4d31');continue;}
+          const hh=hashStr(v.name),bh=7+hh%3,col=['#e8604c','#3f8efc','#20b39a','#e0b040','#d65aa0','#8a63d2'][hh%6];
+          P(bx,sy+11-bh,4,bh,col);P(bx,sy+11-bh,4,1,light(col,.3));P(bx+1,sy+13-bh,2,1,light(col,.5));
+        }
+      }
+    }
+    if(r.floor==='lab'&&r.id!=='rndv'){             // the Sets lab has a pegboard instead (studio_look.js)
+      P(x+6,y+12,w-12,9,'#c7d3d1');
+      const n=4,gap=(w-36)/(n-1);
+      for(let i=0;i<n;i++)P(x+10+Math.round(i*gap),y+13,16,6,'#7fd0ff');
+    }
+    if(r.floor==='check'){P(x+w-16,y+9,10,7,'#f2b134');P(x+w-14,y+10,3,5,'#e8604c');P(x+w-10,y+10,3,5,'#3f8efc');}
+    if(['rvv','grow','plan','script','sound','copy','rvc','rndv','rndc'].includes(r.id))plant(x+w-10,y+h-12);
+    if(r.id==='sound'){P(x+18,y+h-30,34,14,'#2b2f36');P(x+21,y+h-27,28,2,'#7fd0ff');P(x+21,y+h-23,20,2,'#3f8efc');P(x+21,y+h-19,24,2,'#e8604c');}
+    if(r.id==='copy'){P(x+20,y+h-28,22,14,'#b8902f');P(x+22,y+h-26,18,10,'#d8b26a');P(x+24,y+h-24,14,1,'#8b6b3a');}
+    if(r.id==='grow'){
+      // the TV: how long viewers stayed in the last 8 videos with channel numbers (oldest left, newest blinking)
+      P(x+17,y+12,36,15,'#2b2f36');P(x+18,y+13,34,12,'#0f1c24');P(x+33,y+27,4,2,'#2b2f36');
+      const st=WALLS.stayed;
+      if(st&&st.length){
+        for(let i=x+19;i<x+51;i+=3)P(i,y+19,1,1,'#2a4250');           // the 50% line
+        const pts=st.map((v,i)=>[x+20+(st.length>1?Math.round(i*30/(st.length-1)):15),y+23-Math.round(Math.max(0,Math.min(100,v.stayed))/100*9)]);
+        pts.forEach(([px,py],i)=>{
+          if(i){const [qx,qy]=pts[i-1];for(let s=0;s<=8;s++)P(Math.round(qx+(px-qx)*s/8),Math.round(qy+(py-qy)*s/8),1,1,'#4f8fb0');}
+        });
+        pts.forEach(([px,py],i)=>{const last=i===pts.length-1;
+          if(!last||REDUCED||Math.floor(T*2)%2) P(px-1,py-1,2,2,st[i].stayed>=50?'#8bc34a':'#ffc247');});
+      }else for(let i=0;i<14;i++)P(x+19+((i*7+Math.floor(T*8))%32),y+14+((i*5+Math.floor(T*6))%10),1,1,'#3c5260');  // no signal yet
+      const cx=x+w-44,cy=y+h-36;
+      P(cx,cy,20,10,'#8b5a2b');P(cx+1,cy,20,1,'#a9743c');
+      P(cx+3,cy-8,7,9,'#2b2f36');P(cx+4,cy-7,5,5,'#5a3a22');P(cx+5,cy-5,3,2,'#7fd0ff');
+      P(cx+13,cy-4,4,4,'#f7f1e3');P(cx+14,cy-3,2,2,'#5a3a22');
+    }
+    if(r.id==='prod') renderFloor(r);
+    roomProps(r);
+    LOOK.identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
+  }
+  /* ---------------- room props: 2-3 things per room so no room is just desks and a plant ----------------
+   * They sit on the walls, in corners that have no desk, or flat on the floor (rugs), so people can still walk
+   * every path and stand in every meeting spot. PROP_SPOTS lists the props that stand on the floor:
+   * findClipSpot keeps video characters away from them.
+   */
+  const PROP_SPOTS={
+    sound:[{x:-40,y:88}],rvc:[{x:100,y:100}],rndv:[{x:-30,y:92}],rndc:[{x:-26,y:92}],rvv:[{x:-30,y:94}],
+    copy:[{x:90,y:98}],grow:[{x:35,y:98}],
+  };
+  const propSpots=r=>(PROP_SPOTS[r.id]||[]).map(s=>({x:s.x<0?r.x+r.w+s.x:r.x+s.x,y:r.y+s.y}));
+  function rug(x,y,w,h,c){
+    // a light border band and woven stripes, so it reads as a rug and not a hole in the floor
+    P(x,y,w,h,dark(c,.15));P(x+1,y+1,w-2,h-2,c);P(x+3,y+3,w-6,h-6,light(c,.3));P(x+4,y+4,w-8,h-8,c);
+    for(let j=y+7;j<y+h-6;j+=5)P(x+6,j,w-12,1,light(c,.18));
+    for(let i=x+1;i<x+w-1;i+=2){P(i,y-1,1,1,light(c,.45));P(i,y+h,1,1,light(c,.45));}
+  }
+  function cabinet(x,y){P(x,y,10,16,'#8b95a5');P(x,y,10,1,'#b8c0c8');for(let i=0;i<3;i++){P(x+1,y+2+i*5,8,4,'#6b7480');P(x+4,y+3+i*5,2,1,'#d6dbe0');}}
+  function roomProps(r){
+    const {x,y,w,h}=r,lit=litRooms().has(r.id),spin=lit&&!REDUCED;
+    if(r.id==='study'){
+      rug(x+14,y+38,68,36,'#c98a52');
+      P(x+58,y+10,30,12,'#6b4320');P(x+58,y+21,30,1,'#4a2f1d');
+      const tr=WALLS.traps;
+      if(tr&&tr.length){                          // one binder per section of staging-issues.md; taller = more traps in it
+        const top=Math.max(...tr.map(s=>s.count)),n=Math.min(tr.length,13),bw=Math.max(2,Math.floor(28/n)-1);
+        tr.slice(0,n).forEach((s,i)=>{const bh=3+Math.round(7*s.count/top),bx=x+59+i*(bw+1),col=['#e8604c','#3f8efc','#e0b040','#20b39a','#8a63d2','#c94f3d'][i%6];
+          P(bx,y+21-bh,bw,bh,col);P(bx,y+21-bh,bw,1,light(col,.35));if(bh>5)P(bx,y+18-Math.floor(bh/2),bw,1,'#f3ede0');});
+      }else{
+        P(x+58,y+15,30,1,'#4a2f1d');
+        for(let i=0;i<13;i++)P(x+59+i*2.2,y+11+(i%3===0?1:0),2,4-(i%3===0?1:0),['#e8604c','#3f8efc','#e0b040','#20b39a','#f3ede0'][i%5]);
+        for(let i=0;i<13;i++)P(x+59+i*2.2,y+16,2,5,['#8a63d2','#e0b040','#c94f3d','#3f8efc'][i%4]);
+      }
+      P(x+6,y+56,5,1,'#3a2f28');P(x+8,y+57,1,20,'#3a2f28');P(x+5,y+77,7,2,'#3a2f28');P(x+5,y+51,7,5,'#ffd23f');P(x+6,y+52,5,3,'#fff3b0');
+    }
+    if(r.id==='meet') rug(x+30,y+40,75,36,'#c9a36a');
+    if(r.id==='plan'){
+      P(x+50,y+10,58,12,'#5c4632');P(x+51,y+11,56,10,'#c9a36a');
+      const cards=[[x+53,y+12],[x+60,y+15],[x+67,y+12],[x+74,y+16],[x+81,y+12],[x+88,y+15],[x+95,y+12],[x+101,y+16]];
+      cards.forEach(([cx,cy],i)=>{P(cx,cy,6,4,'#fbf8f0');P(cx+1,cy+1,4,1,'#9aa3ad');P(cx+2,cy,1,1,'#e8604c');
+        if(i){const [px,py]=cards[i-1];P(Math.min(px,cx)+3,Math.round((py+cy)/2),Math.abs(cx-px),1,'rgba(232,96,76,.7)');}});
+      rug(x+44,y+58,47,30,'#7a8fb8');
+      cabinet(x+5,y+60);
+    }
+    if(r.id==='script'){
+      P(x+50,y+10,58,12,'#6b4320');P(x+50,y+15,58,1,'#4a2f1d');
+      for(let i=0;i<14;i++){P(x+51+i*4,y+11,3,4,['#3f8efc','#f3ede0','#e8604c','#e0b040'][i%4]);P(x+51+i*4,y+16,3,5,['#f3ede0','#20b39a','#3f8efc'][i%3]);}
+      P(x+46,y+97,7,8,'#59616e');P(x+46,y+97,7,1,'#8b95a5');P(x+47,y+95,3,3,'#fbf8f0');P(x+50,y+94,2,2,'#e9e4d8');
+      P(x+41,y+103,2,2,'#fbf8f0');P(x+55,y+101,3,2,'#e9e4d8');
+    }
+    if(r.id==='sound'){
+      const onAir=clips.some(c=>c.room==='sound')&&(REDUCED||Math.floor(T*1.5)%4!==0);
+      P(x+50,y+11,16,7,'#2b2f36');P(x+51,y+12,14,5,onAir?'#e8604c':'#4a2420');P(x+53,y+14,10,1,onAir?'#ffd0c8':'#6b3a34');
+      P(x+70,y+9,42,13,'#2b2f36');
+      for(let j=0;j<3;j++)for(let i=0;i<10;i++)P(x+71+i*4,y+10+j*4,3,3,(i+j)%2?'#3c4350':'#4b5563');
+      const mx=x+w-40,my=y+88;
+      P(mx-4,my,9,2,'#2b2f36');P(mx,my-18,1,18,'#59616e');P(mx-2,my-24,5,7,'#2b2f36');P(mx-1,my-23,3,5,'#8b95a5');
+      P(mx+4,my-24,1,7,'rgba(230,230,240,.6)');
+    }
+    if(r.id==='rvc'){
+      P(x+50,y+11,58,1,'#8b95a5');P(x+50,y+11,1,4,'#8b95a5');P(x+107,y+11,1,4,'#8b95a5');
+      ['#e8604c','#3f8efc','#ffcf5a','#a9e58a','#d8a7ff','#ff9a76','#79d6d0'].forEach((c,i)=>{
+        const hx=x+53+i*8;P(hx+2,y+12,1,2,'#59616e');P(hx,y+14,6,2,c);P(hx+1,y+16,4,6,c);P(hx+1,y+16,4,1,dark(c,.2));});
+      P(x+w-8,y+56,5,30,'#8b95a5');P(x+w-7,y+57,3,28,'#bfe6ff');P(x+w-6,y+59,1,10,'#f0fbff');
+      P(x+96,y+98,9,3,'#6b4320');P(x+97,y+101,1,4,'#4a2f1d');P(x+103,y+101,1,4,'#4a2f1d');
+    }
+    if(r.id==='rndv'){
+      const tx=x+w-30,ty=y+92;
+      P(tx-13,ty-6,26,8,'#8b5a2b');P(tx-13,ty+1,26,2,'#6b4320');P(tx-11,ty+3,2,4,'#4a2f1d');P(tx+9,ty+3,2,4,'#4a2f1d');
+      const f=spin?Math.floor(T*2)%2:0;
+      P(tx-6,ty-7,12,2,'#59616e');
+      P(tx-4,ty-14,8,7,f?'#e8d5b0':'#f3e3c0');P(tx-5,ty-17,10,3,'#c94f3d');P(tx-3,ty-19,6,2,'#c94f3d');
+      P(f?tx-3:tx+1,ty-12,2,2,'#7fd0ff');P(tx-1,ty-10,2,3,'#6b4320');
+      [['#e8604c',0],['#3f8efc',5],['#ffcf5a',10]].forEach(([c,o])=>{P(x+w-48+o,y+100,4,5,'#c9c4b8');P(x+w-48+o,y+100,4,2,c);});
+    }
+    if(r.id==='rndc'){
+      const px=x+w-26,py=y+94;
+      P(px-8,py-3,16,5,'#c9c4b8');P(px-8,py+2,16,1,'#8b95a5');
+      P(px-1,py-10,3,7,'#4a5563');P(px+2,py-10,1,7,'#4a5563');P(px-2,py-18,6,8,'#20b39a');
+      P(px-9,py-18,7,2,'#20b39a');P(px+4,py-18,7,2,'#20b39a');P(px-1,py-24,5,6,'#f4cfae');P(px,py-22,1,1,'#2b2622');P(px+2,py-22,1,1,'#2b2622');
+      P(x+w-52,y+98,12,8,'#8b5a2b');P(x+w-52,y+98,12,1,'#a9743c');
+      ['#f4cfae','#d9a27a','#c98d64'].forEach((c,i)=>P(x+w-51+i*4,y+95,3,3,c));
+    }
+    if(r.id==='rvv'){
+      P(x+50,y+10,58,12,'#5c4632');
+      for(let i=0;i<4;i++){const sx=x+52+i*14;P(sx,y+11,12,10,'#fbf8f0');P(sx+1,y+12,10,5,'#bfe6ff');P(sx+1,y+17,10,3,'#c8e6a0');P(sx+3+i%3*2,y+13,2,4,'#e8604c');}
+      const cx=x+w-30,cy=y+96;
+      P(cx-12,cy+2,5,1,'#ffcf5a');P(cx-10,cy,1,5,'#ffcf5a');
+      P(cx,cy-12,1,14,'#3a2f28');P(cx-4,cy+2,1,3,'#3a2f28');P(cx+4,cy+2,1,3,'#3a2f28');P(cx-4,cy+1,9,1,'#3a2f28');
+      P(cx-4,cy-18,9,6,'#2b2f36');P(cx-7,cy-17,3,4,'#59616e');P(cx+2,cy-17,2,2,spin&&Math.floor(T*2)%2?'#ff6b5e':'#7a2e25');
+    }
+    if(r.id==='copy'){
+      const ready=(DATA.home.videos||[]).filter(v=>v.items.some(i=>i.kind==='upload')).length;
+      P(x+60,y+9,60,14,'#2b2f36');P(x+61,y+10,58,12,lit?'#16324a':'#1a1f27');
+      P(x+67,y+13,5,2,'#ffcf5a');P(x+68,y+12,3,1,'#ffcf5a');P(x+69,y+15,1,4,'#ffcf5a');
+      for(let i=0;i<Math.min(ready,6);i++)P(x+77+i*7,y+12,5,8,'#ffdf9e');
+      if(!ready)P(x+77,y+15,30,2,'#2f4a62');
+      P(x+46,y+90,10,8,'#c9975a');P(x+46,y+90,10,1,'#e3b878');P(x+50,y+90,2,8,'#ecd3a1');
+      P(x+70,y+84,40,4,'#8b5a2b');P(x+72,y+88,1,3,'#4a2f1d');P(x+107,y+88,1,3,'#4a2f1d');
+      P(x+86,y+82,5,3,'#f3ede0');P(x+87,y+81,3,1,'#5a3a22');
+      P(x+66,y+95,48,6,'#5b4a7a');P(x+66,y+101,48,4,'#3f3356');P(x+63,y+93,4,12,'#3f3356');P(x+113,y+93,4,12,'#3f3356');
+      P(x+75,y+96,1,4,'#4a3d66');P(x+90,y+96,1,4,'#4a3d66');P(x+105,y+96,1,4,'#4a3d66');
+    }
+    if(r.id==='grow'){
+      P(x+70,y+19,50,2,'#7a5a3a');P(x+70,y+21,50,1,'#5a3f26');
+      [[x+74,'#ffd23f'],[x+88,'#c9c4b8'],[x+102,'#cd8a4a']].forEach(([tx,c])=>{P(tx,y+12,7,4,c);P(tx-1,y+12,1,2,c);P(tx+7,y+12,1,2,c);P(tx+2,y+16,3,1,c);P(tx+1,y+17,5,2,dark(c,.3));P(tx+2,y+13,1,2,light(c,.5));});
+      [[x+22,'#e8604c'],[x+40,'#3f8efc']].forEach(([bx,c])=>{P(bx+2,y+103,12,2,'rgba(0,0,0,.2)');P(bx+2,y+92,10,1,c);P(bx+1,y+93,12,9,c);P(bx,y+95,14,6,c);P(bx+2,y+102,10,1,dark(c,.25));P(bx+3,y+94,5,3,light(c,.3));});
+    }
+  }
+  // The Ideas room's top wall, around the whiteboard, has three boards that all use real data.
+  // On the left, "made it" photos of the latest uploads, with their real thumbnails.
+  // On the right, a scoreboard of how many ideas are next, new, maybe and used, and a wall calendar.
+  const thumbCache=new Map();
+  function thumbImg(src){
+    if(!src) return null;
+    let im=thumbCache.get(src);
+    if(!im){im=new Image();im.src=src;thumbCache.set(src,im);}
+    return im.complete&&im.naturalWidth?im:null;
+  }
+  function ideaWalls(r){
+    const {x,y}=r;
+    // pinned photos of the 3 latest uploads; a plain coloured photo until (or unless) the thumbnail loads
+    const ups=(DATA.videos||[]).filter(v=>v.uploaded).sort((a,b)=>(b.changed||0)-(a.changed||0)).slice(0,3);
+    ups.forEach((v,i)=>{
+      const px=x+7+i*12,py=y+20+(i%2),h=hashStr(v.name);
+      P(px+1,py+1,9,11,'rgba(0,0,0,.25)');P(px,py,9,11,'#fbf8f0');
+      const im=thumbImg(v.thumb);
+      if(im){g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,px+1,py+1,7,8);g.restore();}
+      else{P(px+1,py+1,7,5,CLIP_SHIRTS[h%CLIP_SHIRTS.length]);P(px+1,py+6,7,3,'#8bc34a');}
+      P(px+4,py-1,2,2,'#e8604c');
+    });
+    // the idea scoreboard: one bar per status, scaled to the biggest
+    const c=DATA.home.idea_counts||{},bars=[['next','#ffcf5a'],['new','#7fd0ff'],['maybe','#d8a7ff'],['used','#8bc34a']];
+    const top=Math.max(1,...bars.map(([k])=>c[k]||0)),sx=r.dx+27,sy=y+13;
+    P(sx,sy,22,16,'#5c4632');P(sx+1,sy+1,20,14,'#2f3a33');
+    bars.forEach(([k,col],i)=>{
+      const n=c[k]||0,bh=n?Math.max(1,Math.round(11*n/top)):0;
+      P(sx+3+i*5,sy+13,3,1,'#4f5d54');
+      if(bh) P(sx+3+i*5,sy+13-bh,3,bh,col);
+    });
+    // this month's calendar with today ringed in red
+    const d=new Date(),first=new Date(d.getFullYear(),d.getMonth(),1).getDay(),days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    const kx=r.x+r.w-17,ky=y+13;
+    P(kx,ky,15,16,'#fbf8f0');P(kx,ky,15,3,'#e8604c');P(kx+3,ky-1,1,2,'#3a2f28');P(kx+11,ky-1,1,2,'#3a2f28');
+    for(let day=1;day<=days;day++){
+      const cell=first+day-1,cx=kx+1+(cell%7)*2,cy=ky+4+Math.floor(cell/7)*2;
+      P(cx,cy,1,1,day===d.getDate()?'#e8604c':day<d.getDate()?'#c9c4b8':'#59616e');
+    }
+  }
+  // The Render floor runs off the real render (RENDER). The renderer on the left eats plan pages, blank frames
+  // ride the belt through the Frame checker's arch and come out as pictures, and the bin fills with the real
+  // progress. The board on the wall shows the % and the beats. When a render stalls, the belt stops, the
+  // lights go red and the machine smokes. While the clips are joined, a film reel spins on the bin.
+  // The belt runs along the bottom wall because it has no door, so it can go all the way across.
+  const BELT_ROOM_GAP=24;   // findClipSpot keeps video characters this far above the bottom wall, off the belt
+  function renderFloor(r){
+    const {x,y,w,h}=r;
+    const list=Object.values(RENDER).filter(Boolean);
+    const cur=list.find(p=>!p.stalled)||list[0]||null;
+    const active=!!cur,stalled=!!(cur&&cur.stalled),moving=active&&!stalled;
+    const joining=moving&&!!(cur.phase&&/join/i.test(cur.phase)),pct=active?renderPct(cur):0;
+    const blink=REDUCED||Math.floor(T*2)%2===0,anim=moving&&!REDUCED;
+
+    // film cans on a wall shelf
+    P(x+38,y+19,40,2,'#7a5a3a');P(x+38,y+21,40,1,'#5a3f26');
+    for(let i=0;i<5;i++){const cx=x+40+i*8;P(cx,y+13,6,6,'#8b95a5');P(cx+1,y+14,4,4,'#59616e');P(cx+2,y+15,2,2,'#c9c4b8');}
+
+    // the progress board
+    const bx=r.dx+10,bw=x+w-19-bx,by=y+8,barW=bw-6;
+    P(bx-1,by-1,bw+2,18,'#3a2f28');P(bx,by,bw,16,'#2b2f36');P(bx+1,by+1,bw-2,14,active?'#101820':'#1a1f27');
+    // the text sits on top and the bar underneath, so the text can grow when the office is shown small
+    P(bx+3,by+12,barW,2,'#24303c');
+    if(active) P(bx+3,by+12,Math.max(1,Math.round(barW*pct/100)),2,stalled?(blink?'#ff6b5e':'#7a2e25'):'#6ee36e');
+    const fs=Math.min(10,Math.max(5.5,10*TS));  // about 10 screen pixels tall, whatever size the office is shown at
+    g.save();g.setTransform(1,0,0,1,0,0);g.font=FONT(fs);g.textBaseline='middle';
+    const done=cur&&cur.beats?`${cur.beats_done||0}/${cur.beats}`:'';
+    const tries=!active?['idle']:stalled?['STALLED']:joining?['joining clips','joining']:done?[`${pct}%  ${done} beats`,`${pct}%  ${done}`,`${pct}%`]:[`${pct}%`];
+    const txt=tries.find(s=>g.measureText(s).width<=barW*KS())||tries[tries.length-1];
+    g.fillStyle=!active?'#4a5563':stalled?'#ff6b5e':'#9df59d';
+    g.fillText(txt,KX(bx+3),KY(by+6.5),barW*KS());
+    g.restore();
+
+    // the belt
+    const fy=y+h-12,b0=x+22,b1=x+w-22,bl=b1-b0,off=anim?T*12:0;
+    for(let lx=b0+6;lx<b1-4;lx+=24)P(lx,fy+6,2,3,'#59616e');
+    P(b0,fy,bl,6,'#242932');P(b0,fy+5,bl,2,'#151920');
+    for(let i=off%8;i<bl-2;i+=8)P(b0+i,fy+1,2,4,'#49525f');
+    P(b0-1,fy,2,6,'#8b95a5');P(b1-1,fy,2,6,'#8b95a5');
+
+    // frames on the belt: blank before the checker's arch, a little picture after it
+    const ax=r.dx,SP=16,n=Math.ceil((bl+8)/SP),wrap=n*SP;
+    for(let i=0;i<n;i++){
+      const fx=Math.round(b0-7+((i*SP+off)%wrap));
+      if(fx<b0+1||fx+7>b1-1) continue;
+      P(fx,fy-5,7,5,'#23262d');
+      if(!active){P(fx+1,fy-4,5,3,'#3c4656');continue;}
+      if(fx+3<ax){P(fx+1,fy-4,5,3,'#9aa3ad');P(fx+2,fy-3,3,1,'#b8c0c8');continue;}
+      P(fx+1,fy-4,5,2,stalled?'#ff9a8e':'#7fd0ff');P(fx+1,fy-2,5,1,stalled?'#7a2e25':'#8bc34a');
+      P(fx+2+(i%3),fy-4,1,1,stalled?'#ffd0c8':'#ffcf5a');
+    }
+
+    // the Frame checker's arch, with a scan line while it runs
+    P(ax-6,fy-11,2,12,'#8b95a5');P(ax+4,fy-11,2,12,'#8b95a5');P(ax-6,fy-12,12,2,'#59616e');
+    P(ax-1,fy-14,2,2,!active?'#4a4f58':stalled?(blink?'#ff6b5e':'#7a2e25'):'#6ee36e');
+    if(moving) P(ax-4,fy-10+(REDUCED?4:Math.floor(T*10)%9),8,1,'rgba(110,227,110,.6)');
+
+    // the renderer: hopper, screen, lights, vents and the slot the frames come out of
+    const mx=x+4,my=fy-16;
+    P(mx+4,my-4,10,2,'#8b95a5');P(mx+6,my-2,6,2,'#6b7480');P(mx+14,my-5,3,5,'#59616e');
+    P(mx,my,18,23,'#4b5563');P(mx,my,18,2,'#6b7480');P(mx,my+21,18,2,'#2f3640');
+    P(mx+2,my+4,10,6,'#1d2430');
+    if(active) P(mx+3,my+5,8,4,stalled?(blink?'#ff6b5e':'#3a1a18'):(Math.floor(T*6)%5?'#7fd0ff':'#c4ecff'));
+    if(anim) P(mx+3,my+5+Math.floor(T*8)%4,8,1,'#e8f7ff');
+    P(mx+14,my+4,2,2,moving&&blink?'#6ee36e':'#2d4a2d');
+    P(mx+14,my+7,2,2,moving?'#ffc247':'#4a3d20');
+    P(mx+14,my+10,2,2,stalled&&blink?'#ff6b5e':'#4a2420');
+    for(let i=0;i<3;i++)P(mx+3,my+13+i*2,12,1,'#363d47');
+    P(mx+16,fy-6,2,7,'#151920');
+    if(anim){                                    // a plan page dropping into the hopper
+      const k=(T*.8)%1;
+      if(k<.6){const py=my-12+Math.round(k/.6*8);P(mx+6,py,5,6,'#f7f3ea');P(mx+7,py+2,3,1,'#9aa3ad');P(mx+7,py+4,2,1,'#9aa3ad');}
+    }
+    if(active&&!REDUCED)for(let i=0;i<3;i++){    // steam while it works, dark smoke when it stalls
+      const k=(T*.6+i/3)%1,s=k<.5?2:3;
+      P(mx+15-Math.round(k*3),my-7-Math.round(k*12),s,s,stalled?`rgba(60,64,72,${(1-k).toFixed(2)})`:`rgba(235,238,242,${(.8*(1-k)).toFixed(2)})`);
+    }
+
+    // the bin fills with finished frames as the render gets further
+    const kx=x+w-21,ky=fy-8,fill=Math.round(13*pct/100);
+    P(kx,ky,17,15,'#6b4320');P(kx+1,ky+1,15,13,'#3a2a1a');
+    for(let j=0;j<fill;j++)P(kx+1,ky+13-j,15,1,['#8bc34a','#7fd0ff','#23262d'][j%3]);
+    P(kx,ky,17,1,'#a9743c');P(kx,ky+5,17,1,'#8b5a2b');P(kx,ky+10,17,1,'#8b5a2b');
+    if(joining){                                 // a film reel spins while the clips become one video
+      const cx=kx+8,cy=ky-6,a=REDUCED?0:T*4;
+      P(cx-3,cy-4,7,9,'#8b95a5');P(cx-4,cy-3,9,7,'#8b95a5');P(cx-1,cy-1,3,3,'#23262d');
+      for(let k=0;k<3;k++){const t=a+k*2.094;P(Math.round(cx+Math.cos(t)*2.6),Math.round(cy+Math.sin(t)*2.6),2,2,'#4b5563');}
+      P(cx+4,cy+1,1,6,'#23262d');
+    }
+  }
+  let T=0,sel=null,selRoom=null,tipHit=null,ideaRects=[],kbIdx=-1,kbHit=null;
+  function hairDraw(x,hy,p,dir){
+    const hair=p.hair,style=p.style||'short',back=dir==='up',profile=dir==='right';
+    if(style==='short'){
+      if(back)P(x,hy-1,10,8,hair);
+      else if(profile){P(x-1,hy-1,9,2,hair);P(x-1,hy+1,2,4,hair);P(x+6,hy+1,1,1,hair);}
+      else{P(x,hy-1,10,3,hair);P(x,hy+1,1,3,hair);P(x+9,hy+1,1,3,hair);}
+    }else if(style==='bob'){
+      if(back)P(x-1,hy-2,12,10,hair);
+      else if(profile){P(x-1,hy-2,11,4,hair);P(x-1,hy+2,3,6,hair);P(x+9,hy+2,1,3,hair);}
+      else{P(x-1,hy-2,12,4,hair);P(x,hy+2,1,6,hair);P(x+9,hy+2,1,6,hair);}
+    }else if(style==='long'){
+      if(back)P(x-1,hy-2,12,13,hair);
+      else if(profile){P(x-1,hy-2,11,4,hair);P(x-2,hy+2,4,8,hair);P(x+9,hy+2,1,4,hair);}
+      else{P(x-1,hy-2,12,4,hair);P(x-1,hy+2,2,8,hair);P(x+9,hy+2,2,8,hair);}
+    }else if(style==='bun'){
+      if(back){P(x,hy-1,10,8,hair);P(x+3,hy-5,4,4,hair);}
+      else if(profile){P(x,hy-1,10,3,hair);P(x,hy+1,2,5,hair);P(x-2,hy-5,4,4,hair);}
+      else{P(x,hy-1,10,3,hair);P(x,hy+1,1,3,hair);P(x+9,hy+1,1,3,hair);P(x+3,hy-5,4,4,hair);}
+    }else if(style==='curly'){
+      if(back)P(x-2,hy-2,14,8,hair);
+      else if(profile){P(x-2,hy-2,11,3,hair);P(x-2,hy+1,3,4,hair);P(x+1,hy-4,2,2,hair);}
+      else{P(x-1,hy-2,12,3,hair);P(x-2,hy+1,2,4,hair);P(x+10,hy+1,2,4,hair);P(x+1,hy-4,2,2,hair);P(x+7,hy-4,2,2,hair);}
+    }else if(style==='ponytail'){
+      if(back){P(x,hy-1,10,8,hair);P(x+1,hy+1,4,11,hair);}
+      else if(profile){P(x,hy-1,10,3,hair);P(x,hy+1,2,4,hair);P(x-3,hy+1,3,7,hair);}
+      else{P(x,hy-1,10,3,hair);P(x,hy+1,1,3,hair);P(x+9,hy+1,1,3,hair);P(x+10,hy+2,2,6,hair);}
+    }else if(style==='cap'){
+      const cap=p.cap||'#3a2f28';
+      if(back){P(x-1,hy-2,12,5,cap);P(x+1,hy+3,8,1,dark(cap,.25));P(x,hy+4,10,4,hair);}
+      else if(profile){P(x-1,hy-2,11,4,cap);P(x+7,hy+1,4,1,cap);P(x,hy+2,2,3,hair);}
+      else{P(x-1,hy-2,12,4,cap);P(x-2,hy+2,13,1,dark(cap,.2));P(x,hy+3,1,2,hair);P(x+9,hy+3,1,2,hair);}
+    }
+  }
+  function drawWorker(x,y,yy,p,frame,dir,sit){
+    if(dir==='left'){
+      g.save();g.translate(x*2,0);g.scale(-1,1);
+      const r=drawWorker(x,y,yy,p,frame,'right',sit);
+      g.restore();return r;
+    }
+    const skin=p.skin,hair=p.hair,shirt=p.shirt,pants='#2c3446',shoe='#191b22';
+    const ink='#1d1a1a',mouth='#c9746a';
+    const profile=dir==='right',back=dir==='up';
+    const walking=frame>0,step=walking?(frame===1?1:-1):0;
+    P(x-6,y-1,12,2,'rgba(0,0,0,.24)');
+    if(sit){
+      P(x-4,yy-8,9,2,'#2c3446');
+    }else if(profile){
+      if(walking){const l=step>0?1:-1;P(x-2-l,y-7,3,6,pants);P(x+1+l,y-7,3,6,pants);P(x-2-l,y-1,3,1,shoe);P(x+1+l,y-1,3,1,shoe);}
+      else{P(x-3,yy-7,3,6,pants);P(x+1,yy-7,3,6,pants);P(x-3,yy-1,3,1,shoe);P(x+1,yy-1,3,1,shoe);}
+    }else if(walking){
+      const l=step>0?1:-1,legH=y-yy+6;
+      P(x-4,yy-7,3,l>0?legH-1:legH,pants);P(x-4,l>0?y-2:y-1,3,1,shoe);
+      P(x+1,yy-7,3,l>0?legH:legH-1,pants);P(x+1,l>0?y-1:y-2,3,1,shoe);
+    }else{
+      P(x-4,yy-7,3,6,pants);P(x-4,y-1,3,1,shoe);
+      P(x+1,yy-7,3,6,pants);P(x+1,y-1,3,1,shoe);
+    }
+    const swing=walking?step:0;
+    if(!profile){
+      P(x-7,yy-15+swing,2,5,shirt);P(x-7,yy-10+swing,2,2,skin);
+      P(x+5,yy-15-swing,2,5,shirt);P(x+5,yy-10-swing,2,2,skin);
+    }
+    if(profile){
+      P(x-3,yy-16,7,9,shirt);P(x-3,yy-16,7,1,light(shirt,.22));P(x-3,yy-15,1,8,dark(shirt,.18));
+      P(x+2,yy-13,1,4,light(shirt,.1));P(x-3,yy-8,7,1,'rgba(0,0,0,.18)');
+      if(p.lead&&p.lanyard){P(x+1,yy-15,1,3,p.lanyard);P(x+2,yy-12,2,3,'#f7f3ea');P(x+3,yy-11,1,1,p.lanyard);}
+      const armX=x-1+(walking?(step>0?2:-1):0);
+      P(armX,yy-15,2,5,shirt);P(armX+1,yy-15,1,5,dark(shirt,.15));P(armX,yy-10,2,2,skin);
+    }else{
+      P(x-5,yy-16,10,9,shirt);P(x-5,yy-16,10,1,light(shirt,.22));P(x+3,yy-15,2,8,dark(shirt,.18));P(x-5,yy-8,10,1,'rgba(0,0,0,.18)');
+      if(p.lead&&p.lanyard&&!back){
+        P(x-3,yy-15,1,4,p.lanyard);P(x+2,yy-15,1,4,p.lanyard);
+        P(x-2,yy-12,4,4,'#f7f3ea');P(x-1,yy-11,2,1,p.lanyard);P(x-1,yy-9,2,1,'#8a94a3');
+      }
+    }
+    let hx,hy;
+    if(profile){
+      P(x-1,yy-19,3,3,skin);hx=x-3;hy=yy-27;
+      P(hx,hy,8,9,skin);P(hx+1,hy+7,6,1,'rgba(0,0,0,.08)');P(hx+1,hy+4,1,2,dark(skin,.12));
+    }else{
+      P(x-2,yy-18,4,2,skin);hx=x-5;hy=yy-28;
+      P(hx,hy,10,10,skin);P(hx+1,hy+8,8,1,'rgba(0,0,0,.08)');P(hx-1,hy+4,1,2,skin);P(hx+10,hy+4,1,2,skin);
+    }
+    hairDraw(hx,hy,p,dir);
+    if(back){
+      if(p.headset){
+        P(hx+1,hy-1,8,1,'#2b2f36');P(hx-2,hy+3,2,4,'#2b2f36');P(hx+10,hy+3,2,4,'#2b2f36');
+        P(hx-2,hy+4,1,2,dark(p.shirt,.1));P(hx+11,hy+4,1,2,dark(p.shirt,.1));
+      }
+    }else if(profile){
+      const eyeY=hy+3;
+      P(hx+8,hy+4,1,2,skin);P(hx+8,hy+6,1,1,dark(skin,.12));
+      P(hx+5,eyeY,1,2,ink);P(hx+6,hy+6,1,1,mouth);
+      if(p.beard){P(hx+1,hy+5,1,3,hair);P(hx+2,hy+7,4,2,hair);P(hx+6,hy+8,2,1,hair);P(hx+5,hy+5,2,1,hair);}
+      if(p.glasses){
+        P(hx+4,hy+2,3,1,ink);P(hx+4,hy+4,3,1,ink);P(hx+4,hy+2,1,3,ink);P(hx+6,hy+2,1,3,ink);
+        P(hx+5,hy+3,1,1,'#dff3ff');P(hx+1,hy+3,3,1,ink);
+      }
+      if(p.headset){
+        P(hx+1,hy-1,7,1,'#2b2f36');P(hx,hy+2,3,5,'#2b2f36');P(hx+1,hy+3,1,3,dark(p.shirt,.1));
+        P(hx+2,hy+8,5,1,'#2b2f36');P(hx+6,hy+7,2,2,'#2b2f36');
+      }
+    }else{
+      const eyeY=hy+4;
+      P(hx+2,eyeY,1,2,ink);P(hx+7,eyeY,1,2,ink);P(hx+4,hy+7,2,1,mouth);
+      if(p.beard){P(hx+1,hy+6,2,3,hair);P(hx+7,hy+6,2,3,hair);P(hx+3,hy+6,4,1,hair);P(hx+3,hy+8,4,1,hair);}
+      if(p.glasses){
+        P(hx+1,eyeY-1,3,1,ink);P(hx+6,eyeY-1,3,1,ink);P(hx+1,eyeY+1,3,1,ink);P(hx+6,eyeY+1,3,1,ink);
+        P(hx+1,eyeY-1,1,3,ink);P(hx+3,eyeY-1,1,3,ink);P(hx+6,eyeY-1,1,3,ink);P(hx+8,eyeY-1,1,3,ink);
+        P(hx+4,eyeY,2,1,ink);P(hx+2,eyeY,1,1,'#dff3ff');P(hx+7,eyeY,1,1,'#dff3ff');
+      }
+      if(p.headset){
+        P(hx+1,hy-1,8,1,'#2b2f36');P(hx-2,hy+3,2,4,'#2b2f36');P(hx+10,hy+3,2,4,'#2b2f36');
+        P(hx-2,hy+4,1,2,dark(p.shirt,.1));P(hx+11,hy+4,1,2,dark(p.shirt,.1));P(hx+8,hy+7,3,1,'#2b2f36');P(hx+9,hy+8,2,1,'#2b2f36');
+      }
+    }
+    return {by:yy-16,hy:yy-28};
+  }
+  const PSZ=.95;
+  function person(p){
+    const x=Math.round(p.x),y=Math.round(p.y),walk=p.state==='walk';
+    const f=walk?Math.floor(p.step)%2:0,sit=(p.state==='work'||(p.state==='talk'&&!p.host))&&p.desk&&p.where===p.room;
+    const idleBob=!REDUCED&&sit&&Math.floor(T*3+p.seat.x)%4===0?1:0;
+    const frame=walk?(f===0?1:2):0,stepBob=frame===1?1:0;
+    const yy=y-idleBob-stepBob;
+    g.save();g.translate(x,y);g.scale(PSZ,PSZ);g.translate(-x,-y);
+    const {by,hy}=drawWorker(x,y,yy,p,frame,p.face,sit);
+    if(p.isClip){
+      if(p.carry){            // walking to a new room with a little box
+        P(x-5,by+2,10,7,'#c9975a');P(x-5,by+2,10,1,'#e3b878');P(x-1,by+2,2,7,'#ecd3a1');
+        P(x-6,by+3,1,4,p.skin);P(x+5,by+3,1,4,p.skin);
+      }else{                  // a tiny film badge so video characters stand out
+        P(x-3,by+1,6,4,'#23262d');P(x-2,by+2,2,2,'#ffcf5a');
+      }
+    }
+    if(p.room==='ceo'){P(x-5,hy-3,10,2,'#ffd23f');P(x-4,hy-5,1,2,'#ffd23f');P(x,hy-5,1,2,'#ffd23f');P(x+4,hy-5,1,2,'#ffd23f');}
+    else if(p.lead)P(x-1,by+1,2,2,'#fff3b0');
+    if(p.room!=='ceo') LOOK.partyHat(x,hy,hashStr(p.name||''));   // New Year's Eve only
+    if(p.real&&mode==='work'&&p.state!=='walk'&&p.state!=='talk'){
+      const ty=hy-10+(Math.floor(T*3)%2);
+      P(x-3,ty,7,8,'#ffcf5a');P(x-1,ty+1,2,4,'#3a2a00');P(x-1,ty+6,2,1,'#3a2a00');
+    }
+    const saying=p.say&&T<p.say&&p.state!=='walk';   // a desk line or a reaction (see said)
+    if(saying||p.state==='talk'&&(REDUCED?!!p.host:(Math.floor(T*1.1)%2===0)===!!p.host)){
+      const bx=x-6,bY=hy-12;
+      P(bx,bY,13,7,'#fffdf6');P(bx+1,bY-1,11,1,'#fffdf6');P(bx+1,bY+7,11,1,'#fffdf6');
+      P(x-1,bY+8,2,2,'#fffdf6');
+      const k=Math.floor(T*4)%4;
+      for(let i=0;i<3;i++)P(bx+3+i*3,bY+3-(i===k?1:0),2,2,'#4a4036');
+    }
+    if(p===sel||(tipHit&&tipHit.p===p)||(kbHit&&kbHit.p===p)){g.strokeStyle='#ffcf5a';g.lineWidth=1;g.strokeRect(x-8.5,hy-3.5,18,y-hy+6);}
+    g.restore();
+  }
+  const FONT=s=>`700 ${s*SC}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  let LS=7.5,TS=1;
+  // The camera: click a room to zoom in on it, Esc (or Zoom out) to see the whole office. CAM is where it is now,
+  // CAMT where it's going. Text is drawn in canvas pixels at the size it always has, at the place KX/KY give.
+  const CAM={z:1,x:0,y:0},CAMT={z:1,x:0,y:0};
+  const KS=()=>SC*CAM.z,KX=x=>(x-CAM.x)*KS(),KY=y=>(y-CAM.y)*KS();
+  const zoomed=()=>CAMT.z>1;
+  function zoomTo(r){
+    const raw=Math.min(3.6,W/(r.w+24),H/(r.h+24)),z=Math.round(SC*raw)/SC,vw=W/z,vh=H/z,k=SC*z;
+    const cx=Math.max(0,Math.min(W-vw,r.x+r.w/2-vw/2)),cy=Math.max(0,Math.min(H-vh,r.y+r.h/2-vh/2));
+    CAMT.z=z;CAMT.x=Math.round(cx*k)/k;CAMT.y=Math.round(cy*k)/k;   // whole canvas pixels, so the tiles meet cleanly
+    if(REDUCED) Object.assign(CAM,CAMT);
+    zoomUi();
+  }
+  function zoomOut(){Object.assign(CAMT,{z:1,x:0,y:0});if(REDUCED)Object.assign(CAM,CAMT);zoomUi();}
+  function camMoving(){return Math.abs(CAM.z-CAMT.z)>1e-4||Math.abs(CAM.x-CAMT.x)>1e-3||Math.abs(CAM.y-CAMT.y)>1e-3;}
+  function stepCam(dt){
+    if(!camMoving()) return;
+    const k=1-Math.exp(-dt*9);
+    ['z','x','y'].forEach(a=>{CAM[a]+=(CAMT[a]-CAM[a])*k;});
+    if(!camMoving()||Math.abs(CAM.z-CAMT.z)<.002&&Math.abs(CAM.x-CAMT.x)<.05&&Math.abs(CAM.y-CAMT.y)<.05) Object.assign(CAM,CAMT);
+  }
+  function zoomUi(){const b=$('#stuZoomOut');if(b)b.hidden=!zoomed();}
+  function label(r){
+    g.save();g.setTransform(1,0,0,1,0,0);
+    let s=LS;g.font=FONT(s);
+    while(s>6&&g.measureText(r.n).width+12>(r.w-6)*KS()){s-=.5;g.font=FONT(s);}
+    const tw=g.measureText(r.n).width+12,lx=KX(r.x+3),ly=KY(r.y+7),lh=(s+2.5)*SC;
+    g.fillStyle=r.id==='ceo'?'#2a1a14':'#f7f1e3';g.fillRect(lx,ly,tw,lh);
+    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(lx,ly+lh-3,tw,3);
+    g.fillStyle=r.id==='ceo'?'#ffe9a8':'#2b2622';g.textBaseline='middle';g.fillText(r.n,lx+6,ly+lh/2);
+    g.restore();
+  }
+  function nameTag(p){
+    const fs=Math.max(6,LS-1);
+    g.save();g.setTransform(1,0,0,1,0,0);g.font=FONT(fs);
+    let txt=p.name||'';
+    while(txt.length>3&&g.measureText(txt).width>26*LS) txt=txt.slice(0,-1);   // the limit grows with the text
+    if(txt!==p.name&&txt.length>1) txt=txt.slice(0,-1)+'…';
+    const tw=g.measureText(txt).width+14,bx=Math.max(2,Math.min(cv.width-tw-2,KX(p.x)-tw/2)),by=KY(p.y-34);
+    const th=(fs+3)*SC,clip=!!p.isClip;
+    g.fillStyle='rgba(0,0,0,.28)';g.fillRect(bx+2,by+2,tw,th);
+    g.fillStyle=clip?'#ffdf9e':'#fffdf6';g.fillRect(bx,by,tw,th);g.fillRect(KX(p.x)-4,by+th,8,6);
+    if(clip){g.fillStyle='#ffb400';g.fillRect(bx,by,3,th);}
+    g.fillStyle=clip?'#4a2d00':'#2b2622';g.textBaseline='middle';g.fillText(txt,bx+7,by+th/2);
+    g.restore();
+  }
+  function ideaBoard(r){
+    ideaRects=[];
+    const ideas=wallIdeas(),nw=11,nh=9,gap=1;
+    const panels=[[r.x+4,r.dx-7],[r.dx+7,r.x+r.w-4]],sides=[[],[]];
+    panels.forEach(([x0,x1],pi)=>{
+      const bw=x1-x0,by=r.y+r.h-30,bh=25;
+      P(x0,by,bw,bh,'#5c4632');P(x0+1,by+1,bw-2,bh-2,'#c9a36a');
+      P(x0,by,2,2,'#3a2c20');P(x1-2,by,2,2,'#3a2c20');P(x0,by+bh-2,2,2,'#3a2c20');P(x1-2,by+bh-2,2,2,'#3a2c20');
+      const cols=Math.max(1,Math.floor((bw-4+gap)/(nw+gap))),list=[];
+      for(let rr=0;rr<2;rr++)for(let c=0;c<cols;c++)list.push({x:x0+2+c*(nw+gap),y:by+2+rr*(nh+gap)});
+      list.sort((a,b)=>a.y-b.y||a.x-b.x);
+      sides[pi]=list;
+    });
+    ideas.forEach((it,k)=>{
+      const s=sides[k%2][Math.floor(k/2)]; if(!s) return;
+      const col=IDEA_COLORS[it.status]||'#ffcf5a';
+      P(s.x+1,s.y+nh-1,nw-1,2,'rgba(0,0,0,.25)');
+      P(s.x,s.y,nw,nh,col);
+      P(s.x+nw-3,s.y,3,2,'rgba(255,255,255,.5)');
+      P(s.x+Math.floor(nw/2),s.y,1,1,'#7a2e25');
+      P(s.x+2,s.y+3,nw-4,1,'rgba(40,30,10,.45)');
+      P(s.x+2,s.y+5,nw-5,1,'rgba(40,30,10,.3)');
+      P(s.x+2,s.y+7,nw-7,1,'rgba(40,30,10,.25)');
+      ideaRects.push({x:s.x,y:s.y,w:nw,h:nh,i:it});
+    });
+  }
+  function chevron(x,y,dir){
+    const c='rgba(58,47,40,.28)';
+    for(let i=0;i<4;i++){P(x+i*dir,y-3+i,1,1,c);P(x+i*dir,y+3-i,1,1,c);}
+  }
+  function draw(){
+    const k=KS();g.setTransform(k,0,0,k,-CAM.x*k,-CAM.y*k);
+    LOOK.background();
+    [1,-1,1].forEach((dir,i)=>CORS.forEach((cy,ci)=>{if(ci===i)for(let x=72;x<W-36;x+=72)chevron(x,cy,dir);}));
+    LOOK.mats();
+    ROOMS.forEach(furniture);
+    LOOK.setEnv({offline:OFFLINE,alarm:!OFFLINE&&healthAlarm()});   // no Health result to trust while the server is down
+    const deskOn=p=>!OFFLINE&&p.state==='work'&&p.where===p.room;
+    staff.forEach(p=>{if(p.desk){LOOK.chair(p.seat);desk(p.desk,deskOn(p));}});
+    ROOMS.forEach(LOOK.walls);
+    CORS.forEach(cy=>plant(W-8,cy+6));
+    LOOK.ambientBack(T);
+    cart();
+    ideaBoard(RM.meet);
+    LOOK.lanterns(T);
+    const lit=litRooms();
+    LOOK.lighting({lit,rendering:Object.values(RENDER).some(p=>p&&!p.stalled),
+      desks:staff.filter(p=>p.desk).map(p=>({x:p.desk.x,y:p.desk.y,w:p.desk.w,room:p.room,on:deskOn(p)}))});
+    LOOK.motes(T);
+    LOOK.front(T);
+    if(!OFFLINE) statusLights(lit);
+    if(selRoom||(kbHit&&kbHit.kind==='room')){const r=(kbHit&&kbHit.kind==='room')?kbHit.r:selRoom;g.strokeStyle='#ffcf5a';g.lineWidth=1.5;g.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);}
+    [...staff,...clips].sort((a,b)=>a.y-b.y).forEach(person);
+    ROOMS.forEach(label);
+    // the Archive is tight, so only name the one you're pointing at or have picked; everyone else just shows on hover
+    clips.forEach(p=>{if(p.room!=='arch'||p===tipHit||p===sel)nameTag(p);});
+    if(sel&&!sel.isClip)nameTag(sel);
+    LOOK.overhead(T);
+  }
+  let fitMode=false;
+  const applyFit=()=>{
+    if(!fitMode){cv.style.width='';cv.style.margin='';return;}
+    const wrap=cv.parentElement;
+    const availH=Math.max(240,window.innerHeight-wrap.getBoundingClientRect().top-20);
+    const availW=wrap.clientWidth||W;
+    const w=Math.min(availW,Math.round(availH*W/H));
+    cv.style.width=Math.max(380,w)+'px';cv.style.margin='0 auto';
+  };
+  // TS is office pixels per screen pixel, so text sized from it stays readable when the office is shown small.
+  // The cap of 14 keeps a room name from covering the room on the smallest (380 px) office.
+  const fit=()=>{const w=cv.getBoundingClientRect().width||600;TS=W/w;LS=Math.max(7.5,Math.min(14,11*TS));};
+  const onResize=()=>{applyFit();fit();if(paused)draw();};
+  applyFit();fit();addEventListener('resize',onResize);
+  let last=performance.now();
+
+  const tip=$('#stuTip');
+  let tipKey='';
+  function evPos(e){
+    const b=cv.getBoundingClientRect();
+    return [CAM.x+(e.clientX-b.left)/(b.width||1)*W/CAM.z,CAM.y+(e.clientY-b.top)/(b.height||1)*H/CAM.z];
+  }
+  function hitTest(x,y){
+    let best=null,bd=11;
+    clips.forEach(p=>{const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'clip',p};}});
+    if(best) return best;
+    staff.forEach(p=>{const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'person',p};}});
+    if(best) return best;
+    for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
+    for(const w of LOOK.rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
+    const r=ROOMS.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
+    return r?{kind:'room',r}:null;
+  }
+  function tipHtml(h){
+    if(h.kind==='clip'){const v=h.p.v||{};return `<b>${esc(v.title||h.p.name)}</b><span>${esc(h.p.name)} &middot; ${esc(stageLabel(v))} &middot; ${esc(RM[h.p.room].title)}</span><span class="hint">Click to approve, check or render it here</span>`;}
+    if(h.kind==='idea'){const i=h.i;return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}
+    if(h.kind==='person'){const p=h.p,t=(!p.isClip&&p.real)?staffTarget(p):null;
+      return `<b>${esc(p.name)}</b>${p.agent?`<span>${esc(agentLine(p))}</span>`:''}<span>${esc(p.real||p.doing||p.role)}</span><span class="hint">${t?'Click to deal with what is waiting on you':'Click for their job'}</span>`;}
+    if(h.kind==='reward') return `<b>${esc(rewardTitle(h.w))}</b><span>${esc(h.w.piece.what||'')}</span><span class="hint">Golden Lantern${h.w.piece.new?' &middot; new!':''} &middot; click to see it in Office chatter</span>`;
+    if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
+    return '';
+  }
+  function hideTip(){tipKey='';tipHit=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
+  function showTip(h,e){
+    if(!tip) return;
+    const key=h?h.kind+':'+(h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
+    if(key!==tipKey){tipKey=key;tip.innerHTML=h?tipHtml(h):'';}
+    if(!h||!key){tip.style.display='none';cv.style.cursor='default';return;}
+    tip.style.display='block';cv.style.cursor='pointer';
+    const pad=10,tw=tip.offsetWidth,th=tip.offsetHeight;
+    let lx=e.clientX+16,ly=e.clientY+16;
+    if(lx+tw>innerWidth-pad) lx=Math.max(pad,e.clientX-tw-12);
+    if(ly+th>innerHeight-pad) ly=Math.max(pad,e.clientY-th-12);
+    tip.style.left=lx+'px';tip.style.top=ly+'px';
+  }
+  function onMove(e){
+    const [x,y]=evPos(e),h=OFFLINE?null:hitTest(x,y);
+    tipHit=h&&h.p?h.p:null; showTip(h,e);
+  }
+  function onCanvasClick(e){
+    if(OFFLINE) return;
+    const [x,y]=evPos(e),h=hitTest(x,y);
+    if(!h){if(zoomed()){zoomOut();if(paused)draw();}return;}        // a click in a corridor zooms back out
+    hideTip();
+    if(h.kind==='clip'){
+      if(e.ctrlKey||e.metaKey||e.shiftKey){location.hash=encodeURIComponent(h.p.name);return;}
+      openActions(h.p.name);return;
+    }
+    if(h.kind==='idea'){S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
+    if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
+    if(h.kind==='person'){
+      const p=h.p;
+      if(p.real&&p.page){location.hash=p.page;return;}
+      if(p.real){const t=staffTarget(p); if(t){closeActions();openActions(t.name,t.go);return;}}
+      closeActions();sel=p;selRoom=null;lastWho='';showWho(p);if(paused)draw();return;
+    }
+    if(h.kind==='room'){closeActions();sel=null;selRoom=h.r;showRoom(h.r);zoomTo(h.r);if(paused)draw();}
+  }
+  function rewardTitle(w){
+    if(w.kind==='trophy') return `${w.piece.metal?w.piece.metal[0].toUpperCase()+w.piece.metal.slice(1)+' trophy':'Trophy'}${w.piece.about?', '+w.piece.about:''}`;
+    if(w.kind==='plaque') return w.piece.gold?'Gold plaque':'Plaque';
+    if(w.kind==='cert') return w.piece.done?'Certificate':'Empty frame';
+    return `Golden lantern, ${w.room?w.room.title:''}`;
+  }
+  const kbList=()=>[
+    ...ROOMS.map(r=>({kind:'room',r})),
+    ...staff.map(p=>({kind:'person',p})),
+    ...clips.map(p=>({kind:'clip',p}))
+  ];
+  function kbMark(){
+    const list=kbList(); if(!list.length){kbHit=null;return;}
+    kbIdx=((kbIdx%list.length)+list.length)%list.length;
+    kbHit=list[kbIdx];
+    const h=kbHit;
+    closeActions();
+    if(h.kind==='room'){sel=null;selRoom=h.r;showRoom(h.r);}
+    else{sel=null;selRoom=null;lastWho='';showWho(h.p);}
+    if(zoomed()){const r=h.kind==='room'?h.r:RM[h.p.where]||RM[h.p.room];if(r)zoomTo(r);}   // the camera follows
+    if(paused)draw();
+  }
+  function kbActivate(){
+    const h=kbHit; if(!h)return;
+    if(h.kind==='clip'){openActions(h.p.name);return;}
+    if(h.kind==='person'){
+      const p=h.p;
+      if(p.real&&p.page){location.hash=p.page;return;}
+      if(p.real){const t=staffTarget(p); if(t){closeActions();openActions(t.name,t.go);return;}}
+      closeActions();sel=p;selRoom=null;lastWho='';showWho(p);if(paused)draw();return;
+    }
+    if(h.kind==='room'){closeActions();sel=null;selRoom=h.r;showRoom(h.r);zoomTo(h.r);if(paused)draw();}
+  }
+  function onKey(e){
+    if(OFFLINE) return;
+    const k=e.key;
+    if(k==='ArrowRight'||k==='ArrowDown'||k==='ArrowLeft'||k==='ArrowUp'){
+      e.preventDefault();
+      const list=kbList(); if(!list.length)return;
+      if(kbIdx<0) kbIdx=(k==='ArrowRight'||k==='ArrowDown')?0:list.length-1;
+      else kbIdx+=(k==='ArrowRight'||k==='ArrowDown')?1:-1;
+      kbMark();
+    }else if(k==='Enter'||k===' '){e.preventDefault();kbActivate();}
+    else if(k==='Escape'){kbIdx=-1;kbHit=null;hideTip();zoomOut();if(paused)draw();}
+  }
+  cv.addEventListener('mousemove',onMove);
+  cv.addEventListener('mouseleave',hideTip);
+  cv.addEventListener('click',onCanvasClick);
+  cv.addEventListener('keydown',onKey);
+
+  let stuAlive=true,stuTimer=null;
+  const pauseBtn=$('#stuPause'),spd=$('#stuSpeed'),sndBtn=$('#stuSound'),fitBtn=$('#stuFit'),guideBtn=$('#stuGuideBtn');
+  const guide=$('#stuGuide'),guideOk=$('#stuGuideOk');
+  const guideSeen=()=>{try{return !!store.get('studioGuideSeen')}catch(e){return true}};
+  function openGuide(){
+    if(!guide) return;
+    guide.hidden=false;
+    if(guideOk){guideOk.textContent=guideSeen()?'Close':"Got it, let's look";guideOk.focus();}
+  }
+  function closeGuide(){
+    if(guide) guide.hidden=true;
+    try{store.set('studioGuideSeen','1')}catch(e){}
+    cv.focus();
+    if(cheerLater){const f=cheerLater;cheerLater=null;celebrate(f);}
+  }
+  if(guideOk) guideOk.onclick=closeGuide;
+  if(guideBtn) guideBtn.onclick=openGuide;
+  if(guide&&!guideSeen()) openGuide();
+  const zoomBtn=$('#stuZoomOut');
+  if(zoomBtn) zoomBtn.onclick=()=>{zoomOut();cv.focus();};
+  if(fitBtn) fitBtn.onclick=()=>{
+    fitMode=!fitMode; fitBtn.textContent=fitMode?'Full width':'Fit screen';
+    fitBtn.setAttribute('aria-pressed',String(fitMode));
+    applyFit();fit();if(paused)draw();
+  };
+  function ensureAudio(){
+    if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{actx=new AC()}catch(e){actx=null}}}
+    if(actx&&actx.state==='suspended') actx.resume();
+  }
+  function blip(freq,dur,vol,type,force){              // force: the unlock chime, which has its own setting
+    if(!(soundOn||force)||!actx) return;
+    try{
+      const o=actx.createOscillator(),gn=actx.createGain();
+      o.type=type||'square';o.frequency.value=freq;
+      gn.gain.setValueAtTime(vol,actx.currentTime);
+      gn.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+dur);
+      o.connect(gn);gn.connect(actx.destination);o.start();o.stop(actx.currentTime+dur);
+    }catch(e){}
+  }
+  function foley(dt){
+    if(!soundOn||!actx||paused) return;
+    sndClock-=dt; if(sndClock>0) return;
+    if(staff.some(p=>p.state==='walk')||clips.some(p=>p.state==='walk')){blip(170+Math.random()*70,.035,.018,'triangle');sndClock=.2;}
+    else if(staff.some(p=>p.state==='work'&&p.where===p.room)){
+      if(Math.random()<.55) blip(900+Math.random()*800,.02,.006,'square');
+      sndClock=.3+Math.random()*.5;
+    }else sndClock=.4;
+  }
+  if(pauseBtn) pauseBtn.onclick=()=>{
+    paused=!paused; pauseBtn.textContent=paused?'Resume':'Pause'; pauseBtn.setAttribute('aria-pressed',String(paused));
+    if(paused) hideTip();
+  };
+  if(spd) spd.onclick=()=>{
+    speed=speed===1?2:speed===2?4:1;
+    spd.textContent=speed+'× speed'; spd.setAttribute('aria-pressed',String(speed>1));
+  };
+  if(sndBtn) sndBtn.onclick=()=>{
+    soundOn=!soundOn; if(soundOn) ensureAudio();
+    sndBtn.textContent=soundOn?'Sound: on':'Sound: off'; sndBtn.setAttribute('aria-pressed',String(soundOn));
+  };
+
+  const stop=()=>{
+    if(!stuAlive)return;
+    stuAlive=false; clearInterval(stuTimer); removeEventListener('resize',onResize);
+    cv.removeEventListener('mousemove',onMove); cv.removeEventListener('mouseleave',hideTip); cv.removeEventListener('click',onCanvasClick); cv.removeEventListener('keydown',onKey);
+    if(tip) tip.style.display='none';
+    if(actx){try{actx.close()}catch(e){} actx=null} soundOn=false;
+    if(S.studioStop===stop)S.studioStop=null;
+  };
+  S.studioStop=stop;
+
+  function loop(now){
+    if(!stuAlive||!cv.isConnected){stop();return;}
+    const elapsed=Math.min(.1,(now-last)/1000); last=now;
+    if(paused&&camMoving()){stepCam(elapsed);draw();}   // the camera still glides while the cartoon is paused
+    if(!paused){
+      stepCam(elapsed);
+      const dt=elapsed*speed; T+=dt;
+      schedule(); ambient(); update(dt);
+      LOOK.update(dt,[...staff,...clips],style=>{if(style==='glass')blip(1250,.05,.005,'sine');else blip(150,.07,.012,'triangle');});
+      foley(elapsed); draw();
+      if(sel) showWho(sel);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  sel=staff.find(p=>p.name==='Director'); if(sel) showWho(sel);
+  loadAgents();
+  load();
+  stuTimer=setInterval(load,8000);
+  requestAnimationFrame(loop);
+}
+
+export {showStudio};

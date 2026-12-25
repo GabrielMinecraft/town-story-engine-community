@@ -1,0 +1,18 @@
+{
+ "id": 104968383249510,
+ "name": "Grass Block",
+ "size_studs": [
+  36.000001478210976,
+  35.999993848816445,
+  36.0000114440918
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 14,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

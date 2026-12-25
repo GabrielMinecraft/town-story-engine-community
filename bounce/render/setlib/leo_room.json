@@ -1,0 +1,10 @@
+{
+  "use": "kid's bedroom with a bed you can move (bed_bare + blanket props): bedtime, tucked in, kicking off the blanket, a monster under the bed",
+  "look": "room",
+  "surface": "wood",
+  "ambience": ["amb_house", 34],
+  "regions": [[[-4.5, -6.5, 4.5, 2.5], "carpet"]],
+  "stage": [-6, -8, 6, 6],
+  "lanes": [],
+  "spots": []
+}

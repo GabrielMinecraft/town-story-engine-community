@@ -1,0 +1,18 @@
+{
+ "id": 8158068226,
+ "name": "Wooden Chair",
+ "size_studs": [
+  2.33520833871313,
+  2.150003004273996,
+  4.576815867730618
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 30,
+  "wedges": 2,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}

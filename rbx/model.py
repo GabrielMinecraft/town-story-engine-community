@@ -108,11 +108,12 @@ def _walk(inst, B, skip_unions):
                 B.stats["skipped"] += 1
             elif cls == "MeshPart":
                 try:
-                    v, f, uv = _mesh_geo(p.get("MeshId") or p.get("MeshID"))
+                    # newer files name these MeshContent / TextureContent
+                    v, f, uv = _mesh_geo(p.get("MeshId") or p.get("MeshID") or p.get("MeshContent"))
                     init = p.get("InitialSize") or size
                     sc = [s / i if i else 1.0 for s, i in zip(size, init)]
                     w = _xf(v, (1, 1, 1), cf, sc)
-                    tex = p.get("TextureID") or p.get("TextureId")
+                    tex = p.get("TextureID") or p.get("TextureId") or p.get("TextureContent")
                     if tex and fetch.asset_id(tex):
                         if len(f):
                             B.textured.append(dict(v=w, f=f.reshape(-1, 3), uv=uv, tex=fetch.asset_id(tex), color=color))

@@ -10,6 +10,16 @@ Flags, per shot (sampled just after the cut and at its middle):
   EDGE    the subject's head is cut off or pushed to the frame edge
   TINY    the subject fills less than 12 % of the frame height
   CLIP    bodies overlap a creature, or extras overlap cast/each other (the old check skipped extras)
+
+Set dressing (2026-12-16, bounce/tools/set_geo.py; skipped when the set's geometry isn't measured yet):
+  BLOCK / INSIDE  a set piece (tree, bench, bin, lamp, wall, hill, door...) is between the lens and the subject's
+          head, or the camera is inside one (a solid-colour frame). Walls the renderer cuts away and free-standing
+          props it hides for the shot (sets.cutaway / sets.occluder) are left out, like in the render.
+  COVER   foreground set pieces hide much of a subject's body (a toy box, a bed side) or fill much of the frame
+          (a giant bench back); pieces at the subject's own depth (a shop counter) are framing and don't count
+Signs (2026-12-16; words_left flopped with its counter off-camera):
+  SIGN    a floating sign is never fully in frame, facing the lens, big enough to read and unblocked in any shot
+          while it is up; or it is cut off by the frame edge in a shot that shows it
 """
 import math
 
@@ -83,7 +93,7 @@ def _visible_prop(p, t):
 def _prop_boxes(S, t):
     out = []
     for p in S.props:
-        if p.get("kind") in ("box", "lib") and _visible_prop(p, t):
+        if p.get("kind") in ("box", "lib") and not p.get("ridden") and _visible_prop(p, t):
             x, y, z, yaw = _prop_at(p, t)
             sx, sy, sz = p["size"]
             if abs(((yaw + 45) % 180) - 45) > 45:          # turned ~90 deg: swap the footprint
@@ -119,14 +129,252 @@ def _creatures(S, t):
         z = cur[4] if len(cur) > 4 else 0.0
         sc = p.get("scale", 1.0)
         h = (1.1 * sc, 1.1 * sc, 3.2 * sc)
-        out.append((p.get("style", "turkey"), [x - h[0], y - h[1], z], [x + h[0], y + h[1], z + h[2]]))
+        if str(p.get("style")).split(":")[0] == "pigeon":         # long and low (sets_school.pigeon): x +/-1.06, beak +2.1 .. tail -2.9
+            yw = math.radians(cur[3] if len(cur) > 3 else p.get("yaw", 0.0))
+            pts = [(lx * math.cos(yw) - ly * math.sin(yw), lx * math.sin(yw) + ly * math.cos(yw))
+                   for lx in (-1.06, 1.06) for ly in (-2.9, 2.1)]
+            lo = [x + min(q[0] for q in pts) * sc, y + min(q[1] for q in pts) * sc, z]
+            hi = [x + max(q[0] for q in pts) * sc, y + max(q[1] for q in pts) * sc, z + 3.3 * sc]
+            out.append(("pigeon", lo, hi, p.get("carrier")))
+            continue
+        if str(p.get("style", "")).startswith("present"):
+            h = (1.3 * sc, 1.2 * sc, 3.0 * sc)
+        if str(p.get("style", "")).startswith("bunny"):     # render/creatures.py bunny, to the ear tips: sitting 3.3
+            stand = "stand" in str(p.get("style")).split(":")   # long x 2 wide x 4.6, stand 2 x 2 x 5.7 (no yaw here:
+            h = (1.0 * sc, 1.0 * sc, 5.7 * sc) if stand else (1.65 * sc, 1.65 * sc, 4.6 * sc)   # the long side both ways)
+        if str(p.get("style", "")).startswith("giant"):      # body only: toes and fists are meant to be touched
+            h = (2.2 * sc, 1.2 * sc, 8.8 * sc)
+        st = str(p.get("style", ""))
+        if st.startswith("board"):                         # I'm BOARD: a lying board is low and long, an upright
+            low = any(k in st.split(":") for k in ("flat", "skate", "keys"))   # one thin and tall
+            along_x = abs(math.sin(math.radians(cur[3] if len(cur) > 3 else 0.0))) > 0.7   # long side's direction
+            if low:
+                h = (1.4 * sc, 0.55 * sc, 0.6 * sc) if along_x else (0.55 * sc, 1.4 * sc, 0.6 * sc)
+            else:
+                h = (0.7 * sc, 0.4 * sc, 3.7 * sc)
+        out.append((p.get("style", "turkey"), [x - h[0], y - h[1], z], [x + h[0], y + h[1], z + h[2]],
+                    p.get("carrier")))
     return out
 
 
-def _shot_problems(S, t, cam, subj, others):
+COVER_BODY = 0.35        # foreground set pieces may hide at most this much of a subject's on-screen body
+COVER_FRAME = 0.4        # ... or fill this much of the frame (calibrated on dont_stay_up / words_left / go_ahead)
+SIGN_MIN = 0.025         # sign letters must be at least this fraction of the frame height (~48 px of 1920)
+SIGN_EDGE_ON = 60        # deg: past this the sign is seen from its thin edge (or its back)
+
+
+def _bounds(a, t, **kw):
+    """Actor.bounds() drawn at the actor's plan "scales" size: the renderer scales the rig from the feet, but
+    bounds() ignores a plan "scales" (an actor at 0.8 read 20% too tall). A recipe "scale"
+    bounds() already applies: b["scaled"]."""
+    b = a.bounds(t, **kw)
+    sc = getattr(a, "scale", 1.0) or 1.0
+    if b.get("scaled") or abs(sc - 1.0) < 1e-6:
+        return b
+    o = a.world(t)["loc"]
+    f = lambda q: tuple(o[i] + (q[i] - o[i]) * sc for i in range(3))   # noqa: E731
+    return dict(min=f(b["min"]), max=f(b["max"]), head=f(b["head"]), top=o[2] + (b["top"] - o[2]) * sc)
+
+
+def _geo(S):
+    """The set's measured geometry (set_geo), or None. Never builds here: make_video.py check builds first."""
+    try:
+        import set_geo
+        return set_geo.get(getattr(S, "set", None) or "baseplate", log=lambda *_: None, build_missing=False)
+    except Exception:  # noqa: BLE001  (no numpy / unreadable cache: the other checks still run)
+        return None
+
+
+def _occ_hidden(geo, cam, t0, t1, fps=24):
+    """Occluder groups the renderer hides for this shot (sets.precompute_shot_hides: any frame of the cut whose
+    camera -> target line, stopped 1.2 short of the target, crosses the group's box)."""
+    out = set()
+    occ = geo.occluders()
+    if not occ:
+        return out
+    n = max(1, int(round((t1 - t0) * fps)))
+    for j in range(n):
+        s = cam.sample(t0 + j / fps)
+        p, tg = s["pos"], s.get("target")
+        if tg is None:
+            continue
+        d = _norm(_sub(tg, p))
+        end = [tg[k] - d[k] * 1.2 for k in range(3)]
+        for k, lo, hi in occ:
+            if k not in out and _seg_box(p, end, lo, hi) is not None:
+                out.add(k)
+    return out
+
+
+def _view(cam, t):
     s = cam.sample(t)
     p, tgt, fov = list(s["pos"]), list(s["target"]), s["fov"]
-    b = subj.bounds(t)
+    fwd = _norm(_sub(tgt, p))
+    right = _norm(_cross(fwd, [0, 0, 1]))
+    up = _cross(right, fwd)
+    return p, fwd, right, up, math.tan(math.radians(fov) / 2)
+
+
+def _project(pt, view):
+    """-> (depth, x, y) with x, y in -0.5..0.5 of the frame (None when behind the camera)."""
+    p, fwd, right, up, th = view
+    rel = _sub(pt, p)
+    d = _dot(rel, fwd)
+    if d <= 0.1:
+        return None
+    return d, _dot(rel, right) / (d * th * ASPECT) / 2, _dot(rel, up) / (d * th) / 2
+
+
+def _fg_hits(geo, act, view, X, Y, depth, near):
+    """Rays through frame points (X, Y in -0.5..0.5): (hit mask, labels) for upright set surfaces nearer than
+    near * depth along the view axis. Floors, ceilings and table tops don't count (they frame a shot)."""
+    import numpy as np
+    p, fwd, right, up, th = view
+    dirs = (np.array(fwd)[None, :] + np.outer(X * 2 * th * ASPECT, right) + np.outer(Y * 2 * th, up))
+    norms = np.linalg.norm(dirs, axis=1)
+    dist, labs, nz = geo.first_hits(p, dirs / norms[:, None], near * depth * norms, act)
+    return np.isfinite(dist) & (nz < 0.8), labs
+
+
+def _cover(geo, act, cam, t, subs):
+    """Foreground set dressing -> [(fraction, set piece, what, key)]: COVER_BODY of a subject's on-screen body hidden by
+    something in the nearer 70% of the way to them (a toy box, a bed side), or COVER_FRAME of the whole frame
+    filled by something in the nearer half (a giant bench back, a solid-colour frame). Pieces at the subject's own
+    depth (a shop counter, the house under someone on the roof) are framing, not cover."""
+    import numpy as np
+    view = _view(cam, t)
+    out, depth = [], None
+    for a in subs:
+        b = _bounds(a, t)
+        ph = _project(list(b["head"]), view)
+        if ph is None or ph[0] < 1.5:
+            continue
+        depth = ph[0] if depth is None else min(depth, ph[0])
+        corners = [_project([b[kx][0], b[ky][1], b[kz][2]], view) for kx in ("min", "max") for ky in ("min", "max")
+                   for kz in ("min", "max")]
+        corners = [c for c in corners if c is not None]
+        if not corners:
+            continue
+        x0, x1 = max(-0.48, min(c[1] for c in corners)), min(0.48, max(c[1] for c in corners))
+        y0, y1 = max(-0.48, min(c[2] for c in corners)), min(0.48, max(c[2] for c in corners))
+        if x1 - x0 < 0.02 or y1 - y0 < 0.02:
+            continue
+        X, Y = [v.ravel() for v in np.meshgrid(np.linspace(x0, x1, 5), np.linspace(y0, y1, 8))]
+        hit, labs = _fg_hits(geo, act, view, X, Y, ph[0], 0.7)
+        if hit.any() and hit.mean() >= COVER_BODY:
+            names = [geo.name(lb) for lb in labs[hit]]
+            out.append((float(hit.mean()), max(set(names), key=names.count), "hides %d%% of %s's body" % (
+                round(hit.mean() * 100), a.name), a.name))
+    if depth is not None:
+        X, Y = [v.ravel() for v in np.meshgrid(np.linspace(-0.44, 0.44, 7), np.linspace(-0.46, 0.46, 12))]
+        hit, labs = _fg_hits(geo, act, view, X, Y, depth, 0.5)
+        if hit.any() and hit.mean() >= COVER_FRAME:
+            names = [geo.name(lb) for lb in labs[hit]]
+            out.append((float(hit.mean()), max(set(names), key=names.count),
+                        "fills %d%% of the frame in the foreground" % round(hit.mean() * 100), ""))
+    return out
+
+
+def _sign_at(sg, t):
+    x, y, z = sg["pos"]
+    for (tt, px, py, pz) in sg.get("ride") or ():
+        if tt > t:
+            break
+        x, y, z = px, py, pz
+    return [x, y, z]
+
+
+def _sign_view(S, sg, cam, t, geo, act):
+    """-> (problem or None, cut off by the frame edge?) for one sign seen from cam at time t."""
+    view = _view(cam, t)
+    p = view[0]
+    c = _sign_at(sg, t)
+    sz = sg.get("size", 1.0)
+    w = 0.6 * len(str(sg["text"])) * sz                 # the lettering, measured on knock_on_wood's first frames (the
+    h = 0.85 * sz                                       # panel is wider): a cropped rim is fine, cropped letters not
+    yaw = math.radians(sg.get("yaw", 0.0))
+    ax = [math.cos(yaw), math.sin(yaw), 0.0]
+    pc = _project(c, view)
+    if pc is None:
+        return "behind the camera", False
+    corners = [_project([c[0] + sx * ax[0] * w / 2, c[1] + sx * ax[1] * w / 2, c[2] + sz_ * h / 2], view)
+               for sx in (-1, 1) for sz_ in (-1, 1)]
+    centre_in = abs(pc[1]) < 0.5 and abs(pc[2]) < 0.5
+    all_in = all(q is not None and abs(q[1]) <= 0.5 and abs(q[2]) <= 0.5 for q in corners)
+    if not all_in:
+        return ("cut off by the frame edge" if centre_in else "out of frame"), centre_in
+    nrm = [-math.sin(yaw), math.cos(yaw)]
+    v = _norm([p[0] - c[0], p[1] - c[1], 0.0])
+    ang = math.degrees(math.acos(max(-1.0, min(1.0, nrm[0] * v[0] + nrm[1] * v[1]))))
+    if ang > SIGN_EDGE_ON:
+        return "turned %d deg from the lens (set its \"yaw\" to the camera's az)" % ang, False
+    frac = h / (pc[0] * 2 * view[4])
+    if frac < SIGN_MIN:
+        return "letters too small to read (%.1f%% of the frame height)" % (frac * 100), False
+    for o in S.actors:
+        if not o.visible_at(t):
+            continue
+        ob = _bounds(o, t, hair=0.0)
+        u = _seg_box(p, c, [v_ + 0.15 for v_ in ob["min"]], [v_ - 0.15 for v_ in ob["max"]])
+        if u is not None and 0.02 < u < 0.9:
+            return "blocked by %s" % o.name, False
+    if geo is not None:
+        d = _sub(c, p)
+        L = math.sqrt(_dot(d, d))
+        if L > 1.0:
+            u_ = _norm(d)
+            hit = geo.first_hit(p, [c[k] - u_[k] * 0.6 for k in range(3)], act)
+            if hit:
+                return "blocked by the set's %s" % geo.name(hit[1]), False
+    return None, False
+
+
+def _sign_problems(S, cuts, geo, hidden):
+    msgs = []
+    for sg in [q for q in S.props if q.get("kind") == "sign"]:
+        vis = sorted(sg.get("vis") or [[0.0, True]], key=lambda v: v[0])
+        windows, on_at = [], None                            # the times the sign is up (after its pop-in)
+        for tv, on in vis + [[S.duration, False]]:
+            if on and on_at is None:
+                on_at = max(tv, sg.get("show", 0.0) + 0.22)
+            elif not on and on_at is not None:
+                if tv - on_at > 0.05:
+                    windows.append((on_at, tv))
+                on_at = None
+        if sum(w1 - w0 for w0, w1 in windows) < 0.4:      # a flash (a counter ticking 1-2-3): judged by the last
+            continue
+        txt = str(sg["text"])
+        good, why, crops = False, {}, []
+        for k, (t0, cam) in enumerate(cuts):
+            t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration
+            for w0, w1 in windows:
+                a, b = max(t0, w0), min(t1, w1)
+                if b - a < 0.12:
+                    continue
+                cropped = False
+                for t in (a + 0.04, (a + b) / 2, b - 0.04):
+                    act = geo.active(cam.sample(t)["pos"], hidden.get(k, ())) if geo is not None else None
+                    prob, crop = _sign_view(S, sg, cam, t, geo, act)
+                    if prob is None:
+                        good = True
+                    else:
+                        why[prob.split(" (")[0]] = prob
+                    cropped = cropped or crop
+                if cropped:
+                    crops.append("shot %.1f-%.1fs SIGN: \"%s\" has letters cut off by the frame edge (keep \"over\" "
+                                 "signs <= 0.55, shorten the text, frame it wider, or \"screen\": true)" % (t0, t1, txt))
+        if not good:
+            msgs.append("SIGN: \"%s\" is never fully on screen, facing the lens and readable while it is up (%s): "
+                        "add a shot that frames it, or make it a screen sign (\"screen\": true)"
+                        % (txt, "; ".join(sorted(why.values())[:3]) or "no shot"))
+        msgs += crops
+    return msgs
+
+
+def _shot_problems(S, t, cam, subj, others, geo=None, act=None):
+    s = cam.sample(t)
+    p, tgt, fov = list(s["pos"]), list(s["target"]), s["fov"]
+    b = _bounds(subj, t)
     head = list(b["head"])
     out = []
     fwd = _norm(_sub(tgt, p))
@@ -154,6 +402,8 @@ def _shot_problems(S, t, cam, subj, others):
     if not lying:
         yaw = subj.world(t)["yaw"]
         f = [-math.sin(yaw), math.cos(yaw)]
+        if math.cos(math.radians(subj.sample(t).get("torso.pitch", 0.0))) < 0:   # upside down (pitched past 90):
+            f = [-f[0], -f[1]]                                                    # the face points the other way
         v = _norm([p[0] - head[0], p[1] - head[1], 0.0])
         ang = math.degrees(math.acos(max(-1, min(1, f[0] * v[0] + f[1] * v[1]))))
         if ang > 70:                      # 70+ deg: a profile of a Roblox head reads as the back of it
@@ -161,7 +411,7 @@ def _shot_problems(S, t, cam, subj, others):
     for o in others:
         if not o.visible_at(t):
             continue
-        ob = o.bounds(t, hair=0.0)
+        ob = _bounds(o, t, hair=0.0)
         lo, hi = [v + 0.15 for v in ob["min"]], [v - 0.15 for v in ob["max"]]
         if _inside(p, lo, hi):
             out.append("INSIDE: the camera is inside %s" % o.name)
@@ -178,6 +428,79 @@ def _shot_problems(S, t, cam, subj, others):
             u = _seg_box(p, head, lo, hi)
             if u is not None and 0.02 < u < 0.9:
                 out.append("BLOCK: %s is between the lens and %s" % (name, subj.name))
+    if geo is not None and act is not None:
+        d = _sub(head, p)
+        L = math.sqrt(_dot(d, d))
+        if L > 1.4:                          # stop short of the head: people stand in doorways, against walls, on seats
+            u_ = _norm(d)
+            hit = geo.first_hit(p, [head[k] - u_[k] * 0.8 for k in range(3)], act)
+            if hit:
+                dist, lab = hit
+                if dist < 1.5:
+                    out.append("INSIDE: the camera is in or right against the set's %s (a solid-colour frame)"
+                               % geo.name(lab))
+                else:
+                    out.append("BLOCK: the set's %s is between the lens and %s (%.1f studs from the camera)"
+                               % (geo.name(lab), subj.name, dist))
+    return out
+
+
+def blocked(S, cam, t0, t1, kinds=("BLOCK", "INSIDE", "EDGE: %s's head is out")):
+    """True when `check` would report one of `kinds` for this shot (cam from t0 to t1) on any of its subjects: the
+    same test, so the automatic camera never picks a shot that check then fails (plan_story._auto_shots; idea from
+    Taher640's fork). Samples the start and the middle, like check."""
+    info = getattr(cam, "info", None) or {}
+    subs = [a for a in info.get("subjects", []) if a.visible_at(t0 + 0.05)]
+    if not subs:
+        return False
+    cast = [a for a in S.actors if not getattr(a, "extra", False)]
+    geo = _geo(S)
+    hidden = _occ_hidden(geo, cam, t0, t1) if geo is not None else set()
+    for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
+        act = geo.active(cam.sample(t)["pos"], hidden) if geo is not None else None
+        for subj in subs:
+            others = [a for a in cast if a is not subj and a is not info.get("fg")]
+            for m in _shot_problems(S, t, cam, subj, others, geo, act):
+                if m.startswith(tuple(k % subj.name if "%s" in k else k for k in kinds)):
+                    return True
+    return False
+
+
+def cam_view(cam, t):
+    """(az, el, frame size, target) of a camera at t: degrees round and up from the target, and the frame's height at
+    the target (distance x field of view), so a zoom counts like a dolly."""
+    v = cam.sample(t)
+    (px, py, pz), tg = v["pos"], v["target"]
+    dx, dy, dz = px - tg[0], py - tg[1], pz - tg[2]
+    d = max(1e-6, (dx * dx + dy * dy + dz * dz) ** 0.5)
+    az = math.degrees(math.atan2(-dx, dy))
+    el = math.degrees(math.asin(max(-1.0, min(1.0, dz / d))))
+    return az, el, 2 * d * math.tan(math.radians(v["fov"]) / 2), tg
+
+
+def same_angle(a, b):
+    """Two views close enough that a cut between them reads as a jump cut: under 20 degrees round, 10 up or down,
+    25 % closer or further, the same spot (2 studs). None if they're the same view (a beat carrying one shot on), else
+    a short description. Camera rule from blackkingdom204-eng's fork: never the same angle twice in a row."""
+    daz = abs((a[0] - b[0] + 180.0) % 360.0 - 180.0)
+    de = abs(a[1] - b[1])
+    dr = max(a[2], b[2]) / max(1e-6, min(a[2], b[2]))
+    dt = sum((p - q) ** 2 for p, q in zip(a[3], b[3])) ** 0.5
+    if daz < 1.0 and de < 1.0 and dr < 1.03 and dt < 0.3:
+        return None
+    if daz < 20.0 and de < 10.0 and dr < 1.25 and dt < 2.0:
+        return "%.0f deg round, %.0f up/down, %.0f%% closer/further" % (daz, de, (dr - 1) * 100)
+    return None
+
+
+def angle_repeats(S):
+    """Warnings for cuts inside a beat to (nearly) the same angle: alternate the side, height or size."""
+    cuts = sorted(S.cuts, key=lambda c: c[0])
+    out = []
+    for (t0, c0), (t1, c1) in zip(cuts, cuts[1:]):
+        why = same_angle(cam_view(c0, max(t0, t1 - 0.05)), cam_view(c1, t1 + 0.05))
+        if why:
+            out.append("cut at %.2fs goes to nearly the same angle (%s): change the side, height or size" % (t1, why))
     return out
 
 
@@ -186,17 +509,31 @@ def check(S, fps=12):
     msgs = []
     cuts = sorted(S.cuts, key=lambda c: c[0])
     cast = [a for a in S.actors if not getattr(a, "extra", False)]
+    geo = _geo(S)
+    hidden = {}                                 # cut index -> occluder groups the renderer hides for that shot
     for k, (t0, cam) in enumerate(cuts):
         t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration
+        if geo is not None:
+            hidden[k] = _occ_hidden(geo, cam, t0, t1)
         info = getattr(cam, "info", None) or {}
         subs = [a for a in info.get("subjects", []) if a.visible_at(t0 + 0.05)]
         if not subs:
             continue
         seen = set()
+        acts = {}
+        covers = {}
+        for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
+            if geo is not None:
+                acts[t] = geo.active(cam.sample(t)["pos"], hidden[k])
+                for fr, nm, what, key in _cover(geo, acts[t], cam, t, subs):   # worst per subject / frame
+                    if fr > covers.get(key, (0.0,))[0]:
+                        covers[key] = (fr, nm, what)
+        for fr, nm, what in covers.values():
+            msgs.append("shot %.1f-%.1fs COVER: the set's %s %s" % (t0, t1, nm, what))
         for subj in subs:                       # every subject of a group shot must read (face, not blocked)
-            others = [a for a in cast if a is not subj]
+            others = [a for a in cast if a is not subj and a is not info.get("fg")]   # ots: the shoulder is meant
             for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
-                for m in _shot_problems(S, t, cam, subj, others):
+                for m in _shot_problems(S, t, cam, subj, others, geo, acts.get(t)):
                     if len(subs) > 1 and m.startswith(("TINY", "EDGE: %s's head is at" % subj.name)):
                         continue                # group shots: size/edge judged on the group, not each member
                     key = (m.split(":")[0], subj.name, m.split(" ")[1])
@@ -240,6 +577,7 @@ def check(S, fps=12):
     for nm in missing:
         if nm not in seen_ok:
             msgs.append("PROP: %s is never clearly in frame (the line names it): add a shot on \"prop:%s\"" % (nm, nm))
+    msgs += _sign_problems(S, cuts, geo, hidden)
     # collisions the old check skipped: extras, and anyone vs creatures
     ext = {q.name for q in S.actors if getattr(q, "extra", False)}
     crowd = []
@@ -262,9 +600,11 @@ def check(S, fps=12):
         for a in S.actors:
             if not a.visible_at(t):
                 continue
-            bb = a.bounds(t, hair=0.0)
+            bb = _bounds(a, t, hair=0.0)
             lo, hi = [v + 0.35 for v in bb["min"]], [v - 0.35 for v in bb["max"]]
-            for name, clo, chi in crs:
+            for name, clo, chi, carrier in crs:
+                if carrier == a.name or (isinstance(carrier, (list, tuple)) and a.name in carrier):
+                    continue                             # carried by / meant to touch this actor ("touch": [names])
                 ov = min(min(hi[q], chi[q]) - max(lo[q], clo[q]) for q in range(3))
                 if ov > 0.25 and ov > worst.get((a.name, name), (0, 0))[1]:
                     worst[(a.name, name)] = (t, ov)

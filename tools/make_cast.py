@@ -62,10 +62,6 @@ ROSTER = [
          bottom=dict(style="slacks", color="#334155", shoes="#111111"), find=[["short black hair", "black hair man"]]),
     dict(name="fogg", role="mailman Mr. Fogg", height=1.2, skin="#F5CDB0", top=dict(style="shirt_tie", color="#93C5FD", tie="#1E3A8A"),
          bottom=dict(style="slacks", color="#1E3A8A", shoes="#111111"), find=[["mail carrier hat", "postman hat"], ["mustache", "moustache"]]),
-    dict(name="doctor_suit", role="the doctor in a space suit", height=1.2, skin="#C68A5E", top=dict(style="suit", color="#F8FAFC", inner="#E5E7EB", tie="#9CA3AF"),
-         bottom=dict(style="slacks", color="#F8FAFC", shoes="#9CA3AF"), find=[["astronaut helmet", "space helmet"]]),
-    dict(name="dad_rain", role="dad in a raincoat", height=1.2, skin="#F5CDB0", top=dict(style="jacket", color="#FACC15", inner="#FACC15"),
-         bottom=dict(style=J, color="#33456B", shoes="#3A2A20"), find=[["rain hat", "yellow rain hat"]]),
     dict(name="gary", role="Gary, hiding in the maze since 1987 (old man, long grey beard)", height=1.15, skin="#F2C6A8",
          top=dict(style="sweater", color="#4D7C0F"), bottom=dict(style="slacks", color="#78350F", shoes="#3A2A20"),
          find=[["long grey beard", "white beard"], ["grey hair", "messy grey hair"]]),
@@ -119,7 +115,8 @@ def usable(aid):
         if att is None or att.name not in build_avatar.ATTACH:
             return None
         sm = handle.find("SpecialMesh")
-        m = parse_mesh(fetch.fetch(sm.props["MeshId"] if sm is not None else handle.props["MeshId"]))
+        m = parse_mesh(fetch.fetch(sm.props["MeshId"] if sm is not None else
+                                   (handle.props.get("MeshId") or handle.props.get("MeshContent"))))
         if not 50 < len(m["verts"]) < 30000:
             return None
         return root.name

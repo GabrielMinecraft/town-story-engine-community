@@ -1,0 +1,18 @@
+{
+ "id": 117269639483210,
+ "name": "cutecore dvd player",
+ "size_studs": [
+  1.4081690327773515,
+  2.0589612714217935,
+  0.35806792229413986
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 14,
+  "wedges": 0,
+  "meshes": 17,
+  "unions": 0,
+  "skipped": 22,
+  "mesh_fail": 0
+ }
+}

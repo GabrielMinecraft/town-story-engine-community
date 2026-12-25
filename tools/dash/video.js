@@ -1,0 +1,401 @@
+// One video's page: beats, notes and approvals, script, pictures, planning, logs, check, renders and progress.
+
+import {S, $, esc, store, ic, fmt, dur, md} from "./core.js";
+import {splitTitle, loadList} from "./list.js";
+import {uploadHtml, scoreHtml, wireScore, compareHtml, wireUpload} from "./upload.js";
+import {openLb} from "./lightbox.js";
+import {selectBeat, stepVideo} from "./keys.js";
+import {stageOpen} from "./stage.js";
+
+let V=null;
+async function post(name,body){
+  const r=await fetch("/api/review/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok) alert("Could not save: "+await r.text());
+  return show(name,true);
+}
+function noteHtml(n,beatLink){
+  const where=(n.beat!=null&&beatLink?`<a href="#" data-beat="${n.beat}">beat ${n.beat}</a>`:n.beat!=null?`beat ${n.beat}`:"whole video")
+    +(n.t!=null?` &middot; <a href="#" data-pt="${n.t}" title="Play from here">${fmt(n.t)}</a>`:"")
+    +(n.stage?` &middot; ${esc(n.stage)}`:"");
+  return `<div class="nt ${n.status}"><div><small>#${n.id} &middot; ${where} &middot; ${esc(n.created)}</small>
+    <div>${esc(n.text)}</div>${n.reply?`<div class="reply">&#8627; ${esc(n.reply)}</div>`:""}</div>
+    <div class="nb">${n.status==="open"?`<button class="sm ghost" data-act="done" data-id="${n.id}">${ic("check",13)} Mark done</button>`
+      :`<button class="sm ghost" data-act="open" data-id="${n.id}">Reopen</button>`}
+      <button class="sm ghost" data-act="delete" data-id="${n.id}" title="Delete">${ic("x",13)}</button></div></div>`;
+}
+// ---- the video page: header, stage track and a "what's next" card; the player (with a strip of the beats) on the
+// left, where it stays in view; tabs on the right (Beats first)
+const VTABS=[["beats","Beats","list"],["notes","Notes & approvals","pencil"],["script","Script & voice","doc"],["pictures","Pictures","image"],
+  ["upload","Upload","upload"],["planning","Planning","bulb"],["logs","Logs","term"]];
+const STAGE_GO={preprod:["planning","s-preprod"],script:["script","s-script"],voice:["script","s-voice"],cast:["pictures","s-cast"],
+  sets:["pictures","s-sets"],plan:["beats","s-beats"],board:["pictures","s-board"],final:[null,"vplayer"]};
+const R2S={preprod:"preprod",voice:"voice",cast:"cast",sets:"sets",storyboard:"board",final:"final"};   // review stop -> stage
+let vtab=store.get("vtab")||"beats", beatF="all", playingBeat=null;
+function setTab(k,save=true){
+  if(!document.querySelector(`.vtabs [data-tab="${k}"]`)) k=document.querySelector(".vtabs [data-tab]")?.dataset.tab||"beats";
+  document.querySelectorAll(".vtabs [data-tab]").forEach(a=>a.classList.toggle("on",a.dataset.tab===k));
+  document.querySelectorAll(".pane").forEach(p=>p.hidden=p.dataset.pane!==k);
+  if(save){vtab=k; store.set("vtab",k)}
+}
+function reveal(el){const p=el&&el.closest(".pane"); if(p&&p.hidden) setTab(p.dataset.pane); return el}   // open its tab
+function flash(el,block="start"){if(!el) return; reveal(el); el.scrollIntoView({behavior:"smooth",block});
+  el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1400)}
+async function show(name,keep,to){
+  const top=keep?$("#main").scrollTop:0;
+  const mv0=keep&&$("#mainvid");                  // keep the player where it was: a note must not lose your place
+  const was=mv0&&mv0.readyState>=1?{t:mv0.currentTime,playing:!mv0.paused}:null;
+  if(!keep) wasActive=false;
+  S.current=name; if(!keep) loadList();
+  const r=await fetch("/api/video/"+encodeURIComponent(name));
+  if(!r.ok){if(S.current!==name) return; $("#main").innerHTML=`<div class="empty">No video called ${esc(name)}.</div>`;return}
+  const v=await r.json(); if(S.current!==name) return;            // moved on while loading
+  V=v; S.gallery=v.sheets;
+  const t=v.timing, rv=v.review, notes=rv.notes||[], open=notes.filter(n=>n.status==="open"), done=notes.filter(n=>n.status!=="open");
+  const B=v.beats||{}, probs=B.beats?B.beats.reduce((a,b)=>a+b.check.filter(x=>x.kind==="problem").length,0):0;
+  const [vt,hook]=splitTitle(v.title), sc=v.scorecard;
+  const scCol=!sc||sc.total==null?"var(--dim)":sc.total>=19?"var(--ok)":sc.total>=sc.write_at?"var(--accent)":"var(--bad)";
+  if(!keep) beatF="all";
+  playingBeat=null;
+  const pane={beats:"",notes:"",script:"",pictures:"",upload:"",planning:"",logs:""};
+  const byBeat={}; notes.forEach(n=>{if(n.beat!=null)(byBeat[n.beat]=byBeat[n.beat]||[]).push(n)});
+  const openAt=i=>(byBeat[i]||[]).some(n=>n.status==="open"), badAt=b=>b.check.some(x=>x.kind==="problem");
+  // ---- Notes & approvals
+  pane.notes+=`<section id="s-review"><div class="sh"><h3>Your review</h3>${open.length?`<span class="tag nn">${open.length} open note${open.length>1?"s":""}</span>`:""}</div>
+    <p class="note">Approve each stop when you're happy, and leave notes on the whole video, on a beat (Beats tab), or on the exact
+    moment you paused at (<b>Note at this moment</b> under the player, or <kbd>T</kbd>). They're saved to
+    <code>review.md</code> in the video folder, and the assistant reads them at each step and replies here when fixed.</p>
+    <div class="appr">${v.review_stages.map(([k,l])=>rv.approved&&rv.approved[k]
+      ?`<button class="ok" data-appr="unapprove" data-stage="${k}" title="Approved. Click to undo">${ic("check",14)} ${esc(l)} <small>${esc(rv.approved[k])}</small></button>`
+      :`<button class="ghost" data-appr="approve" data-stage="${k}">Approve ${esc(l)}</button>`).join("")}</div>
+    <div class="subh">Notes</div>
+    <div class="notes">${open.map(n=>noteHtml(n,true)).join("")||`<p class="note">No open notes.</p>`}</div>
+    ${done.length?`<details><summary>${done.length} done</summary><div class="notes">${done.map(n=>noteHtml(n,true)).join("")}</div></details>`:""}
+    <div class="addnote"><textarea id="gnote" rows="2" placeholder="A note on the whole video..."></textarea>
+      <select id="gstage"><option value="">(any stage)</option>${v.review_stages.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("")}</select>
+      <button id="gadd">Add note</button></div></section>`;
+  // ---- Beats (or the staging check), and the before/after
+  if(B.beats){
+    const c=B.check, nBad=B.beats.filter(badAt).length, nNote=B.beats.filter(b=>openAt(b.i)).length;
+    pane.beats+=`<section id="s-beats"><div class="sh"><h3>Beats <span class="n">${B.beats.length}</span></h3><span class="grow"></span>
+        <span class="chk ${c?(probs||c.total?"bad":"good"):""}">${c?((c.total??probs)?`${ic("alert",14)} last check: ${c.total??probs} problem${(c.total??probs)>1?"s":""}`
+          :`${ic("check",14)} last check: no problems`):"check hasn't been run from here yet"}${c&&c.stale?` <b class="stale">&middot; plan.json changed since</b>`:""}</span>
+        <button id="checkbtn" class="sm ghost">Run check</button>
+        ${v.can_preview?`<button id="pvwbtn" class="sm" data-rbtn>${ic("play",13)} Make a new preview</button>`:""}</div>
+      ${v.can_preview&&(v.redo.ok||v.redo.reason)?`<p class="note">${v.redo.ok?`Or redo one beat with its <b>redo</b> button (${v.redo.quality} quality, about
+        ${v.redo.quality==="final"?"3-6 min":"1-2 min"} including re-joining the video${v.redo.quality==="final"?"; this video's frames are final size":""}).`
+        :`Redo one beat: ${esc(v.redo.reason)}.`}</p>`:""}
+      <details class="chkout"><summary>Check output</summary><pre id="checkout">(run check)</pre></details>
+      <div class="bfilt">${[["all","All",B.beats.length],["bad","Problems",nBad],["note","With notes",nNote]].map(([k,l,n])=>
+        `<button class="${beatF===k?"on":""}" data-bf="${k}">${l} ${n}</button>`).join("")}</div>
+      <div class="beats">${B.beats.map(b=>{
+        const bn=(byBeat[b.i]||[]), bad=badAt(b), fps=B.fps||24, t=(Math.round(b.t0*fps)+0.5)/fps;
+        return `<div class="beat ${bad?"bad":""} ${openAt(b.i)?"hasnote":""}" id="beat-${b.i}" data-bi="${b.i}" data-t="${t}" data-f="${bad?"bad":""} ${openAt(b.i)?"note":""}">
+          <div class="bthumb">${b.frames.length?`<img loading="lazy" src="${b.frames[0]}" data-beatimg="${b.i}" data-k="0" alt="beat ${b.i}" title="Look through this beat's frames">`
+            :b.sheets.length?`<a href="#" class="ph" data-beatimg="${b.i}" data-k="0">frames</a>`:`<span class="ph">not drawn</span>`}</div>
+          <div class="bn">${b.i}</div>
+          <div class="bt"><div class="bmeta"><span>${fmt(b.t0)} &ndash; ${fmt(b.t1)}</span><span class="tag">${esc(b.set)}</span>
+              <span class="acts">${v.video?`<button class="sm ghost" data-play="${t}" title="Play from here (Enter)">${ic("play",12)} play</button>`:""}
+              ${v.redo.ok?`<button class="sm ghost" data-redo="${b.i}" data-rbtn title="Render this beat again (${v.redo.quality} quality), then re-join the video (R)">${ic("redo",12)} redo</button>`:""}
+              <button class="sm ghost" data-stagebeat="${b.i}" title="Drag this beat's staging from above">${ic("box",12)} stage</button>
+              <a href="#" class="addb" data-beat="${b.i}" title="Write a note on this beat (N)">${ic("plus",13)} note</a></span></div>
+            <div class="line">${esc(b.text)||"<i>(no text)</i>"}</div>
+            ${b.check.map(x=>`<div class="ck ${x.kind}">${x.kind==="problem"?ic("alert",13)+" ":x.kind==="waiver"?"waiver: ":"note: "}${esc(x.text)}</div>`).join("")}
+            ${bn.map(n=>noteHtml(n,false)).join("")}
+            <div class="addnote" id="bn-${b.i}" style="display:none"><textarea rows="2" placeholder="What should change in beat ${b.i}?"></textarea>
+              <button class="sm" data-save="${b.i}">Save</button></div>
+            <div class="stagebox" id="sg-${b.i}" hidden></div></div></div>`}).join("")}</div></section>`;
+  } else {
+    if(B.error) pane.beats+=`<section id="s-beats"><h3>Beats</h3><p class="note">Beats aren't available yet (${esc(B.error)}). They appear once there's a plan and a voice.</p></section>`;
+    pane.beats+=`<section id="s-plan"><h3>Staging check</h3><p class="note">Runs <code>python make_video.py check ${esc(v.name)}</code>. It must report 0 problems.</p>
+      <button id="checkbtn">Run check</button><pre id="checkout" style="margin-top:10px;display:none"></pre></section>`;
+  }
+  pane.beats+=compareHtml(v);
+  // ---- Script & voice, Pictures, Upload, Planning, Logs
+  if(v.script) pane.script+=`<section id="s-script"><div class="sh"><h3>Script</h3>${t&&!t.error?`<span class="note" style="margin:0">${t.words} words &middot; ${t.seconds} s &middot; ${t.wpm} words/min</span>`:""}</div>
+    <div class="script">${esc(v.script)}</div></section>`;
+  const gw=(t&&t.guessed)||[];
+  if(v.audio.length) pane.script+=`<section id="s-voice"><h3>Voice</h3><p class="note">The assistant can't hear audio, so you're the only one who can check these.</p>
+    <div class="audio">${v.audio.map(a=>`<label>${esc(a.label)}</label><audio controls preload="none" src="${a.url}"></audio>`).join("")}</div>
+    ${gw.length?`<div class="guessed"><div class="subh">Caption words placed by guess <span class="n">${gw.length}</span></div>
+      <p class="note">The voice aligner couldn't find these, so they were laid over the speech around them. Single words
+      sit between their neighbours and are usually right; check the runs (marked) by playing from there.</p>
+      <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" title="${g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}</section>`;
+  pane.script+=scoreHtml(v);
+  if(v.cast_sheet) pane.pictures+=`<section id="s-cast"><h3>Cast sheet</h3><img class="big" data-single="${v.cast_sheet}" src="${v.cast_sheet}" alt="cast sheet"></section>`;
+  if(v.sets_sheet) pane.pictures+=`<section id="s-sets"><h3>Sets &amp; props</h3><p class="note">The places, creatures and props built for this video
+    (front / wide / back views of each set; a grey stand-in shows the scale). Click to enlarge.</p>
+    <img class="big" data-single="${v.sets_sheet}" src="${v.sets_sheet}" alt="sets sheet"></section>`;
+  if(v.sheets.length) pane.pictures+=`<section id="s-board"><div class="sh"><h3>Storyboard <span class="n">${v.sheets.length} sheets</span></h3></div>
+    <div class="sheets">${v.sheets.map((s,i)=>`<img loading="lazy" data-i="${i}" src="${s}" alt="storyboard sheet ${i+1}">`).join("")}</div></section>`;
+  pane.upload+=uploadHtml(v);
+  if(v.preprod.length||v.plan_doc) pane.planning+=`<section id="s-preprod"><h3>Pre-production</h3>
+    ${v.plan_doc?`<details ${v.preprod.length?"":"open"}><summary>Planning doc <code>${esc(v.plan_doc.path)}</code></summary><div class="md">${md(v.plan_doc.text)}</div></details>`:""}
+    ${v.preprod.map(d=>`<details><summary>${esc(d.name)}</summary><div class="md">${md(d.text)}</div></details>`).join("")}</section>`;
+  if(v.logs.length) pane.logs+=`<section id="s-logs"><h3>Render logs (last lines)</h3>
+    ${v.logs.map(l=>`<details><summary>${esc(l.name)}</summary><pre>${esc(l.text)}</pre></details>`).join("")}</section>`;
+  const badge={beats:probs, notes:open.length};
+  const k=S.shown.findIndex(x=>x.name===name);
+  // ---- what's next: the first stop ready for your OK, else notes with the assistant, else upload, else the next stage
+  const sdone=Object.fromEntries(v.stages.map(s=>[s.key,s.done])), appr=rv.approved||{};
+  // an uploaded video isn't asked for approvals any more (the same rule as the Home page)
+  const waiting=v.uploaded?[]:v.review_stages.filter(([k])=>sdone[R2S[k]]&&!appr[k]), todo=v.stages.find(s=>!s.done);
+  const nowKey=waiting.length?R2S[waiting[0][0]]:todo?todo.key:null;
+  const nextCard=(i,tt,sub,acts,calm)=>`<div class="nextc ${calm?"calm":""}" id="nextc"><div class="bell">${ic(i,20)}</div>
+    <div class="txt"><b>${tt}</b><small>${sub}</small></div>${acts?`<div class="acts">${acts}</div>`:""}</div>`;
+  let nx="";
+  if(waiting.length){
+    const [wk,wl]=waiting[0], more=waiting.slice(1).map(w=>esc(w[1].toLowerCase()));
+    const bits=[open.length?`${open.length} open note${open.length>1?"s":""}`:"",probs?`${probs} check problem${probs>1?"s":""}`:""].filter(Boolean);
+    nx=nextCard("bell",`Your turn: look at the ${esc(wl.toLowerCase())}`,
+      (bits.length?`${bits.join(" and ")} still to sort out, or approve it as it is.`:"Approve it when you're happy, or leave a note for the assistant.")
+        +(more.length?` Also ready for your OK: ${more.join(", ")}.`:""),
+      `<button class="ghost" data-go="${R2S[wk]}">${ic("image",15)} Show it</button>
+       <button data-appr="approve" data-stage="${wk}">${ic("check",15)} Approve ${esc(wl.toLowerCase())}</button>
+       <button class="ghost" id="nxnote">${ic("pencil",15)} Leave a note</button>`);
+  } else if(open.length) nx=nextCard("pencil",`${open.length} note${open.length>1?"s are":" is"} with the assistant`,
+      "It replies here when each one is fixed.",`<button class="ghost" data-totab="notes">See the notes</button>`,true);
+  else if(sdone.final&&v.video&&!v.uploaded) nx=nextCard("upload","The final video is ready to upload",
+      "The title, description and thumbnail are on the Upload tab.",`<button data-totab="upload">${ic("upload",15)} Upload details</button>`);
+  else if(todo&&!v.uploaded) nx=nextCard("arrow",`Next: ${esc(todo.label.toLowerCase())}`,"Ask the assistant to carry on from here.","",true);
+  const steps=v.stages.map(s=>`<li class="${s.done?"done":""} ${s.key===nowKey?"now":""}"><a href="#" data-go="${s.key}"
+      title="${esc(s.label)}: ${s.done?"done":"not yet"}">${s.done?ic("check",13):""}<span>${esc(s.label)}</span></a></li>`).join("");
+  const strip=v.video&&B.beats?`<div class="bstripw"><div class="bstrip">${B.beats.map(b=>`<i data-sb="${b.i}" style="flex-grow:${Math.max(.3,b.t1-b.t0).toFixed(2)}"
+        class="${badAt(b)?"bad":openAt(b.i)?"note":""}" title="beat ${b.i} &middot; ${fmt(b.t0)}"></i>`).join("")}</div>
+      <div class="blegend"><span><i style="background:var(--bad)"></i>problem</span><span><i style="background:var(--warn)"></i>open note</span>
+        <span class="grow"></span><span id="bwhere"></span></div></div>`:"";
+  const h=`<div class="page vpage">
+    <div class="crumbs"><a href="#@videos">${ic("film",14)} Videos</a><span>/</span><span>${esc(v.name)}</span><span class="grow"></span>
+      <button class="ghost sm" id="vidprev" title="Previous video (K)" ${k<=0?"disabled":""}>${ic("chevl",15)}</button>
+      <button class="ghost sm" id="vidnext" title="Next video (J)" ${k<0||k>=S.shown.length-1?"disabled":""}>${ic("chevr",15)}</button></div>
+    <div class="vhead"><div><h1>${esc(vt||v.name)}</h1>${hook?`<p class="hook">${esc(hook)}</p>`:v.title?"":`<p class="hook">Not in the ledger yet.</p>`}</div>
+      <div class="chips">${v.uploaded?`<span class="tag okt" title="${esc(v.status)}">${ic("check",12)} uploaded</span>`:v.status?`<span class="tag">${esc(v.status)}</span>`:""}
+        ${v.date?`<span class="tag">${esc(v.date)}</span>`:""}
+        ${t&&!t.error?`<span class="tag">${t.seconds} s</span><span class="tag">${t.words} words &middot; ${t.wpm}/min</span>`:""}
+        ${sc&&sc.total!=null?`<span class="tag" style="color:${scCol}">score ${sc.total}/${sc.max}</span>`:""}
+        ${v.folders.map(f=>`<code class="folder">${esc(f)}</code>`).join("")}</div></div>
+    <ol class="track">${steps}</ol>
+    <div id="prog"></div>
+    ${nx}
+    <div class="vgrid">
+    <aside class="vside"><div class="stick">${v.video?`<div class="player" id="vplayer"><video id="mainvid" controls preload="metadata" src="${v.video.url}"></video>
+        ${strip}
+        <div class="pmeta"><span class="tag">${esc(v.video.kind)}</span><span class="tag">${v.video.mb} MB</span>
+          ${v.video_prev?`<a href="#" id="tocompare">Compare with the previous ${ic("arrow",13)}</a>`:""}</div>
+        <div class="atnote"><button class="sm ghost" id="atbtn" title="Pause and write a note about this exact moment (T)">${ic("plus",13)} Note at this moment</button>
+          <div class="addnote" id="atbox" style="display:none"><div class="atwhere" id="atwhere"></div>
+            <textarea id="attext" rows="2" placeholder="What should change here?"></textarea>
+            <button class="sm" id="atsave">Save</button></div></div></div>`
+      :`<div class="player none" id="vplayer"><div class="noclip">${ic("film",30)}<b>No video yet</b>
+        <span>${v.can_preview?"Make a preview from the Beats tab, or ask the assistant.":"It shows here after the first preview render."}</span></div></div>`}
+    </div></aside>
+    <div class="vmain">
+      <nav class="vtabs">${VTABS.filter(([k])=>pane[k]).map(([k,l,i])=>`<a href="#" data-tab="${k}">${ic(i,15)} ${l}${badge[k]?` <span class="cnt">${badge[k]}</span>`:""}</a>`).join("")}</nav>
+      ${VTABS.filter(([k])=>pane[k]).map(([k])=>`<div class="pane" data-pane="${k}">${pane[k]}</div>`).join("")}
+    </div></div></div>`;
+  $("#main").innerHTML=h; setTab(vtab,false); $("#main").scrollTop=top;
+  if(was){const mv=$("#mainvid"); if(mv){const back=()=>{mv.currentTime=was.t; if(was.playing) mv.play().catch(()=>{})};
+    if(mv.readyState>=1) back(); else mv.addEventListener("loadedmetadata",back,{once:true});}}
+  if(!keep) S.curBeat=null; else if(S.curBeat!=null){const el=document.querySelectorAll(".beat")[S.curBeat]; if(el){el.classList.add("cur");
+    const sb=document.querySelector(`.bstrip [data-sb="${el.dataset.bi}"]`); if(sb) sb.classList.add("cur")}}
+  pollProgress(name);
+  wireUpload(v,name);
+  wireScore(v,name);
+  // ---- wiring
+  document.querySelectorAll(".vtabs [data-tab]").forEach(a=>a.onclick=e=>{e.preventDefault(); setTab(a.dataset.tab)});
+  const hk=$(".vhead .hook");                       // a long ledger hook shows 2 lines; click for the rest
+  if(hk&&hk.scrollHeight>hk.clientHeight+8){hk.classList.add("more"); hk.title="Click to show all"; hk.onclick=()=>hk.classList.toggle("open")}
+  $("#vidprev").onclick=()=>stepVideo(-1); $("#vidnext").onclick=()=>stepVideo(1);
+  if($("#tocompare")) $("#tocompare").onclick=e=>{e.preventDefault(); const d=$("#s-compare"); if(d){d.open=true; flash(d.closest("section"))}};
+  document.querySelectorAll(".sheets img").forEach(img=>img.onclick=()=>{S.gallery=v.sheets;S.caps=[];openLb(+img.dataset.i)});
+  document.querySelectorAll("img[data-single]").forEach(img=>img.onclick=()=>{S.gallery=[img.dataset.single];openLb(0)});
+  document.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();
+    const [tab,id]=STAGE_GO[a.dataset.go]||[], el=document.getElementById(B.beats||a.dataset.go!=="plan"?id:"s-plan");
+    if(tab&&!el&&document.querySelector(`.vtabs [data-tab="${tab}"]`)) return setTab(tab);
+    flash(el)});
+  document.querySelectorAll("[data-appr]").forEach(b=>b.onclick=()=>post(name,{action:b.dataset.appr,stage:b.dataset.stage}));
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{
+    if(b.dataset.act==="delete"&&!confirm("Delete note #"+b.dataset.id+"?")) return;
+    post(name,{action:b.dataset.act,id:+b.dataset.id})});
+  $("#gadd").onclick=()=>{const tx=$("#gnote").value.trim(); if(tx) post(name,{action:"add",text:tx,stage:$("#gstage").value||null})};
+  document.querySelectorAll("a[data-beat]:not(.addb)").forEach(a=>a.onclick=e=>{e.preventDefault(); flash(document.getElementById("beat-"+a.dataset.beat),"center")});
+  document.querySelectorAll("a.addb").forEach(a=>a.onclick=e=>{e.preventDefault();const box=$("#bn-"+a.dataset.beat);
+    box.style.display=box.style.display==="none"?"flex":"none"; box.querySelector("textarea").focus()});
+  document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{const tx=$("#bn-"+b.dataset.save+" textarea").value.trim();
+    if(tx) post(name,{action:"add",text:tx,beat:+b.dataset.save})});
+  document.querySelectorAll("a[data-pt]").forEach(a=>a.onclick=e=>{e.preventDefault();
+    if(v.video) playAt(v.video.url,+a.dataset.pt)});
+  document.querySelectorAll("[data-stagebeat]").forEach(b=>b.onclick=()=>{const i=b.dataset.stagebeat, box=$("#sg-"+i);
+    box.hidden=!box.hidden; b.classList.toggle("on",!box.hidden);
+    if(!box.hidden) stageOpen(box,name,+i); else box.innerHTML=""});
+  wireAtNote(name,B);
+  const mv=$("#mainvid");
+  const goBeat=i=>{const el=document.getElementById("beat-"+i); if(!el) return;
+    if(el.style.display==="none"){beatF="all"; applyBeatF()}
+    selectBeat([...document.querySelectorAll(".beat")].indexOf(el),true);
+    if(mv) mv.currentTime=+el.dataset.t};
+  document.querySelectorAll("[data-sb]").forEach(s=>s.onclick=()=>goBeat(+s.dataset.sb));
+  document.querySelectorAll("[data-gseek]").forEach(b=>b.onclick=()=>{   // a guessed caption word: play from just before it
+    const at=parseFloat(b.dataset.gseek); if(isNaN(at)) return;
+    const p=mv||document.querySelector("#s-voice audio"); if(!p) return;
+    p.currentTime=Math.max(0,at-1.0); p.play().catch(()=>{})});
+  document.querySelectorAll(".beat").forEach(el=>el.addEventListener("click",e=>{
+    if(e.target.closest("a,button,textarea,input,select,img,.stagebox,.addnote,.nt,.ck")) return;
+    goBeat(+el.dataset.bi)}));
+  document.querySelectorAll("[data-bf]").forEach(b=>b.onclick=()=>{beatF=b.dataset.bf; applyBeatF()});
+  applyBeatF();
+  if(mv&&B.beats){mv.addEventListener("timeupdate",()=>markPlaying(B,mv.currentTime)); markPlaying(B,mv.currentTime)}
+  if($("#nxnote")) $("#nxnote").onclick=()=>{setTab("notes"); const g=$("#gnote"); if(g){g.scrollIntoView({behavior:"smooth",block:"center"}); g.focus()}};
+  document.querySelectorAll("[data-totab]").forEach(b=>b.onclick=()=>{setTab(b.dataset.totab);
+    const p=document.querySelector(`.pane[data-pane="${b.dataset.totab}"]`); if(p) flash(p.firstElementChild)});
+  document.querySelectorAll("[data-beatimg]").forEach(el=>el.onclick=e=>{e.preventDefault();
+    const b=B.beats[+el.dataset.beatimg]; S.gallery=[...b.frames,...b.sheets];
+    S.caps=[...b.frames.map((_,k)=>`beat ${b.i} - key frame ${k+1} of ${b.frames.length}`),...b.sheets.map((_,k)=>`beat ${b.i} - every frame, sheet ${k+1}`)];
+    openLb(+el.dataset.k)});
+  document.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>playAt(v.video.url,+b.dataset.play));
+  $("#checkbtn").onclick=()=>runCheck(name,true);
+  if($("#pvwbtn")) $("#pvwbtn").onclick=()=>startRender(name,{kind:"preview"},
+    `Make a new preview of the whole video "${name}"?\n\nIt takes a few minutes (longer for long videos). The current video is kept, so you can compare the two.`
+    +checkWarn(B));
+  document.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>{const i=+b.dataset.redo;
+    startRender(name,{kind:"beat",beat:i},`Redo beat ${i} at ${v.redo.quality} quality (about ${v.redo.quality==="final"?"3-6 minutes":"1-2 minutes"}, most of it re-joining the video), then re-join the video?\n\nThe current video is kept, so you can compare the two.`+checkWarn(B))});
+  runCheck(name,false);          // a check already running (started earlier or in another tab): follow it
+  if(to){                        // a Studio "waiting on you" item: jump to the exact spot
+    let tab=null, el=null;
+    if(to==="check"){tab="beats"; el=document.getElementById(B.beats?"s-beats":"s-plan");}
+    else if(to==="upload"){tab="upload"; el=document.getElementById("s-upload");}
+    else if(to==="render"||to==="stalled") el=document.getElementById("prog");
+    else if(to==="approve"){el=document.getElementById("nextc");          // the card, with the tab that shows what to look at
+      const g=waiting.length&&STAGE_GO[R2S[waiting[0][0]]]; tab=g&&g[0]&&document.querySelector(`.vtabs [data-tab="${g[0]}"]`)?g[0]:null;
+      if(!el){tab="notes"; el=document.querySelector("#s-review .appr")}}
+    else if(to==="notes"){tab="notes"; el=document.querySelector("#s-review .notes")||document.getElementById("s-review");}
+    else if(to==="timing"){tab="script"; el=document.querySelector("#s-voice .guessed")||document.getElementById("s-voice");}
+    else {tab="notes"; el=document.getElementById("s-review");}
+    if(tab) setTab(tab,false);
+    if(el) requestAnimationFrame(()=>flash(el,"start"));
+  }
+}
+// ---- the Beats tab's filter (all / problems / with notes) and the beat the player is on
+function applyBeatF(){
+  document.querySelectorAll("[data-bf]").forEach(b=>b.classList.toggle("on",b.dataset.bf===beatF));
+  document.querySelectorAll(".beat").forEach(el=>el.style.display=beatF==="all"||el.dataset.f.split(" ").includes(beatF)?"":"none");
+}
+function markPlaying(B,t){
+  const i=beatAt(B,t); if(i===playingBeat) return; playingBeat=i;
+  document.querySelectorAll(".bstrip i").forEach(s=>s.classList.toggle("now",+s.dataset.sb===i));
+  document.querySelectorAll(".beat").forEach(e=>e.classList.toggle("playing",+e.dataset.bi===i));
+  const w=$("#bwhere"); if(w&&i!=null) w.textContent="playing beat "+i;
+}
+// ---- check: runs in the background on the server; its output streams in here
+let checkT=null;
+async function runCheck(name,start){
+  clearTimeout(checkT);
+  let s;
+  try{s=await (await fetch("/api/check/"+encodeURIComponent(name),start?{method:"POST",headers:{"X-Dashboard":"1"}}:{})).json()}
+  catch(e){if(start){const o=$("#checkout"); if(o){o.style.display="block"; o.textContent="failed: "+e}} return}
+  if(S.current!==name) return;
+  const b=$("#checkbtn"), o=$("#checkout"); if(!b) return;
+  if(!s.running){
+    if(start||checkWas===name){checkWas=null; o.style.display="block"; o.textContent=s.output;
+      if(V&&V.beats&&V.beats.beats) return show(name,true).then(()=>{const p=$("#checkout"); if(p){p.textContent=s.output; const d=p.closest("details"); if(d) d.open=true}});
+      b.disabled=false; b.textContent="Run check again"}
+    return;
+  }
+  checkWas=name;
+  const nb=V&&V.beats&&V.beats.beats?V.beats.beats.length:null;
+  b.disabled=true; b.textContent=`Checking... ${nb?`beat ${Math.min(s.beats,nb)} of ${nb}, `:""}${s.seconds}s`;
+  o.style.display="block"; const d=o.closest("details"); if(d) d.open=true;
+  const atEnd=o.scrollTop+o.clientHeight>=o.scrollHeight-20;
+  o.textContent=s.output||"(starting...)"; if(atEnd) o.scrollTop=o.scrollHeight;
+  checkT=setTimeout(()=>runCheck(name,false),1000);
+}
+let checkWas=null;
+let progT=null, wasActive=false;
+async function pollProgress(name){
+  clearTimeout(progT);
+  if(S.current!==name) return;
+  let p; try{p=await (await fetch("/api/progress/"+encodeURIComponent(name))).json()}catch(e){p={active:false}}
+  const box=$("#prog"); if(!box||S.current!==name) return;
+  const j=p.job, logOpen=!!box.querySelector("details[open]");
+  const busy=(j&&j.running)||(p.active&&!p.stalled&&!(j&&j.stopped));
+  let h="";
+  if(j&&j.running){
+    const pct=p.active&&p.expected?Math.round(100*p.done/p.expected):0, beat=j.kind==="beat"&&p.active;
+    const bdone=beat?p.per_beat[j.beat]||0:0, bexp=beat&&V&&V.beats&&V.beats.beats?V.beats.beats[j.beat].frames:0;
+    h=`<div class="prog"><b>${esc(j.label)}</b> (${esc(j.quality)} quality, started here ${dur(j.seconds)} ago)
+      ${p.active?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:" &middot; getting ready..."}
+      ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}
+      <button class="sm ghost" id="rstop" style="margin-left:8px">Stop</button>
+      <div class="bar"><i style="width:${p.active&&p.phase.startsWith("joining")?100:beat&&bexp?Math.round(100*bdone/bexp):pct}%"></i></div>
+      <details ${logOpen?"open":""}><summary>what it's doing (last lines)</summary><pre>${esc(j.log)}</pre></details></div>`;
+  } else if(j&&j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
+    h=`<div class="prog"><b>${esc(j.label)} stopped.</b> The video is as it was before; the half-drawn frames stay until the next render.
+      <button class="sm ghost" id="rdismiss" style="margin-left:8px">OK</button></div>`;
+  } else if(p.active&&!(j&&j.stopped)){
+    const pct=p.expected?Math.round(100*p.done/p.expected):0;
+    h=`<div class="prog ${p.stalled?"stalled":""}"><b>${p.stalled?"Render stopped?":"Rendering"}${p.kind?" ("+p.kind+")":""}</b>
+    &middot; ${esc(p.phase)} &middot; ${p.done} / ${p.expected} frames (${pct}%) &middot; ${p.beats_done} / ${p.beats} beats done
+    ${p.seconds_left!=null&&!p.stalled?` &middot; about ${dur(p.seconds_left)} left`:""}
+    ${p.stalled?`<br><small>No new frames for ${dur(p.quiet)}. It may have failed or been stopped; make a new preview, or ask the assistant to look.</small>`:""}
+    <div class="bar"><i style="width:${p.phase.startsWith("joining")?100:pct}%"></i></div>
+    <div class="pb">${p.per_beat.map((n,i)=>`<i class="${n>=(V&&V.beats&&V.beats.beats?V.beats.beats[i].frames:1e9)?"full":n?"part":""}" title="beat ${i}: ${n} frames"></i>`).join("")}</div>
+    <small style="color:var(--dim)">Read from the frame files; a render of only some beats counts the others as not done.</small></div>`;
+  } else if(j&&j.rc&&!j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
+    h=`<div class="prog stalled"><b>${esc(j.label)} failed</b> (${esc(j.quality)} quality). The last lines of its log are below; ask the
+      assistant to look if it isn't clear. <button class="sm ghost" id="rdismiss" style="margin-left:8px">Dismiss</button>
+      <pre style="margin-top:8px">${esc(j.log)}</pre></div>`;
+  }
+  box.innerHTML=h;
+  if($("#rstop")) $("#rstop").onclick=async()=>{if(!confirm("Stop this render? The video stays as it was before it started.")) return;
+    await fetch("/api/render-stop",{method:"POST",headers:{"X-Dashboard":"1"}}); pollProgress(name)};
+  if($("#rdismiss")) $("#rdismiss").onclick=()=>{store.set("dismiss:"+j.ended,"1"); box.innerHTML=""};
+  document.querySelectorAll("[data-rbtn]").forEach(b=>b.disabled=busy);
+  if(busy){wasActive=true; progT=setTimeout(()=>pollProgress(name),3000); return}
+  if(wasActive){wasActive=false; return show(name,true)}     // finished: reload the new video/sheets
+  progT=setTimeout(()=>pollProgress(name),15000);
+}
+async function startRender(name,body,question){
+  if(!confirm(question)) return;
+  const r=await (await fetch("/api/render/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})).json();
+  if(r.error) return alert(r.error);
+  wasActive=true; const m=$("#main"); m.scrollTo({top:0,behavior:"smooth"}); pollProgress(name);
+}
+function checkWarn(B){
+  const c=B&&B.check;
+  if(!c) return "\n\nNote: check hasn't been run here yet.";
+  if(c.stale) return "\n\nNote: plan.json changed since the last check.";
+  if(c.total) return `\n\nNote: the last check found ${c.total} problem(s).`;
+  return "";
+}
+// ---- "Note at this moment": the note carries the player's time and the beat that moment falls in, so the
+// assistant knows exactly which second (and which beat of plan.json) you meant.
+function beatAt(B,t){
+  if(!B||!B.beats||!B.beats.length) return null;
+  const hit=B.beats.find(b=>t>=b.t0&&t<b.t1);
+  if(hit) return hit.i;
+  const last=B.beats[B.beats.length-1];
+  return t>=last.t1?last.i:B.beats[0].i;          // the tail of the video, or before the first beat starts
+}
+function wireAtNote(name,B){
+  const btn=$("#atbtn"),box=$("#atbox"),txt=$("#attext"),where=$("#atwhere"),vid=$("#mainvid");
+  if(!btn||!vid) return;
+  let at=0;
+  btn.onclick=()=>{
+    vid.pause(); at=vid.currentTime||0;
+    const bi=beatAt(B,at);
+    where.innerHTML=`Note at <b>${fmt(at)}</b>${bi!=null?` &middot; beat ${bi}`:""}`;
+    box.style.display="flex"; txt.focus();
+  };
+  $("#atsave").onclick=()=>{const tx=txt.value.trim();
+    if(tx) post(name,{action:"add",text:tx,t:+at.toFixed(1),beat:beatAt(B,at)})};
+}
+function playAt(url,t){
+  // the page's own player when it's on screen (wide windows: it stays in view), else the small corner player
+  const mv=$("#mainvid"), box=mv&&mv.getBoundingClientRect();
+  const onScreen=box&&box.height>0&&box.top>-box.height/2&&box.bottom<innerHeight+box.height/2;
+  const vid=onScreen?mv:$("#minivid");
+  if(!onScreen){if(!vid.src.endsWith(url)) vid.src=url; $("#mini").style.display="block"}
+  const go=()=>{vid.currentTime=t; vid.play()};
+  if(vid.readyState>=1) go(); else vid.addEventListener("loadedmetadata",go,{once:true});
+}
+
+export {reveal, flash, show};

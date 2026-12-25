@@ -5,6 +5,7 @@ something over, and the always-on micro-motion that keeps busy characters from f
     lie(a, t, x, y, z=0, yaw=0, dur=0.45)         lie on the back (bed: z = mattress top); sleep = lie + face "sleep"
     eat(a, t0, t1, every=0.55)                    bring the right hand to the mouth again and again
     ride(scene, a, t0, t1, x1, y1)                pedal a bike from where he stands to (x1, y1); the bike prop follows
+    drive(scene, driver, riders, t0, t1, x1, y1)  everyone seated in an open-top car that drives there (or parks)
     give(giver, taker, t, item)                   arm out, the item jumps hands, both arms come back
 """
 import math
@@ -12,6 +13,16 @@ import math
 import anim
 
 F = anim.F30
+
+
+def frozen_amount(actor, t, ramp=0.12):
+    """0..1: how frozen the actor is at t. actor.frozen = [[t0, t1], ...] windows (a full stone statue, Sore Loser
+    2026-12-13): idle drift / breathing layers fade out over `ramp` s at t0 and back in after t1."""
+    w = 0.0
+    for (t0, t1) in getattr(actor, "frozen", ()):
+        if t0 - ramp < t < t1 + ramp:
+            w = max(w, min(1.0, (t - (t0 - ramp)) / ramp, (t1 + ramp - t) / ramp))
+    return max(0.0, min(1.0, w))
 
 
 def alive_layer(a, t0, t1, deg=1.6):
@@ -32,7 +43,7 @@ def alive_layer(a, t0, t1, deg=1.6):
 
     @a.layer
     def _live(actor, t):
-        e = env(t)
+        e = env(t) * (1.0 - frozen_amount(actor, t))
         if e <= 0:
             return {}
         return {"torso.roll": deg * n(0, t) * e, "head.tilt": deg * n(1, t) * e,
@@ -65,7 +76,7 @@ def sleep_layer(a, t0, t1):
     def _breathe(actor, t):
         if t < t0 or t > t1:
             return {}
-        return {"head.nod": 1.5 * math.sin(2 * math.pi * (t - t0) / 2.6)}
+        return {"head.nod": 1.5 * math.sin(2 * math.pi * (t - t0) / 2.6) * (1.0 - frozen_amount(actor, t))}
     return t1
 
 
@@ -107,9 +118,49 @@ def ride(scene, a, t0, t1, x1, y1, bike_color=None):
     return t1
 
 
-def give(giver, taker, t, item, hold_from=None, hold_to=None):
+CAR_SEATS = [(-1.15, 0.6), (1.15, -1.9), (-1.15, -1.9), (1.15, 0.6)]   # driver, then riders (car-local, front +y)
+CAR_SEAT_Z = 0.05                    # root.z when seated: hips on the cushion (top 2.05), legs inside the body
+
+
+def drive(scene, driver, riders, t0, t1, x1=None, y1=None, name="car", yaw=None):
+    """An open-top car (render/proplib.py car) with the driver at the wheel and up to 3 riders seated in it (the first
+    rider sits diagonally behind, so two people never share a row unless there are 3+). With a target (x1, y1) it
+    drives there between t0 and t1, pulling away and gliding to a stop; without one it stays parked. The car and
+    everyone in it follow the same keys, so nobody slides out of a seat. Rebuilt 2026-12-23 from Adria418's fork."""
+    riders = list(riders)
+    if len(riders) > len(CAR_SEATS) - 1:
+        raise ValueError("drive: the car seats a driver and %d riders, got %d" % (len(CAR_SEATS) - 1, len(riders)))
+    x0, y0 = driver.value("root.x", t0), driver.value("root.y", t0)
+    moving = x1 is not None and y1 is not None and (abs(x1 - x0) + abs(y1 - y0)) > 0.01
+    if yaw is None:
+        yaw = math.degrees(math.atan2(-(x1 - x0), (y1 - y0))) if moving else driver.value("root.yaw", t0)
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    n = 16 if moving else 1
+    keys = []
+    for i in range(n + 1):
+        u = i / n
+        u = u * u * (3 - 2 * u) if moving else 0.0           # smoothstep
+        keys.append((round(t0 + (t1 - t0) * i / n, 4), x0 + ((x1 - x0) * u if moving else 0.0),
+                     y0 + ((y1 - y0) * u if moving else 0.0), yaw, 0.0))
+    for k, a in enumerate([driver] + riders):
+        lx, ly = CAR_SEATS[k]
+        ox, oy = lx * c - ly * s_, lx * s_ + ly * c
+        sit = {"root.yaw": yaw, "root.ground": 0.0, "root.z": CAR_SEAT_Z, "root.x": x0 + ox, "root.y": y0 + oy,
+               "lleg.swing": 88.0, "rleg.swing": 88.0}
+        if k == 0:
+            sit.update({"larm.swing": 62.0, "rarm.swing": 62.0})             # hands on the wheel
+        a.move(max(0.0, t0 - 0.02), 0.02, sit, ease="linear")
+        for (ta, xa, ya, _, _), (tb, xb, yb, _, _) in zip(keys, keys[1:]):
+            a.move(ta, tb - ta, {"root.x": xb + ox, "root.y": yb + oy}, ease="linear")
+    scene.props.append(dict(kind="lib", prop="car", name=name, pos=(x0, y0, 0.0), yaw=yaw, size=(6.6, 9.2, 3.3),
+                            path=keys if moving else []))
+    return t1
+
+
+def give(giver, taker, t, item, hold_from=None, hold_to=None, cheat=0.0):
     """Hand-over at t: the giver's arm reaches out holding `item`, it jumps to the taker's reaching hand, both arms
-    come back down 0.6 s later. Uses the hand-prop system (actor.held)."""
+    come back down 0.6 s later. Uses the hand-prop system (actor.held). cheat > 0: both turn toward a point that
+    many studs toward the camera (+y) of the other, so neither face goes to a pure profile."""
     for a in (giver, taker):
         if not hasattr(a, "held"):
             a.held = []
@@ -117,11 +168,14 @@ def give(giver, taker, t, item, hold_from=None, hold_to=None):
     taker.held.append([item, round(t, 3), round(hold_to if hold_to is not None else t + 2.0, 3)])
     gx, gy = giver.value("root.x", t), giver.value("root.y", t)
     tx, ty = taker.value("root.x", t), taker.value("root.y", t)
-    face_g = math.degrees(math.atan2(-(tx - gx), (ty - gy)))
+    face_g = math.degrees(math.atan2(-(tx - gx), (ty + cheat - gy)))
+    face_t = math.degrees(math.atan2(-(gx - tx), (gy + cheat - ty))) if cheat else face_g + 180.0
     giver.move(t - 0.7, 0.25, {"root.yaw": face_g}, ease="smooth")          # turn to each other first
-    taker.move(t - 0.6, 0.25, {"root.yaw": face_g + 180.0}, ease="smooth")
+    taker.move(t - 0.6, 0.25, {"root.yaw": face_t}, ease="smooth")
     reach = {"rarm.swing": 88.0, "rarm.raise": -6.0}
     giver.move(t - 0.4, 0.3, reach, ease="smooth")
     taker.move(t - 0.2, 0.25, reach, ease="smooth")
     giver.move(t + 0.3, 0.35, {"rarm.swing": 0.0, "rarm.raise": 0.0}, ease="smooth")
+    # the taker lowers the gift to a carry (it was left held up in front of their face; ypv6wbr4mt-a11y's fork)
+    taker.move(t + 0.45, 0.35, {"rarm.swing": 25.0, "rarm.raise": 0.0}, ease="smooth")
     return t + 0.65

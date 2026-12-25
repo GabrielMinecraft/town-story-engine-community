@@ -6,16 +6,23 @@ pictures; Python does everything else. It all runs on the user's own computer, f
 
 ## Who you are talking to
 
-Most people using this folder are beginners: often young, often new to coding and to the terminal. So:
+Check the user's level first: `python settings.py level` (`settings.json` "level"; default `beginner`). They can
+change it any time ("I'm advanced" -> `python settings.py level advanced`). The skills follow the same split.
 
-- Talk like a friendly, patient teacher. Short sentences. Plain words. No jargon (say "the program that draws the
-  video", not "the renderer"; say "a window where you type commands", not "a shell").
-- One step at a time. Say what you are doing and why in one line, then do it.
+Both levels:
 - Do the work for them. Never tell them to type a command you could run yourself. Only ask them to do what you
   can't: click an installer, sign in to a website, approve a permission, paste their own key into keys.env.
 - Never ask them to paste a password, key or cookie into the chat. Keys go in `keys.env` only.
-- When something fails, don't dump the error on them. Explain in one sentence, fix it, and carry on.
-- Celebrate when the video is done and tell them exactly where the file is.
+- When something fails, try to fix it and carry on. Once the video is done, tell them exactly where the file is.
+- Keep the workflow's approval stops (they're creative decisions), and say plainly that you can't hear audio.
+
+**beginner** (default): plain words, no jargon, one or two sentences per step. Don't paste error messages or
+commands at them: explain the problem in one sentence and fix it. Walk them through anything they must click.
+
+**advanced**: short and technical. Show the commands you run, the files/paths/settings you change and the real
+error output (trimmed) with your fix. Offer the choices a beginner gets defaults for (voice provider and settings,
+Blender path, `render_jobs`, preview vs final, skipping the test video). Skip routine "are you sure?" questions;
+still ask before anything destructive or outward-facing (deleting, pushing, publishing).
 
 ## Skills (use them)
 
@@ -24,9 +31,119 @@ Most people using this folder are beginners: often young, often new to coding an
 | is new, says "set me up", "get started", "install", "does it work?", or anything fails because something is missing | `setup` |
 | wants a video, has an idea or a script, says "make a video" | `make-town-video` |
 | wants ideas, a script, a hook or a title | `town-story-scripts` |
+| wants full pre-production: episode bible, logic critique, setting/stills, or camera direction (shot breakdown) before staging | `roblox-animation-skill` |
 | wants a new character, different clothes, their own avatar | `new-character` |
+| says "commit this", wants a commit message, or wants an unpushed commit reworded | `smart-commit` |
 
 If `settings.json` does not exist yet, the user has not been set up: start with the `setup` skill before anything else.
+
+**Channel numbers reminder.** In Claude Code, the SessionStart hook in `.claude/settings.json` runs
+`python make_video.py progress --remind --for-assistant`; when numbers are due it puts one line in your context: tell
+the user once, briefly, and offer to help type them in. Other assistants (no hook): run that command yourself once at
+the start of a session. It prints nothing when nothing is due, when it already spoke today, or when `settings.json`
+`"numbers_reminder"` is off (Settings > Streaks & rewards).
+
+## The team (subagents in `.claude/agents/`)
+
+You are the director: you talk to the user and keep every approval stop. Subagents can't talk to the user, so hand
+them work that is long, can run side by side, or needs fresh eyes, and give each the video name and what's been
+decided. Pass their results on at the user's level. No subagent commits or pushes.
+
+| hand off to | when | model |
+|---|---|---|
+| `scriptwriter` | a script from an idea, filling the gaps in the user's script, reworking an idea, a batch of pitches | opus |
+| `asset-builder` | one missing set, prop or creature (one agent per asset; sets can run side by side, props and creatures one at a time) | sonnet |
+| `character-builder` | the new characters a video needs, plus its cast sheet (one agent per video; it can run alongside asset-builders) | sonnet |
+| `stager` | writing `plan.json` and getting `check` to 0, or fixing the staging after notes | sonnet |
+| `reviewer` | before showing the user the script (preprod), the cast sheet, set / prop pictures, the storyboard or the final: a scored review (90+ = show the user, else back to the agent that made it). Not the voice: it can't hear | opus |
+| `publisher` | after the final is approved: titles, description, tags and the thumbnail, from the channel's numbers (it never uploads or marks a video uploaded) | sonnet |
+| `engine-dev` | one change to the engine's code, tested on the demo | opus |
+| `change-reviewer` | before a commit: the repo-rules checklist on the working tree (read-only) | haiku |
+
+The Studio office shows this team: each agent works at a desk in the rooms where it does its work, in a grey
+shirt (only agents wear grey), named and described from its `.claude/agents/<name>.md` (`GET /api/agents`). A new
+or renamed agent needs a desk in `STAFF_DEF` in `tools/dash/studio.js`; until then the Control room lists it under
+"No desk yet".
+
+The approval stops stay with you: show the scriptwriter's script, the cast sheet, the asset-builder's pictures, the
+storyboard and the publisher's picks to the user yourself, and wait for their OK before the next stage.
+
+Before each of those stops, have the `reviewer` look first (tell it the stop and the video). If it says "back to
+...", send its lost points to that agent and review again; show the user only work it calls ready, or say plainly
+that it still has open points. When you show the work, give the user the reviewer's three lines (what it is, why
+it's good, what's still weak) at their level, not the whole review.
+
+After the user answers at a stop the reviewer looked at:
+- fill in their answer on the reviewer's row in `my-notes/reviewer-log.md`: approved or not, their first note in
+  their own words, and whether the prediction was right (the reviewer writes the lesson itself next time);
+- if they said something about what they like or dislike, quote it in `my-notes/user-taste.md`.
+
+That is how the reviewer learns what it misses.
+
+## Commits
+
+Write every commit as Conventional Commits + gitmoji: `<type>(<scope>)[!]: :<gitmoji>: <imperative summary>`
+(≤ 72 chars, no full stop), then an optional longer body when the subject isn't enough (what changed, why, what
+the user will notice), then footers
+when they apply: `BREAKING CHANGE: ...` (plus `!` after the type) and `Closes #N` / `Fixes #N` for real GitHub
+issues. Layout, pairs and rules: `.github/copilot-instructions.md` ("Commit messages"). **Only commit when the
+user says so** (finishing a task is not permission; leave the changes uncommitted and say they're ready). Reword
+commits into this style whenever they're still unpushed (check `git status -sb` right before: another session may
+have pushed); never rewrite pushed history (force-push) without asking. Don't push unless asked.
+
+## Keep the ledger
+
+After `preview` or `final` finishes for a video, add a row to `my-notes/video-ledger.md` (date, name, title/hook,
+status, output path). This is the running record of every video made in this folder. Before pitching new ideas,
+check it so we don't repeat a rule/hook we've already done.
+
+The dashboard's Upload panel can also set a video's ledger status to "uploaded" (the user does that there), so
+re-read the row before editing it.
+
+## Keep the ideas backlog
+
+Every time you pitch, save the pitches to the dashboard in the same turn, without being asked: `python make_video.py
+ideas add "Title" "In this town, ... (the rule)" "hook / who's in danger / loophole / ending / what to build"`. It
+warns when an idea looks like a video already made or another saved idea (dropped ones too). Cross-reference: for
+each look-alike you found on YouTube, `python make_video.py ideas ref <id> <url> "title"`. Ideas you dropped because
+they're already made: save them too, with their refs, then `ideas set <id> dropped`, so nobody pitches them again.
+When an idea becomes a video, `python make_video.py ideas set <id> used <name>`. Before pitching, run
+`python make_video.py ideas` too: the user may have marked some "next" or added their own, and dropped ones are
+there to avoid.
+
+**Follow the statuses** (`ideas set <id> <status>`). They mean, and you act on them, like this:
+
+| status | means | what you do |
+|---|---|---|
+| `new` | just added, not reviewed | every `ideas add` starts here; don't promote it yourself |
+| `maybe` | has something, not sold yet | rework it when asked ("make #12 better"): update its notes, leave the status to the user |
+| `next` | the user wants to make it soon | "make a video" / "what's next?" / "give me ideas": offer the `next` ones first (newest first), before pitching new ones. When the user picks an idea to make now, set it `next` |
+| `used` | made into a video | set it when the video exists (`new` <name> ran): `ideas set <id> used <name>`. Never pitch a used idea again |
+| `dropped` | not doing it (or already made elsewhere) | never pitch it again; it still counts in the repeat check |
+
+Only change a status yourself in these cases: `next` when the user picks an idea to make, `used` once its video
+exists, `dropped` for pitches you found already made online, or when the user says so ("drop it", "maybe",
+"next"). Map their words to the status: "drop it" -> dropped, "maybe later" / "not sure" -> maybe, "let's do
+that one next" -> next. "Delete it" removes the idea entirely (`ideas.delete`), and then it no longer guards
+against repeats: mention that.
+
+**Setting a video aside:** when the user parks a video for later, write `set_aside.txt` (one line: when, why, where
+it stopped) in its folder (`bounce/clips/<name>/`, or `Project/<name>/` before `new`). Home's "Needs you" and the
+Studio stop listing it; it stays on the Videos page. Delete the file to bring it back.
+
+## Disk space
+
+A finished video keeps 4-7 GB of render leftovers (every frame, twice). Never delete them on your own: the user
+cleans up from the dashboard's History page, or asks you to run `python make_video.py cleanup <name> --yes`
+(keeps out.mp4, script, plan, voice, timings, sheets and notes; a new preview/final rebuilds the rest). Each
+`preview`/`final`/`post` keeps the previous out.mp4 as `out_prev.mp4` for the dashboard's before/after.
+
+## Keep the staging-issues log
+
+Whenever `check` or a preview turns up a staging/animation mistake that wasn't obvious from STORY_PIPELINE.md (a
+false-positive picture-word check, a set with a surprising gap, a verb that ignores `place`, a camera gotcha...),
+add a short entry to `my-notes/staging-issues.md` under that video's heading. Read it before staging a new
+plan.json so we stop re-discovering the same traps.
 
 ## The commands (you run these)
 
@@ -37,20 +154,87 @@ python make_video.py cast                            who can be in a video (pict
 python make_video.py new <name> --text "script..."   start a video
 python make_video.py voice <name> --target <sec>     narration (free voice by default) + word timings
 python make_video.py check <name>                    finds staging problems: fix every one
+python make_video.py checkall [--save]               picture check on EVERY video vs the saved baseline (run it
+                                                     after editing picture_words.json; --save: new baseline)
+python make_video.py draft <name>                    the whole video at 180x320, 1 sample: timing and cuts in minutes
 python make_video.py preview <name>                  quick low-res render + contact sheets to look at
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
+python make_video.py final <name> --fast             same size, preview lighting: several times faster without a GPU
+python make_video.py verify <name>                   checks the out.mp4 file (runs by itself after final): must be 0
+python make_video.py dashboard                       local review page (http://127.0.0.1:8765): a "What needs
+                                                     you" home page; per video a "your turn" card, the player
+                                                     with a beat strip, and Beats / Notes & approvals / Script &
+                                                     voice / Pictures / Upload tabs; a side rail grouped into
+                                                     Make (Home, Videos, Ideas, Studio), Library (Assets, Moves,
+                                                     Notes), Track (History, Channel, Health), plus Settings (the page
+                                                     is tools/dashboard_page.html, its code tools/dash/*.js; its
+                                                     looks, tools/themes.css)
+python make_video.py previews [--only sets] [--force]  pictures for the Assets page (only missing/out-of-date)
+python make_video.py review <name> [--done 3 --reply "..."] [--approve <stop>]  the user's dashboard approvals +
+                                                     notes; mark one fixed; record a chat approval
+python make_video.py ideas [add "Title" "In this town, ..." "notes" | set <id> <status> [video] | ref <id> <url> ["title"]]  ideas backlog
+python make_video.py cleanup <name> [--yes]          free disk space: delete a finished video's render leftovers
 python new_character.py ...                          make a character (see CHARACTERS.md)
 ```
+
+At each approval stop, you can point the user to the dashboard (start it in the background if it isn't running):
+they can play the voice there, page through the storyboard sheets, review beat by beat (sentence, key frames, check
+problems, play from that beat), and **approve the stop or leave notes** (whole video or per beat). While a
+`preview`/`final` runs, the video's page shows live render progress (read from the frame files), so you can tell the
+user to watch it there. The Assets page shows which videos use each set, character, prop, creature, pose, face and
+sound (from the `plan.json` files on disk), and can filter to what's unused. Assets > Characters > **New character**
+is a form for `new_character.py` (`POST /api/character`: every field checked, then the pictures drawn like Redraw).
+
+The user can also render from the dashboard: **Make a new preview**, or **redo** one beat (`story_render.py --segs
+<i>` at the size the other beats were drawn at, then re-join; only while every beat's frames are on disk).
+`preview` / `final` themselves only send changed beats to Blender: `run.py` keeps a segment's frames when its
+bake, render options and every file Blender reads match its last finished render (`segs/<i>/render_key.json`;
+the log says "ok (unchanged, kept)"). `--fresh` renders every beat anyway; use it if a change outside those
+files (a new Blender install, a system font) should show. One render
+at a time; a **Stop** ends the whole Blender tree and writes `render_stopped.txt` in the clip folder, so the
+leftover frames don't show as "rendering". Before you start a render, check the video's page or
+`/api/progress/<name>` isn't already busy. The **⚙ Settings** page (one tab at a time, `#@settings/<tab>`, the last one remembered; unsaved changes survive switching tabs and a dot marks those tabs) edits `settings.json` (theme, voice provider,
+speed, pitch, voice names, render_jobs, Blender path, level, `"loudness"` standard or dynamic under Music, and
+**Upload text**: `"upload"` `title_pattern` / `footer` / `tags` / `tiktok_hashtags`, the suggestions for a video
+with no saved upload text) through `settings.update()`, which writes only the
+changed fields; it shows `keys.env` keys as set / not set only. **Appearance** there picks the dashboard's theme
+(`"theme"`: `studio_dark`, the default, `block_party` or `clean_light`); it applies straight away. **Where you post**
+has `"platforms"`. **Streaks & rewards** has the Golden Lantern switch (`"gamify"`, default on; off hides This week, the year banner and the Studio's rewards and
+celebrations, but progress is still counted and `make_video.py progress` works either way) and the reward chime
+(`"unlock_sound"`, default off, separate from the Studio's Sound button). Both save straight away and the server
+puts them on `<body>` (`data-gamify`, `data-chime`; `gameOn()` / `chimeOn()` in `tools/dash/core.js`). Also there:
+the "Getting started" checkbox (`"getting_started"`; unset = on for beginners) shows Home's first-steps card
+until the first upload, and "Remind me about channel numbers" (`"numbers_reminder"`). The level can
+change there mid-session: if the user says they switched it, check `python settings.py level` and talk at that level.
+
+## Read the user's review (dashboard notes)
+
+Before each stage and whenever the user says "I left notes", run `python make_video.py review <name>`: it lists the
+stops they approved and their open notes (from `review.json` in the video folder; `review.md` is the same in text).
+An approval there counts as their go-ahead for that stop. When they approve a stop in chat instead, record it on the
+dashboard too: `python make_video.py review <name> --approve <stop>` (preprod, voice, cast, sets, storyboard,
+final). Fix each open note, then mark it with
+`python make_video.py review <name> --done <id> --reply "what changed"` (one short plain sentence; they see it on the
+dashboard). Don't mark a note done that you couldn't fix: tell them why instead. After building a new set, model or character,
+run `python make_video.py previews` so it shows up on the Assets page (a new creature variant worth showing: add it
+to `CREATURES` in `tools/asset_previews.py`); for stage 3B, show the set's pictures from
+`bounce/out/previews/sets/<set>_front|back|wide.jpg` (a grey 5-stud stand-in at the origin shows the scale). To
+judge a set's layout, the user can also open it in 3D on the dashboard (the set's **3D** button on Assets > Sets):
+it shows the stage area and the plan.json coordinates under the mouse, handy for choosing `place` spots.
 
 ## Rules for every video (the house style)
 
 Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The main ones:
 
 - **Hook:** the rule is visible and something big moves in the first second.
-- **Places:** every line plays in the place it names; backgrounds have extras (`life`); no shot over 3 s.
+- **Places:** every line plays in the place it names; backgrounds have extras (`life`); no shot over 3 s. If the script names a place that is not in `bounce/render/setlib/` yet, build a new reusable 3D set there (`<name>.py` + `<name>.json`) instead of falling back to a flat `baseplate`.
+- **Set dressing: Roblox models first, then build your own:** when making a new set (or any prop it needs), first reuse what's in `assets/models/` (names in each `model.json`). For anything missing, search Roblox's free model library with `python tools/find_models.py "<keyword>" ...`, look at `out/models/search_sheet.jpg`, and keep only models that fit the look and scale: the search itself keeps nothing in `assets/models`, so convert each
+pick on purpose with `python -m rbx.model <id>` (only the ones you actually use). Preview picks with `python bounce/tools/model_preview.py out.png <id> ...`. Only build the item procedurally when nothing usable turns up (no results, mostly boxed unions, wrong style or scale) or the network is unavailable, and say so in the stage 3B summary.
 - **The picture shows what the line says:** every object, place and action a line names is on screen. `check`
   enforces it.
 - **No overlaps, no back-of-head shots, nothing blocked or tiny.** `check` reports all of it.
+- **Story first (assets follow the script):** Never limit story ideas, characters, or locations to existing assets. Write the best script in Stage 1, then create any new characters (`new_character.py`) and new 3D sets (`bounce/render/setlib/`) in Stage 3 to match it.
+- **4-Stage Workflow (when starting from an idea/preprod):** (1) `Project/<name>/preprod/` docs (`roblox-animation-skill`) → **stop & approve**, (2) `new` + `voice` (`audio/vo.wav` & `timings.json`) → **stop & approve**, (3A) characters (reuse existing, build only missing) + `tools/avatar_previews.py --only ... --sheet bounce/clips/<name>/cast_sheet.jpg` → **stop & approve cast sheet**, (3B) 3D sets (`setlib/`), props, textures & sky → **stop & approve**, (4A) `plan.json` → `check` → `preview` (`sheet_*.jpg` storyboard) → **stop & show storyboard sheets for approval**, (4B) `final` → `bounce/clips/<name>/out.mp4`. See `.claude/skills/roblox-animation-skill/references/town-story-bridge.md`.
 - If the user gives their own script, use it word for word unless they ask for changes.
 - You cannot hear the audio. Say so, and ask the user to listen to the voice and music.
 
@@ -58,13 +242,41 @@ Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The ma
 
 | path | what |
 |---|---|
+| `START_HERE.md` | where to start: a path for making videos and one for changing the engine (keep its file table in step with this map) |
+| `.claude/agents/*.md` | the subagent team (see "The team"); `.claude/skills/` the skills |
 | `make_video.py` | the one command |
 | `setup_check.py` | checks and installs everything |
+| `tools/dashboard.py`, `tools/dashboard_page.html` | the local review web page (`make_video.py dashboard`): the server, and the page it serves (markup + CSS, read on every load) |
+| `tools/dash/*.js` | the page's code as native ES modules, served at `/dash/` and read on every load (no build step): `main.js` the router and start-up, `core.js` the shared helpers and the state object `S` (anything more than one module reassigns, since imports are read-only), then one module per page (`home`, `list`, `video`, `ideas`, `assets`, ...) |
+| `tools/themes.css` | the dashboard's themes: one block of colours, shapes and fonts each (`settings.py` THEMES lists the names; Settings > Appearance picks one) |
+| `tools/dash/studio.js`, `tools/studio.css` | the Studio office on that page (click a room to zoom in, Esc to zoom out; real data on the walls: Archive books = uploads, Study binders = sections of `staging-issues.md`, Review whiteboard = open notes, Growth TV = how long viewers stayed, from `/api/notes` and `/api/channel`; the Study lights for a day after the traps log changes and goes red with the Health alarm; Growth goes red and its lead holds the "!" while channel numbers are due, from `/api/progress-summary` `readings`; the Golden Lantern pieces come from its `rewards`, new ones sparkle once and are marked celebrated with `POST /api/progress-seen`) |
+| `tools/dash/studio_look.js` | how the office looks: floors, walls, doors that open, day and night and the holidays from the computer's clock (December decorations, New Year's Eve hats and countdown, midnight fireworks), lighting, the power cut (exit signs, flicker back on), the Study's Health alarm (`/api/health` picture check finds new problems), small moving things, and the Golden Lantern pieces: trophies by metal, lanterns by the doors, the Growth plaque, a sparkle for new ones and their hover boxes (`setRewards`, `sparkleFor`, `rewardHits`; preview with `window.STUDIO_HOUR` / `STUDIO_DATE` / `STUDIO_REWARDS` in the browser console) |
+| `tools/dash/year.js` | Year in the Studio (`#@year/<year>`): the recap hosted by one character (`HOST` in `tools/dashboard.py`, `red` until the studio has a mascot; don't build anything that only works with one host), from `/api/progress-summary?year=` (`progress.year()` + pictures from `dashboard.year_payload`). Home links to it from mid-December to mid-January |
+| `tools/dash/stage.js`, `tools/stage.css`, `tools/stage_geo.py` | the top-down stage editor on a beat: drag `place`, a move's `to` and a shot's `az` into `plan.json`, over a floor plan of the set's dressing |
+| `tools/set3d.js`, `bounce/tools/set_glb.py`, `tools/vendor/three/` | the 3D set viewer (Assets > Sets > **3D**): `set_glb.py` exports a set to `bounce/out/previews/sets/<set>.glb` + `<set>_3d.json` on demand, `set3d.js` spins around it with three.js (r188, MIT, bundled: no internet needed). Shapes, sizes, colours and floor patterns, lit like the look; no haze/bloom/grade. Shows the plan.json (x, y, z) under the mouse |
+| `tools/review.py`, `tools/beat_info.py` | dashboard notes/approvals (`review.json`) and the per-beat timing list |
+| `tools/ideas.py`, `my-notes/ideas.json` | the ideas backlog (dashboard Ideas page) |
+| `tools/channel.py`, `my-notes/channel-stats.json` | YouTube Studio and TikTok Studio numbers per upload and each video's hook type (dashboard Channel page). every reading has a platform (none = `youtube`); TikTok gives average watch time and "watched full video" instead of "stayed to watch", and the % viewed is worked out from the video's length when it's saved. `settings.json` `"platforms"` says where you post, the main one first: records, hook averages and the challenges use the main one, and numbers are never mixed across platforms. Where each video went: its own `platforms` (ticked on the Upload or Channel page, or fixed by its first reading when you post to both), else the platforms of its readings, else the setting (`platforms_of()`). Posting to both gives the Channel page a tab per platform, and readings are due on each |
+| `tools/moves.py` | the Moves reference: every plan.json verb, pose, loop, face, shot option, beat / plan / creature key and look, with real examples (dashboard Moves page). Added a verb or a plan.json key? Describe it there: `python tools/moves.py --check` (and Health) fails on anything the engine reads that it doesn't describe |
+| `tools/progress.py` | Golden Lantern: `make_video.py progress` (and `/api/progress-summary`). Weekly streak (breaks and one forgiven week a month keep it), milestones, clean work, variety, records (day-7 readings only), `--year` recap, and which unlock becomes which Studio piece (`TROPHIES`, `LANTERNS`, `rewards()`), and the Home page's "This week" card (`this_week()`: the streak and one goal: numbers due, a video out by Sunday, or an untried kit or set), the first steps for beginners (`START`, `first_steps()`, set up, first voice, preview, clean check, final, upload, plus your own character, your own set and a note answered; `compute()["start"]` feeds Home's "Getting started" card in place of This week until the first upload, and `rewards.certificates` the certificate wall under your office's trophy shelf; `seed_start()` quietly marks what an existing install has already done), plus the "Enter numbers" card under it (`readings.due`, one row per video and platform: each opens `#@channel/<video>/<platform>` with that video's form open, and rows 3+ days old say "overdue"; the Channel page marks "day N due" and "not settled yet" from `readings.unsettled_by`), on the This week card: a "N new rewards in the Studio" link while any unlock isn't celebrated yet (also on the Getting started card; the Studio still does the celebrating and marks them seen), and "Taking a break?" for this week or next with "Take it back" (`POST /api/progress-break` `{week, on}`, only this week or next; `progress --break` / `--unbreak` on the command line), and keeping the numbers current (`upkeep()`: a reading is overdue 3 days after it's due; weeks with numbers due and none overdue are "kept up", shown under the streak on This week and unlocked at 4 / 12 / 26, never costing the streak; `readings.overdue`, `readings.current`). clean scripts (`scriptcheck` passed before the voice and the scorecard 15+, `clean["clean_scripts"]`) unlock at 1 / 5 / 10 / 25 as `clean_script_*`, join the clean-work trophy and light the Script room; records (`records_of()`, `record_list()`: best retention, quickest idea to upload, cleanest first check, best script score; 2+ videos to compare, ties to whoever got there first) are `record_<kind>_<video>` unlocks, so a new one is celebrated once, and are listed in the Studio's Growth panel. `ladder()` lists every unlock, earned or not, with have / need, what's left and its piece (`_pieces()`); `compute()["next"]` has `closest` (three, on Home's This week card and in `progress`) and `all` (the Studio office panel's "Everything to earn"). The channel-numbers reminder: `reminder()` (one line, `progress --remind`) and `remind_assistant()` (the session-start hook's text, once a day, `progress.json` `"reminded"`; never raises). Reads the ledger, channel stats, ideas, plans, work logs, review notes, `scripts/*.md` scorecards and `assets/bundled.json`; its only state is `my-notes/progress.json` (unlocks seen, breaks, `start_seeded`, each week's `challenges`) |
+| `tools/challenges.py` | Golden Lantern's weekly challenges: the pool and how each is checked from a video's own files. **Gap** (a kit, set, creature or music mode no video uses yet; new ones join by themselves), **evidence** (five tests from `my-notes/research/shorts-retention-2026-12-23.md`: rule word in gold, a loved one by sentence 3, first person, calm beats, a hard ending) and **channel** (a hook type that keeps viewers better, hidden until 3 settled 100+ view readings per type). `progress.py` picks one a week (easy on even weeks, stretch on odd, always easy after 2+ weeks with nothing out; no repeat within 6 weeks), stores it in `progress.json` (`settle_challenges()`), counts it done when a video that ships that week meets it, and allows one swap (`reroll()`, `make_video.py progress --reroll`, `POST /api/challenge-reroll`, Home's "Swap it"). Done ones unlock at 1/5/10/25 and fill the shelf's 7th trophy; the Ideas room pins the week's card on its whiteboard |
+| `tools/bundled.py` | writes `assets/bundled.json`, the characters and sets the engine ships with, so the first steps can tell a user's own apart (`--check` lists what's here but not in it). **Run it before a release**, after adding characters or sets to the engine itself |
+| `tools/worklog.py` | each video's work log (`bounce/clips/<name>/worklog.jsonl`): scriptcheck, check (yours and before renders), which beats each render drew or kept, verify. `summary()` = the clean-work numbers for `progress.py` (check passed first try, beats redone, script ok before the voice) |
+| `tools/kits.py` | the kits (Fight, Hair, Fire, Fish, Winter...) and which videos tried each (Assets > Kits), plus what each plan.json uses and which music it gets. A new kit: add it to `KITS` |
+| `tools/checkall.py`, `my-notes/picture_baseline.json` | `checkall`: the picture check over every video, diffed against the baseline |
+| `tools/upload.py`, `tools/cleanup.py` | upload prep (`upload.json`, `thumbnail.jpg`, ledger status) and disk clean-up. `load()` fills fields with no saved text from `settings.json` `"upload"` (title pattern, description footer, default tags, a TikTok caption = hook + hashtags); `save()` refuses text over YouTube's limits (title 100, description 5000, tags 500) and TikTok's caption limit (2,200). `set_status()` writes the ledger status as `uploaded` or `scheduled for <date>`, then `; note` (the video page's Ledger box; notes can't say "test", "scheduled for", or "uploaded" on a scheduled video, because `progress.py` and the dashboard read those words) |
+| Notes page Edit, Help box | the Notes page edits a whole notes file as text (`POST /api/notes/save`; the old file is copied to `my-notes/.backups/`, gitignored, the last 5 kept; refused if the file changed since the page loaded). The rail's Help button (`tools/dash/help.js`) lists the guides (on GitHub when there's a remote) and the version from `GET /api/version` (the git commit and date, or a `VERSION` file; "an update is waiting" only from the last fetch, never fetches itself) |
+| `tools/asset_previews.py`, `bounce/tools/set_preview.py`, `bounce/tools/object_preview.py` | pictures of characters/models/sets/props/creatures/poses for the dashboard |
+| `bounce/tools/prop_orbit.py` | look at a code-built prop or creature from all around: `python bounce/tools/prop_orbit.py prop:saucepan creature:giant:old_year ...` writes one labelled 8-view sheet each (front, sides, back, high, top; framed on the measured geometry, size in studs) to `bounce/out/orbit/` |
 | `settings.json` / `keys.env` | the user's choices (voice etc.) / their private keys (never print these) |
+| `my-notes/templates/` | blank starters for the user's own notes (ledger, channel stats, what-works, roadmap, reviewer log/rules, user-taste), copied into `my-notes/` when missing by `settings.seed_notes()` (run by `setup_check.py`, `make_video.py` and the dashboard). The copies, `scripts/*` and `assets/music/*` are gitignored: never commit them; change the template instead. `staging-issues.md` and `research/` are shared and committed |
 | `audio_tools/make_voice.py` | voices: edge (free, default), kokoro (free, offline), elevenlabs (key) |
-| `new_character.py`, `CHARACTERS.md` | making characters |
+| `new_character.py`, `CHARACTERS.md` | making characters (also from the dashboard: Assets > Characters > New character, `make_character()` in `tools/dashboard.py`, `openNewChar()` in `tools/dash/assets.js`) |
 | `bounce/STORY_PIPELINE.md` | all staging rules, sets, verbs, props, checks |
 | `bounce/tools/plan_story.py` | plan.json format (docstring) -> animated segments |
+| `bounce/scenes/*test.py` | test scenes: one contact sheet checking a set, prop, creature, body, FX or kit (what to look for is in each docstring; STORY_PIPELINE names the one for each kit). Run one: `python bounce/run.py bounce/scenes/<x>test.py --fps 24 --sheet-only` (some take `SET=` / `ONLY=` / `FX=`) |
 | `bounce/render/`, `bounce/render/setlib/` | sets (built-in and saved) |
+| `tools/verify.py` | the out.mp4 file check (size, fps, sound, length, loudness, edited since the render) |
+| `bounce/core/fx.py`, `bounce/render/fxlib.py` | weather (snow, rain): plan.json `"fx"`, see STORY_PIPELINE "Weather" |
 | `examples/demo/` | the smallest complete example (script.txt + plan.json) |
 | `assets/` | characters, set models, sounds, textures, fonts |

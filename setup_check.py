@@ -25,6 +25,7 @@ PACKAGES = [  # (import name, pip name, what it is for)
     ("soundfile", "soundfile", "sound files"),
     ("pocketsphinx", "pocketsphinx", "lines the captions up with the voice"),
     ("edge_tts", "edge-tts", "the free voice"),
+    ("DracoPy", "DracoPy", "reads the newest Roblox item shapes (new characters only)"),
 ]
 
 problems = []
@@ -71,7 +72,6 @@ def check_packages(fix):
             missing.append((mod, pip, why))
     if missing and fix:
         print("  installing Python packages: " + ", ".join(p for _, p, _ in missing))
-        run([sys.executable, "-m", "pip", "install", "--upgrade", "pip"], capture_output=True)
         run([sys.executable, "-m", "pip", "install"] + [p for _, p, _ in missing])
         importlib.invalidate_caches()
         missing = [m for m in missing if not _importable(m[0])]
@@ -98,8 +98,8 @@ def check_ffmpeg(fix):
                  "--accept-package-agreements"])
         elif MAC and shutil.which("brew"):
             run(["brew", "install", "ffmpeg"])
-        elif shutil.which("apt-get"):
-            run(["sudo", "apt-get", "install", "-y", "ffmpeg"])
+        # Linux: no sudo from here (it asks for an admin password mid-script); the line below says what to run.
+        # pip isn't upgraded behind your back either (both from fejelude's fork).
         if shutil.which("ffmpeg"):
             return ok("FFmpeg installed")
         if WIN:
@@ -148,8 +148,16 @@ def check_voice(kokoro):
         else:
             bad("Voice is set to ElevenLabs but there is no key",
                 "Put ELEVENLABS_API_KEY=... in keys.env, or set \"provider\": \"edge\" in settings.json (free).")
+    elif p == "kokoro" and not kokoro:               # look only: say whether it's ready, install nothing
+        sys.path.insert(0, os.path.join(ROOT, "audio_tools"))
+        import make_voice
+        if _importable("kokoro_onnx") and make_voice.kokoro_ready():
+            ok("Voice: offline Kokoro voice (%s)" % cfg.get("kokoro_voice"))
+        else:
+            bad("Voice is set to Kokoro but it isn't set up yet",
+                "Run:  python setup_check.py --kokoro   (one download, about 340 MB)")
     elif p == "kokoro":
-        kokoro = True
+        pass                                         # --kokoro: set up below
     else:
         ok("Voice: free Microsoft voice (%s)" % cfg.get("edge_voice"))
     if kokoro:
@@ -185,6 +193,9 @@ def make_personal_files():
         if not os.path.exists(os.path.join(ROOT, dst)) and os.path.exists(os.path.join(ROOT, src)):
             shutil.copy(os.path.join(ROOT, src), os.path.join(ROOT, dst))
             print("  made %s (your own settings; safe to edit)" % dst)
+    import settings
+    for name in settings.seed_notes():
+        print("  made my-notes/%s (your own notes; stays on your computer)" % name)
 
 
 def main():

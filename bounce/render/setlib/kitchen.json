@@ -1,0 +1,9 @@
+{
+  "use": "home kitchen, cooking, breakfast, stove, fridge, sink, counter, making dinner",
+  "look": "room",
+  "surface": "tile",
+  "ambience": ["amb_house", 32],
+  "stage": [-7, -5, 7, 3],
+  "lanes": [],
+  "spots": [[-9, -4, 30], [9, -4, -30]]
+}

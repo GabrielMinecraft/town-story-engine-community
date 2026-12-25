@@ -67,7 +67,8 @@ def bake(specs):
     for n, sp in specs.items():
         st = last[n]
         out[n] = dict(avatar=sp["avatar"], joints=st["joints"], face=st.get("face") or sp.get("face"),
-                      yaw=st["yaw"], z=st["loc"][2], cam_az=sp.get("cam_az", 0.0))
+                      yaw=st["yaw"], z=st["loc"][2], cam_az=sp.get("cam_az", 0.0),
+                      scale=sp.get("scale", actors[n].scale))      # the recipe's "scale", from the feet
     return out, data.get("joint_order", {})
 
 

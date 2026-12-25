@@ -1,0 +1,16 @@
+{
+  "use": "the christmas eve dining room after someone burst out through the window: the window flung open",
+  "look": "cozy_night",
+  "surface": "wood",
+  "ambience": ["amb_house", 32],
+  "stage": [-12, -12, 10, 4],
+  "lanes": [],
+  "spots": [[-12, 4, 140], [12.5, 6, 200]],
+  "marks": {
+    "head": [-11.4, -6.4], "behind_dad": [-3.4, -11.8], "her_place": [-8.6, -6.0, 3.1],
+    "sideboard": [-15.9, -11.9], "tower": [-16.8, -11.9, 3.2], "door": [-18.0, -6.6], "kitchen_in": [-21.0, -6.6],
+    "window": [-11.0, -13.0, 6.0], "pot": [-3.0, -6.8, 3.1], "lane_y": -6.0, "ceiling_z": 11.0
+  },
+  "builds_on": "dining_room_christmas",
+  "notes": "Window burst open (after the POP). Camera from +y; +x = screen-left. Three chairs (SEATS chair1-3 at x 6.5 / 0.5 / -6, y -10). The runner lane y -6 from x 6 to -8.6 is clear and ends on the gold charger at her_place. Exit window x -11 on the back wall; doorway in the x -18 wall (y -8.6..-4.6). Never close/spot on the tower, doorway or window: use frames boxes. dining_room_christmas_open = the same room with the exit window burst open."
+}

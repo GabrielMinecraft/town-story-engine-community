@@ -1,0 +1,10 @@
+{
+  "use": "high up on the clock tower, standing on the ledge right under the giant clock face, the town far below (day)",
+  "look": "day",
+  "surface": "concrete",
+  "ambience": null,
+  "stage": [-12, -2, 12, 2.5],
+  "regions": [[[-14, -3, 14, 3], "concrete"]],
+  "lanes": [],
+  "spots": []
+}

@@ -1,0 +1,18 @@
+{
+ "id": 12568688088,
+ "name": "Bed",
+ "size_studs": [
+  12.00000011920929,
+  7.000000953674316,
+  5.000000357627869
+ ],
+ "textured": [],
+ "stats": {
+  "parts": 12,
+  "wedges": 0,
+  "meshes": 0,
+  "unions": 0,
+  "skipped": 0,
+  "mesh_fail": 0
+ }
+}
