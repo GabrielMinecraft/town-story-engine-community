@@ -42,6 +42,14 @@ SOURCES = ("plan.json", "timings.json", "captions.json", os.path.join("audio", "
            os.path.join("audio", "music.wav"))
 
 
+def changed_after(clip, mp4):
+    """The clip's sources (SOURCES) changed after mp4 was made, as "plan.json", "audio/vo.wav"... (also used by
+    tools/pacing.py: its report is built from the plan, so it only describes the video while these are older)."""
+    t_out = os.path.getmtime(mp4)
+    return [s.replace(os.sep, "/") for s in SOURCES
+            if os.path.exists(os.path.join(clip, s)) and os.path.getmtime(os.path.join(clip, s)) > t_out + 1]
+
+
 def _probe(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
                         "stream=codec_type,width,height,r_frame_rate,nb_frames",
@@ -192,9 +200,7 @@ def check(clip, preview=False):
         w = _mix_check(clip)
         if w:
             warnings.append(w)
-    t_out = os.path.getmtime(mp4)
-    newer = [s.replace(os.sep, "/") for s in SOURCES
-             if os.path.exists(os.path.join(clip, s)) and os.path.getmtime(os.path.join(clip, s)) > t_out + 1]
+    newer = changed_after(clip, mp4)
     if newer:
         warnings.append("changed after this render: %s (render again if the edit changes the video)"
                         % ", ".join(newer))

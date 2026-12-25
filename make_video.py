@@ -36,6 +36,11 @@
                                                                 anything is built (rule first, word budget, sentence
                                                                 length, danger / reveal timing, no moral, callback):
                                                                 a video, scripts/<name>.md or a file (tools/scriptcheck.py)
+    python make_video.py pacing <name> [--no-sheet]              how the video is timed: every shot's length, cut rate,
+                                                                where cuts land on the words, the hook's first 1-3 s,
+                                                                sound effects vs cuts, voice gaps, captions; flags
+                                                                what's off the house style -> pacing.json + pacing.jpg
+                                                                (tools/pacing.py; works after cleanup, no Blender)
     python make_video.py progress [--year 2026] [--break|--unbreak 2026-W52] [--seen] [--reroll]
                                                                 Golden Lantern: weekly streak, milestones, clean
                                                                 work, variety, records; --year = "Year in the Studio";
@@ -412,7 +417,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
                                     "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
-                                    "verify", "scriptcheck"])
+                                    "verify", "scriptcheck", "pacing"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -460,6 +465,7 @@ def main():
     ap.add_argument("--accent", help="thumbnail: colour of the ALL-CAPS word (yellow, red, green, cyan, pink, "
                                      "orange, white)")
     ap.add_argument("--sheet", action="store_true", help="thumbnail: make a sheet of candidate frames instead")
+    ap.add_argument("--no-sheet", action="store_true", help="pacing: numbers only, no pacing.jpg")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
@@ -500,6 +506,14 @@ def main():
             sys.exit(1 if scriptcheck.report(a.name, a.target) else 0)
         except FileNotFoundError as e:
             sys.exit(str(e))
+    if a.cmd == "pacing":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import pacing
+        try:
+            pacing.report(clip_dir(a.name), sheet=not a.no_sheet)
+        except FileNotFoundError as e:
+            sys.exit(str(e))
+        return
     if a.cmd == "review":
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import review

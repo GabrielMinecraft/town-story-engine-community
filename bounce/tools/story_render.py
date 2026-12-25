@@ -198,43 +198,12 @@ json.dump(sorted(dips), open(os.path.join(clip, "dips.json"), "w"))
 
 # ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
 tm = json.load(open(os.path.join(clip, "timings.json")))
-words, times = tm["words"], tm["times"]
-cp = os.path.join(clip, "captions.json")       # a dub (tools/dub.py): staging keeps the source words, captions
-if os.path.exists(cp):                         # show the spoken language
-    c = json.load(open(cp, encoding="utf8"))
-    words, times = c["words"], c["times"]
 pp = os.path.join(clip, "plan.json")
 plan_cfg = json.load(open(pp, encoding="utf8")) if os.path.exists(pp) else {}
-hl = plan_cfg.get("highlights") or {}
-hl = {w.lower().strip('".,!?;:¿¡'): style for style in ("gold", "red") for w in hl.get(style, [])}
-caps, ws = [], []
-for k, w in enumerate(words):
-    t0 = times[k][0]
-    nxt = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
-    # a pause of over half a second (a dramatic silence): the word clears 0.35 s after it's said, not at the next
-    # word (idea from anthonyFalter's fork)
-    t1 = min(nxt, times[k][1] + 0.35) if nxt - times[k][1] > 0.5 else nxt
-    t1 = min([t1] + [e for e in fade_ends if e > t0])  # no word hangs over the black after a fade_out
-    text = w.replace("—", " ").replace("–", " ").strip('".,!?;:¿¡ ').lower()
-    if text:
-        if text in hl:                             # plan "highlights": that word in capitals, gold or red
-            caps.append([t0, t1, text.upper(), "word_" + hl[text]])
-        else:
-            caps.append([t0, t1, text, "word"])
-        ws.append((caps[-1][2], t0, t1, times[k][1], post.clause_end(w), hl.get(text)))
-cap_mode = plan_cfg.get("captions")                # "word" (one at a time, the default) | "group" (2-4 word phrases,
-if cap_mode is None:                               # the word being said in yellow; davidhagan3211-stack's fork)
-    sys.path.insert(0, ROOT)
-    import settings                                # noqa: E402
-    cap_mode = settings.load().get("captions", "word")
-if cap_mode == "group":
-    caps = post.group_captions(ws)
-elif cap_mode in ("caps_top", "lower_mid"):        # one word at a time, in CAPS above the heads / small and lower
-    tag = "word_top" if cap_mode == "caps_top" else "word_low"   # (risstxx8-hue's fork)
-    caps = [[c0, c1, tx.upper() if cap_mode == "caps_top" else tx, tag + st[4:]] for c0, c1, tx, st in caps]
-elif cap_mode != "word":
-    sys.exit('plan.json / settings.json "captions" must be "word", "group", "caps_top" or "lower_mid", not %r'
-             % cap_mode)
+try:                                               # timings.json (or a dub's captions.json), "highlights", "captions"
+    caps, cap_mode, words, times = post.spoken_captions(clip, plan_cfg, fade_ends)   # mode: see post.py
+except ValueError as e:
+    sys.exit(str(e))
 mark = plan_cfg.get("watermark")                   # channel name low in the frame (noahchowdhury963-hue's fork):
 if mark is None:                                   # plan.json, else settings.json "watermark"; "" or none = off
     sys.path.insert(0, ROOT)
