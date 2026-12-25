@@ -1,4 +1,4 @@
-"""sky_dawn: open dawn sky for people floating up (saved set; metadata in sky_dawn.json). Over the Moon, 2026-12-15.
+"""sky_dawn: open dawn sky for people floating up (saved set; metadata in sky_dawn.json). 2026-12-15.
 
 No ground near the actors: the snowy town lies far below (z -90: snow, house blocks with white roofs, pines), so a
 camera looking down sees the town shrinking and a camera looking up sees only the pink-to-blue dawn sky (look

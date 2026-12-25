@@ -12,8 +12,8 @@ per-question scorecard directly. Show them the script as plain text and ask befo
 ## 1. Before writing
 
 1. If there's no premise, pitch ideas (section 6) and let the user pick. Ask at most one question.
-2. Length: **default to 45 s / about 190 words.** On this channel, achoo (190 words, 46 s) held 71% while every
-   ~260-word, 60 s script since then lost viewers in a slow, steady slide (sleep_tight: 40.5%). Go to 60 s only if
+2. Length: **default to 45 s / about 190 words.** On this channel, one 190-word, 46 s video held 71% while every
+   ~260-word, 60 s script since then lost viewers in a slow, steady slide (one fell to 40.5%). Go to 60 s only if
    the user asks or the story truly can't fit, and say why. Don't pad a script to reach a length.
 3. Cast: use the bundled characters (`python make_video.py cast`, picture `assets/cast_lineup.jpg`). Use short,
    original names (Leo, Mia, Jax...).
@@ -40,7 +40,7 @@ per-question scorecard directly. Show them the script as plain text and ask befo
 Count the words; don't estimate. Stay within 5%. The budget is a ceiling, not a target: fewer words is fine.
 
 **Every rule has to pay off.** Each rule, fact or bit of trivia said before the danger must be used later (by the
-climax or the last line). If nothing uses it, cut it. Example: sleep_tight spent ~115 words (~27 s) on rules before
+climax or the last line). If nothing uses it, cut it. Example: one video spent ~115 words (~27 s) on rules before
 Dad was bitten, and its "the doctor can cure you" rule never came back.
 
 **What hit videos in this format tend to do, in order:**
@@ -109,7 +109,7 @@ For 30-60 s: one world example, no helper montage, reveal optional. Keep the hoo
 | 0-2.5 s | ~12 | hook: rule + consequence, the rule happening on screen with big motion |
 | 2.5-8 s | ~25 | ONE world example, one joke |
 | 8-12 s | ~15 | "I'm the [losing end]." + loophole said like trivia (can share a sentence) |
-| **by 15 s** | ~10 | **the loved one is in danger** (achoo: Mom sneezing by ~20 s; aim earlier) |
+| **by 15 s** | ~10 | **the loved one is in danger** (one video: Mom in danger by ~20 s; aim earlier) |
 | 15-27 s | ~50 | try, fail, escalate; something new every 5-6 s; a counter or clock ticks |
 | 27-31 s | ~20 | reveal: "That's when I realized..." |
 | 31-44 s | ~50 | climax: the loophole fires, action |

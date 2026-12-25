@@ -1,5 +1,5 @@
 """living_room_doorway: the `living_room` with a kitchen doorway in the back wall (saved set; metadata in
-living_room_doorway.json). Don't Stay Up, 2026-12-17.
+living_room_doorway.json). 2026-12-17.
 
 living_room.build(..., doorway=True): the back-wall window narrowed to 5 wide and moved to x +3; a doorway 3.4 wide
 x 8.8 tall at x -4.6 (between the window and the fireplace, which spans x -13.7..-7.3); behind it a few studs of the

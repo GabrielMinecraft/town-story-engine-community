@@ -2,11 +2,11 @@
 
 Saved in my-notes/channel-stats.json:
 
-    {"videos": {"achoo": {"hook": "big", "platforms": ["youtube", "tiktok"],
-                          "readings": [{"date": "2026-12-07", "views": 433, "stayed": 62.4, "retention": 71,
-                                        "source": "feed", "note": "..."},
-                                       {"date": "2026-12-07", "platform": "tiktok", "views": 980, "watch": 21.4,
-                                        "retention": 47.6, "full": 18, "source": "foryou"}]}}}
+    {"videos": {"<name>": {"hook": "big", "platforms": ["youtube", "tiktok"],
+                           "readings": [{"date": "2026-12-07", "views": 433, "stayed": 62.4, "retention": 71,
+                                         "source": "feed", "note": "..."},
+                                        {"date": "2026-12-07", "platform": "tiktok", "views": 980, "watch": 21.4,
+                                         "retention": 47.6, "full": 18, "source": "foryou"}]}}}
 
     platform    youtube | tiktok; a reading without one is youtube, so older files need no change
     views       views so far

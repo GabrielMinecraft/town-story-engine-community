@@ -71,17 +71,17 @@ Patterns, each marked:
 
 ## 4. How our current rules compare
 
-**Where we match the evidence.** Our hook rules are strong and we follow them. The rule is always sentence 1 and is fully said by a median of 2.42 s. `.claude/skills/town-story-scripts/SKILL.md:47-48` says: "The rule + a cartoon-deadly or permanent consequence in sentence 1-2... The consequence is what stops the swipe." `bounce/STORY_PIPELINE.md:28-46` says: "The first 1-2 s must show the rule happening AND be full of motion." Our own data backs this. Big openings (achoo, knock_on_wood) had 62-71 % stay rates, while quiet ones (three_times, lock_up) had 27-50 % (`my-notes/roadmap.md`). "Every rule has to pay off" (SKILL.md:42-44) fits Height Thief's failure. "Four named characters at most" and "One sentence = one or two pictures" (SKILL.md:119-122) fit the fork's "one picture per line" winners. "First person ("I") works best" (SKILL.md:24-30) fits the fork too.
+**Where we match the evidence.** Our hook rules are strong and we follow them. The rule is always sentence 1 and is fully said by a median of 2.42 s. `.claude/skills/town-story-scripts/SKILL.md:47-48` says: "The rule + a cartoon-deadly or permanent consequence in sentence 1-2... The consequence is what stops the swipe." `bounce/STORY_PIPELINE.md:28-46` says: "The first 1-2 s must show the rule happening AND be full of motion." Our own data backs this. Big openings (videos A and B) had 62-71 % stay rates, while quiet ones (two others) had 27-50 % (`my-notes/roadmap.md`). "Every rule has to pay off" (SKILL.md:42-44) fits Height Thief's failure. "Four named characters at most" and "One sentence = one or two pictures" (SKILL.md:119-122) fit the fork's "one picture per line" winners. "First person ("I") works best" (SKILL.md:24-30) fits the fork too.
 
 **Where we contradict it, or drift from our own rules.**
 
-- **Seconds 2.5-8.** The 45 s map plans "2.5-8 s | ~25 | ONE world example, one joke", then "8-12 s | "I'm the [losing end]." + loophole said like trivia" (SKILL.md:105-116). That is exactly the window where the fork lost the most viewers, and "I'm Red." as its own line cost them 4 %. Our sleep_tight had the best stay rate (68.3 %) but only 40.5 % viewed, after "~115 words of rules before Dad is bitten" (`my-notes/what-works.md:19`).
-- **Speed for its own sake.** Our budget implies ~0.92 shots/s ("a new picture about every second"), but we average 1.18 shots/s (median 1.31). `make-town-video/SKILL.md:61` says "Shots are automatic. Add "shots" only to fix a problem", yet since three_times every beat has hand-written shots. Our actions per beat average 4.6, with leap_year at 16.0 and clean_your_plate at 8.6. That is in or above the fork's losing std-2 range (4.5-7.7 events per beat; winners were 2.1-4.5). Fair counterpoint: in our own 7 measured videos, shot density showed no visible link with retention.
+- **Seconds 2.5-8.** The 45 s map plans "2.5-8 s | ~25 | ONE world example, one joke", then "8-12 s | "I'm the [losing end]." + loophole said like trivia" (SKILL.md:105-116). That is exactly the window where the fork lost the most viewers, and "I'm Red." as its own line cost them 4 %. Our best stay rate (68.3 %) came from a video with only 40.5 % viewed, after a long stretch of rules before the danger (`my-notes/what-works.md:19`).
+- **Speed for its own sake.** Our budget implies ~0.92 shots/s ("a new picture about every second"), but we average 1.18 shots/s (median 1.31). `make-town-video/SKILL.md:61` says "Shots are automatic. Add "shots" only to fix a problem", yet for several videos now every beat has hand-written shots. Our actions per beat average 4.6, with one video at 16.0 and another at 8.6. That is in or above the fork's losing std-2 range (4.5-7.7 events per beat; winners were 2.1-4.5). Fair counterpoint: in our own 7 measured videos, shot density showed no visible link with retention.
 - **"third person is fine too"** (SKILL.md:24-30). The fork's only two third-person videos were its two worst. That is n=2, but it is a cheap thing to avoid.
-- **Length.** The 45 s default (SKILL.md:15-17) rests on achoo (190 words, 71 %) against sleep_tight. Yet dont_fake_it (63 s, 273 words) held 71.4 %, and the fork's best were ~60-75 s. Meanwhile 14 of our 20 scripts still run 246-282 words. The evidence points at "nothing slow", not at a set number of seconds.
-- **Kick jolts in beat 1.** Most of our hooks use `kick` or `punch` (for example achoo "medium + kick"). The fork added kick as part of the std-2 package that did worse. Nothing isolates its effect, so this is an open question.
+- **Length.** The 45 s default (SKILL.md:15-17) rests on video A (190 words, 71 %) against one 60 s video. Yet video C (63 s, 273 words) held 71.4 %, and the fork's best were ~60-75 s. Meanwhile 14 of our 20 scripts still run 246-282 words. The evidence points at "nothing slow", not at a set number of seconds.
+- **Kick jolts in beat 1.** Most of our hooks use `kick` or `punch` (for example video A "medium + kick"). The fork added kick as part of the std-2 package that did worse. Nothing isolates its effect, so this is an open question.
 
-**What's missing.** We have no rule for actions or shots per beat. We have no rule that bans setup-only or ID-only lines at seconds 2.5-9 (STORY_PIPELINE's "No standing" covers only the first 1-2 s). We have no rule to bring a loved one on screen early. Our own data hints at this: dont_fake_it and knock_on_wood name family by 2.8 s, while the two 40.5 % videos wait until 25-28 s. No plan uses `highlights`. And we have no rule on a camera framing default.
+**What's missing.** We have no rule for actions or shots per beat. We have no rule that bans setup-only or ID-only lines at seconds 2.5-9 (STORY_PIPELINE's "No standing" covers only the first 1-2 s). We have no rule to bring a loved one on screen early. Our own data hints at this: videos B and C name family by 2.8 s, while the two 40.5 % videos wait until 25-28 s. No plan uses `highlights`. And we have no rule on a camera framing default.
 
 ## 5. Concrete changes to try
 
@@ -89,7 +89,7 @@ Patterns, each marked:
 
 1. **Second-hook window (cheap).**
    - What to change: in `town-story-scripts` SKILL.md, rewrite the 2.5-12 s rows so lines 2-4 each show the rule hitting someone, or the hero losing. Fold "I'm the [losing end]" into an action line, not a line of its own. In planning, check that every beat before 9 s has a visible change.
-   - Why: this is the fork's main leak, it matches the 10-20 % preprint, and it matches sleep_tight's slide.
+   - Why: this is the fork's main leak, it matches the 10-20 % preprint, and it matches the slow slide of our 60 s videos.
    - Expected effect: a smaller dip at 4-9 s and higher % viewed.
    - How to measure: the size of the graph dip between 4 and 9 s, compared with our older videos.
 2. **Cap per-beat busyness (cheap).**
@@ -98,12 +98,12 @@ Patterns, each marked:
    - Expected effect: a flatter middle of the retention graph.
    - How to measure: % viewed, and the slope of the graph after 10 s.
 3. **Plain framing default (cheap).**
-   - What to change: in STORY_PIPELINE.md / plan habits, default to medium or close shots with the characters filling the frame. No wides in the hook (already a rule; lock_up broke it). No low ground angles that leave empty sky.
+   - What to change: in STORY_PIPELINE.md / plan habits, default to medium or close shots with the characters filling the frame. No wides in the hook (already a rule; one video broke it). No low ground angles that leave empty sky.
    - Why: the fork's forced-variety rule went with a big drop, and its #3 video used almost only medium shots.
    - How to measure: Stayed to watch and % viewed.
 4. **Loved one early, first person.**
    - What to change: add to the scorecard "loved one on screen by sentence 2-3", and change "third person is fine too" to "use first person".
-   - Why: the fork's winners, our dont_fake_it and knock_on_wood, and the fork's n=2 third-person losers.
+   - Why: the fork's winners, our videos B and C, and the fork's n=2 third-person losers.
    - How to measure: % viewed and the size of the mid-video drop.
 5. **One rule only.**
    - What to change: in the scorecard or checker, flag any second rule that doesn't fire at the climax, and any premise said twice.
@@ -127,7 +127,7 @@ Open questions:
 
 - Was the fork's decline caused by std 2's camera rules, by the busier beats, by losing the title card, or by its channel aging?
 - Do our `kick` hooks help or hurt?
-- Is 45 s really better, given that dont_fake_it held 71.4 % at 63 s?
+- Is 45 s really better, given that video C held 71.4 % at 63 s?
 - Do one-word captions beat 2-4-word ones? The fork's std 2 used 2-4 words and its std-1 caption style is unknown.
 - Why did reach stall on 12-09, and is anything we upload affected? Video quality is unlikely to be the cause, since very different scripts all stalled. But YouTube's link between "mass production" and low quality is worth keeping in mind.
 

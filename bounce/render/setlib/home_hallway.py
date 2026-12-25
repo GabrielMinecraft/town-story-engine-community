@@ -1,5 +1,5 @@
 """home_hallway: an upstairs hallway with bedroom doors, and a real staircase down to the front hall (saved set;
-metadata in home_hallway.json). Rebuilt 2026-12-17 (Don't Stay Up) with two floors: the old set was one level, with a
+metadata in home_hallway.json). Rebuilt 2026-12-17 with two floors: the old set was one level, with a
 banister over nothing and a `stairs` prop on the same floor, so nobody could stand downstairs.
 
 Upstairs (z = 0, unchanged): the hall runs along x (like school_hall) from x -20 to 20; bedroom doors line both long

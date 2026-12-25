@@ -1,4 +1,4 @@
-"""Stuck Like That kit check: python bounce/run.py bounce/scenes/slttest.py --fps 24 --sheet-only -> one still each.
+"""Wind and stone kit check: python bounce/run.py bounce/scenes/slttest.py --fps 24 --sheet-only -> one still each.
 
 Frames: stone 0.3 (feet and legs), 0.6 (up to the chest), 1.0 (a statue with a stuck "silly" face); the silly face
 close; the giant fan (two frames: the blades turn); a gust of wind (streaks + leaves) at two moments; broccoli and the

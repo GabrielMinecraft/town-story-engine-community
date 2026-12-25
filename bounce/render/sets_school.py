@@ -921,7 +921,7 @@ BUS_STEP = (12.0, 4.3 + 0.45, 1.6)   # door=True: top step (bus-local x, y, z) w
 
 def school_bus(loc=(0, 0, 0), yaw=0.0, door=False):
     """Blocky Roblox-style school bus, front toward +x at yaw 0, 38 x 8.6 x 10.5 studs. Returns the root empty.
-    door=True (Rotten Egg, 2026-12-14): the +y-side door stands open (a dark doorway, the two glass leaves folded
+    door=True (2026-12-14): the +y-side door stands open (a dark doorway, the two glass leaves folded
     back) with two steps sticking out of it; BUS_STEP is the top step, where a kid stands in the doorway."""
     root = bpy.data.objects.new("bus", None)
     bpy.context.scene.collection.objects.link(root)

@@ -1,4 +1,4 @@
-"""sky_clouds: high above the clouds (saved set; metadata in sky_clouds.json). Over the Moon, 2026-12-15.
+"""sky_clouds: high above the clouds (saved set; metadata in sky_clouds.json). 2026-12-15.
 
 A sea of chunky white clouds 30 studs below the actors (pale pink undersides), a few cloud towers around, and a
 hazy snow plane far below. Look `sky_high` (brighter, cooler blue). Slide `cloud` props past the actors for the

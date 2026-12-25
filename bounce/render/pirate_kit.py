@@ -1,5 +1,5 @@
 """Shared pieces for the pirate sets (setlib/harbor.py, setlib/ship_deck.py): planks, water, barrels, crates, masts,
-black sails with a skull, and set-dressing loot (couches, bathtubs, gold). Built for "Lock Up" (2026-12-05)."""
+black sails with a skull, and set-dressing loot (couches, bathtubs, gold). Built 2026-12-05."""
 import math
 
 import sets as S

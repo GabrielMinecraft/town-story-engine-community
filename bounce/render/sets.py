@@ -172,7 +172,7 @@ LOOKS["academy_sunset"] = dict(  # the academy at golden hour: honey light, viol
     clouds=[(0.5, "#e79a9c"), (0.75, "#ffe0b4")])
 LOOKS["aerial"] = dict(LOOKS["day"], haze=None,
                        dof=((18.0, 0.0), (10.0, 0.0), (5.5, 0.0)))     # high aerials: no haze wash, no blur
-# Over the Moon (2026-12-15). Dawn = the `day` rig with a pink-low / blue-high sky and a soft peach sun. The ambient
+# 2026-12-15. Dawn = the `day` rig with a pink-low / blue-high sky and a soft peach sun. The ambient
 # stays blue-grey (NOT the dusk purple: dusk's #b48ad8 ambient + orange sun turned faces magenta at maze_exit).
 LOOKS["dawn"] = dict(
     exposure=0.05, sat=1.05, contrast=0.04, lift=(0.0, 0.0, 0.0),
@@ -236,7 +236,7 @@ LOOKS["spring"] = dict(        # the spring flashback: warm, saturated, a little
     sky=[(0.0, "#e2f3fa"), (0.06, "#b4ddf8"), (0.25, "#64aef2"), (0.7, "#2f7ee6")])
 LOOKS["cozy"] = dict(LOOKS["room"], exposure=0.35, sat=1.08, ambient=dict(color="#f8e6dc", strength=0.62),
                      bloom=0.5, bloom_threshold=0.85)        # living room: warm tree lights + fireplace
-# Night interiors at home (Don't Stay Up, 2026-12-17), on the hall_night recipe: a strong blue ambient keeps faces
+# Night interiors at home (2026-12-17), on the hall_night recipe: a strong blue ambient keeps faces
 # readable, the set's own lights drop to `lamps` (sets.build scales every light the set makes, except ones tagged
 # night_keep: a desk lamp, the fire, the tree, the moonlight), `windows: "night"` swaps the window cards for a
 # night sky over snowy roofs (render/night_kit.py). Only these looks set those keys, so old videos don't change.
@@ -250,7 +250,7 @@ LOOKS["kitchen_night"] = dict(LOOKS["room_night"], lamps=0.35,
                               ambient=dict(color="#7480c4", strength=0.75))  # pendants low, cool window fill
 LOOKS["cozy_night"] = dict(LOOKS["room_night"], exposure=0.15, lamps=0.4, bloom=0.65,
                            ambient=dict(color="#7e7cbc", strength=0.65))     # living room: the tree + fire carry it
-# LEAP Year (2026-12-22): high over the snowy town at midnight (night_aerial). The navy star sky of `night`, a cold
+# 2026-12-22: high over the snowy town at midnight (night_aerial). The navy star sky of `night`, a cold
 # moonlight key from above, a strong blue ambient so faces read; the haze starts far out (the town is 85 below and
 # the 130-stud Old Year is shot from 150+ away: the `night` haze at 30 swallowed both; from 45 the town sinks\n# into a blue distance, so the height reads). The warm town glow from
 # below is a light in the set (night_aerial.py), not part of the look.
@@ -261,7 +261,7 @@ LOOKS["night_sky"] = dict(
     dof=((18.0, 1.0), (10.0, 4.0), (5.5, 7.0)),
     sun=dict(energy=2.4, elev=62.0, az=25.0, color="#c9d6ff", angle=3.0),
     ambient=dict(color="#6c76c8", strength=0.72), night=True)
-# LEAP Year: the town's streets at midnight (fogg_house, the square). night_sky's navy stars and moonlight, with the
+# The town's streets at midnight (fogg_house, the square). night_sky's navy stars and moonlight, with the
 # haze pushed far out: the 130-stud Old Year stands 60-80 behind the houses and must stay crisp.
 LOOKS["town_night"] = dict(LOOKS["night_sky"], exposure=0.15,
                            haze=dict(color="#1c2c52", start=90.0, scale=220.0, max=0.45))
@@ -1278,7 +1278,7 @@ def _driveway_set(rng, season=None):
     T.build()
 
 
-# ------------------------------------------------------------------ snow / spring suburb (Over the Moon, 2026-12-15)
+# ------------------------------------------------------------------ snow / spring suburb (2026-12-15)
 
 
 def snow_mat(name="snow"):
@@ -1416,7 +1416,7 @@ def _slope_pieces(x0, x1, s0, s1, holes):
 
 
 def _leo_house(rng, spring=False, hole=False, fogg=False):
-    """fogg = Mr. Fogg's house (LEAP Year, fogg_house): a plain brown door, no wreath, every window dark, the porch
+    """fogg = Mr. Fogg's house (fogg_house): a plain brown door, no wreath, every window dark, the porch
     and attic lights off, and warm lamp light pouring UP out of the roof hole (lighting the Old Year's face)."""
     X0, X1, YF, YB, WH = -11.0, 11.0, -12.0, -32.0, 9.0
     ca, sa = math.cos(_PITCH), math.sin(_PITCH)
@@ -2205,7 +2205,7 @@ def prop(p, fps=24):
                     o.keyframe_insert("hide_render", frame=int(round(t * fps)) + 1)
                 pass                           # constant interpolation is set by blender_render's final pass
         if p.get("kind") == "lib" and (p.get("parts") or p.get("door") or p.get("press")):
-            _oven_parts(r, p, fps)             # Don't Stay Up (sets track): oven display / eyes / door / buttons
+            _oven_parts(r, p, fps)             # sets track: oven display / eyes / door / buttons
         return r
     if p.get("kind", "box") == "box":
         sx, sy, sz = p["size"]
@@ -2215,7 +2215,7 @@ def prop(p, fps=24):
 
 
 def _oven_parts(r, p, fps):
-    """Don't Stay Up, sets track (2026-12-17): keys from plan_story._oven_keys on a lib prop's named children
+    """The oven, sets track (2026-12-17): keys from plan_story._oven_keys on a lib prop's named children
     (render/proplib.oven_front). "parts": {name: [[t, on], ...]} shows / hides the children of each "part_<name>"
     empty (combined with the prop's own show / hide); "door": [[t, deg], ...] turns "hinge_door" about local x,
     smoothstep-eased between keys, baked per frame; "press": [t, ...] nudges "press_btn" 0.06 in for ~0.15 s."""
@@ -2478,7 +2478,7 @@ def build_effects(data):
                     ob.rotation_euler = (spin.x * tt + ph, spin.y * tt, spin.z * tt)
                     ob.keyframe_insert("location", frame=f)
                     ob.keyframe_insert("rotation_euler", frame=f)
-        elif kind == "firework":           # LEAP Year: a sky burst (plan beat "fireworks": [[x, y, z, at, colour]])
+        elif kind == "firework":           # a sky burst (plan beat "fireworks": [[x, y, z, at, colour]])
             _build_firework(e, fps, f0, rng)
         elif kind == "zzz":
             _build_zzz(e, fps, f0, rng)
@@ -2522,7 +2522,7 @@ def build_effects(data):
                     ob.scale = (sc, sc, sc)
                     ob.keyframe_insert("scale", frame=f0 + j)
         elif kind == "ripple":
-            # Don't Stay Up (2026-12-17): three glowing rings spread across a clock face (someone pulled into it),
+            # 2026-12-17: three glowing rings spread across a clock face (someone pulled into it),
             # staggered, thinning as they grow. pos = the dial centre, a hair in front of it; yaw 0 = facing +y.
             col = emit_mat("ripple_%s" % e.get("color", "#fff0e8").strip("#"), e.get("color", "#fff0e8"), 4.0)
             rad, dur = e.get("radius", 1.6), max(4, int(round(e.get("dur", 0.5) * fps)))
@@ -2543,7 +2543,7 @@ def build_effects(data):
                     ob.scale = (r, r, r * th)
                     ob.keyframe_insert("scale", frame=f)
         elif kind == "gust":
-            # wind gust (Stuck Like That, 2026-12-12): white wind streaks racing across in "dir" plus tumbling leaves.
+            # wind gust (2026-12-12): white wind streaks racing across in "dir" plus tumbling leaves.
             # pos = the middle of the gust; it runs `length` studs along dir, `width` across, from z 0.5 to `height`.
             dur = max(6, int(round(e.get("dur", 0.9) * fps)))
             dx, dy = e.get("dir", (-1.0, 0.0))
@@ -2609,7 +2609,7 @@ def build_effects(data):
                     ob.keyframe_insert("scale", frame=f)
                     ob.keyframe_insert("rotation_euler", frame=f)
         elif kind == "splash":
-            # water splash (Go Ahead, 2026-12-06): a crown of droplets thrown up and out that falls back, a tall
+            # water splash (2026-12-06): a crown of droplets thrown up and out that falls back, a tall
             # plume in the middle, and a ring of white foam spreading on the surface. pos = the water surface point.
             size = e.get("size", 1.0)
             dur = max(6, int(round(e.get("dur", 0.8) * fps)))
@@ -2653,7 +2653,7 @@ def build_effects(data):
                     ob.keyframe_insert("location", frame=f)
                     ob.keyframe_insert("scale", frame=f)
         elif kind == "burst":
-            # the POP (Clean Your Plate, 2026-12-21): a glowing ring that snaps open behind the body, plus a burst of
+            # the POP (2026-12-21): a glowing ring that snaps open behind the body, plus a burst of
             # small chunks (crumbs / gravy) thrown out sideways that fall. pos = the belly centre. The ring faces the
             # camera; chunks leave in the camera plane (x/z), a little toward the lens, never straight up the face.
             size = e.get("size", 1.0)
@@ -2945,11 +2945,11 @@ def _zzz_font():
 
 
 FIREWORK_COLORS = {"red": "#ff3b4e", "blue": "#4d8dff", "green": "#3ee07a", "white": "#f4f6ff", "pink": "#ff6ad5",
-                   "gold": "#ffc94a"}      # gold belongs to the Old Year's fade (LEAP Year): use the others elsewhere
+                   "gold": "#ffc94a"}      # gold belongs to the Old Year's fade: use the others elsewhere
 
 
 def _build_firework(e, fps, f0, rng):
-    """LEAP Year: a firework bursting in the sky. {"kind": "firework", "pos": [x, y, z] (the burst), "color": "red" |
+    """A firework bursting in the sky. {"kind": "firework", "pos": [x, y, z] (the burst), "color": "red" |
     "blue" | "green" | "white" | "pink" | "#hex", "radius": 9 (studs the sparks fly), "n": 44, "dur": 1.3 (s),
     "trail": 0.35 (s of rising streak before the burst; 0 = none), "light": 1500 (a point light pulse that lights faces)}.
     Bright little balls fly out on a sphere, slow down, droop and shrink out; each leaves two fading trail dots."""

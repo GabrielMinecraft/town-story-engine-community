@@ -1,4 +1,4 @@
-"""Night kit (Don't Stay Up, 2026-12-17): night window cards and lamp helpers for the home interiors.
+"""Night kit (2026-12-17): night window cards and lamp helpers for the home interiors.
 
 The night looks (sets.LOOKS room_night / kitchen_night / cozy_night) carry `windows: "night"` and `lamps: 0.3`;
 a set asks this kit what to draw:
@@ -111,7 +111,7 @@ def window_card(B, center, w, h, normal, seed=1, moon=True, houses=True, clock=F
         disc(-hw + 0.24 * w if clock else hw - 0.22 * w, hh - 0.2 * h, 0.075 * s + 0.08, 1, _em(MOON, 2.4))
     g = -hh + 0.14 * h                           # ground line
     rect(-hw, -hh, hw, g, 2, _em(GROUND, 0.8))
-    if tower:                                    # LEAP Year: the town's clock tower far off, its face glowing gold
+    if tower:                                    # the town's clock tower far off, its face glowing gold
         tu, tw_, th = -0.2 * w, 0.075 * w, 0.46 * h   # screen-left (the moon is top screen-right)
         rect(tu - tw_ / 2, g - 0.01, tu + tw_ / 2, g + th, 2.5, _em("#2c3350", 1.0))
         poly([(tu - tw_ * 0.62, g + th - 0.01), (tu + tw_ * 0.62, g + th - 0.01), (tu, g + th + 0.12 * h)], 2.5,

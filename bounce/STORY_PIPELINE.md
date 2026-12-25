@@ -87,7 +87,7 @@ When no set in `core/setinfo.py` or `render/setlib/*.json` fits the line's place
 5. Keep it. It is now in the catalogue for every future video.
 
 Saved sets: `north_pole` (Santa's Workshop, snow, tree, sleigh, reindeer), `pier` (a long pier over open water; see
-"Go Ahead kit"). `city_street`, `living_room_stairs` and `classroom_desks` (from risstxx8-hue's fork): see
+"Pier kit"). `city_street`, `living_room_stairs` and `classroom_desks` (from risstxx8-hue's fork): see
 "City street, a house with stairs..." near the end.
 
 Ported from deividolivera219-tech's fork (2026-12-22):
@@ -299,7 +299,7 @@ actor and the distance to the camera.
   z -8 (x -48..-35, front door on the end wall). Put someone downstairs with beat `"perch": {"name": -8.0}` near
   (-38.5, 0); no `stairs` prop needed. Test: `SET=home_hallway python bounce/run.py bounce/scenes/settest.py --fps 24 --sheet-only`.
   `kitchen_doorway` and `living_room_doorway` (2026-12-17): the kitchen with a doorway onto a dark hall, an oven cavity
-  and a wall socket (no fruit bowl), and the living room with a kitchen doorway in the back wall; see "Don't Stay Up
+  and a wall socket (no fruit bowl), and the living room with a kitchen doorway in the back wall; see "Night home
   kit" below.
 
 ### Follower crowds (followers video, 2026-11-18)
@@ -420,7 +420,7 @@ walls with ivy, a real random grid maze, lanterns, moon fills, houses, the tiny 
 
 ### Clock Man kit: alarm clock prop, the Clock Man creature (2026-12-03)
 
-Built for "Don't Stay Up" (a bedtime rule story); reusable for any clock/time premise.
+Reusable for any clock/time premise.
 
 - **`alarm_clock` prop** (`render/proplib.py` + `core/propinfo.py`): a chunky twin-bell retro alarm clock, face toward
   +y, both hands stuck at 12. Hand-holdable (`size=(1.7, 0.55, 2.3)`); place it with `"props": [{"prop":
@@ -460,7 +460,7 @@ Built for "Don't Stay Up" (a bedtime rule story); reusable for any clock/time pr
 
 ### Pirate kit: harbor and ship deck (2026-12-05)
 
-Built for "Lock Up". Shared pieces live in `render/pirate_kit.py` (planks, water, barrels, crates, lanterns, masts,
+Shared pieces live in `render/pirate_kit.py` (planks, water, barrels, crates, lanterns, masts,
 skull sails, couches, bathtubs, gold piles).
 
 - **`harbor`**: wooden quay with the pirate ship moored behind (loot on its deck, gangplank at x 14..18). `day` by
@@ -580,8 +580,6 @@ lands in its beat. Spanish runs ~15 % longer than English: expect the 1.25x spee
 
 ### Teleport kit: the hungry giant, appear, tape (2026-12-03)
 
-Built for "Three Times".
-
 - **Creature `giant[:grab|:lift][:open][:tape][:frozen]`** (turkey system): a big-bellied ogre with a mouth that
   opens, tusks and chunky toes; about 9 tall at scale 1 (use 2.5 outdoors). `grab` holds the right fist out, `lift`
   holds it over the mouth (`creatures.GIANT_FIST`). Swap variants with `show`/`hide`. It is never auto-hidden.
@@ -592,7 +590,7 @@ Built for "Three Times".
 
 ### Sneeze kit (2026-12-06)
 
-Built for "Achoo" (gossip makes you sneeze). Verbs in `plan_story.py`, poses/loops in `moves/act.py`.
+Verbs in `plan_story.py`, poses/loops in `moves/act.py`.
 
 - **`sneeze`** `{"who", "do": "sneeze", "at": "w4"}`: the ACHOO lands at the word. Before it a wind-up ("ah... ah...":
   head back, face `talk`, `windup` s, default 0.42), then the snap forward (face `pain`) with a white puff jet out of
@@ -620,9 +618,9 @@ Built for "Achoo" (gossip makes you sneeze). Verbs in `plan_story.py`, poses/loo
 - **Camera:** never point a camera straight at a sneeze: the puff whites out the frame for half a second. Keep the
   shot 50-65 deg off the sneezer's facing and `aim` the puff away from the lens.
 
-### Go Ahead kit: belly slides, shoves, the pier, splashes (2026-12-06)
+### Pier kit: belly slides, shoves, the pier, splashes (2026-12-06)
 
-Built for "Go Ahead" (cut in line and you trip to the back). Verbs in `plan_story.py`, poses/loops in `moves/act.py`.
+Verbs in `plan_story.py`, poses/loops in `moves/act.py`.
 
 - **`belly_slide`** `{"who", "do": "belly_slide", "at": "w8", "to": [x, y], "dur": 0.9}`: a faceplant (impact at
   "at") and a slide on the belly until the FEET are at [x, y]. `"backward": true` drags them feet-first (the face stays
@@ -656,9 +654,9 @@ Built for "Go Ahead" (cut in line and you trip to the back). Verbs in `plan_stor
   jitter), or `check` reports CLIP. Fast slides need `"follow": 0.6` on their shot (the default follow lags and the
   head leaves the frame). Shots of a backward drag: put the camera on the side the face points to (az = yaw +- 60).
 
-### Knock on Wood kit: spoons, knocking, a giant that sits up / trips / cries / carries (2026-12-07)
+### Knocking kit: spoons, knocking, a giant that sits up / trips / cries / carries (2026-12-07)
 
-Built for "Knock on Wood" (say something can't happen and it happens). Staging source: `clips/knock_on_wood/make_plan.py`.
+Staging source: an earlier video's `clips/<name>/make_plan.py`.
 
 - **Props:** `wooden_spoon` (hand, held upright like the marker), `spoon_handle` (hand: the snapped bottom half),
   `spoon_head` (placed: the snapped top, drop it with a `path`), `tree` (a blocky park tree, ~11 tall; propinfo size
@@ -682,9 +680,9 @@ Built for "Knock on Wood" (say something can't happen and it happens). Staging s
   going from lying back to upright counts as sit ("the hill sat up"); a topple counts as fall/trip; `fling` counts
   as fly/launch/land. New words: spoon, knock, package(s), snap.
 
-### Sleep Tight kit: a movable bed, a kickable quilt, the Bedbug Queen's moods (2026-12-07)
+### Bed kit: a movable bed, a kickable quilt, the Bedbug Queen's moods (2026-12-07)
 
-Built for "Sleep Tight" (a bedbug bite turns you into one). Staging source: `clips/sleep_tight/make_plan.py`.
+Staging source: an earlier video's `clips/<name>/make_plan.py`.
 
 - **Set `leo_room`** (saved): the normal `bedroom` with its built-in bed (quilt baked in) taken out. Put the bed in as
   a prop: `bed_bare` at [-8, -6.4, 0] yaw 90 (headboard on the back wall, mattress top z 2.0). Someone asleep in it:
@@ -709,9 +707,9 @@ Built for "Sleep Tight" (a bedbug bite turns you into one). Staging source: `cli
 - **Test:** `python bounce/run.py bounce/scenes/sttest.py --fps 24 --sheet-only` (the Queen's moods, bed + quilt, a
   big kick, pillow, storybook, a throw).
 
-### Hush kit: shushes, mice, a soccer goal (2026-12-09)
+### Shush kit: shushes, mice, a soccer goal (2026-12-09)
 
-Built for "Hush" (get shushed three times and you're a mouse). Staging source: `clips/hush/make_plan.py`.
+Staging source: an earlier video's `clips/<name>/make_plan.py`.
 
 - **Verb `shush`** `{"who", "do": "shush", "at", "until", "times": ["w1", "w2", "w3"], "face", "hand": "r"|"l"}`: one
   finger up at the lips, leaning in (pose / loop `shush`, `shush_l`); on every time in `times` a forward jab, a small
@@ -734,10 +732,10 @@ Built for "Hush" (get shushed three times and you're a mouse). Staging source: `
 - **Signs over someone standing up high** (perch / fling): `"over"` ignores the height. Use a `pos` sign at the perch z
   + 7.2.
 
-### Stuck Like That kit: wind gusts, turning to stone, cracking free, the giant fan (2026-12-12)
+### Wind and stone kit: wind gusts, turning to stone, cracking free, the giant fan (2026-12-12)
 
-Built for "Stuck Like That" (if the wind changes, your face stays that way). Staging source:
-`clips/stuck_like_that/make_plan.py`. Test: `python bounce/run.py bounce/scenes/slttest.py --fps 24 --sheet-only`.
+Staging source: an earlier video's
+`clips/<name>/make_plan.py`. Test: `python bounce/run.py bounce/scenes/slttest.py --fps 24 --sheet-only`.
 
 - **Beat key `"gusts"`** `[{"at", "pos": [x, y, 3], "dir": [dx, dy], "dur": 0.9, "width": 10, "len": 22, "n": 26,
   "leaves": 14, "height": 6, "sound": true, "gain": 0.9}]`: white wind streaks racing along `dir` plus tumbling
@@ -755,9 +753,9 @@ Built for "Stuck Like That" (if the wind changes, your face stays that way). Sta
   disgusted/gross, nervous, silliest/tongue/crossed/nostrils, smiling. laugh also accepts faces `laugh` / `cry_laugh`,
   cry accepts `cry_laugh`, sneeze accepts face `sneeze`, giant accepts `prop:fan`.
 
-### Sore Loser kit: stomping, clapping (2026-12-13)
+### Stomp and clap kit: stomping, clapping (2026-12-13)
 
-Built for "Sore Loser" (sore losers turn to stone). Staging source: `clips/sore_loser/make_plan.py`.
+Staging source: an earlier video's `clips/<name>/make_plan.py`.
 
 - **Verb `stomp`** `{"who", "do": "stomp", "at", "n": 1, "face": "angry", "up": false, "keep"}`: fists balled down at
   the sides (pose `fists_down`), one leg kicks up, then slams down AT "at": thud, a dust ring at the foot, a ground
@@ -772,14 +770,12 @@ Built for "Sore Loser" (sore losers turn to stone). Staging source: `clips/sore_
 
 ### Present kit (2026-12-04)
 
-Built for "Don't Fake It". Creature `present[:color][:open][:hat]` through the turkey system (colors red, blue, green,
+Creature `present[:color][:open][:hat]` through the turkey system (colors red, blue, green,
 purple, pink, orange; `hat` = the Mayor's top hat). Extra turkey keys: `"shake": [["w1", "w3"]]` (rattle), and
 `"trail": actor, "ahead": 1.5, "z": 2.0` to carry one in someone's arms. Props: soap, fruitcake, socks,
 macaroni_necklace, macaroni_hat, glue_bottle, macaroni_pile, gift_box (hand); gift_pile, xmas_tree, paper_scraps (placed).
 
-### Over the Moon kit: hanging chains, ropes, the Man in the Moon, sizes (2026-12-15)
-
-Built for "Over the Moon" (happy people float up to a moon with a face; a family hangs by the ankles).
+### Hanging kit: hanging chains, ropes, the Man in the Moon, sizes (2026-12-15)
 
 - **Sets:** `yards_snow` / `yards_hole` (a hole in the roof) / `yards_spring` / `driveway_snow`: Leo's house with an
   attic dormer and a roof perch, Mr. Grump's yard behind a fence (x -13.5) with a 1-stud lawn pit (put `lawn_patch` at
@@ -813,7 +809,7 @@ Built for "Over the Moon" (happy people float up to a moon with a face; a family
 - **Picture check:** evidence `tether`, `tether:snap`, `chain`, `contact` (a beat with `contacts`); words moon, rope,
   ankle, ceiling, attic, treetops, snowbank, lottery, kazoo, unicorn, slime/glitter, thousand.
 
-### Don't Stay Up kit: night interiors, night windows, the oven, doorways (2026-12-17)
+### Night home kit: night interiors, night windows, the oven, doorways (2026-12-17)
 
 - **Night looks** (beat `"look"`): `room_night` (bedroom, bedroom_classic, leo_room, home_hallway), `kitchen_night`
   (kitchen, kitchen_doorway), `cozy_night` (living_room, living_room_doorway). The hall_night recipe (blue ambient,
@@ -851,9 +847,7 @@ Built for "Over the Moon" (happy people float up to a moon with a face; a family
 - **Test:** `SET=<set> python bounce/run.py bounce/scenes/settest.py --fps 24 --sheet-only` for each set (add
   `--res 1080x1920` to judge faces).
 
-### Clean Your Plate kit: swelling up, the POP, a let-go-balloon flight (2026-12-21)
-
-Built for "Clean Your PLATE" (eat too much and the bite that cleans your plate pops you like a balloon).
+### Balloon belly kit: swelling up, the POP, a let-go-balloon flight (2026-12-21)
 
 - **Verb `grow` / `deflate`** `{"who", "do": "grow", "to": 1.6, "dur": 0.4, "at"}`: the belly swells (or goes down)
   WITHOUT sinking, on the same belly shell `sink` uses. Girth 0-1 = a normal to full belly (exactly as before); 1-2
@@ -1020,12 +1014,12 @@ A camera that travels with something that moves, and people whose eyes follow it
   switch targets (mouse, then cat).
 - Test: build the fork's chase (`git show refs/forks/IpYosh:examples/chase/plan.json`, azimuths are relative here).
   Code: `camera/tracking.py`; wired in `tools/plan_story.py` (before the shots).
-### LEAP Year kit: the Old Year, party hats (2026-12-22)
+### Old Year kit: the Old Year, party hats (2026-12-22)
 
 - **Creature `giant:old_year[:pinch|:carry|:fist][:down][:empty]`** (`render/creatures.py` `old_year()`, a branch of
   the giant, so it is always solid and counts as `creature:giant` for the picture check): an old giant in a long grey
   robe, bald with a white fringe, sad bushy brows, a white beard to the rope belt, a gold sash reading "2026" (his
-  right shoulder to his left hip) and an hourglass on his left hip. ~9.3 tall at scale 1; LEAP Year uses scale 14
+  right shoulder to his left hip) and an hourglass on his left hip. ~9.3 tall at scale 1; one video uses scale 14
   (~130 studs). `pinch` = the RIGHT arm reaching forward-down, finger and thumb pinched (the left palm stays cupped);
   `carry` = the LEFT palm up at chest; `fist` = that hand closed on nothing; `down` = head tipped ~30 deg down;
   `empty` = the hourglass has run out (default: the last grains trickling). Grip points in `GIANT_FIST`
@@ -1077,7 +1071,7 @@ A camera that travels with something that moves, and people whose eyes follow it
 - **Putting his pinch in the roof hole:** at scale 14 the pinch is ~30 to his side and ~80 in front, so he stands
   ~100 back, at about (-11, -100) yaw 15, tipped ~31 forward (`pitch_keys`). His LEFT palm is ~50 from the pinch:
   get someone from one to the other with a `fling` (`from` the pinch, `to` the palm), not a slide.
-  `clips/leap_year/make_plan.py` has `solve_root` / `grip_world` for the maths.
+  An earlier video's `clips/<name>/make_plan.py` has `solve_root` / `grip_world` for the maths.
 - **`in_fist` additions:** a LIST of windows per person (`{"fogg": [{"id": "oy", "until": "w6"}, {"id": "oyc",
   "from": "w6+0.5"}]}`); `"dx"` / `"dy"` (studs, the creature's yaw frame) to sit someone in a chair that hangs
   from the pinch; and it is a final layer now (it sees the fling that ended before it instead of adding on top).

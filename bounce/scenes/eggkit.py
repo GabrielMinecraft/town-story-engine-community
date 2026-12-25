@@ -1,4 +1,4 @@
-"""Rotten Egg kit check: python bounce/run.py bounce/scenes/eggkit.py --fps 24 --sheet-only -> one still per check.
+"""Egg kit check: python bounce/run.py bounce/scenes/eggkit.py --fps 24 --sheet-only -> one still per check.
 
 Frames: the Mayor bent over tying his shoe (pose "tie_shoe"), the Mayor's egg (teal hat band), the parked bus with its
 door open and Dex on the top step (sets_school.BUS_STEP), the same from the side, houseflies buzzing round an egg.

@@ -18,7 +18,7 @@ Set dressing (2026-12-16, bounce/tools/set_geo.py; skipped when the set's geomet
           props it hides for the shot (sets.cutaway / sets.occluder) are left out, like in the render.
   COVER   foreground set pieces hide much of a subject's body (a toy box, a bed side) or fill much of the frame
           (a giant bench back); pieces at the subject's own depth (a shop counter) are framing and don't count
-Signs (2026-12-16; words_left flopped with its counter off-camera):
+Signs (2026-12-16; one video flopped with its counter off-camera):
   SIGN    a floating sign is never fully in frame, facing the lens, big enough to read and unblocked in any shot
           while it is up; or it is cut off by the frame edge in a shot that shows it
 """
@@ -153,7 +153,7 @@ def _creatures(S, t):
         if str(p.get("style", "")).startswith("giant"):      # body only: toes and fists are meant to be touched
             h = (2.2 * sc, 1.2 * sc, 8.8 * sc)
         st = str(p.get("style", ""))
-        if st.startswith("board"):                         # I'm BOARD: a lying board is low and long, an upright
+        if st.startswith("board"):                         # a lying board is low and long, an upright
             low = any(k in st.split(":") for k in ("flat", "skate", "keys"))   # one thin and tall
             along_x = abs(math.sin(math.radians(cur[3] if len(cur) > 3 else 0.0))) > 0.7   # long side's direction
             if low:
@@ -166,7 +166,7 @@ def _creatures(S, t):
 
 
 COVER_BODY = 0.35        # foreground set pieces may hide at most this much of a subject's on-screen body
-COVER_FRAME = 0.4        # ... or fill this much of the frame (calibrated on dont_stay_up / words_left / go_ahead)
+COVER_FRAME = 0.4        # ... or fill this much of the frame (calibrated on three finished videos)
 SIGN_MIN = 0.025         # sign letters must be at least this fraction of the frame height (~48 px of 1920)
 SIGN_EDGE_ON = 60        # deg: past this the sign is seen from its thin edge (or its back)
 

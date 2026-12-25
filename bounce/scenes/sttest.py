@@ -1,4 +1,4 @@
-"""Sleep Tight kit check: python bounce/run.py bounce/scenes/sttest.py --fps 24 --sheet-only -> one still per check.
+"""Bed kit check: python bounce/run.py bounce/scenes/sttest.py --fps 24 --sheet-only -> one still per check.
 
 Frames (each thing is only visible on its own frame, all near the middle of the set): the Bedbug Queen at scale 2
 (angry, open mouth, asleep, asleep under the quilt), bed_bare with the quilt on it and a kid asleep under it, the same

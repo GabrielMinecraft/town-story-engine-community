@@ -11,5 +11,5 @@
     "oven_front": [0.0, -7.2, 0.0], "socket": [2.4, -7.27, 3.9], "doorway": [-14.0, -3.0, 0.0],
     "island_top": [0.0, -2.0, 3.3], "ceiling_z": 9.5
   },
-  "notes": "Camera from +y. +x = screen-left. Put {\"prop\": \"oven_front\", \"pos\": [0, -7.2, 0]} in every beat (display / blink / eyes / door_keys / unplug keys: STORY_PIPELINE 'Don't Stay Up kit'). The doorway is in the x -14 wall, y -5..-1, 7.5 tall; stand someone in it at about (-13.2, -3). Night: beat \"look\": \"kitchen_night\"."
+  "notes": "Camera from +y. +x = screen-left. Put {\"prop\": \"oven_front\", \"pos\": [0, -7.2, 0]} in every beat (display / blink / eyes / door_keys / unplug keys: STORY_PIPELINE 'Night home kit'). The doorway is in the x -14 wall, y -5..-1, 7.5 tall; stand someone in it at about (-13.2, -3). Night: beat \"look\": \"kitchen_night\"."
 }

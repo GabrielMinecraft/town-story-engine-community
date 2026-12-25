@@ -213,7 +213,7 @@ def _hand_item(kind, arm):
 
 for aname, items in (data.get("held") or {}).items():
     for kind, t0, t1 in items:
-        left = ":left" in str(kind)                 # LEAP Year: "saucepan:left" = held in the LEFT hand (same grip)
+        left = ":left" in str(kind)                 # "saucepan:left" = held in the LEFT hand (same grip)
         arm = rigs[aname]["parts"].get("Left Arm" if left else "Right Arm")
         if arm is None:
             continue
@@ -305,7 +305,7 @@ for aname, rig in rigs.items():
         shell.rotation_euler = tor.rotation_euler
         shell.hide_render = True
         BELLY[aname] = shell
-        # `grow` past a full belly (girth 1-2, Clean Your Plate): round the shell toward a ball as it swells.
+        # `grow` past a full belly (girth 1-2): round the shell toward a ball as it swells.
         # Only added when this actor goes past 1.0, so older videos (sink bellies, <= 1.0) render exactly as before.
         if max(fr["actors"].get(aname, {}).get("girth", 0.0) for fr in frames) > 1.0:
             sub = shell.modifiers.new("belly_sub", "SUBSURF")
@@ -1006,7 +1006,7 @@ def _bug_update(name, st, vis, t_now):
             o.hide_render = (not vis) or w <= 0.02
 
 
-# Stuck Like That (2026-12-12): baked "stone" 0..1 turns a person to gray stone from the feet up (legs 0-0.4,
+# 2026-12-12: baked "stone" 0..1 turns a person to gray stone from the feet up (legs 0-0.4,
 # torso + arms 0.4-0.75, head + hair/hats 0.75-1). Each body material gets an object-linked copy whose base colour is
 # mixed toward a stone grey (the original's brightness, so clothes and the face still read) below a level in the
 # part's own height that the frame handler moves.
@@ -1684,7 +1684,7 @@ def _apply_frame(scn, *_):
     bsets.apply_shot_hides(fr.get("cut", 0), (scn.frame_current - 1) / data["fps"])   # per shot, never mid-shot
 
 
-# ------------------------------------------------------------------ ropes (moves/chain.py Tether, Over the Moon)
+# ------------------------------------------------------------------ ropes (moves/chain.py Tether)
 # bake["ropes"]: [{color, radius, slots, frames: [frame][polyline][point]}]. One POLY curve per slot (before the
 # snap: 1 polyline; after: the anchor half + the waist half), point positions rewritten every frame in the handler.
 ROPES = []

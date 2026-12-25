@@ -1,4 +1,4 @@
-"""kitchen_doorway: the `kitchen` set for Don't Stay Up (saved set; metadata in kitchen_doorway.json), 2026-12-17.
+"""kitchen_doorway: the `kitchen` set with a doorway (saved set; metadata in kitchen_doorway.json), 2026-12-17.
 
 Same room as `kitchen` (kitchen.build(..., doorway=True)), plus:
 - a doorway in the screen-right wall (x -14, y -5..-1, 4 wide x 7.5 tall) onto a dark hall (Zoe appears in it);

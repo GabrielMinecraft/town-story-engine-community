@@ -1,4 +1,4 @@
-"""square_nye: the town square at midnight on New Year's Eve (LEAP Year, 2026-12-22), on town_hall_steps.
+"""square_nye: the town square at midnight on New Year's Eve (2026-12-22), on town_hall_steps.
 
 town_hall_steps.build(..., nye=True): snow on the ground, warm amber hall windows, the meeting sign reads "HAPPY NEW
 YEAR!", and the tower's own clock face removed: put the plan prop {"prop": "tower_clock:11:59", "pos": [0, -18.3,

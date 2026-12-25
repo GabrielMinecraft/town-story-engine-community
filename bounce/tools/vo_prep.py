@@ -3,7 +3,7 @@
     python bounce/tools/vo_prep.py <clip_dir> <script.txt> [target_seconds=89 | keep] [max_pause=0.22]
 
 "keep": re-prep the same take at the speed it already has (timings.json "speed"; older timings: the speed that gave
-their length), so re-aligning an old voice never stretches the video (leap_year 2026-12-22: 60.6 -> 69.3 s at 89).
+their length), so re-aligning an old voice never stretches the video (one video, 2026-12-22: 60.6 -> 69.3 s at 89).
 
 Reads <clip_dir>/audio/vo_raw.(mp3|wav). Writes <clip_dir>/audio/vo.wav (48 kHz mono) and
 <clip_dir>/timings.json = {"words": [...], "times": [[start, end], ...], "duration": s, "guessed": [word index, ...],
@@ -13,7 +13,7 @@ Studio's Timing checker's real work).
 
 The voice ends with TAIL_PAD s of silence (tidy() trims it flush to the last word; the pad lets the final impact
 land on screen, which used to be padded by hand on every video), and the last 30 ms are faded first (an ElevenLabs
-take cut at -30 dB "squeaked": hush). The pad is NOT what fixes an unaligned tail (2026-12-16); narrate.aligner()
+take cut at -30 dB "squeaked" in one video). The pad is NOT what fixes an unaligned tail (2026-12-16); narrate.aligner()
 does (2026-12-22: default beams first, a tail re-align, years read as spoken). Words it still can't find are placed
 over the speech by fill(), listed in timings.json "guessed" and printed: check those captions.
 """

@@ -3,7 +3,7 @@
 
     python make_video.py thumbnail <name>                          saved settings, else the best frame + auto layout
     python make_video.py thumbnail <name> --auto                   pick the best frame again (ignores the saved time)
-    python make_video.py thumbnail <name> --at 12.4 --text "Over the MOON"
+    python make_video.py thumbnail <name> --at 12.4 --text "The BIG Day"
     python make_video.py thumbnail <name> --pos middle --accent red --zoom 1      (--zoom 1 = no zoom)
     python make_video.py thumbnail <name> --text ""                no title, just the frame
     python make_video.py thumbnail <name> --sheet                  the 12 best frames as finished thumbnails, ranked
@@ -24,7 +24,7 @@ leaves free. Colours get a small saturation / contrast push; a soft vignette sit
 
 Title look: heavy rounded font (Fredoka Bold, else Montserrat 900), white, thick black outline and a drop shadow,
 auto-sized to fill ~88% of the width in at most 3 lines. Words written in ALL CAPS in the title get the accent colour
-("Over the MOON" -> MOON in yellow). The whole title is drawn upper case.
+("The BIG Day" -> BIG in yellow). The whole title is drawn upper case.
 
 The settings used are saved in upload.json (thumb_t, thumb_text, thumb_pos, thumb_accent, thumb_zoom), so the dashboard
 and a re-run without options make the same thumbnail again.

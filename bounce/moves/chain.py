@@ -1,4 +1,4 @@
-"""Hanging chains, ankle grabs, tethers (ropes) and couch seats (Over the Moon, 2026-12-15).
+"""Hanging chains, ankle grabs, tethers (ropes) and couch seats (2026-12-15).
 
 Used by tools/plan_story.py (verbs grab_ankle / let_go / scoot, beat keys "chain" and "tether"):
 
@@ -366,7 +366,7 @@ class Tether:
 
     def __init__(self, S, actor, anchor, length=4.0, t_snap=None, split=0.55, prop_box=None, color="#d32f2f",
                  radius=0.07, n=26, handles=True, end="waist", t_show=None):
-        """end: "waist" (default) or "rhand" / "lhand" (Don't Stay Up: a cord to a plug in the fist; no length
+        """end: "waist" (default) or "rhand" / "lhand" (e.g. a cord to a plug in the fist; no length
         clamp, the rope just follows the hand). t_show: the rope is not drawn before this time."""
         self.S, self.a, self.A = S, actor, tuple(anchor)
         self.L, self.t_snap, self.split = float(length), t_snap, split

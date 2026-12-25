@@ -1,4 +1,4 @@
-"""living_room: a cosy living room on Christmas morning (saved set; metadata in living_room.json). Over the Moon,
+"""living_room: a cosy living room on Christmas morning (saved set; metadata in living_room.json).
 2026-12-15.
 
 Room for the red couch in the middle facing the camera (place it per beat as a plan prop at (0, -2): seats and the
@@ -9,7 +9,7 @@ low cameras looking up keep it (Bea bonks her head on it). Every wall is a cutaw
 
 Night looks (lk "windows": "night", e.g. cozy_night): a night window card (stars, moon, snowy roofs), the ceiling
 light low; the tree lights and the fire keep their full glow. `living_room_doorway` (setlib/living_room_doorway.py)
-= build(..., doorway=True) (Don't Stay Up, 2026-12-17): the window narrowed to 5 wide at x +3 and a kitchen doorway
+= build(..., doorway=True) (2026-12-17): the window narrowed to 5 wide at x +3 and a kitchen doorway
 3.4 x 8.8 at x -4.6 in the back wall, with a tiled kitchen nook behind it (a cabinet, room for a statue at about
 (-4.6, -15)).
 """
@@ -72,7 +72,7 @@ def build(rng, lk, doorway=False, fogg=False):
         B.box((wx, Y0 + 0.3, wz), (ww + 0.6, 0.25, wh + 0.6), trim)
         if nightwin:
             NK.window_card(B, (wx, Y0 + 0.43, wz), ww, wh, (0, 1, 0), seed=6, stars=12,
-                           tower=bool((lk or {}).get("tower_window")))   # LEAP Year: the gold clock tower
+                           tower=bool((lk or {}).get("tower_window")))   # the gold clock tower
         else:
             for k, (c, e) in enumerate((("#f7b6c2", 1.5), ("#d9b8e0", 1.4), ("#9dbbee", 1.4))):  # pink low, blue high
                 B.box((wx, Y0 + 0.44, wz - wh / 2 + wh / 6 + k * wh / 3), (ww, 0.08, wh / 3 + 0.02),
@@ -152,7 +152,7 @@ def build(rng, lk, doorway=False, fogg=False):
 
     C = Batch("lr_ceiling")
     C.box((0, 0, H + 0.2), (X1 - X0 + 60, Y1 - Y0 + 60, 0.4), mat("lr_ceiling", "#fbf6ee", 0.8))
-    if not fogg:          # LEAP Year: no fixture in Fogg's room: the giant's hand bursts the ceiling right there
+    if not fogg:          # no fixture in Fogg's room: the giant's hand bursts the ceiling right there
         C.cone((0, -2.0, H - 0.3), 1.4, 0.5, 0.3, emit_mat("lr_light", "#ffe6b8", 1.0 if nightwin else 3.0),
                sides=12)
     cutaway(C.build(shadows=False), (0, 0, H), (0, 0, -1))
@@ -184,7 +184,7 @@ FOGG_TV = (-6.4, -1.2)                       # fogg_room: the TV's centre (x, y)
 
 
 def _fogg_dressing(rng):
-    """fogg_room (LEAP Year, 2026-12-22): Mr. Fogg's lonely living room instead of the Christmas dressing: a small
+    """fogg_room (2026-12-22): Mr. Fogg's lonely living room instead of the Christmas dressing: a small
     old TV on a stand screen-right (its screen faces +x, toward the armchair at (0, -2), blue glow), a tall bookshelf
     in the screen-left back corner where the tree was, a coat rack by it. The armchair is a plan prop like the
     couch: {"prop": "armchair:olive", "pos": [0, -2]}."""
