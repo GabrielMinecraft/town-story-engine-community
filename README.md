@@ -145,7 +145,7 @@ At the bottom of the side bar:
 | voice | **Microsoft voices** via edge-tts: free, no account | **Kokoro**: free, offline, runs on your PC · **ElevenLabs**: best quality, free plan ~10 min/month, then paid |
 | music | a soft background bed is made for you | drop free instrumentals in `assets/music/` and every video uses them (free: YouTube Audio Library, pixabay.com/music) |
 | drawing the video | **Blender** (free) | |
-| characters | 63 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
+| characters | 34 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
 
 Change the voice on the dashboard's **Settings** page, or ask Claude (*"use a girl's voice"*, *"switch to
 Kokoro"*). Both write `settings.json`. Keys you add (ElevenLabs, Roblox) go in `keys.env`, which never leaves your
