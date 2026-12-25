@@ -31,9 +31,9 @@ def save(name, a, peak=0.9, fade=0.01):
     w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
 
 
-def leap_year_sfx(bsb):
+def party_sfx(bsb):
     """2026-12-22: "Party horn" #1 / #3 / #5 (1553, 1555, 1557) -> party_horn_0..2, and the loudest 1.6 s
-    of "Mobile Vibrator in a Hand" (1035) -> phone_buzz, and a muffled far crowd roar -> crowd_far_0..1. Run alone: build_sfx_lib.py --leap <bigsoundbank_mp3_dir>."""
+    of "Mobile Vibrator in a Hand" (1035) -> phone_buzz, and a muffled far crowd roar -> crowd_far_0..1. Run alone: build_sfx_lib.py --party <bigsoundbank_mp3_dir>."""
     for i, n in enumerate(("1553", "1555", "1557")):
         save("party_horn_%d" % i, load(os.path.join(bsb, n + ".mp3")), peak=0.85)
     a = load(os.path.join(bsb, "1035.mp3"), af="highpass=f=60")
@@ -53,8 +53,8 @@ def ken(pattern):
     return sorted(glob.glob(os.path.join(KEN, "**", pattern), recursive=True))
 
 
-if KEN == "--leap":                                  # only the 2026-12-22 additions
-    leap_year_sfx(BSB)
+if KEN == "--party":                                 # only the 2026-12-22 additions (party horns, phone, crowd)
+    party_sfx(BSB)
     sys.exit(0)
 
 # --- one-shots (numbered variants: name_0, name_1 ... the mixer picks at random) -----------------------------
@@ -96,7 +96,7 @@ c = np.concatenate([[0], np.cumsum(a * a)])
 e = c[3 * SR:] - c[:-3 * SR]
 i = int(np.argmax(e[SR:-SR])) + SR
 save("flies", a[i:i + 3 * SR] * np.sin(np.linspace(0, np.pi, 3 * SR)) ** 0.5, peak=0.7, fade=0.3)
-leap_year_sfx(BSB)
+party_sfx(BSB)
 
 # --- ambience beds (40 s loops, faded ends; mixer loops and crossfades) -----------------------------------------
 AMB = {

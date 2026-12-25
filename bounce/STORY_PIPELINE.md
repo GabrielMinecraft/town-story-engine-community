@@ -1113,7 +1113,7 @@ A camera that travels with something that moves, and people whose eyes follow it
   `dips.json`, audio_tools/mix.py cuts the bed). For the one big moment: the slam, the giant's step, the reveal
   pop. Uppercuts, high kicks and knockouts do it by themselves (Fight kit). Use it sparingly: three in a minute and
   the music sounds broken.
-- **Sounds (CC0 BigSoundBank, `build_sfx_lib.py --leap <dir>`):** `party_horn_0..2`, `phone_buzz`, `crowd_far_0..1`
+- **Sounds (CC0 BigSoundBank, `build_sfx_lib.py --party <dir>`):** `party_horn_0..2`, `phone_buzz`, `crowd_far_0..1`
   (a muffled distant crowd roar).
 - **Test:** `SET=fogg_room|night_aerial python bounce/run.py bounce/scenes/settest.py --fps 24 --sheet-only`.
 
