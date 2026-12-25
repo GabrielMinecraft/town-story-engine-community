@@ -180,6 +180,7 @@ python make_video.py preview my_video               quick look
 python make_video.py final my_video                 full quality
 python make_video.py final my_video --fast          full size, lighter lighting (much faster with no GPU)
 python make_video.py verify my_video                check the out.mp4 file (runs by itself after final)
+python make_video.py pacing my_video                how the video is timed, on one sheet (also on the dashboard)
 python make_video.py post my_video                  redo only the colour, captions and sound mix
 python make_video.py thumbnail my_video --auto      thumbnail.jpg from the best frame
 python make_video.py dub my_video_es                translated copy (needs beats_es.json)

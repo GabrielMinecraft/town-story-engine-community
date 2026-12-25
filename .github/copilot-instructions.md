@@ -18,6 +18,7 @@ python make_video.py preview <name>                low-res render + contact shee
 python make_video.py final <name>                  1080x1920 -> bounce/clips/<name>/out.mp4
 python make_video.py final <name> --fast           1080x1920, preview lighting (much faster without a GPU)
 python make_video.py verify <name>                 out.mp4 file check (runs after final): must report 0
+python make_video.py pacing <name>                 pacing report (shots, cuts vs words, hook, sound, captions)
 python new_character.py <name> --like <x> ...      new character (see CHARACTERS.md)
 ```
 

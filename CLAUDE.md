@@ -163,6 +163,8 @@ python make_video.py preview <name>                  quick low-res render + cont
 python make_video.py final <name>                    full 1080x1920 -> bounce/clips/<name>/out.mp4
 python make_video.py final <name> --fast             same size, preview lighting: several times faster without a GPU
 python make_video.py verify <name>                   checks the out.mp4 file (runs by itself after final): must be 0
+python make_video.py pacing <name>                   how it's timed: shots, cut rate, cuts vs words, hook, sound,
+                                                     captions + flags -> pacing.json / pacing.jpg (no Blender)
 python make_video.py dashboard                       local review page (http://127.0.0.1:8765): a "What needs
                                                      you" home page; per video a "your turn" card, the player
                                                      with a beat strip, and Beats / Notes & approvals / Script &
@@ -278,7 +280,8 @@ pick on purpose with `python -m rbx.model <id>` (only the ones you actually use)
 | `bounce/tools/plan_story.py` | plan.json format (docstring) -> animated segments |
 | `bounce/scenes/*test.py` | test scenes: one contact sheet checking a set, prop, creature, body, FX or kit (what to look for is in each docstring; STORY_PIPELINE names the one for each kit). Run one: `python bounce/run.py bounce/scenes/<x>test.py --fps 24 --sheet-only` (some take `SET=` / `ONLY=` / `FX=`) |
 | `bounce/render/`, `bounce/render/setlib/` | sets (built-in and saved) |
-| `tools/verify.py` | the out.mp4 file check (size, fps, sound, length, loudness, edited since the render) |
+| `tools/verify.py` | the out.mp4 file check (size, fps, sound, length, loudness, edited since the render; `changed_after()` is shared with pacing) |
+| `tools/pacing.py`, `tools/pacing_sheet.py` | the pacing report (`make_video.py pacing`, the dashboard's Pictures tab, `POST /api/pacing/<name>`): cuts rebuilt from plan.json like `check` (they match the rendered cuts), where they land on the words, cut rate, the hook (`_hook_action` over 1-3 s), sfx vs cuts, voice gaps, captions from `post.spoken_captions` (the same function story_render burns in); flags vs the house style; warns when the plan changed after the render -> `pacing.json` + `pacing.jpg` |
 | `bounce/core/fx.py`, `bounce/render/fxlib.py` | weather (snow, rain): plan.json `"fx"`, see STORY_PIPELINE "Weather" |
 | `examples/demo/` | the smallest complete example (script.txt + plan.json) |
 | `assets/` | characters, set models, sounds, textures, fonts |
