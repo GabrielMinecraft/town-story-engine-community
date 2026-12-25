@@ -188,6 +188,10 @@ in double quotes, so use single quotes there.)
 Then confirm with `git log --format=%s -3` and `git status -sb`, and tell the user what you committed, how you split
 it, and that nothing is pushed.
 
+**Commit on a branch, not on `main`.** Changes reach `main` through a pull request (CLAUDE.md, "Commits"),
+so if you're on `main`, first `git switch -c feat/<short-name>` (or `fix/`, `docs/`) and commit there. When the user
+asks to push: push the branch, `gh pr create`, wait for `checks`, merge with `gh pr merge --merge --delete-branch`.
+
 ## 5. Rewording and fixing up
 
 Only ever rewrite **unpushed** history. Check `git status -sb` right before: if it says `ahead N`, those N commits
