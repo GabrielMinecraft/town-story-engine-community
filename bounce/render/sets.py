@@ -2307,6 +2307,100 @@ def _ease_out(u):
     return 1 - (1 - u) ** 3
 
 
+# ------------------------------------------------------------------ ice bursts (pearbearr's fork)
+_ICE_MATS = {}
+
+
+def _ice_mats():
+    if not _ICE_MATS:
+        cry = emit_mat("ice_crystal", "#e4f7ff", 5.0)
+        chunk = mat("ice_chunk", "#bfe8ff", rough=0.08, emit=0.0, spec=0.9)
+        b = chunk.node_tree.nodes["Principled BSDF"]
+        b.inputs["Alpha"].default_value = 0.78
+        b.inputs["Emission Color"].default_value = hexcol("#d8f3ff")
+        b.inputs["Emission Strength"].default_value = 0.55
+        try:
+            chunk.surface_render_method = "BLENDED"
+        except Exception:
+            pass
+        me = bpy.data.meshes.new("ice_cube")
+        s = 0.5
+        v = [(-s, -s, -s), (s, -s, -s), (s, s, -s), (-s, s, -s), (-s, -s, s), (s, -s, s), (s, s, s), (-s, s, s)]
+        me.from_pydata(v, [], [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        me.materials.append(chunk)
+        dm = bpy.data.meshes.new("ice_diamond")         # a long octahedron: a frost crystal
+        dv = [(0, 0, 1), (0, 0, -1), (0.32, 0, 0), (-0.32, 0, 0), (0, 0.32, 0), (0, -0.32, 0)]
+        dm.from_pydata(dv, [], [(0, 2, 4), (0, 4, 3), (0, 3, 5), (0, 5, 2), (1, 4, 2), (1, 3, 4), (1, 5, 3), (1, 2, 5)])
+        dm.materials.append(cry)
+        _ICE_MATS.update(cube=me, diamond=dm)
+    return _ICE_MATS
+
+
+def _ice_burst(e, f0, fps, rng, kind):
+    """frost: crystals flash out of the body and fade (someone freezes solid). shatter: ice chunks burst off the
+    body, tumble, land on the floor and melt away (someone thaws). pos = the person's feet; h = body height."""
+    M = _ice_mats()
+    px, py, pz = e["pos"]
+    h = e.get("h", 5.0)
+    scale = e.get("scale", 1.0)
+    if kind == "frost":
+        n = e.get("n", 14)
+        dur = max(6, int(round(e.get("dur", 0.55) * fps)))
+        for i in range(n):
+            ob = _link(bpy.data.objects.new("frost", M["diamond"]))
+            ob.visible_shadow = False
+            a = 2 * math.pi * i / n + rng.uniform(-0.4, 0.4)
+            z = pz + rng.uniform(0.3, h)
+            p0 = Vector((px + math.cos(a) * 0.9, py + math.sin(a) * 0.6, z))
+            p1 = p0 + Vector((math.cos(a), math.sin(a), rng.uniform(-0.1, 0.5))) * rng.uniform(1.0, 2.2) * scale
+            rot = (rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), a)
+            sz = rng.uniform(0.22, 0.42) * scale
+            _key_life(ob, f0, f0 + dur)
+            for f in range(f0, f0 + dur + 1):
+                u = (f - f0) / dur
+                ob.location = p0.lerp(p1, _ease_out(u))
+                ob.rotation_euler = (rot[0], rot[1] + u * 1.5, rot[2])
+                s = sz * min(1.0, 0.3 + u / 0.15) * (1.0 if u < 0.5 else max(0.0, 1 - (u - 0.5) / 0.5))
+                ob.scale = (s, s, s)
+                ob.keyframe_insert("location", frame=f)
+                ob.keyframe_insert("rotation_euler", frame=f)
+                ob.keyframe_insert("scale", frame=f)
+        return
+    n = e.get("n", 18)
+    g = 34.0
+    nf = max(8, int(round(e.get("dur", 1.0) * fps)))
+    for i in range(n):
+        ob = _link(bpy.data.objects.new("shard", M["cube"]))
+        ob.visible_shadow = False
+        a = 2 * math.pi * i / n + rng.uniform(-0.35, 0.35)
+        z0 = pz + rng.uniform(0.4, h)
+        p = Vector((px + math.cos(a) * 0.8, py + math.sin(a) * 0.5, z0))
+        v = Vector((math.cos(a) * rng.uniform(3.0, 7.5), math.sin(a) * rng.uniform(3.0, 7.5),
+                    rng.uniform(1.5, 7.0))) * scale
+        spin = Vector((rng.uniform(-9, 9), rng.uniform(-9, 9), rng.uniform(-6, 6)))
+        sz = rng.uniform(0.22, 0.55) * scale
+        dims = (sz * rng.uniform(0.7, 1.3), sz * rng.uniform(0.7, 1.3), sz * rng.uniform(0.7, 1.3))
+        _key_life(ob, f0, f0 + nf)
+        rest, last_rot = None, (0.0, 0.0, 0.0)
+        for j in range(nf + 1):
+            t = j / fps
+            if rest is None:
+                q = p + v * t + Vector((0, 0, -0.5 * g * t * t))
+                if q.z < pz + dims[2] * 0.5 and t > 0.05:
+                    rest = Vector((q.x, q.y, pz + dims[2] * 0.5))
+            if rest is not None:
+                q = rest                                           # lying still on the floor
+            else:
+                last_rot = tuple(spin * t)
+            melt = 1.0 if j < nf * 0.6 else max(0.0, 1 - (j - nf * 0.6) / (nf * 0.4))
+            ob.location = q
+            ob.rotation_euler = last_rot
+            ob.scale = (dims[0] * melt, dims[1] * melt, dims[2] * melt)
+            ob.keyframe_insert("location", frame=f0 + j)
+            ob.keyframe_insert("rotation_euler", frame=f0 + j)
+            ob.keyframe_insert("scale", frame=f0 + j)
+
+
 def build_effects(data):
     fps = data["fps"]
     rng = random.Random(3)
@@ -2482,6 +2576,8 @@ def build_effects(data):
             _build_firework(e, fps, f0, rng)
         elif kind == "zzz":
             _build_zzz(e, fps, f0, rng)
+        elif kind in ("frost", "shatter"):           # ice: freezing solid / bursting free (pearbearr's fork)
+            _ice_burst(e, f0, fps, rng, kind)
         elif kind == "impact":
             nlines = e.get("n", 7)
             rad = e.get("radius", 1.6)

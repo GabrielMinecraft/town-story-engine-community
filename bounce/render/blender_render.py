@@ -271,6 +271,105 @@ for aname, cuts in (data.get("erased") or {}).items():
         rigs[aname]["collection"].objects.link(short)
         ERASED.setdefault(aname, []).append((limb, short, t0))
 
+# head flames (plan "flames", verbs flame / flicker / hat_off / hat_on; negro0935's fork): a glowing teardrop on top
+# of the head, sized by the baked "flame"; "hat" 0 hides the hats so the flame sits on the hair
+FLAMES = {}
+HAT_WORDS = ("beanie", "hat", "cap", "helmet", "hood", "crown")
+
+
+def _flame_mesh():
+    import bmesh
+    me = bpy.data.meshes.new("flame_drop")
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=12, radius=1.0)
+    for v in bm.verts:                       # teardrop: round bottom, pointed top, base at z = 0
+        z = v.co.z
+        if z > 0:
+            k = (1 - z) ** 1.4
+            v.co.x *= k
+            v.co.y *= k
+            v.co.z = z * 2.4
+        v.co.z += 1.0
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    return me
+
+
+def _flame_kit(aname, rig):
+    from mathutils import Matrix as _M
+    bpy.context.view_layer.update()
+    head = rig["parts"].get("Head")
+    if head is None:
+        return
+    hb = [head.matrix_world @ Vector(c) for c in head.bound_box]
+    cx, cy = sum(c.x for c in hb) / 8, sum(c.y for c in hb) / 8
+    hz1 = max(c.z for c in hb)
+    top_all, top_bare, hats = hz1, hz1, []
+    for ob in rig["collection"].objects:
+        if ob.type != "MESH" or ob.parent is not head:
+            continue
+        z1 = max((ob.matrix_world @ Vector(c)).z for c in ob.bound_box)
+        is_hat = any(w in ob.name.lower() for w in HAT_WORDS)
+        if is_hat:
+            hats.append(ob)
+        top_all = max(top_all, z1)
+        if not is_hat:
+            top_bare = max(top_bare, z1)
+    top_all, top_bare = min(top_all, hz1 + 1.6), min(top_bare, hz1 + 1.6)
+    me = bpy.data.meshes["flame_drop"] if "flame_drop" in bpy.data.meshes else _flame_mesh()
+    outer_m = bsets.emit_mat("flame_outer", "#ff4a00", 3.2, alpha=0.75)
+    inner_m = bsets.emit_mat("flame_inner", "#ffd84a", 5.0)
+    if not me.materials:
+        me.materials.append(outer_m)
+    piv = bpy.data.objects.new("%s_flamepiv" % aname, None)
+    scene.collection.objects.link(piv)
+    piv.parent = head
+    piv.matrix_world = _M.Translation((cx, cy, top_all - 0.25))
+    root = bpy.data.objects.new("%s_flame" % aname, None)
+    scene.collection.objects.link(root)
+    root.parent = piv
+    objs = []
+    for nm, m, sc, z in (("outer", outer_m, (0.48, 0.48, 0.68), 0.0), ("inner", inner_m, (0.26, 0.26, 0.4), 0.02)):
+        o = bpy.data.objects.new("%s_flame_%s" % (aname, nm), me)
+        scene.collection.objects.link(o)
+        o.material_slots[0].link = "OBJECT"
+        o.material_slots[0].material = m
+        o.parent = root
+        o.location = (0, 0, z)
+        o.scale = sc
+        o.visible_shadow = False
+        objs.append(o)
+    FLAMES[aname] = dict(root=root, objs=objs, hats=hats, drop=top_all - top_bare,
+                         phase=(sum(map(ord, aname)) % 97) / 9.7)
+
+
+def _flame_update(name, st, vis, t_now):
+    k = FLAMES[name]
+    v = st.get("flame", data.get("flames") or 0.0)
+    hat = st.get("hat", 1)
+    for o in k["hats"]:
+        o.hide_render = (not vis) or not hat
+    ph = k["phase"]
+    wob = 1.0 + 0.09 * math.sin(t_now * 15.0 + ph) + 0.06 * math.sin(t_now * 23.0 + 2 * ph)
+    w = max(0.001, v ** 0.6) * (1.0 + 0.05 * math.sin(t_now * 19.0 + ph))
+    k["root"].scale = (w, w, max(0.001, v) * wob)
+    k["root"].location = (0, 0, -k["drop"] if not hat else 0.0)
+    k["root"].rotation_euler = (math.radians(4 * math.sin(t_now * 11 + ph)), math.radians(5 * math.sin(t_now * 7 + ph)), 0)
+    for o in k["objs"]:
+        o.hide_render = (not vis) or v <= 0.02
+
+
+if data.get("flames") is not None or any("flame" in st for fr in frames for st in fr["actors"].values()):
+    for aname, rig in rigs.items():
+        _flame_kit(aname, rig)
+else:
+    for aname, rig in rigs.items():           # hats can come off without flames too
+        if any("hat" in fr["actors"].get(aname, {}) for fr in frames):
+            _flame_kit(aname, rig)
+            data.setdefault("_noflame", set()).add(aname)
+
 # a second pair of arms (plan verb "extra_arms", core/extra_arms.py; Mauuuu111's fork)
 EXTRA_ARMS = {}
 for aname, rig in rigs.items():
@@ -1641,6 +1740,8 @@ def _apply_frame(scn, *_):
             _bug_update(name, st, vis, t_now)
         if name in EXTRA_ARMS:
             EXTRA_ARMS[name].show(st["extra_arms"], vis)
+        if name in FLAMES:
+            _flame_update(name, dict(st, flame=0.0) if name in data.get("_noflame", ()) else st, vis, t_now)
         if name in ORBS:
             _orb_update(name, st, vis, t_now)
         if name in FIRES:

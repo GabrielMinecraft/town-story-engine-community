@@ -336,6 +336,18 @@ PROPS.update({
     "gingerbread_burnt": dict(size=(1.3, 0.15, 1.35), hand=True),
     "snow_globe":   dict(size=(1.1, 1.1, 1.5), hand=True),
     "snow_globe_shaken": dict(size=(1.1, 1.1, 1.5), hand=True),  # the same, a blizzard inside
+    # fork review round 2, batch 5: Mauuuu111, philmmmm-maker, arnavbisht1115-cmyk, pearbearr, negro0935
+    "police_car":   dict(size=(6.0, 13.2, 5.0)),                 # nose to +y, a glowing light bar
+    "police_radio": dict(size=(1.5, 0.9, 4.5), hand=True),
+    "window_broken": dict(size=(7.0, 0.6, 8.5)),                 # a wall panel with a smashed pane, shards
+    "rain_cloud":   dict(size=(4.0, 2.4, 2.4)),                  # base at z 0; the rain hangs 4.6 below it
+    "umbrella":     dict(size=(3.8, 3.8, 4.1), hand=True, grip=(0.0, -0.3, -1.7)),
+    "red_door":     dict(size=(4.4, 0.55, 6.2)),
+    "server_screen": dict(size=(4.0, 1.0, 3.9)),
+    "clock_hand_min": dict(size=(0.4, 1.1, 7.9)),                # turns about its root (path pitch)
+    "clock_hand_hr": dict(size=(0.4, 1.9, 5.8)),
+    "light_switch": dict(size=(1.1, 0.5, 1.6)),                  # z = its centre; on a back wall
+    "light_switch_off": dict(size=(1.1, 0.5, 1.6)),
 })
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 # See-through props: glass, bars. The shot check looks through them instead of calling them a wall in front of the

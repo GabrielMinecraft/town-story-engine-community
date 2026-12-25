@@ -60,6 +60,7 @@ CREATURES = [
     "donkey", "donkey:scarf:snow", "doodle_dog", "stickman", "dragon", "potato_cat", "pigeon:hat",
     "moss_bear", "paper_moth", "glass_tiger", "storm_jelly", "magnet_giant", "dog:shadow",
     "trex", "trex:open", "stego", "longneck", "ghost", "ghost:sad:cap:#2563eb", "snowman", "snowman:evil", "snowman:melt:nohat", "dog:talk",   # round 2
+    "gift_kid", "bow_kid:#2563eb:#facc15", "cookie_kid:cap:#16a34a",   # round 2, batch 5
 ]
 # prop specs drawn besides the plain builders (proplib.OPTS: name:variant:H:MM; the colour rule shows at 12:00 / 7:40)
 PROP_VARIANTS = [
