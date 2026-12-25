@@ -38,7 +38,7 @@
   --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
   --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;--hw:650;--hs:-.015em;
   --bg:#f5f6f8;--rail:#fff;--surface:#fff;--surface2:#f3f4f7;--surface3:#e8eaef;--border:#e2e5ea;--border2:#cfd4dc;
-  --sunk:#f1f3f6;--field:#fff;--text:#141821;--dim:#5b6475;--faint:#646c7d;
+  --sunk:#f1f3f6;--field:#fff;--text:#141821;--dim:#5b6475;--faint:#616a7b;
   --accent:#c2410c;--accent2:#9a3412;--accent-ink:#fff;--accent-soft:rgba(194,65,12,.09);
   --ok:#12805c;--ok-soft:rgba(18,128,92,.1);--warn:#9a5b00;--warn-soft:rgba(154,91,0,.1);
   --bad:#d1293d;--bad-soft:rgba(209,41,61,.08);--info:#2563eb;--info-soft:rgba(37,99,235,.08);--note-ink:#b45309;
