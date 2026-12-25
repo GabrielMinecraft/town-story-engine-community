@@ -393,7 +393,41 @@ def detail(name, ledger):
     d["beats"] = beats_detail(name)
     d["redo"] = redo_info(name) if d["beats"].get("beats") else dict(ok=False, quality=None, reason="")
     d["can_preview"] = bool(find(name, "story.py") and find(name, "timings.json") and find(name, "audio/vo.wav"))
+    d["pacing"] = pacing_info(name)
     return d
+
+
+def pacing_info(name):
+    """The pacing report (tools/pacing.py) for the video page: its sheet, flags and summary, whether it can be made
+    (a clip in bounce/clips with plan.json + timings.json) and whether it is older than the plan or the render."""
+    clip = os.path.join(BASES[0], name)                   # bounce/clips: what make_video.py pacing reads
+    can = os.path.exists(os.path.join(clip, "plan.json")) and os.path.exists(os.path.join(clip, "timings.json"))
+    jp, sp = os.path.join(clip, "pacing.json"), os.path.join(clip, "pacing.jpg")
+    out = dict(can=can, sheet=url_for(sp) if os.path.exists(sp) else None, made=None)
+    if os.path.exists(jp):
+        try:
+            r = json.load(open(jp, encoding="utf8"))
+        except (OSError, ValueError):
+            return out
+        t = os.path.getmtime(jp)
+        out.update(made=int(t), flags=r.get("flags", []), changed_after_render=r.get("changed_after_render", []),
+                   rendered=r.get("rendered"), stats=r.get("shot_stats", {}), first_cut=(r.get("hook") or {}).get(
+                       "first_cut"), seconds=r.get("seconds"),
+                   old=any(os.path.exists(os.path.join(clip, f)) and os.path.getmtime(os.path.join(clip, f)) > t + 1
+                           for f in ("plan.json", "timings.json", "out.mp4")))
+        out["stats"].pop("longest", None)
+    return out
+
+
+def run_pacing(name):
+    """`make_video.py pacing <name>` (a few seconds: no Blender) -> pacing_info, plus the output if it failed."""
+    p = subprocess.run([sys.executable, os.path.join(ROOT, "make_video.py"), "pacing", name], cwd=ROOT,
+                       capture_output=True, text=True, encoding="utf8", errors="replace", timeout=300,
+                       env=dict(os.environ, PYTHONIOENCODING="utf8"))
+    r = pacing_info(name)
+    if p.returncode:
+        r["error"] = (p.stdout + p.stderr).strip()[-2000:] or "pacing failed"
+    return r
 
 
 _usage_cache = {}
@@ -2521,6 +2555,11 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 return self._send(400, "bad request")
             return self._json(r)
+        m = re.match(r"^/api/pacing/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
+        if m:
+            if m.group(1) not in video_names() or not pacing_info(m.group(1))["can"]:
+                return self._send(404, "no such video, or it has no plan.json + timings.json yet")
+            return self._json(run_pacing(m.group(1)))
         m = re.match(r"^/api/check/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
         if not m or m.group(1) not in video_names():
             return self._send(404, "no such video")

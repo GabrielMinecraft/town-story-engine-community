@@ -125,6 +125,7 @@ async function show(name,keep,to){
   if(v.sets_sheet) pane.pictures+=`<section id="s-sets"><h3>Sets &amp; props</h3><p class="note">The places, creatures and props built for this video
     (front / wide / back views of each set; a grey stand-in shows the scale). Click to enlarge.</p>
     <img class="big" data-single="${v.sets_sheet}" src="${v.sets_sheet}" alt="sets sheet"></section>`;
+  pane.pictures+=pacingHtml(v);                     // one page that sums up the timing, so above the storyboard
   if(v.sheets.length) pane.pictures+=`<section id="s-board"><div class="sh"><h3>Storyboard <span class="n">${v.sheets.length} sheets</span></h3></div>
     <div class="sheets">${v.sheets.map((s,i)=>`<img loading="lazy" data-i="${i}" src="${s}" alt="storyboard sheet ${i+1}">`).join("")}</div></section>`;
   pane.upload+=uploadHtml(v);
@@ -208,6 +209,7 @@ async function show(name,keep,to){
   if($("#tocompare")) $("#tocompare").onclick=e=>{e.preventDefault(); const d=$("#s-compare"); if(d){d.open=true; flash(d.closest("section"))}};
   document.querySelectorAll(".sheets img").forEach(img=>img.onclick=()=>{S.gallery=v.sheets;S.caps=[];openLb(+img.dataset.i)});
   document.querySelectorAll("img[data-single]").forEach(img=>img.onclick=()=>{S.gallery=[img.dataset.single];openLb(0)});
+  if($("#pacebtn")) $("#pacebtn").onclick=()=>runPacing(name);
   document.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();
     const [tab,id]=STAGE_GO[a.dataset.go]||[], el=document.getElementById(B.beats||a.dataset.go!=="plan"?id:"s-plan");
     if(tab&&!el&&document.querySelector(`.vtabs [data-tab="${tab}"]`)) return setTab(tab);
@@ -309,6 +311,34 @@ async function runCheck(name,start){
   checkT=setTimeout(()=>runCheck(name,false),1000);
 }
 let checkWas=null;
+// ---- pacing report (tools/pacing.py): shot lengths, cut rate, the hook, sound and captions on one sheet
+function pacingHtml(v){
+  const p=v.pacing; if(!p||(!p.can&&!p.sheet)) return "";
+  const st=p.stats||{}, fl=p.flags||[], ch=p.changed_after_render||[];
+  const sum=p.made?`${st.count} shots &middot; ${st.per_s} a second &middot; median ${st.median} s${p.first_cut!=null?` &middot; first cut ${p.first_cut.toFixed(2)} s`:""}`:"";
+  const warn=!p.made?"":ch.length?`Made from a plan that changed after the render (${esc(ch.join(", "))}): it describes the plan, not the video on disk.`
+    :p.rendered===false?"Not rendered yet: it describes the plan."
+    :p.old?"The plan, voice or video changed since this report was made: make it again.":"";
+  return `<section id="s-pacing"><div class="sh"><h3>Pacing ${sum?`<span class="n">${sum}</span>`:""}</h3></div>
+    <p class="note">How the video is timed: every shot (a thumbnail each), where the cuts land on the words, the voice,
+    captions and sound effects, and anything off the house style. Built from plan.json in a few seconds, no render.</p>
+    ${warn?`<p class="note" style="color:var(--warn)">${warn}</p>`:""}
+    ${p.made?(fl.length?`<ul class="pflags">${fl.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`
+      :`<p class="note" style="color:var(--ok)">${ic("check",13)} No flags: in the house style.</p>`):""}
+    ${p.sheet?`<img class="big" data-single="${p.sheet}" src="${p.sheet}" alt="pacing sheet: a timeline of the shots, cuts, voice, captions and sound">`:""}
+    ${p.can?`<p><button class="sm ghost" id="pacebtn">${p.made?"Make it again":"Make the pacing report"}</button> <span id="paceout" role="status"></span></p>`:""}</section>`;
+}
+async function runPacing(name){
+  const b=$("#pacebtn"), o=$("#paceout"); if(!b) return;
+  b.disabled=true; b.textContent="Measuring..."; o.textContent="";
+  let r;
+  try{r=await (await fetch("/api/pacing/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1"}})).json()}
+  catch(e){b.disabled=false; b.textContent="Try again"; o.textContent="failed: "+e; return}
+  if(S.current!==name) return;
+  if(r.error){b.disabled=false; b.textContent="Try again"; o.innerHTML=`<pre>${esc(r.error)}</pre>`; return}
+  await show(name,true);
+  const s=$("#s-pacing"); if(s) s.scrollIntoView({behavior:smooth()});
+}
 let progT=null, wasActive=false;
 // the render progress bar, readable by screen readers (a progressbar with its percent)
 const bar=(pct,label)=>`<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(label)}"><i style="width:${pct}%"></i></div>`;
