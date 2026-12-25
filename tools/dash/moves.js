@@ -1,7 +1,9 @@
-// The Moves page: every plan.json verb, pose, loop, face, shot option and beat key (tools/moves.py).
+// The Moves page: every plan.json verb, pose, loop, face, shot option and beat key (tools/moves.py). The only place
+// faces and poses are shown (Assets sends its old links here); a pose's pictures can be redrawn from its card.
 
 import {S, $, esc, ic, setNav} from "./core.js";
 import {renderList} from "./list.js";
+import {openLb} from "./lightbox.js";
 
 // ------------------------------------------------ moves: every plan.json action, pose, shot option (tools/moves.py)
 // The names come from the engine's code, the examples from the videos' own plan.json files. Search runs over every
@@ -33,12 +35,20 @@ function mvSection(tab,q){
     const pick=tab==="faces"&&D.face_styles&&D.face_styles.length&&!q?`<p class="note" style="margin:0 0 12px">Show the faces as drawn for
       <select id="mvfs"><option value="">everyone (the shared faces)</option>${D.face_styles.map(s=>`<option value="${esc(s.key)}" ${s.key===faceStyle?"selected":""}>${esc(s.label)}</option>`).join("")}</select>.
       Same names everywhere; a beat gets the character's own <code>faces/</code> first, then the plan's <code>"face_set"</code>, then the shared ones.</p>`:"";
-    return pick+`<div class="mvpics ${tab==="faces"?"small":""}">${xs.map(x=>{
+    const nmiss=tab==="poses"?D.poses.filter(p=>!p.pic).length:0;
+    const bar=q||tab!=="poses"?"":`<p class="note mvbar">Each pose is drawn by the engine on a stand-in character.
+        ${nmiss?`<b>${nmiss}</b> ${nmiss>1?"have":"has"} no picture yet.`:`${ic("check",13)} Every pose has a picture.`}
+        ${nmiss?`<button class="sm" data-drawmissing ${mvDrawing?"disabled":""}>${ic("redo",12)} ${mvDrawing==="*"?"Drawing...":"Draw missing pictures"}</button>`:""}</p>`;
+    return bar+pick+`<div class="mvpics ${tab==="faces"?"small":""}">${xs.map(x=>{
       const j=tab==="poses"?(x.example?x.example.json:{who:"leo",do:"pose",at:"w0",pose:x.name}):{who:"leo",do:"face",at:"w0",face:x.name};
       const own=fs&&fs.pics[x.name], pic=own||x.pic;
-      return `<div class="mvcard ${x.count?"":"unused"}" title="${esc(jfmt(j))}">${pic?`<img src="${esc(pic)}" loading="lazy" alt="">`:""}
+      // a pose's picture is drawn by the engine (tools/asset_previews.py): Redraw it, one job at a time
+      const rd=tab==="poses"?`<button class="sm ghost" data-redraw="${esc(x.name)}" title="Draw this pose's pictures again"
+        ${mvDrawing?"disabled":""}>${ic("redo",12)} ${mvDrawing===x.name?"Drawing...":"Redraw"}</button>`:"";
+      return `<div class="mvcard ${x.count?"":"unused"}" title="${esc(jfmt(j))}">${pic?`<img src="${esc(pic)}" loading="lazy"
+          alt="${esc(x.name)}" data-zoom="${esc(x.name)}" title="Click to enlarge">`:`<div class="nopic">no picture yet</div>`}
         <code>${esc(x.name)}</code><small class="src">${fs&&!own?"not drawn in this style: uses the shared one":mvUsed(x)}</small>
-        <button class="sm ghost" data-copy="${esc(jfmt(j))}">${ic("copy",12)} Copy</button></div>`}).join("")}</div>`;
+        <div class="mvbtns"><button class="sm ghost" data-copy="${esc(jfmt(j))}">${ic("copy",12)} Copy</button>${rd}</div></div>`}).join("")}</div>`;
   }
   if(tab==="loops") return (xs=>xs.length?`<div class="mvgrid">${xs.map(x=>mvCard(x,{who:"leo",do:"loop",at:"w0",kind:x.name,until:"w6"})).join("")}</div>`:"")(D.loops.filter(hit));
   if(tab==="shots") return (xs=>xs.length?`<p class="note" style="margin:0 0 12px">A beat's <code>"shots"</code> list. Leave it out for automatic coverage:
@@ -64,9 +74,32 @@ function renderMoves(){
   else box.innerHTML=Object.keys(MVT).map(t=>{const h=mvSection(t,q); return h?`<h2 style="margin:0 0 12px">${MVT[t]}</h2>${h}`:""}).join("")
     ||`<p class="note">Nothing matches &ldquo;${esc(mvQ.trim())}&rdquo;.</p>`;
   const fsel=box.querySelector("#mvfs"); if(fsel) fsel.onchange=e=>{faceStyle=e.target.value; renderMoves()};
+  box.querySelectorAll("img[data-zoom]").forEach(im=>im.onclick=()=>{       // enlarge (a pose: full body + close-up)
+    const isPose=!im.closest(".mvpics.small"), x=isPose&&mvData.poses.find(p=>p.name===im.dataset.zoom);
+    const pics=x&&x.pics&&x.pics.length?x.pics:[im.getAttribute("src")];    // a face: the style shown
+    S.gallery=pics; S.caps=pics.map((_,k)=>im.dataset.zoom+(isPose?(k?" - close-up":" - full body"):"")); openLb(0)});
+  const draw=async(name)=>{                  // one pose (Redraw), or name null = every pose with no picture yet
+    let r;
+    try{r=await (await fetch("/api/previews",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
+      body:JSON.stringify(name?{kind:"poses",name}:{kind:"poses"})})).json()}
+    catch(e){return alert("Couldn't start drawing: "+e)}
+    if(r.error) return alert(r.error);
+    mvDrawing=name||"*"; renderMoves(); pollDrawing()};
+  box.querySelectorAll("[data-redraw]").forEach(b=>b.onclick=()=>draw(b.dataset.redraw));
+  box.querySelectorAll("[data-drawmissing]").forEach(b=>b.onclick=()=>draw(null));
   box.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
     try{await navigator.clipboard.writeText(b.dataset.copy); const o=b.innerHTML; b.innerHTML=ic("check",12)+(o.includes("Copy")?" Copied":""); setTimeout(()=>b.innerHTML=o,1200)}
     catch(e){prompt("Copy this:",b.dataset.copy)}});
+}
+// a Redraw in progress (the pose's name), polled like the Assets page's drawing job; when it ends, reload the pictures
+let mvDrawing=null, mvPollT=null;
+async function pollDrawing(){
+  clearTimeout(mvPollT);
+  let s;
+  try{s=await (await fetch("/api/previews")).json()}catch(e){s={running:false}}
+  if(s.running){mvPollT=setTimeout(pollDrawing,2500); return}
+  mvDrawing=null; mvData=null;
+  if(location.hash.startsWith("#@moves")){const q=mvQ; await showMoves(mvTab); if(q){mvQ=q; $("#mvq").value=q; renderMoves()}}
 }
 async function showMoves(tab){
   S.current=null; setNav("moves"); renderList(false);

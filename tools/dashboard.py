@@ -578,13 +578,16 @@ def history():
 
 
 def moves_payload():
-    """The Moves page (tools/moves.py), with the pose and face pictures the Assets page already has."""
+    """The Moves page (tools/moves.py), with the pose and face pictures (the only place they're shown: they're used
+    by name in plan.json). A pose has its full-body picture ("pic") and, once drawn, a close-up ("pics" has both)."""
     refresh_catalogues()
     faces = {os.path.splitext(os.path.basename(p))[0]: p for p in AP.face_files()}
     c = MV.catalog(AP.pose_names(), sorted(faces))
     for p in c["poses"]:
-        pic = AP.pose_picture(p["name"])
-        p["pic"] = url_for(pic) if pic and os.path.exists(pic) else None
+        pics = [x for x in (AP.pose_picture(p["name"]), os.path.join(AP.POSES_OUT, p["name"] + "_close.png"))
+                if x and os.path.exists(x)]
+        p["pic"] = url_for(pics[0]) if pics else None
+        p["pics"] = [url_for(x) for x in pics]
     for f in c["faces"]:
         f["pic"] = url_for(faces[f["name"]])
     c["face_styles"] = [dict(key=s["key"], label=s["label"],
@@ -695,21 +698,10 @@ def assets():
         p = AP.creature_picture(c)
         creatures.append(dict(name=c, sub=("%.1f studs tall at scale 1. " % d[2] if d else "") +
                               notes.get(c.split(":")[0], ""), pics=[url_for(p)] if p else []))
-    poses = []
-    for n in AP.pose_names():
-        pics = [p for p in (AP.pose_picture(n), os.path.join(AP.POSES_OUT, n + "_close.png")) if p and os.path.exists(p)]
-        poses.append(dict(name=n, sub='"do": "pose", "pose": "%s"' % n, pics=[url_for(p) for p in pics]))
-    faces = [dict(name=os.path.splitext(os.path.basename(p))[0], sub="face", group="Shared faces (everyone)",
-                  pics=[url_for(p)]) for p in AP.face_files()]
+    # faces and poses live on the Moves page (moves_payload): they're used by name in plan.json. Assets only counts
+    # the pose pictures still to draw, for its "Draw missing pictures" button (which draws them too)
+    poses_missing = sum(1 for n in AP.pose_names() if not (AP.pose_picture(n) and os.path.exists(AP.pose_picture(n))))
     vids = KT.videos()
-    face_set_of = {n: plan.get("face_set") for n, _d, plan in vids}
-    cast_of = {n: set((plan.get("cast") or {}).values()) for n, _d, plan in vids}
-    for fs in face_sets():                        # the face sets: each face drawn in another style
-        for p in fs["files"]:
-            fn = os.path.splitext(os.path.basename(p))[0]
-            faces.append(dict(name=fn, sub=fs["label"], group=fs["label"], face_set=fs["key"], pics=[url_for(p)],
-                              _users=[n for n in face_set_of if (face_set_of[n] == fs["set"]) if fs["set"]]
-                              + [n for n in cast_of if fs["character"] and fs["character"] in cast_of[n]]))
 
     def audio(files):
         # group by the word before the first "_"; a one-word sound (honk, flies) is its own group
@@ -723,13 +715,9 @@ def assets():
         except Exception:                          # numpy missing, a recipe that fails: list it without a player
             sounds.append(dict(name=n, sub="made by the mixer (no file)", audio="", pics=[]))
     idx = usage_index()
-    for kind, items in (("characters", chars), ("sets", sets), ("props", props), ("creatures", creatures),
-                        ("poses", poses), ("faces", faces)):
+    for kind, items in (("characters", chars), ("sets", sets), ("props", props), ("creatures", creatures)):
         for a in items:
             a["used"] = idx[kind].get(a["name"], [])
-            if "_users" in a:                      # a face set's face: videos that use the face AND that style
-                users = a.pop("_users")
-                a["used"] = [v for v in a["used"] if v in users]
     for a in sounds:
         a["used"] = sound_used(idx, a["name"])
     ms = model_sets()
@@ -760,8 +748,8 @@ def assets():
              for k, what in modes] + music
     kits = [dict(name=k["name"], sub=k["what"], pieces=k["pieces"], used=k["videos"], by=k["used"], pics=[])
             for k in KT.kits(vids)]
-    return dict(characters=chars, models=models, sets=sets, props=props, creatures=creatures, poses=poses,
-                faces=faces, sounds=sounds, music=music, kits=kits)
+    return dict(characters=chars, models=models, sets=sets, props=props, creatures=creatures, sounds=sounds,
+                music=music, kits=kits, poses_missing=poses_missing)
 
 
 # Year in the Studio's host: red (Leo, the main kid) until the studio has a mascot of its own. To swap, change HOST
@@ -800,19 +788,6 @@ def year_payload(y):
         if os.path.exists(p):
             r["host"]["faces"][f] = url_for(p)
     return r
-
-
-def face_sets():
-    """The faces drawn in another style, each once (moves.face_styles: a character's own faces/ that matches the
-    face set of its name is one group). faces_classic is left out of Assets like before (12 old faces)."""
-    out = []
-    for s in MV.face_styles():
-        if s["set"] == "classic" and not s["character"]:
-            continue
-        label = s["label"][0].upper() + s["label"][1:]
-        out.append(dict(s, label=label + (' (plan "face_set")' if s["set"] and not s["character"] else ""),
-                        files=sorted(glob.glob(os.path.join(s["dir"], "*.png")))))
-    return out
 
 
 REVIEW_TO_STAGE = dict(preprod="preprod", voice="voice", cast="cast", sets="sets", storyboard="board", final="final")
@@ -918,13 +893,16 @@ def previews_status():
 
 
 def redraw_args(kind, name):
-    """asset_previews.py arguments that redraw one asset (the Assets page's Redraw button); ValueError if the
-    kind or name isn't a real asset. Models go by id, creatures by their spec (e.g. giant:grab)."""
+    """asset_previews.py arguments that redraw one asset (a Redraw button), or with no name draw only that kind's
+    missing pictures (Moves > Poses "Draw missing"); ValueError if the kind or name isn't a real asset. Models go by
+    id, creatures by their spec (e.g. giant:grab)."""
     refresh_catalogues()
     known = dict(characters=AP.character_names, models=AP.model_ids, sets=AP.set_names, props=AP.prop_names,
                  creatures=lambda: AP.CREATURES, poses=AP.pose_names)
     if kind not in known:
         raise ValueError("pictures can't be redrawn for %s" % kind)
+    if not name:
+        return ["--only", kind]
     if name not in known[kind]():
         raise ValueError("no %s called %s" % (kind.rstrip("s"), name))
     return ["--only", kind, "--names", name]
@@ -2299,7 +2277,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("X-Dashboard") != "1":
             return self._send(403, "forbidden")
         path = urlparse(self.path).path
-        if path == "/api/previews":                  # {} = draw what's missing; {kind, name} = redraw one asset
+        if path == "/api/previews":                  # {} = draw what's missing; {kind} = that kind's missing ones;
+                                                     # {kind, name} = redraw one asset
             body = self._body()
             if body is None:
                 return

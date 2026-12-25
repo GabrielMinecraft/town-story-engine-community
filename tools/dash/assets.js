@@ -1,4 +1,5 @@
-// The Assets page: characters, sets, models, props, creatures, poses, faces, sounds, music, and their previews.
+// The Assets page: characters, sets, models, props, creatures, sounds, music, kits, and their previews. Faces and
+// poses are on the Moves page (they're used by name in plan.json); the old #@assets/faces and /poses links go there.
 
 import {S, $, esc, ic, setNav} from "./core.js";
 import {loadList} from "./list.js";
@@ -6,9 +7,7 @@ import {openLb} from "./lightbox.js";
 
 // ------------------------------------------------ assets
 let assetData=null, assetTab="characters", assetQ="", useF="", openFam=new Set(), redrawing=null;
-// Faces groups the user has folded open or shut (by group name); unset = the default: only the shared faces open
-const faceFold=new Map();
-const REDRAW=["characters","models","sets","props","creatures","poses"];   // tabs whose pictures the engine draws
+const REDRAW=["characters","models","sets","props","creatures"];   // tabs whose pictures the engine draws (poses: Moves)
 function usedHtml(a){
   if(!a.used) return "";
   if(a.in_sets&&a.in_sets.length) return `<div class="used" title="placed by these sets">in sets: ${a.in_sets.map(esc).join(", ")}</div>`+usedHtml({used:a.used});
@@ -16,22 +15,27 @@ function usedHtml(a){
   return `<div class="used" title="${esc(a.used.join(", "))}">used in ${a.used.length}: ${a.used.map(n=>`<a href="#${esc(n)}">${esc(n)}</a>`).join(", ")}</div>`;
 }
 const TABS={characters:"Characters", sets:"Sets", models:"Models", props:"Props", creatures:"Creatures",
-  poses:"Poses", faces:"Faces", sounds:"Sounds", music:"Music", kits:"Kits"};
-const TABIC={characters:"user", sets:"map", models:"box", props:"tag", creatures:"paw", poses:"pose", faces:"smile", sounds:"volume", music:"music", kits:"star"};
-const AUDIO_TABS=["sounds","music"], SQUARE=["models","props","creatures","faces"], NOPIC=["sounds","music","kits"];
+  sounds:"Sounds", music:"Music", kits:"Kits"};
+const TABIC={characters:"user", sets:"map", models:"box", props:"tag", creatures:"paw", sounds:"volume", music:"music", kits:"star"};
+const AUDIO_TABS=["sounds","music"], SQUARE=["models","props","creatures"], NOPIC=["sounds","music","kits"];
+const ON_MOVES=["faces","poses"];            // moved to the Moves page: an old link to them opens it there
 // the collection: how many of a tab's things at least one video uses ("14 of 31 sets used")
 function tally(tab){const xs=(assetData[tab]||[]).filter(a=>Array.isArray(a.used)); return xs.length?{used:xs.filter(a=>a.used.length).length,all:xs.length}:null}
 const VIEWS=["front","back","wide"];
 async function showAssets(tab){
   const [t,opt]=String(tab||"").split("?");                // #@assets/sets?unused opens with "Not used yet" picked
   tab=t; if(opt==="unused"||opt==="used") useF=opt;
+  if(ON_MOVES.includes(tab)){location.replace("#@moves/"+tab); return}
   S.current=null; assetTab=TABS[tab]?tab:"characters"; setNav("assets"); loadList();
   assetData=await (await fetch("/api/assets")).json();
-  const missing=Object.entries(assetData).filter(([k])=>!NOPIC.includes(k)).map(([,v])=>v).flat().filter(a=>!a.pics.length).length;
-  const total=Object.entries(assetData).filter(([k])=>k!=="kits").reduce((a,[,l])=>a+l.filter(x=>!x.mode).length,0);
+  const lists=Object.entries(assetData).filter(([,v])=>Array.isArray(v));
+  const missing=lists.filter(([k])=>!NOPIC.includes(k)).map(([,v])=>v).flat().filter(a=>!a.pics.length).length
+    +(assetData.poses_missing||0);             // pose pictures (shown on Moves) are drawn by the same button
+  const total=lists.filter(([k])=>k!=="kits").reduce((a,[,l])=>a+l.filter(x=>!x.mode).length,0);
   const tl=tally(assetTab);
   $("#main").innerHTML=`<div class="page"><div class="phead"><div><h1>Assets</h1>
-      <p class="sub"><b>${total}</b> things you can put in a video, and which videos use them. Click a picture to enlarge it.</p></div></div>
+      <p class="sub"><b>${total}</b> things you can put in a video, and which videos use them. Click a picture to enlarge it.
+        Faces and poses are on <a href="#@moves/faces">Moves</a>, with the line to copy into a plan.</p></div></div>
     <div class="alay"><nav class="acats">${Object.entries(TABS).map(([k,l])=>`<a href="#@assets/${k}" class="${k===assetTab?"on":""}">${ic(TABIC[k]||"box",17)}<span class="t">${l}</span><span class="n">${assetData[k].length}</span></a>`).join("")}</nav>
     <div class="amain"><div class="tbar"><div class="isearch">${ic("search",15)}<input type="search" id="q" placeholder="Search ${esc(TABS[assetTab].toLowerCase())}" value="${esc(assetQ)}" spellcheck="false"></div>
       <select id="uf" title="Filter by use in videos" aria-label="Filter by use in videos"><option value="">Used or not</option><option value="used">Used in a video</option><option value="unused">Not used yet</option></select>
@@ -92,12 +96,6 @@ function renderGrid(){
       ||`<p class="note">Nothing matches.</p>`;
     return;
   }
-  const grouped=assetTab==="faces";            // faces: the shared set first, then each face set / character's own
-  // each face group folds open / shut from its heading; a search shows every group open so nothing found is hidden
-  const isOpen=grp=>!!assetQ.trim()||(faceFold.has(grp)?faceFold.get(grp):grp.startsWith("Shared"));
-  const fhead=grp=>{const xs=items.filter(x=>x.group===grp), u=xs.filter(x=>x.used&&x.used.length).length, o=isOpen(grp);
-    return `<button class="h2 fgroup${o?" open":""}" data-fgroup="${esc(grp)}" aria-expanded="${o}" title="${o?"Fold away":"Show"} these faces">
-      <span class="caret">&#9656;</span> ${esc(grp)} <span style="color:var(--faint)">${xs.length}${u?` &middot; ${u} used`:""}</span></button>`};
   g.style.setProperty("--cw",assetTab==="sets"?"300px":"170px");
   g.style.setProperty("--ar",SQUARE.includes(assetTab)?"1/1":"3/4");
   g.innerHTML=items.map((a,i)=>{
@@ -115,15 +113,10 @@ function renderGrid(){
     const rd=REDRAW.includes(assetTab)?`<button class="redraw" data-redraw="${esc(key)}" title="Draw this picture again">${ic("redo",13)} Redraw</button>`:"";
     const v3=assetTab==="sets"?`<button class="v3btn" data-set3d="${esc(a.name)}" title="Spin around this set in 3D">3D</button>`:"";
     const of=a.own_faces?`<span class="tag" title="assets/avatars_classic/${esc(a.name)}/faces: always used for this character">own faces</span>`:"";
-    const gh=(grouped&&i===0?`<p class="note" style="grid-column:1/-1;margin:0">Every face set uses the same names as the shared faces, drawn in
-        another style. Which one a beat gets: the character's own <code>faces/</code> folder first, then the plan's <code>"face_set"</code>, then the
-        shared faces.</p>`:"")+(grouped&&(i===0||items[i-1].group!==a.group)?fhead(a.group):"");
-    if(grouped&&!isOpen(a.group)) return gh;   // a folded group: just its heading
     const made=fam&&a.name===ncNew?" made":"";            // the character just made with the form
-    return `${gh}<div class="card${r?" "+r:""}${r==="fam"&&open?" open":""}${busy?" drawing":""}${made||un(a)}" data-i="${i}">${rd}${v3}${pic}<div class="t"><b title="${esc(a.name)}">${esc(a.name)}</b>${badge}${of}<small>${grouped?"":sub}</small>${usedHtml(a)}</div></div>`}).join("")
+    return `<div class="card${r?" "+r:""}${r==="fam"&&open?" open":""}${busy?" drawing":""}${made||un(a)}" data-i="${i}">${rd}${v3}${pic}<div class="t"><b title="${esc(a.name)}">${esc(a.name)}</b>${badge}${of}<small>${sub}</small>${usedHtml(a)}</div></div>`}).join("")
     ||`<p class="note">Nothing matches.</p>`;
   g.querySelectorAll(".used a").forEach(x=>x.onclick=e=>e.stopPropagation());
-  g.querySelectorAll("[data-fgroup]").forEach(b=>b.onclick=()=>{const k=b.dataset.fgroup; faceFold.set(k,!isOpen(k)); renderGrid()});
   g.querySelectorAll("[data-set3d]").forEach(b=>b.onclick=e=>{e.stopPropagation(); open3d(b.dataset.set3d)});
   g.querySelectorAll("[data-redraw]").forEach(b=>b.onclick=async e=>{e.stopPropagation();
     const name=b.dataset.redraw, tab=assetTab;
@@ -136,7 +129,7 @@ function renderGrid(){
   g.querySelectorAll(".card").forEach(c=>c.onclick=e=>{const a=items[+c.dataset.i];
     if(c.classList.contains("fam")&&!e.target.closest(".zoom")){openFam.has(a.name)?openFam.delete(a.name):openFam.add(a.name); renderGrid(); return}
     if(!a.pics.length) return;
-    S.gallery=a.pics; S.caps=a.pics.map((_,k)=>a.name+(assetTab==="sets"?" - "+VIEWS[k]:["characters","poses"].includes(assetTab)?(k?" - close-up":" - full body"):""));
+    S.gallery=a.pics; S.caps=a.pics.map((_,k)=>a.name+(assetTab==="sets"?" - "+VIEWS[k]:assetTab==="characters"?(k?" - close-up":" - full body"):""));
     openLb(0)});
 }
 // the 3D set viewer (tools/set3d.js + three.js), loaded the first time it's opened

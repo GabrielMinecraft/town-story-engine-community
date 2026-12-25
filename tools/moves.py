@@ -2,7 +2,7 @@
 
 Names come from the engine itself, so nothing goes stale:
     verbs       the `verb == "..."` branches in bounce/tools/plan_story.py (the "do" actions)
-    poses       bounce/moves/act.py POSES (pictures: Assets > Poses, tools/asset_previews.py)
+    poses       bounce/moves/act.py POSES (pictures: tools/asset_previews.py, shown and redrawn on Moves > Poses)
     loops       the kinds in act.loop()  ({"do": "loop", "kind": ...})
     faces       assets/generated/faces
 The short descriptions below are written by hand. A verb found in the code but not described here still shows up
