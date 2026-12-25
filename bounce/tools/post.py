@@ -15,10 +15,12 @@ Tint / vignette (plan "fx", core/fx.py: S.effect(t, "tint" | "vignette", dur, fa
 dark edges, faded in and out over `fade` s, under the flash, screen signs and captions.
 """
 import glob
+import json
 import math
 import os
 import re
 import subprocess
+import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -323,6 +325,63 @@ def group_captions(ws):
         for g in parts:
             out.append([g[0][1], g[-1][2], " ".join(w[0] for w in g), "group", [(w[0], w[1], w[5]) for w in g]])
     return out
+
+
+CAPTION_MODES = ("word", "group", "caps_top", "lower_mid")
+
+
+def spoken_captions(clip, plan_cfg=None, fade_ends=()):
+    """The spoken-word captions of a clip, as story_render burns them in (and tools/pacing.py measures them).
+
+    Words and times come from <clip>/timings.json, or <clip>/captions.json when there is one (a dub: the staging keeps
+    the source words, the captions show the spoken language). plan_cfg is plan.json (read from the clip when None):
+    "highlights" ({"gold": [...], "red": [...]}: those words in capitals and that colour) and "captions" (else
+    settings.json "captions", else "word"): "word" one at a time, lowercase | "group" 2-4 word phrases (the word being
+    said in yellow; davidhagan3211-stack's fork) | "caps_top" in CAPS above the heads | "lower_mid" small and lower
+    (both risstxx8-hue's fork). fade_ends: whole-video seconds where a beat's "fade_out" reaches black; no word hangs
+    over the black. Raises ValueError for an unknown "captions" mode.
+    -> (captions [[t0, t1, text, style, ...]], mode, words, times)"""
+    if plan_cfg is None:
+        pp = os.path.join(clip, "plan.json")
+        plan_cfg = json.load(open(pp, encoding="utf8")) if os.path.exists(pp) else {}
+    tm = json.load(open(os.path.join(clip, "timings.json")))
+    words, times = tm["words"], tm["times"]
+    cp = os.path.join(clip, "captions.json")
+    if os.path.exists(cp):
+        c = json.load(open(cp, encoding="utf8"))
+        words, times = c["words"], c["times"]
+    hl = plan_cfg.get("highlights") or {}
+    hl = {w.lower().strip('".,!?;:¿¡'): style for style in ("gold", "red") for w in hl.get(style, [])}
+    caps, ws = [], []
+    for k, w in enumerate(words):
+        t0 = times[k][0]
+        nxt = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
+        # a pause of over half a second (a dramatic silence): the word clears 0.35 s after it's said, not at the next
+        # word (idea from anthonyFalter's fork)
+        t1 = min(nxt, times[k][1] + 0.35) if nxt - times[k][1] > 0.5 else nxt
+        t1 = min([t1] + [e for e in fade_ends if e > t0])  # no word hangs over the black after a fade_out
+        text = w.replace("—", " ").replace("–", " ").strip('".,!?;:¿¡ ').lower()
+        if text:
+            if text in hl:                             # plan "highlights": that word in capitals, gold or red
+                caps.append([t0, t1, text.upper(), "word_" + hl[text]])
+            else:
+                caps.append([t0, t1, text, "word"])
+            ws.append((caps[-1][2], t0, t1, times[k][1], clause_end(w), hl.get(text)))
+    mode = plan_cfg.get("captions")
+    if mode is None:
+        if ROOT not in sys.path:
+            sys.path.insert(0, ROOT)
+        import settings
+        mode = settings.load().get("captions", "word")
+    if mode == "group":
+        caps = group_captions(ws)
+    elif mode in ("caps_top", "lower_mid"):
+        tag = "word_top" if mode == "caps_top" else "word_low"
+        caps = [[c0, c1, tx.upper() if mode == "caps_top" else tx, tag + st[4:]] for c0, c1, tx, st in caps]
+    elif mode != "word":
+        raise ValueError('plan.json / settings.json "captions" must be "word", "group", "caps_top" or "lower_mid", '
+                         'not %r' % (mode,))
+    return caps, mode, words, times
 
 
 def _draw_hook(img, hook, t):
