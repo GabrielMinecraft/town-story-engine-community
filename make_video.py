@@ -68,6 +68,9 @@
                                                                 a caption-free frame, zoomed onto the characters, +
                                                                 a big outlined title -> thumbnail.jpg (--auto: pick
                                                                 the best frame; --sheet: the 12 best, ranked)
+    python make_video.py srt <name>                             captions.srt: every spoken word with its timing, to
+                                                                upload in YouTube Studio > Subtitles so search can
+                                                                read the story (also written after final; tools/srt.py)
     python make_video.py demo [--final]                         make the built-in test video (checks everything works)
     python make_video.py post <name>                            redo grade / captions / sound mix only
     python make_video.py dub <name>_es                          translated copy of a finished clip: needs
@@ -364,6 +367,20 @@ def _verify(name, preview=False):
     return n
 
 
+def _srt(name, quiet=True):
+    """tools/srt.py: <clip>/captions.srt, the spoken words with timing for YouTube Studio > Subtitles. Returns its
+    path; quiet (after final) never stops the command over it."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import srt
+    try:
+        return srt.write(clip_dir(name))
+    except (OSError, ValueError, KeyError, IndexError) as e:
+        if quiet:
+            print("(no captions file: %s)" % e)
+            return ""
+        sys.exit("no captions file: %s (make the voice first: python make_video.py voice %s)" % (e, name))
+
+
 def cmd_demo(a):
     """The test video: copies examples/demo into bounce/clips/demo, then voice, check and a quick render."""
     import shutil
@@ -423,7 +440,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
                                     "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
-                                    "verify", "scriptcheck", "pacing", "punchup"])
+                                    "verify", "scriptcheck", "pacing", "punchup", "srt"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -525,6 +542,9 @@ def main():
         except FileNotFoundError as e:
             sys.exit(str(e))
         return
+    if a.cmd == "srt":
+        print("captions file: " + _srt(a.name, quiet=False))
+        return
     if a.cmd == "punchup":
         sys.path.insert(0, os.path.join(B, "tools"))
         import plan_punchup
@@ -560,6 +580,9 @@ def main():
         else:
             _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
         print()
+        sp = _srt(a.name)                  # the captions file for YouTube Studio > Subtitles (tools/srt.py)
+        if sp:
+            print("captions file for YouTube: " + sp)
         if _verify(a.name):
             sys.exit(1)
     elif a.cmd == "dub":

@@ -19,6 +19,7 @@ python make_video.py final <name>                  1080x1920 -> bounce/clips/<na
 python make_video.py final <name> --fast           1080x1920, preview lighting (much faster without a GPU)
 python make_video.py verify <name>                 out.mp4 file check (runs after final): must report 0
 python make_video.py pacing <name>                 pacing report (shots, cuts vs words, hook, sound, captions)
+python make_video.py srt <name>                    captions.srt for YouTube Studio > Subtitles (also after final)
 python make_video.py punchup <name> [--apply]      split long holds into fresh angles (dry run without --apply)
 python new_character.py <name> --like <x> ...      new character (see CHARACTERS.md)
 ```
