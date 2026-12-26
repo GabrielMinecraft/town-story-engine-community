@@ -24,7 +24,7 @@ async function showSettings(tab){
       <input id="s_${p}_voice" list="vl_${p}" value="${esc(v[p+"_voice"]||"")}" spellcheck="false">
       <datalist id="vl_${p}">${s.voices[p].map(([id,d])=>`<option value="${esc(id)}">${esc(d)}</option>`).join("")}</datalist>
       <small>${s.voices[p].map(([id,d])=>`<a href="#" data-pick="${p}" data-v="${esc(id)}">${esc(id)}</a> ${esc(d)}`).join(" &middot; ")}</small></label>`;
-  const SECS=[["s-theme","Appearance","palette"],["s-voice","Voice","mic"],["s-captions","Captions","image"],["s-music","Music","music"],["s-render","Rendering","cpu"],
+  const SECS=[["s-theme","Appearance","palette"],["s-voice","Voice","mic"],["s-captions","Captions","image"],["s-music","Music","music"],["s-render","Rendering","cpu"],["s-crowd","Crowd","user"],
     ["s-channel","Where you post","chart"],["s-upload","Upload text","upload"],["s-lantern","Streaks & rewards","bulb"],["s-level","How the assistant talks","chat"],["s-keys","Keys","key"]];
   if(!SECS.some(x=>x[0]==="s-"+sTab)) sTab="theme";
   const CAPS={word:["One word","One word at a time, lowercase, in the middle (the house style)."],
@@ -120,6 +120,18 @@ async function showSettings(tab){
         <small>Leave it on Blender's choice. If Blender crashes or shows a black window as soon as a render starts (some laptops do),
           try OpenGL.</small></label>
     </div></section>
+    <section id="s-crowd">${sh("s-crowd")}<p class="note">Who can walk by and chat in the background of every video. Tick your own
+      characters to add them. They're saved in <code>settings.json</code>, which is never committed, so private characters stay on this computer.
+      Characters in the shared crowd are always in it. Used the next time a video is staged; a story's own cast never shows up as an extra.</p>
+      <input type="hidden" id="s_crowd_extras" value="${esc(v.crowd_extras||"")}">
+      ${(()=>{const mine=new Set(String(v.crowd_extras||"").split(",").filter(Boolean));
+        const card=c=>`<label class="crw ${c.shared?"fixed on":mine.has(c.name)?"on":""}" title="${c.shared?"In the shared crowd (bounce/moves/crowd.py)":"Click to add or remove"}">
+          <input type="checkbox" ${c.shared?"checked disabled":`data-crowd="${esc(c.name)}" ${mine.has(c.name)?"checked":""}`}>
+          <span class="cpic" style="${c.pic?`background-image:url('${c.pic}')`:""}">${c.pic?"":"no picture"}</span><b>${esc(c.name)}</b></label>`;
+        const own=s.crowd.filter(c=>!c.shared), shared=s.crowd.filter(c=>c.shared);
+        return `<h4 style="margin:4px 0 8px">Your characters <span class="note" id="crcount"></span></h4><div class="crgrid">${own.map(card).join("")||`<p class="note">No other characters yet.</p>`}</div>
+          <h4 style="margin:4px 0 8px">Always in the crowd</h4><div class="crgrid">${shared.map(card).join("")}</div>`})()}
+    </section>
     <section id="s-upload">${sh("s-upload")}<p class="note">What a video's Upload panel suggests before you've saved any text for it.
       Videos with saved text keep it: these only fill what's empty. Title and description follow YouTube's limits.</p>
       <div class="sg">
@@ -152,7 +164,7 @@ async function showSettings(tab){
   pick(sTab);
   // stability / style: ElevenLabs voice settings (ypv6wbr4mt-a11y's fork)
   const ids=["provider","speed","pitch","stability","style","edge_voice","kokoro_voice","elevenlabs_voice","music","render_jobs","blender",
-    "caption_color","watermark","gpu_backend","platforms","loudness","up_title_pattern","up_footer","up_tags","up_hashtags","up_tiktok_hashtags"];
+    "caption_color","watermark","gpu_backend","platforms","loudness","crowd_extras","up_title_pattern","up_footer","up_tags","up_hashtags","up_tiktok_hashtags"];
   const all=[...ids,"level","captions","clear","music_db"];
   const val=k=>k==="level"||k==="captions"?document.querySelector(`input[name=s_${k}]:checked`).value
     :k==="clear"?String($("#s_clear").checked):k==="music_db"?($("#s_mdb_off").checked?"off":$("#s_mdb_n").value):$("#s_"+k).value;
@@ -168,6 +180,10 @@ async function showSettings(tab){
     document.querySelectorAll("[data-cc]").forEach(x=>{const n=$("#"+x.dataset.cc).value.trim().length, m=+x.dataset.max;   // character counts
       x.innerHTML=`${n} of ${m}`+(n>m?` <b style="color:var(--bad)">too long</b>`:"")});
     document.querySelectorAll(".capopt").forEach(l=>l.classList.toggle("on",l.querySelector("input").checked));
+    const crs=[...document.querySelectorAll("[data-crowd]")];          // Crowd: the ticks are the hidden field's list
+    $("#s_crowd_extras").value=crs.filter(x=>x.checked).map(x=>x.dataset.crowd).sort().join(",");
+    crs.forEach(x=>x.closest(".crw").classList.toggle("on",x.checked));
+    const nc=crs.filter(x=>x.checked).length; $("#crcount").textContent=crs.length?`${nc} of ${crs.length} in the crowd`:"";
     capPics();
     const p=$("#s_provider").value, n=$("#provnote");
     n.innerHTML=p==="elevenlabs"&&!key("ELEVENLABS_API_KEY").set?`<b style="color:var(--accent)">No ElevenLabs key in keys.env yet</b>, so the free voices will be used until you add one.`

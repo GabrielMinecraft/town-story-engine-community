@@ -211,7 +211,8 @@ speed, pitch, voice names, render_jobs, Blender path, level, `"loudness"` standa
 for a video with no saved upload text) through `settings.update()`, which writes only the
 changed fields; it shows `keys.env` keys as set / not set only. **Appearance** there picks the dashboard's theme
 (`"theme"`: `studio_dark`, the default, `block_party` or `clean_light`); it applies straight away. **Where you post**
-has `"platforms"`. **Streaks & rewards** has the Golden Lantern switch (`"gamify"`, default on; off hides This week, the year banner and the Studio's rewards and
+has `"platforms"`. **Crowd** ticks your own characters into the background crowd (`"crowd_extras"`, added to
+`SHARED` in `bounce/moves/crowd.py`; private characters never need committing). **Streaks & rewards** has the Golden Lantern switch (`"gamify"`, default on; off hides This week, the year banner and the Studio's rewards and
 celebrations, but progress is still counted and `make_video.py progress` works either way) and the reward chime
 (`"unlock_sound"`, default off, separate from the Studio's Sound button). Both save straight away and the server
 puts them on `<body>` (`data-gamify`, `data-chime`; `gameOn()` / `chimeOn()` in `tools/dash/core.js`). Also there:

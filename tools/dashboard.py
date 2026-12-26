@@ -1931,8 +1931,42 @@ def getting_started():
     return v if isinstance(v, bool) else ST.level() == "beginner"
 
 
+CROWD_PY = os.path.join(ROOT, "bounce", "moves", "crowd.py")
+
+
+def crowd_shared():
+    """crowd.py SHARED, read from the source (importing crowd pulls in the whole moves kit)."""
+    import ast
+    for node in ast.parse(open(CROWD_PY, encoding="utf8").read()).body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "SHARED" for t in node.targets):
+            return list(ast.literal_eval(node.value))
+    return []
+
+
+def is_character(name):
+    """Same rule as crowd.is_character: both of a character's files exist (so a stray json like picks.json isn't one)."""
+    return (bool(NAME_RE.match(name or "")) and os.path.exists(os.path.join(ROOT, "avatars_classic", name + ".json"))
+            and os.path.exists(os.path.join(ROOT, "assets", "avatars_classic", name, "avatar.json")))
+
+
+def crowd_payload(cfg):
+    """Settings > Crowd: every character, whether it's in the shared crowd, and your own "crowd_extras" (only real
+    characters outside the shared list, as crowd.py uses them)."""
+    shared = crowd_shared()
+    names = sorted(os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ROOT, "avatars_classic", "*.json")))
+    chars = []
+    for n in names:
+        if is_character(n):
+            p = AP.character_picture(n)
+            chars.append(dict(name=n, shared=n in shared, pic=url_for(p) if p else ""))
+    mine = cfg.get("crowd_extras") if isinstance(cfg.get("crowd_extras"), list) else []
+    ok = {c["name"] for c in chars if not c["shared"]}
+    return chars, ",".join(sorted({n for n in mine if n in ok}))
+
+
 def settings_payload():
     cfg, mv = ST.load(), _make_voice()
+    crowd_chars, crowd_mine = crowd_payload(cfg)
     voice = cfg.get("voice") or {}
     vals = {k: voice.get(k) for k in VOICE_FIELDS}
     vals.update(blender=cfg.get("blender") or "", render_jobs=cfg.get("render_jobs", 3), level=ST.level(),
@@ -1943,11 +1977,11 @@ def settings_payload():
                 gamify=ST.flag("gamify"), unlock_sound=ST.flag("unlock_sound"), getting_started=getting_started(),
                 numbers_reminder=ST.flag("numbers_reminder"),
                 platforms=",".join(CH.platforms(cfg)),
-                loudness=str(cfg.get("loudness") or "standard"),
+                loudness=str(cfg.get("loudness") or "standard"), crowd_extras=crowd_mine,
                 upload=dict(UP.clean_defaults({}), **(cfg.get("upload") if isinstance(cfg.get("upload"), dict) else {})))
     return dict(values=vals, providers=list(mv.PROVIDERS), levels=list(ST.LEVELS), themes=list(ST.THEMES),
                 caption_modes=list(CAPTION_MODES), gpu_backends=list(GPU_BACKENDS),
-                music_tracks=music_tracks(),
+                music_tracks=music_tracks(), crowd=crowd_chars,
                 cpus=os.cpu_count() or 4,
                 voices={p: [v.split(" ", 1) if " " in v else [v, ""] for v in lst if not v.startswith("...")]
                         for p, lst in mv.SOME_VOICES.items()},
@@ -2076,6 +2110,15 @@ def save_settings(body):
         if not p or any(x not in CH.PLATFORMS for x in p) or len(set(p)) != len(p):
             raise ValueError("platforms must be youtube, tiktok or both")
         top["platforms"] = p
+    if "crowd_extras" in body:                  # your own characters in the background crowd (bounce/moves/crowd.py)
+        c = body["crowd_extras"]
+        c = c if isinstance(c, list) else [x for x in str(c).split(",")]
+        c = sorted({str(x).strip() for x in c if str(x).strip()})
+        shared = set(crowd_shared())
+        bad = [n for n in c if n in shared or not is_character(n)]
+        if bad:
+            raise ValueError("not a character you can add to the crowd: " + ", ".join(bad[:5]))
+        top["crowd_extras"] = c
     if "clear" in body:                         # voice "clear": the less-boom EQ (audio_tools/make_voice.py)
         voice["clear"] = bool(body["clear"]) and str(body["clear"]).lower() not in ("false", "0", "")
     if "captions" in body:

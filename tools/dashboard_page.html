@@ -610,6 +610,14 @@ button.ib{padding:5px 7px}
 .capopt b{font-size:14px}.capopt small{font-weight:400}
 .crow{display:flex;gap:8px;align-items:center}.crow input[type=color]{width:44px;height:32px;padding:0;border:0;background:none;cursor:pointer}
 @media (max-width:900px){.capgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Settings > Crowd: one small card per character, ticked = in the background crowd */
+.crgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:0 0 16px}
+.crw{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;border:var(--bw) solid var(--border2);border-radius:var(--r2);background:var(--surface2);cursor:pointer;text-align:center}
+.crw:hover{background:var(--surface3)}.crw.on{border-color:var(--accent);background:var(--accent-soft);outline:1px solid var(--accent)}
+.crw input{position:absolute;opacity:0;pointer-events:none}
+.crw .cpic{width:100%;aspect-ratio:3/4;border-radius:calc(var(--r2) - 4px);background:var(--surface3) center top/cover no-repeat;display:grid;place-items:center;font-size:11px;color:var(--faint)}
+.crw b{font-size:12px;font-weight:600;word-break:break-word}
+.crw.fixed{cursor:default;opacity:.72}.crw.fixed:hover{background:var(--surface2)}
 .lvls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .lvls .sr{padding:14px 16px;border:var(--bw) solid var(--border2);border-radius:var(--r2);background:var(--surface2)}
 .lvls .sr:hover{background:var(--surface3)}
