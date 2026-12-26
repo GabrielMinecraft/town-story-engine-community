@@ -29,7 +29,13 @@ def _words(clip):
     return words, times, float(tm.get("duration") or (times[-1][1] if times else 0.0))
 
 
+ABBREV = {"mr.", "mrs.", "ms.", "dr.", "st.", "mt.", "jr.", "sr.", "vs.", "prof.", "capt."}   # "Mr. Fogg": no break
+
+
 def _end(w):
+    """The word's last punctuation mark ("" for none, or a title like "Mr.")."""
+    if w.lower() in ABBREV:
+        return ""
     return w.rstrip('"\')”’')[-1:]
 
 
@@ -41,7 +47,7 @@ def _split(g):
     best, at = None, 1
     for k in range(1, len(g)):
         a, b = len(" ".join(x[0] for x in g[:k])), len(" ".join(x[0] for x in g[k:]))
-        score = max(a, b) - (8 if _end(g[k - 1][0]) in ",;:" else 0)
+        score = max(a, b) - (8 if _end(g[k - 1][0]) in {",", ";", ":"} else 0)
         if best is None or score < best:
             best, at = score, k
     return _split(g[:at]) + _split(g[at:])
@@ -55,7 +61,8 @@ def cues(clip):
         w = " ".join(str(w).replace("—", " - ").replace("–", " - ").split())
         if not w:
             continue
-        if cur and (_end(cur[-1][0]) in ".!?" or float(times[k][0]) - cur[-1][2] > GAP):
+        # a set, not ".!?": "" in ".!?" is True, so a title like "Mr." would still end the cue
+        if cur and (_end(cur[-1][0]) in {".", "!", "?"} or float(times[k][0]) - cur[-1][2] > GAP):
             groups.append(cur)
             cur = []
         cur.append((w, float(times[k][0]), float(times[k][1])))
