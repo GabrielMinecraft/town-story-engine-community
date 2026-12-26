@@ -141,8 +141,10 @@ Studio stop listing it; it stays on the Videos page. Delete the file to bring it
 
 A finished video keeps 4-7 GB of render leftovers (every frame, twice). Never delete them on your own: the user
 cleans up from the dashboard's History page, or asks you to run `python make_video.py cleanup <name> --yes`
-(keeps out.mp4, script, plan, voice, timings, sheets and notes; a new preview/final rebuilds the rest). Each
-`preview`/`final`/`post` keeps the previous out.mp4 as `out_prev.mp4` for the dashboard's before/after.
+(or `cleanup --all --yes` for every finished video; keeps out.mp4, script, plan, voice, timings, sheets and notes;
+a new preview/final rebuilds the rest). Each `preview`/`final`/`post` keeps the previous out.mp4 as `out_prev.mp4`
+for the dashboard's before/after. The Assets pictures (WebP, a few MB) can go too, only when the user asks:
+Assets > **Delete pictures** or `python make_video.py previews --clear --yes`; `previews` draws them again.
 
 ## Keep the staging-issues log
 
@@ -180,11 +182,14 @@ python make_video.py dashboard                       local review page (http://1
                                                      Notes), Track (History, Channel, Health), plus Settings (the page
                                                      is tools/dashboard_page.html, its code tools/dash/*.js; its
                                                      looks, tools/themes.css)
-python make_video.py previews [--only sets] [--force]  pictures for the Assets page (only missing/out-of-date)
+python make_video.py previews [--only sets] [--force]  pictures for the Assets page (only missing/out-of-date;
+                                                     saved as WebP)
+python make_video.py previews --clear [--yes]        free disk space: delete every drawn Assets picture
 python make_video.py review <name> [--done 3 --reply "..."] [--approve <stop>]  the user's dashboard approvals +
                                                      notes; mark one fixed; record a chat approval
 python make_video.py ideas [add "Title" "In this town, ..." "notes" | set <id> <status> [video] | ref <id> <url> ["title"]]  ideas backlog
 python make_video.py cleanup <name> [--yes]          free disk space: delete a finished video's render leftovers
+python make_video.py cleanup --all [--yes]           the same for every finished video
 python new_character.py ...                          make a character (see CHARACTERS.md)
 ```
 

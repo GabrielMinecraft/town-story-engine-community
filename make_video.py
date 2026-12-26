@@ -57,10 +57,13 @@
                                                                 cast sheet, storyboard, video, check) in one place
     python make_video.py previews [--only sets] [--force]       pictures of every character, model and set for the
                                                                 dashboard's Assets page (only what's missing)
+    python make_video.py previews --clear [--yes]               delete those pictures to free space (drawn again by
+                                                                previews; lists them without --yes)
     python make_video.py review <name> [--done 3 --reply "..."] [--approve cast]  the user's approvals + notes from the dashboard;
                                                                 --done marks a note fixed (reply shown to them)
     python make_video.py cleanup <name> [--yes]                 delete render leftovers (frames etc.) of a finished
                                                                 video to free disk space (asks first without --yes)
+    python make_video.py cleanup --all [--yes]                  the same for every finished video
     python make_video.py ideas [add|list|set|ref] ...           the ideas backlog (my-notes/ideas.json), see tools/ideas.py
     python make_video.py thumbnail <name> [--at 12.4 | --auto] [--text "The BIG Day"]
                                           [--pos auto|top|middle|bottom] [--accent yellow|red|...] [--zoom auto|1]
@@ -467,6 +470,8 @@ def main():
     ap.add_argument("--no-open", action="store_true", help="dashboard: don't open the browser")
     ap.add_argument("--only", choices=["characters", "models", "sets", "props", "creatures", "poses"],
                     help="previews: one kind only")
+    ap.add_argument("--clear", action="store_true", help="previews: delete every drawn picture to free space "
+                                                         "(lists them; --yes deletes)")
     ap.add_argument("--force", action="store_true", help="preview / final: render even when check finds problems; "
                                                          "previews: redraw everything")
     ap.add_argument("--through", action="store_true", help="check: also build every beat in Blender and look for "
@@ -476,10 +481,11 @@ def main():
                     "the same place (teleports, sitting/standing, held items, someone back from nowhere)")
     ap.add_argument("--done", type=int, help="review: mark this note id fixed")
     ap.add_argument("--reply", help="review: short reply shown to the user with --done")
-    ap.add_argument("--all", action="store_true", help="review: include notes already done")
+    ap.add_argument("--all", action="store_true", help="review: include notes already done; "
+                                                       "cleanup: every finished video")
     ap.add_argument("--approve", help="review: record the user's chat approval of a stop on the dashboard "
                                       "(preprod, voice, cast, sets, storyboard, final)")
-    ap.add_argument("--yes", action="store_true", help="cleanup: really delete")
+    ap.add_argument("--yes", action="store_true", help="cleanup, previews --clear: really delete")
     ap.add_argument("--save", action="store_true", help="checkall: record the current state as the new baseline")
     ap.add_argument("--at", type=float, help="thumbnail: time in seconds of the frame to use")
     ap.add_argument("--pos", choices=["auto", "top", "middle", "bottom"], help="thumbnail: where the title goes")
@@ -500,6 +506,8 @@ def main():
     if a.cmd == "previews":
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import asset_previews
+        if a.clear:
+            return asset_previews.clear_cli(a.yes)
         sys.exit(0 if asset_previews.run(a.only, a.force) else 1)
     if a.cmd == "checkall":
         sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -515,6 +523,10 @@ def main():
         a.jobs = str(settings.load().get("render_jobs", 3))
     if a.cmd == "demo":
         return cmd_demo(a)
+    if a.cmd == "cleanup" and a.all and not a.name:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import cleanup
+        return cleanup.all_cli(CLIPS, a.yes)
     if not a.name:
         ap.error("give the video's name, e.g.  python make_video.py %s my_video" % a.cmd)
     if a.cmd == "cleanup":
