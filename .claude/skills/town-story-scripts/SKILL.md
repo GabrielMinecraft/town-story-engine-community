@@ -192,7 +192,8 @@ Fix every FAIL; fix a WARN or tell the user why it stays; eyeball each LOOK. Its
 ## 7. Titles
 
 2-4 words, at most one word in CAPS: "Don't Splash", "Never Say DAD", "The Riddle Game". Or the rule itself:
-"In This Town You Are A Chess Piece". Offer three.
+"In This Town You Are A Chess Piece". Offer three. This names the script and goes on the thumbnail; the YouTube
+title (written for search, starting with the rule) is the `publisher` agent's job at upload time.
 
 ## 8. Output
 

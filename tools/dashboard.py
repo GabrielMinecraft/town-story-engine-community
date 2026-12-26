@@ -50,6 +50,7 @@ import review as RV  # noqa: E402
 import cleanup as CL  # noqa: E402
 import ideas as ID  # noqa: E402
 import upload as UP  # noqa: E402
+import srt as SRT  # noqa: E402
 import scorecard as SC  # noqa: E402
 import thumbnail as TH  # noqa: E402
 import channel as CH  # noqa: E402
@@ -79,6 +80,7 @@ VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor")   # 
 NAME_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
 mimetypes.add_type("audio/wav", ".wav")
 mimetypes.add_type("text/plain", ".md")
+mimetypes.add_type("application/x-subrip", ".srt")
 mimetypes.add_type("model/gltf-binary", ".glb")
 
 
@@ -375,6 +377,11 @@ def detail(name, ledger):
     kind, sdate, snote = UP.status_parts(row["status"]) if row else ("", None, "")
     up["ledger"] = dict(in_ledger=bool(row), status=row["status"] if row else "", kind=kind, date=sdate, note=snote)
     up["thumbnail"] = url_for(up["thumbnail"]) if up["thumbnail"] else None
+    try:                                            # the captions file for YouTube Studio > Subtitles (tools/srt.py)
+        sp = SRT.fresh(vd)
+        up["srt"] = url_for(sp) if sp else None
+    except (OSError, ValueError, KeyError, IndexError):
+        up["srt"] = None
     up["thumb_text"] = TH.default_text(vd, name)
     up.setdefault("thumb_pos", "auto")
     up.setdefault("thumb_accent", "yellow")

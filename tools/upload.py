@@ -22,6 +22,8 @@ _lock = threading.Lock()
 # its Content Posting API counts them. Over a limit is an error with the numbers, never a silent cut.
 TITLE_MAX, DESC_MAX, TAGS_MAX, TIKTOK_MAX = 100, 5000, 500, 2200
 FOOTER_MAX = 4000                         # leaves room for the hook line in the description
+HASHTAGS_MAX = 300                        # the hashtag line at the end of the description (YouTube ignores all of
+                                          # a video's hashtags past 60; 3-6 is plenty)
 
 
 def utf16_len(s):
@@ -29,8 +31,9 @@ def utf16_len(s):
 
 
 def clean_defaults(u):
-    """settings.json "upload" checked and tidied: title_pattern (only {title} in it), footer, tags (YouTube,
-    comma-separated) and tiktok_hashtags (each "#word", space-separated). Raises ValueError with what's wrong."""
+    """settings.json "upload" checked and tidied: title_pattern (only {title} in it), footer, tags (YouTube's Tags
+    box, comma-separated), hashtags (the end of the YouTube description) and tiktok_hashtags (each "#word",
+    space-separated). Raises ValueError with what's wrong."""
     u = u if isinstance(u, dict) else {}
     pat = " ".join(str(u.get("title_pattern") or "").split())
     if pat and "{title}" not in pat:
@@ -46,14 +49,17 @@ def clean_defaults(u):
     tags = ", ".join(t.strip() for t in str(u.get("tags") or "").split(",") if t.strip())
     if len(tags) > TAGS_MAX:
         raise ValueError("the default tags are %d characters; YouTube allows %d for all tags" % (len(tags), TAGS_MAX))
-    hs = str(u.get("tiktok_hashtags") or "").split()
-    bad = [h for h in hs if not re.fullmatch(r"#[^\s#]+", h)]
-    if bad:
-        raise ValueError("each TikTok hashtag starts with # and has no spaces: %s" % " ".join(bad[:3]))
-    hs = " ".join(hs)
-    if utf16_len(hs) > 500:
-        raise ValueError("the TikTok hashtags are too long (keep them under 500 characters)")
-    return dict(title_pattern=pat, footer=footer, tags=tags, tiktok_hashtags=hs)
+    out = dict(title_pattern=pat, footer=footer, tags=tags)
+    for key, what, lim in (("hashtags", "YouTube hashtag", HASHTAGS_MAX), ("tiktok_hashtags", "TikTok hashtag", 500)):
+        hs = str(u.get(key) or "").split()
+        bad = [h for h in hs if not re.fullmatch(r"#[^\s#]+", h)]
+        if bad:
+            raise ValueError("each %s starts with # and has no spaces: %s" % (what, " ".join(bad[:3])))
+        hs = " ".join(hs)
+        if utf16_len(hs) > lim:
+            raise ValueError("the %ss are too long (keep them under %d characters)" % (what, lim))
+        out[key] = hs
+    return out
 
 
 def _hook(d):
@@ -64,10 +70,59 @@ def _hook(d):
     return re.split(r"(?<=[.!?])\s", s, maxsplit=1)[0]
 
 
+# ---------------------------------------------------------------- search-friendly suggestions
+# Search is the one place a Short is found by its words, so the suggestions put the words people type up front:
+# the title is the rule itself ("In this town, eat too much and you pop like a balloon") plus "(Roblox Story)"; the
+# description opens with that line and ends with a few hashtags (YouTube shows the first three above the title);
+# the Tags box gets plain keywords. settings.json "upload" can replace each part.
+SEO_TITLE_MAX = 75                      # the hook as the title only when it's short enough to read in search
+SEO_SUFFIX = " (Roblox Story)"
+SEO_RULE_MAX = 60                       # the rule's words as one tag, when they're this short
+SEO_TAGS = ("roblox story", "roblox animation", "animated story", "storytime", "shorts")
+
+
+def _opening(hook):
+    """'in this town' / 'in this world' when the hook starts with one ('' otherwise)."""
+    m = re.match(r"(?i)\s*(in this (?:town|world))\b", hook or "")
+    return m.group(1).lower() if m else ""
+
+
+def seo_title(hook, base):
+    """The hook line as a title ("In this town, eat too much and you pop like a balloon (Roblox Story)"); the
+    ledger title + the suffix when the hook is missing or too long."""
+    h = " ".join(str(hook or "").split()).rstrip(".!?;:, ")
+    if h and len(h) + len(SEO_SUFFIX) <= SEO_TITLE_MAX:
+        return h[0].upper() + h[1:] + SEO_SUFFIX
+    return (base + SEO_SUFFIX) if len(base) + len(SEO_SUFFIX) <= TITLE_MAX else base
+
+
+def seo_hashtags(hook):
+    """The default hashtags (the first three show above the title): the series tag first."""
+    op = _opening(hook)
+    first = ["#" + op.replace(" ", "")] if op else []
+    return " ".join(first + ["#storytime", "#robloxstory", "#roblox", "#robloxshorts", "#shorts"])
+
+
+def seo_tags(hook, extra=""):
+    """Plain keywords for YouTube's Tags box: your default tags first, then the opening ("in this town"), the
+    rule's own words ("eat too much and you pop"), and the genre; no repeats, within TAGS_MAX."""
+    out = [t.strip() for t in str(extra or "").split(",") if t.strip()]
+    op = _opening(hook)
+    rule = re.sub(r"(?i)^\s*in this (?:town|world)\s*,?\s*", "", hook or "").strip()
+    rule = " ".join(re.sub(r"[^\w' ]+", " ", rule).lower().split())
+    rule = rule if len(rule) <= SEO_RULE_MAX else ""     # the whole rule or nothing: half a phrase isn't searched
+    for t in ([op] if op else []) + ([rule] if rule else []) + list(SEO_TAGS):
+        if t and t.lower() not in (x.lower() for x in out) and len(", ".join(out + [t])) <= TAGS_MAX:
+            out.append(t)
+    return ", ".join(out)
+
+
 def load(d, name, ledger_row=None, defaults=None):
-    """The Upload panel's text. Fields saved in upload.json stay as they are; the rest are suggestions: the ledger
-    title (or the name), the script's hook line, and settings.json "upload" (defaults): the title pattern,
-    the footer under the description, default tags, and a TikTok caption (hook + hashtags)."""
+    """The Upload panel's text. Fields saved in upload.json stay as they are; the rest are search-friendly
+    suggestions (see seo_title / seo_hashtags / seo_tags): the hook line as the title, a description of the hook
+    line, the footer and the hashtags, keyword tags, and a TikTok caption (hook + TikTok hashtags). settings.json
+    "upload" (defaults): the title pattern, the footer, hashtags and tags (added first) replace or add to them.
+    "tag_hashtags": the saved Tags box holds hashtags (they belong at the end of the description)."""
     p = os.path.join(d, "upload.json")
     if os.path.exists(p):
         try:
@@ -81,28 +136,30 @@ def load(d, name, ledger_row=None, defaults=None):
     except ValueError:                       # a hand-edited settings.json that doesn't pass: no defaults, no crash
         df = clean_defaults({})
     filled = []
-    hook = None
-    if "title" not in u:                     # suggestion: the quoted title from the ledger, else the name
+    hook = _hook(d)
+    if "title" not in u:                     # suggestion: the hook line (the rule), else the ledger title / name
         m = re.match(r'^\s*"([^"]+)"', (ledger_row or {}).get("title", ""))
         base = m.group(1) if m else name.replace("_", " ").title()
-        t = df["title_pattern"].replace("{title}", base) if df["title_pattern"] else base
-        u["title"] = t if len(t) <= TITLE_MAX else base
+        seo = seo_title(hook, base)
+        t = df["title_pattern"].replace("{title}", seo) if df["title_pattern"] else seo
+        u["title"] = t if len(t) <= TITLE_MAX else seo
         if df["title_pattern"]:
             filled.append("title")
-    if "description" not in u:               # suggestion: the hook line of the script, then the footer
-        hook = _hook(d)
-        u["description"] = (hook + "\n\n" + df["footer"]).strip() if df["footer"] else hook
-        if df["footer"]:
+    if "description" not in u:               # suggestion: the hook line, the footer, then the hashtags
+        tags_line = df["hashtags"] or seo_hashtags(hook)
+        u["description"] = "\n\n".join(p for p in (hook, df["footer"], tags_line) if p)[:DESC_MAX]
+        if df["footer"] or df["hashtags"]:
             filled.append("description")
-    if "tags" not in u:
-        u["tags"] = df["tags"]
+    if "tags" not in u:                      # YouTube's Tags box: your default tags, then keywords from the hook
+        t = seo_tags(hook, df["tags"])
+        u["tags"] = t if len(t) <= TAGS_MAX else df["tags"]
         if df["tags"]:
             filled.append("tags")
     if "tiktok_caption" not in u:            # TikTok has no title: the hook and the hashtags
-        hook = _hook(d) if hook is None else hook
         u["tiktok_caption"] = (hook + "\n\n" + df["tiktok_hashtags"]).strip() if df["tiktok_hashtags"] else hook
         if df["tiktok_hashtags"]:
             filled.append("tiktok_caption")
+    u["tag_hashtags"] = "#" in str(u.get("tags") or "")
     u["saved"] = os.path.exists(p)
     u["from_defaults"] = filled
     u["limits"] = dict(title=TITLE_MAX, description=DESC_MAX, tags=TAGS_MAX, tiktok_caption=TIKTOK_MAX)

@@ -15,15 +15,23 @@ function uploadHtml(v){
   const lg=u.ledger||{}, today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   const many=(u.platforms||[]).length>1;
   return `<section id="s-upload"><h3>Text to paste</h3>
-    <p class="note">Ready-to-paste text for ${tt&&yt?"YouTube and TikTok":tt?"TikTok":"YouTube"}. It starts as suggestions (the ledger title, the script's first line${(u.from_defaults||[]).length?" and your <a href=\"#@settings/upload\">Upload text</a> defaults":""});
+    <p class="note">Ready-to-paste text for ${tt&&yt?"YouTube and TikTok":tt?"TikTok":"YouTube"}. It starts as search-friendly suggestions (the script's first line as the title, hashtags at the end of the description, keyword tags${(u.from_defaults||[]).length?", and your <a href=\"#@settings/upload\">Upload text</a> defaults":""});
       <b>Save</b> keeps your edits.</p>
     <div class="uf">
       <label>Title ${cnt("ut",L.title||100)} <button class="sm ghost" data-copy="ut">${ic("copy",12)} Copy</button></label><input id="ut" value="${esc(u.title)}">
-      <label>Description ${cnt("ud",L.description||5000)} <button class="sm ghost" data-copy="ud">${ic("copy",12)} Copy</button></label><textarea id="ud" rows="4">${esc(u.description)}</textarea>
-      <label>Tags ${cnt("ug",L.tags||500)} <button class="sm ghost" data-copy="ug">${ic("copy",12)} Copy</button></label><input id="ug" value="${esc(u.tags)}" placeholder="roblox, story, shorts">
+      <small class="note">Put the words people would search for first: the rule, then "Roblox Story".</small>
+      <label>Description ${cnt("ud",L.description||5000)} <button class="sm ghost" data-copy="ud">${ic("copy",12)} Copy</button></label><textarea id="ud" rows="5">${esc(u.description)}</textarea>
+      <small class="note">The first line shows in search results. Hashtags go on the last line; YouTube shows the first three above the title.</small>
+      <label>Tags ${cnt("ug",L.tags||500)} <button class="sm ghost" data-copy="ug">${ic("copy",12)} Copy</button></label><input id="ug" value="${esc(u.tags)}" placeholder="in this town, roblox story, shorts">
+      <small class="note">For YouTube Studio's Tags box (Show more &gt; Tags): plain words separated by commas, no #.</small>
+      <small class="note" id="ughash" style="color:var(--accent)${u.tag_hashtags?"":";display:none"}">These look like hashtags. Hashtags work at the end of the description; this box is for plain keywords.</small>
       ${tt?`<label>TikTok caption ${cnt("utt",L.tiktok_caption||2200)} <button class="sm ghost" data-copy="utt">${ic("copy",12)} Copy for TikTok</button></label>
         <textarea id="utt" rows="3" placeholder="the hook line, then #hashtags">${esc(u.tiktok_caption||"")}</textarea>`:""}
       <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button id="usave">Save</button><span id="usmsg" class="note" role="status"></span></div></div>
+    ${yt?`<div class="uledger"><b>Captions file</b> ${u.srt?`<a href="${u.srt}" download="${esc(v.name)}.srt">${ic("doc",12)} Download ${esc(v.name)}.srt</a>`:`<span class="note">needs the voice's word timings (timings.json) first</span>`}
+      <small class="note" style="display:block;margin-top:4px">Every spoken word with its timing. The captions in the video are part of the picture, so YouTube can't read them; this file lets search read the whole story.
+        In YouTube Studio: <b>Subtitles</b> &gt; the video &gt; <b>Add language</b> (English) &gt; <b>Upload file</b> &gt; <b>With timing</b>.
+        Viewers only see these captions if they turn on CC.</small></div>`:""}
     <div class="uledger"><b>Ledger</b> <span class="note">${lg.in_ledger?`now: <code>${esc(lg.status)}</code>`:"no row yet: saving adds one"}</span>
       <div class="ul-row">
         <select id="ulkind"><option value="uploaded" ${lg.kind!=="scheduled"?"selected":""}>Uploaded on</option><option value="scheduled" ${lg.kind==="scheduled"?"selected":""}>Scheduled for</option></select>
@@ -99,6 +107,7 @@ function wireUpload(v,name){
     const n=x.dataset.ucc==="utt"?[...el.value.trim()].reduce((a,c)=>a+(c.codePointAt(0)>0xffff?2:1),0):el.value.trim().length;   // TikTok counts UTF-16
     x.innerHTML=`${n}/${m}`; x.classList.toggle("over",n>m)});
   ["ut","ud","ug","utt"].forEach(id=>{const el=$("#"+id); if(el) el.addEventListener("input",counts)}); counts();
+  $("#ug").addEventListener("input",()=>$("#ughash").style.display=$("#ug").value.includes("#")?"":"none");
   $("#usave").onclick=async()=>{const r=await up({action:"save",...txt()});
     $("#usmsg").innerHTML=r.error?`<b style="color:var(--bad)">${esc(r.error)}</b>`:`<span style="color:var(--ok)">${ic("check",12)} Saved</span>`};
   $("#ulsave").onclick=async()=>{
