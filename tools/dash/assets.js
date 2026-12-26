@@ -150,7 +150,7 @@ async function pollPreviews(first){
 // new_character.py, then the server draws the pictures with the Redraw job, so progress shows the same way
 let ncInfo=null, ncShown=false, ncV=null, ncNew="", ncScroll=false, ncLb=false, ncBusy=false;
 const NC_PARTS=["shirt","pants","hair"];
-const ncDefault=()=>({name:"",role:"",like:"ben",skin:"",height:null,bald:false,copy_user:"",
+const ncDefault=()=>({name:"",role:"",like:"ben",variant_of:"",skin:"",height:null,bald:false,copy_user:"",
   shirt:{mode:"keep",from:"",id:""},pants:{mode:"keep",from:"",id:""},hair:{mode:"keep",from:"",id:""}});
 // once the pictures are drawn: open the new character's pictures, like clicking its card
 function showMade(){
@@ -183,6 +183,9 @@ async function openNewChar(){
       <label class="sl"><span>Who they are <small>(optional)</small></span><input id="nc-role" value="${esc(ncV.role)}" maxlength="80" placeholder="like the gym coach"></label>
       <div class="sl">Start from<div class="crow">${sel("nc-like",ncV.like,"","Start from")}${th("nc-like-th")}</div>
         <small>Everything you don't change comes from this character.</small></div>
+      <div class="sl ncvar"><span>Variant of <small>(optional)</small></span><div class="crow"><select id="nc-variant" aria-label="Variant of">
+          <option value="">No, a new character</option>${cast.filter(n=>!(ncInfo.variant_of||{})[n]).map(n=>`<option${n===ncV.variant_of?" selected":""}>${esc(n)}</option>`).join("")}</select>${th("nc-variant-th")}</div>
+        <small id="nc-var-msg"></small></div>
       <div class="sl ncdim">Skin<div class="ncsw">
         <button type="button" class="ncs same" data-skin="" title="The same as the starting character">Same</button>
         ${Object.entries(ncInfo.skins).map(([n,c])=>`<button type="button" class="ncs" data-skin="${esc(n)}" title="${esc(n)}" style="background:${esc(c)}"></button>`).join("")}
@@ -203,16 +206,22 @@ async function openNewChar(){
   const q=s=>box.querySelector(s);
   const sync=()=>{
     const u=!!ncV.copy_user.trim();
-    box.querySelectorAll(".ncgrid>*").forEach(el=>{if(!el.contains(q("#nc-name"))&&!el.contains(q("#nc-user"))) el.classList.toggle("off",u)});
+    const keepOn=["nc-name","nc-user","nc-variant"];       // a copied user can still be a variant of someone
+    box.querySelectorAll(".ncgrid>*").forEach(el=>{if(!keepOn.some(id=>el.contains(q("#"+id)))) el.classList.toggle("off",u)});
     box.querySelectorAll(".ncgrid input,.ncgrid select,.ncgrid button").forEach(el=>{
-      if(el.id==="nc-name"||el.id==="nc-user") return;
+      if(keepOn.includes(el.id)) return;
       const p=el.closest(".ncpart"), hairOff=p&&p.dataset.part==="hair"&&ncV.bald;
       el.disabled=u||hairOff||(el.type==="radio"&&el.value==="id"&&!key)});
     NC_PARTS.forEach(p=>{const d=q(`[data-part=${p}]`);
       d.querySelectorAll("[data-show]").forEach(x=>x.hidden=x.dataset.show!==ncV[p].mode);
       d.classList.toggle("off",u||(p==="hair"&&ncV.bald));
       q(`#nc-${p}-th`).style.backgroundImage=thumbs[ncV[p].from||"ben"]?`url('${thumbs[ncV[p].from||"ben"]}')`:""});
+    q("#nc-like").value=ncV.like;
     q("#nc-like-th").style.backgroundImage=thumbs[ncV.like]?`url('${thumbs[ncV.like]}')`:"";
+    const vb=ncV.variant_of;
+    q("#nc-variant-th").style.backgroundImage=vb&&thumbs[vb]?`url('${thumbs[vb]}')`:"";
+    q("#nc-var-msg").textContent=vb?`Another outfit or look of ${vb}: grouped with ${vb} on this page${u?"":", and it starts from them unless you pick another start"}.`
+      :"Pick a character to make another outfit or look of them (like dad_beach for dad).";
     box.querySelectorAll(".ncs").forEach(b=>b.classList.toggle("on",b.dataset.skin===ncV.skin));
     q("#nc-hex").classList.toggle("on",/^#/.test(ncV.skin));
     q("#nc-skin-msg").textContent=ncV.skin||"The same as "+ncV.like+".";
@@ -228,6 +237,12 @@ async function openNewChar(){
   q("#nc-name").oninput=e=>{ncV.name=e.target.value; sync()};
   q("#nc-role").oninput=e=>{ncV.role=e.target.value};
   q("#nc-like").onchange=e=>{ncV.like=e.target.value; sync()};
+  q("#nc-variant").onchange=e=>{const b=e.target.value, was=ncV.variant_of; ncV.variant_of=b;
+    if(b) ncV.like=b;                                       // a variant starts from its character
+    const n=q("#nc-name");                                  // and its name from theirs: dad -> dad_
+    if(b&&(!ncV.name.trim()||ncV.name===was+"_")){ncV.name=b+"_"; n.value=ncV.name; n.focus(); n.setSelectionRange(n.value.length,n.value.length)}
+    else if(!b&&ncV.name===was+"_"){ncV.name=""; n.value=""}
+    sync()};
   q("#nc-user").oninput=e=>{ncV.copy_user=e.target.value; sync()};
   q("#nc-bald").onchange=e=>{ncV.bald=e.target.checked; sync()};
   q("#nc-height").oninput=e=>{ncV.height=+e.target.value; sync()};
@@ -244,6 +259,7 @@ async function openNewChar(){
 }
 async function makeChar(q, sync){
   const v=ncV, body={name:v.name.trim()};
+  if(v.variant_of) body.variant_of=v.variant_of;
   if(v.copy_user.trim()) body.copy_user=v.copy_user.trim();
   else {
     Object.assign(body,{like:v.like, role:v.role.trim(), skin:v.skin, bald:v.bald});

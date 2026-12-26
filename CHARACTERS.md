@@ -42,6 +42,9 @@ form runs `new_character.py` for you, then draws the new character's pictures, a
 - **Name**: small letters, numbers and `_`, starting with a letter. This is the name a video's cast uses.
 - **Who they are**: a short note, like "the gym coach" (`--role`).
 - **Start from**: the character they begin as (`--like`). Anything you don't change comes from them.
+- **Variant of**: another outfit or look of an existing character (`--variant-of`), like `dad_beach` for dad. Picking
+  one starts from that character and fills in the name (`dad_`); Assets groups the variant under them. Works with
+  **Copy a Roblox user** too.
 - **Skin**: one of the swatches or any colour (`--skin`). "Same" keeps the starting character's skin.
 - **Shirt, Pants, Hair and hats**: keep them, take them from a cast member (`--shirt-from` and so on), or paste a
   Roblox catalog id (`--shirt`, `--pants`, `--hair`; for hair, a few ids separated by commas). **Bald** removes all

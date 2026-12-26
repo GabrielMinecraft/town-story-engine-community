@@ -951,15 +951,32 @@ def character_taken(name):
 def character_form():
     """What the form needs: the cast to pick from, the skin names, the height range, and whether catalog ids work."""
     import new_character as NC
-    heights = {}
+    heights, variants = {}, {}
     for n in cast_names():                           # the slider starts at the starting character's height
         try:
-            heights[n] = float(json.load(open(os.path.join(ROOT, "avatars_classic", n + ".json"), encoding="utf8"))
-                               .get("height") or 1.0)
+            spec = json.load(open(os.path.join(ROOT, "avatars_classic", n + ".json"), encoding="utf8"))
+            heights[n] = float(spec.get("height") or 1.0)
+            if spec.get("variant_of"):
+                variants[n] = str(spec["variant_of"])
         except (OSError, ValueError, TypeError, AttributeError):
             heights[n] = 1.0
     return dict(cast=cast_names(), skins=NC.SKINS, height=list(CHAR_HEIGHT), heights=heights,
-                roblox_key=bool(ST.key("ROBLOX_API_KEY")))
+                variant_of=variants, roblox_key=bool(ST.key("ROBLOX_API_KEY")))
+
+
+def variant_base(name):
+    """The character a variant belongs to: a variant of a variant is a variant of its base (Assets groups by base)."""
+    seen = set()
+    while name not in seen:
+        seen.add(name)
+        try:
+            up = json.load(open(os.path.join(ROOT, "avatars_classic", name + ".json"), encoding="utf8")).get("variant_of")
+        except (OSError, ValueError, AttributeError):
+            return name
+        if not up:
+            return name
+        name = str(up)
+    return name
 
 
 def character_args(body):
@@ -974,21 +991,27 @@ def character_args(body):
         raise ValueError("There is already a character called %s. Pick another name." % name)
     has_key = bool(ST.key("ROBLOX_API_KEY"))
     need_key = "That needs a free ROBLOX_API_KEY in keys.env first (steps in CHARACTERS.md)."
+    cast = set(cast_names())
+    var = picked = s("variant_of")                   # another outfit/look of a character (new_character.py --variant-of)
+    if var:
+        if var not in cast:
+            raise ValueError("There is no character called %s to make a variant of." % var)
+        var = variant_base(var)                      # dad_rain's variant is dad's, but starts from dad_rain's look
+    vargs = ["--variant-of", var] if var else []
     user = s("copy_user")
     if user:                                         # copying an account: new_character.py uses only the name with it
         if not (ROBLOX_USER.match(user) or CATALOG_ID.match(user)):
             raise ValueError("A Roblox username is 3 to 20 letters, numbers or _.")
         if not has_key:
             raise ValueError("Copying a Roblox user downloads their clothes. " + need_key)
-        return [name, "--copy-user", user]
-    cast = set(cast_names())
+        return [name, "--copy-user", user] + vargs
 
     def member(k, what):
         v = s(k)
         if v and v not in cast:
             raise ValueError("There is no character called %s to %s." % (v, what))
         return v
-    args = [name, "--like", member("like", "start from") or "ben"]
+    args = [name, "--like", member("like", "start from") or picked or "ben"] + vargs
     role = " ".join("".join(c for c in s("role") if c.isprintable()).split())[:80]
     if role:
         args += ["--role", role]
