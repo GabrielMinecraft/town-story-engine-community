@@ -48,6 +48,9 @@ DEFAULTS = {
     # before the keywords from the hook), the hashtags at the end of the YouTube description (empty = the built-in
     # #inthistown #storytime ... set) and TikTok hashtags (space-separated, each starting with #)
     "upload": {"title_pattern": "", "footer": "", "tags": "", "hashtags": "", "tiktok_hashtags": ""},
+    # your own characters added to the background crowd (bounce/moves/crowd.py EXTRAS), by avatars_classic name;
+    # kept here so private characters never have to be committed to the shared list
+    "crowd_extras": [],
 }
 LEVELS = ("beginner", "advanced")
 # the dashboard's looks (tools/themes.css has one block per theme; the Settings page picks one)

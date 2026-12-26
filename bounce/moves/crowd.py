@@ -9,7 +9,9 @@ Times are scene-local seconds. Extras are named x0, x1 ... (never collide with s
 along the lane so some are in frame on the first frame, walk at their own pace, and keep walking past the end of
 the segment (lanes are long). Main actors stay inside info["stage"]; lanes sit outside the acting line.
 """
+import json
 import math
+import os
 import random
 
 import setinfo
@@ -18,6 +20,22 @@ import act as A
 import sit as SI
 
 EXTRAS = ["ben", "zoe", "theo", "nora", "kai", "lily", "milo", "ivy", "dex", "teacher", "principal", "mayor", "jax", "yura", "tess", "skye", "coach", "fogg"]
+
+
+def _my_extras():
+    """Your own crowd faces from settings.json "crowd_extras": ["blaire", ...] (gitignored, so private characters
+    can fill crowds without being committed to the shared list above). A name with no avatars_classic/<name>.json
+    is skipped, so a typo or a missing character never breaks a render."""
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    try:
+        mine = json.load(open(os.path.join(root, "settings.json"), encoding="utf8")).get("crowd_extras") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [n for n in mine if isinstance(n, str) and n not in EXTRAS
+            and os.path.exists(os.path.join(root, "avatars_classic", n + ".json"))]
+
+
+EXTRAS = EXTRAS + _my_extras()
 
 
 def _name(S):
