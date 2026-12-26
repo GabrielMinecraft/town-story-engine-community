@@ -1,4 +1,5 @@
-"""Render a PNG preview for every avatar in assets/avatars_classic/ into avatars_classic/previews/<name>.png.
+"""Render a preview for every avatar in assets/avatars_classic/ into avatars_classic/previews/<name>_full.webp
+(+ <name>_close.webp). Blender draws PNGs; they're turned into WebP right after (tools/asset_previews.py to_webp).
 
     python tools/avatar_previews.py                  # render all avatars
     python tools/avatar_previews.py --only kai,nora  # render specific avatars
@@ -14,17 +15,15 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bounce", "tools"))
 import thumb  # noqa: E402
+import asset_previews as AP  # noqa: E402
 
-PREVIEWS_DIR = os.path.join(ROOT, "avatars_classic", "previews")
+PREVIEWS_DIR = AP.CHAR_OUT
 
 
 def _preview(name):
-    """The preview image for an avatar: <name>_full.png (the renderer's full-body shot), else the old <name>.png."""
-    for f in (f"{name}_full.png", f"{name}.png"):
-        p = os.path.join(PREVIEWS_DIR, f)
-        if os.path.exists(p):
-            return p
-    return None
+    """The preview image for an avatar: <name>_full (the renderer's full-body shot), else the old <name>; WebP or a
+    PNG not converted yet."""
+    return AP.character_picture(name)
 
 
 def build_sheet(names, out_path):
@@ -103,6 +102,7 @@ def main():
                 engine=args.engine,
             )
         )
+        AP.webp_folder(PREVIEWS_DIR)
         print(f"Done: {len(to_render)} preview(s) in {PREVIEWS_DIR}")
     elif not args.sheet:
         print("All avatar previews already exist.")

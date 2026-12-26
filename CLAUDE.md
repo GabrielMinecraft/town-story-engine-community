@@ -180,7 +180,8 @@ python make_video.py dashboard                       local review page (http://1
                                                      Notes), Track (History, Channel, Health), plus Settings (the page
                                                      is tools/dashboard_page.html, its code tools/dash/*.js; its
                                                      looks, tools/themes.css)
-python make_video.py previews [--only sets] [--force]  pictures for the Assets page (only missing/out-of-date)
+python make_video.py previews [--only sets] [--force]  pictures for the Assets page (only missing/out-of-date;
+                                                     saved as WebP)
 python make_video.py review <name> [--done 3 --reply "..."] [--approve <stop>]  the user's dashboard approvals +
                                                      notes; mark one fixed; record a chat approval
 python make_video.py ideas [add "Title" "In this town, ..." "notes" | set <id> <status> [video] | ref <id> <url> ["title"]]  ideas backlog

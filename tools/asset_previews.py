@@ -7,12 +7,16 @@
                                                       models by id, creatures by spec, e.g. giant:grab)
 
 Where the pictures go (all ignored by git, safe to delete; they are rebuilt next time):
-    characters  avatars_classic/previews/<name>_full.png    (tools/avatar_previews.py)
-    models      bounce/out/previews/models/<id>.png         (bounce/tools/model_preview.py)
-    sets        bounce/out/previews/sets/<set>_<view>.jpg   (bounce/tools/set_preview.py; views front/back/wide)
-    props       bounce/out/previews/props/prop__<name>.png  (bounce/tools/object_preview.py; + sizes.json)
-    creatures   bounce/out/previews/creatures/creature__<style>[__<variant>].png   (same tool; CREATURES below)
-    poses       bounce/out/previews/poses/<pose>_full.png   (POSE_AVATAR in each pose of moves/act.py POSES)
+    characters  avatars_classic/previews/<name>_full.webp    (tools/avatar_previews.py; + <name>_close.webp)
+    models      bounce/out/previews/models/<id>.webp         (bounce/tools/model_preview.py)
+    sets        bounce/out/previews/sets/<set>_<view>.jpg    (bounce/tools/set_preview.py; views front/back/wide)
+    props       bounce/out/previews/props/prop__<name>.webp  (bounce/tools/object_preview.py; + sizes.json)
+    creatures   bounce/out/previews/creatures/creature__<style>[__<variant>].webp   (same tool; CREATURES below)
+    poses       bounce/out/previews/poses/<pose>_full.webp   (POSE_AVATAR in each pose of moves/act.py POSES)
+
+Blender draws PNGs; each one is turned into a WebP (quality 90, transparency kept, ~92-97% smaller, no visible
+difference) as soon as it's drawn, and the PNG is deleted. PNGs drawn before WebP (or by running a drawing tool on its
+own) are converted the next time this runs. Lookups still accept a PNG that hasn't been converted yet.
 
 Redrawn when the source is newer than the picture: a model's files, a saved set's .py/.json, render/proplib.py
 (props), render/creatures.py (creatures), moves/act.py (poses). Built-in sets (render/sets.py) are only drawn when
@@ -82,6 +86,77 @@ def _mtime(p):
     return os.path.getmtime(p) if os.path.exists(p) else 0.0
 
 
+# ---------------------------------------------------------------- WebP
+
+WEBP_QUALITY = 90
+PIC_EXTS = (".webp", ".png")         # the picture of a stem: its WebP, else a PNG not converted yet
+
+
+def picture(stem):
+    """<stem>.webp, else <stem>.png, else None (stem: a full path without the extension)."""
+    for ext in PIC_EXTS:
+        if os.path.exists(stem + ext):
+            return stem + ext
+    return None
+
+
+def remove_picture(stem):
+    """Delete <stem>.webp and <stem>.png (before a redraw, so a failed one doesn't keep yesterday's picture)."""
+    for ext in PIC_EXTS:
+        try:
+            os.remove(stem + ext)
+        except FileNotFoundError:
+            pass
+
+
+def to_webp(png):
+    """Turn one drawn PNG into <same name>.webp (keeping its date, so out-of-date checks still work) and delete the
+    PNG. Returns the WebP's path, or the PNG's if it couldn't be converted (then it's tried again next time)."""
+    from PIL import Image
+    out = os.path.splitext(png)[0] + ".webp"
+    tmp = out + ".tmp"
+    try:
+        with Image.open(png) as im:
+            im.save(tmp, "WEBP", quality=WEBP_QUALITY, method=4)
+        t = os.path.getmtime(png)
+        os.utime(tmp, (t, t))
+        os.replace(tmp, out)
+        os.remove(png)
+    except (OSError, ValueError):     # unreadable, or open in another program (Windows): leave the PNG
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return png if os.path.exists(png) else out
+    return out
+
+
+def webp_folder(folder):
+    """Convert every PNG in folder to WebP. Returns (how many, bytes saved)."""
+    n = saved = 0
+    for png in glob.glob(os.path.join(folder, "*.png")):
+        before = os.path.getsize(png)
+        out = to_webp(png)
+        if out.endswith(".webp"):
+            n += 1
+            saved += before - os.path.getsize(out)
+    return n, saved
+
+
+def picture_folders():
+    return [CHAR_OUT, MODELS_OUT, PROPS_OUT, CREATURES_OUT, POSES_OUT]
+
+
+def convert_old_pictures(log=print):
+    """The PNGs already drawn (before WebP, or by a drawing tool run on its own) -> WebP."""
+    n = saved = 0
+    for d in picture_folders():
+        if os.path.isdir(d):
+            a, b = webp_folder(d)
+            n, saved = n + a, saved + b
+    if n:
+        log("converted %d PNG picture%s to WebP (%.1f MB freed)" % (n, "" if n == 1 else "s", saved / 1e6))
+    return n
+
+
 # ---------------------------------------------------------------- what exists
 
 def character_names():
@@ -90,9 +165,10 @@ def character_names():
 
 
 def character_picture(name, kind="full"):
-    for f in ("%s_%s.png" % (name, kind), "%s.png" % name) if kind == "full" else ("%s_%s.png" % (name, kind),):
-        p = os.path.join(CHAR_OUT, f)
-        if os.path.exists(p):
+    stems = ("%s_%s" % (name, kind), name) if kind == "full" else ("%s_%s" % (name, kind),)
+    for s in stems:
+        p = picture(os.path.join(CHAR_OUT, s))
+        if p:
             return p
     return None
 
@@ -102,13 +178,12 @@ def model_ids():
 
 
 def model_picture(mid):
-    p = os.path.join(MODELS_OUT, mid + ".png")
-    return p if os.path.exists(p) else None
+    return picture(os.path.join(MODELS_OUT, mid))
 
 
 def model_stale(mid):
     src = max(_mtime(f) for f in glob.glob(os.path.join(MODELS, mid, "*")))
-    return _mtime(os.path.join(MODELS_OUT, mid + ".png")) < src
+    return _mtime(model_picture(mid) or "") < src
 
 
 def set_names():
@@ -149,10 +224,13 @@ def prop_names():
     return sorted(set(" ".join(re.findall(r'"([^"]*)"', block)).split()) | set(extra) | set(PROP_VARIANTS))
 
 
-def _pic(outdir, spec):
+def _stem(outdir, spec):
     import object_preview
-    p = os.path.join(outdir, object_preview.file_name(spec))
-    return p if os.path.exists(p) else None
+    return os.path.join(outdir, os.path.splitext(object_preview.file_name(spec))[0])
+
+
+def _pic(outdir, spec):
+    return picture(_stem(outdir, spec))
 
 
 def prop_picture(name):
@@ -203,9 +281,9 @@ def pose_names():
     return out
 
 
-def pose_picture(name):
-    p = os.path.join(POSES_OUT, name + "_full.png")
-    return p if os.path.exists(p) else None
+def pose_picture(name, kind="full"):
+    """kind: full (the whole body) or close (the close-up)."""
+    return picture(os.path.join(POSES_OUT, "%s_%s" % (name, kind)))
 
 
 def _files(dirs, exts):
@@ -313,13 +391,13 @@ def render_models(force, log):
     log("models: drawing %d" % len(ids))
     os.makedirs(MODELS_OUT, exist_ok=True)
     for mid in ids:                      # a forced redraw must not keep yesterday's picture on failure
-        if os.path.exists(os.path.join(MODELS_OUT, mid + ".png")):
-            os.remove(os.path.join(MODELS_OUT, mid + ".png"))
+        remove_picture(os.path.join(MODELS_OUT, mid))
     import set_preview                   # its _settings() finds Blender
     exe = set_preview._settings().blender_exe()
     # model_preview.py's Blender half: one 320x320 tile per id -> <dir>/<id>.png
     r = subprocess.run([exe, "-b", "--factory-startup", "-P", os.path.join(B, "tools", "model_preview.py"), "--",
                         MODELS_OUT] + ids, capture_output=True, text=True, encoding="utf8", errors="replace")
+    webp_folder(MODELS_OUT)
     for ln in (r.stdout or "").splitlines():
         if ln.startswith("fail "):
             log("  " + ln)
@@ -350,7 +428,10 @@ def _render_objects(kind, outdir, specs, src, force, log):
         return True
     log("%s: drawing %d" % (kind, len(stale)))
     import object_preview
+    for s in stale:
+        remove_picture(_stem(outdir, s))
     missing = object_preview.render(outdir, stale, log=log)
+    webp_folder(outdir)
     if missing:
         log("  no picture for: " + ", ".join(s.split(":", 1)[1] for s in missing))
     return not missing
@@ -374,6 +455,9 @@ def render_poses(force, log):
     log("poses: drawing %d (on %s)" % (len(names), POSE_AVATAR))
     import thumb
     os.makedirs(POSES_OUT, exist_ok=True)
+    for n in names:
+        for kind in ("full", "close"):
+            remove_picture(os.path.join(POSES_OUT, "%s_%s" % (n, kind)))
     try:
         # yaw -35: a 3/4 view, so arms held forward read
         st, order = thumb.bake({n: dict(avatar=POSE_AVATAR, pose=n, face="smile", yaw=-35) for n in names})
@@ -381,7 +465,9 @@ def render_poses(force, log):
                                engine="cycles"))
     except SystemExit as e:
         log("  FAILED: %s" % e)
+        webp_folder(POSES_OUT)
         return False
+    webp_folder(POSES_OUT)
     missing = [n for n in names if not pose_picture(n)]
     if missing:
         log("  no picture for: " + ", ".join(missing))
@@ -396,6 +482,7 @@ def run(only=None, force=False, log=print, names=None):
     PICK = set(names) if names else None
     t0 = time.time()
     ok = True
+    convert_old_pictures(log)
     for kind, fn in (("characters", render_characters), ("models", render_models), ("sets", render_sets),
                      ("props", render_props), ("creatures", render_creatures), ("poses", render_poses)):
         if only in (None, kind):

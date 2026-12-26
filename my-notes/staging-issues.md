@@ -307,7 +307,7 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
 - **avatar.json "height" is ignored by the renderer:** every avatar draws the same size. For a smaller/bigger
   character put `"scales": {"bea": 0.8}` at the top of plan.json (the chain grips follow it).
 - **`avatar_previews.py` keeps the old picture of a rebuilt character:** delete
-  `avatars_classic/previews/<name>_*.png` before making the cast sheet.
+  `avatars_classic/previews/<name>_*` (`.webp`, or `.png` if not converted yet) before making the cast sheet.
 - **Catalog "cardigan" shirts are often cropped** (bare belly between shirt and pants): look at the cast picture
   before using a catalog shirt on an adult.
 - **Face names don't mean the same thing in every face set.** In the classic set (`assets/generated/faces_classic`)

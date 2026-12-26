@@ -82,6 +82,7 @@ mimetypes.add_type("audio/wav", ".wav")
 mimetypes.add_type("text/plain", ".md")
 mimetypes.add_type("application/x-subrip", ".srt")
 mimetypes.add_type("model/gltf-binary", ".glb")
+mimetypes.add_type("image/webp", ".webp")       # the Assets pictures (older Pythons don't know it)
 
 
 # ---------------------------------------------------------------- data
@@ -591,8 +592,7 @@ def moves_payload():
     faces = {os.path.splitext(os.path.basename(p))[0]: p for p in AP.face_files()}
     c = MV.catalog(AP.pose_names(), sorted(faces))
     for p in c["poses"]:
-        pics = [x for x in (AP.pose_picture(p["name"]), os.path.join(AP.POSES_OUT, p["name"] + "_close.png"))
-                if x and os.path.exists(x)]
+        pics = [x for x in (AP.pose_picture(p["name"]), AP.pose_picture(p["name"], "close")) if x]
         p["pic"] = url_for(pics[0]) if pics else None
         p["pics"] = [url_for(x) for x in pics]
     for f in c["faces"]:
