@@ -61,6 +61,7 @@
                                                                 --done marks a note fixed (reply shown to them)
     python make_video.py cleanup <name> [--yes]                 delete render leftovers (frames etc.) of a finished
                                                                 video to free disk space (asks first without --yes)
+    python make_video.py cleanup --all [--yes]                  the same for every finished video
     python make_video.py ideas [add|list|set|ref] ...           the ideas backlog (my-notes/ideas.json), see tools/ideas.py
     python make_video.py thumbnail <name> [--at 12.4 | --auto] [--text "The BIG Day"]
                                           [--pos auto|top|middle|bottom] [--accent yellow|red|...] [--zoom auto|1]
@@ -476,7 +477,8 @@ def main():
                     "the same place (teleports, sitting/standing, held items, someone back from nowhere)")
     ap.add_argument("--done", type=int, help="review: mark this note id fixed")
     ap.add_argument("--reply", help="review: short reply shown to the user with --done")
-    ap.add_argument("--all", action="store_true", help="review: include notes already done")
+    ap.add_argument("--all", action="store_true", help="review: include notes already done; "
+                                                       "cleanup: every finished video")
     ap.add_argument("--approve", help="review: record the user's chat approval of a stop on the dashboard "
                                       "(preprod, voice, cast, sets, storyboard, final)")
     ap.add_argument("--yes", action="store_true", help="cleanup: really delete")
@@ -515,6 +517,10 @@ def main():
         a.jobs = str(settings.load().get("render_jobs", 3))
     if a.cmd == "demo":
         return cmd_demo(a)
+    if a.cmd == "cleanup" and a.all and not a.name:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import cleanup
+        return cleanup.all_cli(CLIPS, a.yes)
     if not a.name:
         ap.error("give the video's name, e.g.  python make_video.py %s my_video" % a.cmd)
     if a.cmd == "cleanup":

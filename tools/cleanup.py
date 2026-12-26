@@ -2,6 +2,8 @@
 
     python make_video.py cleanup <name>            show what would be deleted and how much space it frees
     python make_video.py cleanup <name> --yes      delete it
+    python make_video.py cleanup --all [--yes]     the same for every finished video (skips ones without out.mp4 and
+                                                   ones still rendering; the dashboard's History > Clean up all)
 
 Deleted (all rebuilt by `preview` / `final`):
     frames/*.png                 the joined full-size frames
@@ -117,3 +119,51 @@ def cli(d, yes=False):
     except RuntimeError as e:
         raise SystemExit(str(e))
     print("freed %.2f GB" % (freed / 1e9))
+
+
+def video_dirs(clips):
+    """Every video folder in bounce/clips with a plain name (safe_paths.clip_dir: no links, nothing outside it)."""
+    sys.path.insert(0, ROOT)
+    import safe_paths
+    out = []
+    for n in sorted(os.listdir(clips)) if os.path.isdir(clips) else []:
+        try:
+            d = safe_paths.clip_dir(n, clips)
+        except ValueError:
+            continue
+        if os.path.isdir(d):
+            out.append(d)
+    return out
+
+
+def all_cli(clips, yes=False):
+    """`cleanup --all`: the render leftovers of every finished video (has out.mp4, isn't rendering)."""
+    todo, skipped, total = [], [], 0
+    for d in video_dirs(clips):
+        n = size(targets(d))
+        if not n:
+            continue
+        why = ("no out.mp4 yet" if not os.path.exists(os.path.join(d, "out.mp4"))
+               else "rendering (or stopped half-way)" if is_rendering(d) else "")
+        if why:
+            skipped.append("%s (%.2f GB): %s" % (os.path.basename(d), n / 1e9, why))
+        else:
+            todo.append(d)
+            total += n
+            print("  %-40s %.2f GB" % (os.path.basename(d), n / 1e9))
+    for s in skipped:
+        print("  skipped " + s)
+    if not todo:
+        print("nothing to clean up: no finished video has render leftovers")
+        return
+    print("%d finished video%s, %.2f GB of render leftovers" % (len(todo), "" if len(todo) == 1 else "s", total / 1e9))
+    if not yes:
+        print("nothing deleted: add --yes to delete them")
+        return
+    freed, fails = 0, []
+    for d in todo:
+        try:
+            freed += clean(d)
+        except (RuntimeError, OSError) as e:
+            fails.append("%s: %s" % (os.path.basename(d), e))
+    print("freed %.2f GB" % (freed / 1e9) + ("".join("\n  not cleaned: " + f for f in fails)))
