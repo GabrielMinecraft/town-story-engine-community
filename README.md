@@ -189,6 +189,7 @@ python make_video.py dub my_video_es                translated copy (needs beats
 python make_video.py review my_video                your approvals and notes from the dashboard
 python make_video.py cleanup my_video               free the disk space a finished video uses
 python make_video.py cleanup --all                  the same for every finished video (add --yes to delete)
+python make_video.py previews --clear               delete the Assets page pictures (add --yes; drawn again later)
 python make_video.py ideas                          the ideas list (add / set / ref to change it)
 python make_video.py cast                           list the characters you can use
 python make_video.py progress                       Golden Lantern: streak, rewards, records

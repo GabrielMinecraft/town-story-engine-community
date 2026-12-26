@@ -756,7 +756,7 @@ def assets():
     kits = [dict(name=k["name"], sub=k["what"], pieces=k["pieces"], used=k["videos"], by=k["used"], pics=[])
             for k in KT.kits(vids)]
     return dict(characters=chars, models=models, sets=sets, props=props, creatures=creatures, sounds=sounds,
-                music=music, kits=kits, poses_missing=poses_missing)
+                music=music, kits=kits, poses_missing=poses_missing, pictures_size=AP.drawn_size())
 
 
 # Year in the Studio's host: red (Leo, the main kid) until the studio has a mascot of its own. To swap, change HOST
@@ -925,6 +925,14 @@ def start_previews(kind=None, name=None):
                                     cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
     f.close()
     return previews_status()
+
+
+def clear_previews():
+    """Assets > Delete pictures: every drawn picture (asset_previews.clear_pictures), never while some are drawn."""
+    if previews_status()["running"]:
+        return dict(error="Pictures are being drawn; try again when that's done.")
+    n, freed = AP.clear_pictures()
+    return dict(deleted=n, freed=freed)
 
 
 # ---------------------------------------------------------------- new character (Assets > Characters > New character)
@@ -2359,6 +2367,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(start_previews(body.get("kind"), body.get("name")))
             except ValueError as e:
                 return self._json(dict(error=str(e)))
+        if path == "/api/previews/clear":            # delete every drawn picture (Assets > Delete pictures)
+            return self._json(clear_previews())
         if path == "/api/character":                 # make a character, then draw its pictures (like Redraw)
             body = self._body(8192)
             if body is None:

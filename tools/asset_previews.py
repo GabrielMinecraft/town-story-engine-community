@@ -3,6 +3,7 @@
     python make_video.py previews                     render whatever is missing or out of date
     python make_video.py previews --only sets         just one kind: characters | models | sets | props | creatures | poses
     python make_video.py previews --force             render everything again
+    python make_video.py previews --clear [--yes]     delete every drawn picture to free space (lists them without --yes)
     python tools/asset_previews.py --only sets --names school_front,bedroom    redraw just these (always redrawn;
                                                       models by id, creatures by spec, e.g. giant:grab)
 
@@ -155,6 +156,47 @@ def convert_old_pictures(log=print):
     if n:
         log("converted %d PNG picture%s to WebP (%.1f MB freed)" % (n, "" if n == 1 else "s", saved / 1e6))
     return n
+
+
+# ---------------------------------------------------------------- clearing them
+
+def drawn_files():
+    """Every file the Assets and Moves pictures are made of: the folders above, the set pictures and 3D exports, and
+    the mixer's own sounds. All of it is made again (`previews`, or on demand when the dashboard needs it). Not here,
+    on purpose: previews/beats (a cleaned-up video's key frames can't be made again) and previews/posters."""
+    out = []
+    for d in picture_folders() + [SETS_OUT, SYNTH_OUT]:
+        if os.path.isdir(d):
+            out += [e.path for e in os.scandir(d) if e.is_file()]
+    return out
+
+
+def drawn_size():
+    return sum(os.path.getsize(p) for p in drawn_files() if os.path.exists(p))
+
+
+def clear_pictures():
+    """Delete drawn_files(). Returns (files deleted, bytes freed); a file another program has open is skipped."""
+    n = freed = 0
+    for p in drawn_files():
+        try:
+            size = os.path.getsize(p)
+            os.remove(p)
+        except OSError:
+            continue
+        n, freed = n + 1, freed + size
+    return n, freed
+
+
+def clear_cli(yes=False):
+    files = drawn_files()
+    print("%d drawn pictures and exports, %.1f MB (characters, models, sets, props, creatures, poses, mixer sounds)"
+          % (len(files), sum(os.path.getsize(p) for p in files) / 1e6))
+    if not yes:
+        print("nothing deleted: add --yes to delete them (python make_video.py previews draws them again)")
+        return
+    n, freed = clear_pictures()
+    print("deleted %d files, freed %.1f MB. Draw them again with: python make_video.py previews" % (n, freed / 1e6))
 
 
 # ---------------------------------------------------------------- what exists
@@ -496,7 +538,11 @@ def main():
     ap.add_argument("--only", choices=KINDS)
     ap.add_argument("--force", action="store_true", help="redraw everything, not just missing/out-of-date pictures")
     ap.add_argument("--names", help="comma-separated: redraw only these (always), e.g. --only sets --names bedroom")
+    ap.add_argument("--clear", action="store_true", help="delete every drawn picture instead (asks first: see --yes)")
+    ap.add_argument("--yes", action="store_true", help="--clear: really delete")
     a = ap.parse_args()
+    if a.clear:
+        return clear_cli(a.yes)
 
     def log(msg):
         print(msg, flush=True)

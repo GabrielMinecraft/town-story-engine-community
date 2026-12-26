@@ -1,7 +1,7 @@
 // The Assets page: characters, sets, models, props, creatures, sounds, music, kits, and their previews. Faces and
 // poses are on the Moves page (they're used by name in plan.json); the old #@assets/faces and /poses links go there.
 
-import {S, $, esc, ic, setNav} from "./core.js";
+import {S, $, esc, ic, gb, setNav} from "./core.js";
 import {loadList} from "./list.js";
 import {openLb} from "./lightbox.js";
 
@@ -43,7 +43,8 @@ async function showAssets(tab){
       <span class="grow"></span>
       <span class="apics">${missing?`<b style="color:var(--warn)">${missing}</b> item${missing>1?"s have":" has"} no picture yet`:`<span style="color:var(--ok)">${ic("check",13)}</span> every item has a picture`}</span>
       ${assetTab==="characters"?`<button id="ncbtn" class="sm" title="Make a new character from the cast's clothes, hair and skin (new_character.py)">${ic("plus",14)} New character</button>`:""}
-      <button id="pvbtn" class="sm ghost" title="Runs python make_video.py previews: only what's missing (sets take about 5 s each, characters a bit longer)">Draw missing pictures</button></div>
+      <button id="pvbtn" class="sm ghost" title="Runs python make_video.py previews: only what's missing (sets take about 5 s each, characters a bit longer)">Draw missing pictures</button>
+      ${assetData.pictures_size?`<button id="pvclr" class="sm ghost" title="Runs python make_video.py previews --clear: frees ${gb(assetData.pictures_size)}; Draw missing pictures makes them again">${ic("trash",13)} Delete pictures</button>`:""}</div>
     <pre id="pvlog" style="margin:-8px 0 16px;display:none"></pre>
     ${assetTab==="characters"?`<div id="ncform" class="ncform" hidden></div>`:""}
     <div class="grid" id="grid"></div></div></div></div>`;
@@ -53,6 +54,15 @@ async function showAssets(tab){
   $("#uf").value=useF; $("#uf").onchange=e=>{useF=e.target.value;renderGrid()};
   $("#uf").style.display=assetData[assetTab].length&&"used" in assetData[assetTab][0]?"":"none";
   $("#pvbtn").onclick=async()=>{await fetch("/api/previews",{method:"POST",headers:{"X-Dashboard":"1"}});pollPreviews()};
+  if($("#pvclr")) $("#pvclr").onclick=async()=>{
+    if(!confirm(`Delete every drawn picture (${gb(assetData.pictures_size)})?\n\nCharacters, models, sets, props, creatures and poses `
+      +"show \"no picture yet\" until you press Draw missing pictures (that takes a while: Blender draws each one again)."
+      +"\n\nYour characters, sets and videos aren't touched.")) return;
+    const r=await (await fetch("/api/previews/clear",{method:"POST",headers:{"X-Dashboard":"1"}})).json();
+    if(r.error) return alert(r.error);
+    const q=assetQ; await showAssets(assetTab); assetQ=q;
+    const o=$("#pvlog"); o.style.display="block"; o.textContent=`Deleted ${r.deleted} pictures, freed ${gb(r.freed)}.`;
+  };
   renderGrid(); pollPreviews(true);
 }
 function renderGrid(){
@@ -140,6 +150,7 @@ async function pollPreviews(first){
   if(!b) return;
   if(s.log&&(s.running||!first)){o.style.display="block"; o.textContent=s.log; o.scrollTop=o.scrollHeight}
   b.disabled=s.running; b.textContent=s.running?"Drawing... (you can keep browsing)":"Draw missing pictures";
+  if($("#pvclr")) $("#pvclr").disabled=s.running;
   document.querySelectorAll("[data-redraw]").forEach(x=>x.disabled=s.running);    // one drawing job at a time
   if(s.running) S.pollT=setTimeout(()=>pollPreviews(),2500);
   else if(!first){redrawing=null; const q=assetQ; showAssets(assetTab).then(()=>{assetQ=q; showMade()})}

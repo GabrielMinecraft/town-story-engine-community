@@ -57,6 +57,8 @@
                                                                 cast sheet, storyboard, video, check) in one place
     python make_video.py previews [--only sets] [--force]       pictures of every character, model and set for the
                                                                 dashboard's Assets page (only what's missing)
+    python make_video.py previews --clear [--yes]               delete those pictures to free space (drawn again by
+                                                                previews; lists them without --yes)
     python make_video.py review <name> [--done 3 --reply "..."] [--approve cast]  the user's approvals + notes from the dashboard;
                                                                 --done marks a note fixed (reply shown to them)
     python make_video.py cleanup <name> [--yes]                 delete render leftovers (frames etc.) of a finished
@@ -468,6 +470,8 @@ def main():
     ap.add_argument("--no-open", action="store_true", help="dashboard: don't open the browser")
     ap.add_argument("--only", choices=["characters", "models", "sets", "props", "creatures", "poses"],
                     help="previews: one kind only")
+    ap.add_argument("--clear", action="store_true", help="previews: delete every drawn picture to free space "
+                                                         "(lists them; --yes deletes)")
     ap.add_argument("--force", action="store_true", help="preview / final: render even when check finds problems; "
                                                          "previews: redraw everything")
     ap.add_argument("--through", action="store_true", help="check: also build every beat in Blender and look for "
@@ -481,7 +485,7 @@ def main():
                                                        "cleanup: every finished video")
     ap.add_argument("--approve", help="review: record the user's chat approval of a stop on the dashboard "
                                       "(preprod, voice, cast, sets, storyboard, final)")
-    ap.add_argument("--yes", action="store_true", help="cleanup: really delete")
+    ap.add_argument("--yes", action="store_true", help="cleanup, previews --clear: really delete")
     ap.add_argument("--save", action="store_true", help="checkall: record the current state as the new baseline")
     ap.add_argument("--at", type=float, help="thumbnail: time in seconds of the frame to use")
     ap.add_argument("--pos", choices=["auto", "top", "middle", "bottom"], help="thumbnail: where the title goes")
@@ -502,6 +506,8 @@ def main():
     if a.cmd == "previews":
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import asset_previews
+        if a.clear:
+            return asset_previews.clear_cli(a.yes)
         sys.exit(0 if asset_previews.run(a.only, a.force) else 1)
     if a.cmd == "checkall":
         sys.path.insert(0, os.path.join(ROOT, "tools"))
