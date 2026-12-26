@@ -44,9 +44,10 @@ DEFAULTS = {
     # contrast); a video's plan.json "loudness" wins
     "loudness": "standard",
     # what the Upload panel suggests for a video with no saved text yet (tools/upload.py load()): title_pattern
-    # ("{title} #shorts"; only {title}), a footer under the description, default YouTube tags (comma-separated) and
-    # TikTok hashtags (space-separated, each starting with #)
-    "upload": {"title_pattern": "", "footer": "", "tags": "", "tiktok_hashtags": ""},
+    # ("{title} #shorts"; only {title}), a footer under the description, default YouTube tags (comma-separated, added
+    # before the keywords from the hook), the hashtags at the end of the YouTube description (empty = the built-in
+    # #inthistown #storytime ... set) and TikTok hashtags (space-separated, each starting with #)
+    "upload": {"title_pattern": "", "footer": "", "tags": "", "hashtags": "", "tiktok_hashtags": ""},
 }
 LEVELS = ("beginner", "advanced")
 # the dashboard's looks (tools/themes.css has one block per theme; the Settings page picks one)

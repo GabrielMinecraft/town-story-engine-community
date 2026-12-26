@@ -15,7 +15,7 @@ async function showSettings(tab){
   if(tab) sTab=tab;
   S.current=null; setNav("settings"); renderList();
   const s=await (await fetch("/api/settings")).json(), v=s.values;
-  const U=v.upload||{}; ["title_pattern","footer","tags","tiktok_hashtags"].forEach(k=>v["up_"+k]=U[k]||"");   // flat for the form
+  const U=v.upload||{}; ["title_pattern","footer","tags","hashtags","tiktok_hashtags"].forEach(k=>v["up_"+k]=U[k]||"");   // flat for the form
   const tiktok=String(v.platforms||"").includes("tiktok");
   const PROV={edge:"Edge: free, Microsoft's online voices (needs internet)",kokoro:"Kokoro: free, runs on this computer, works offline",
     elevenlabs:"ElevenLabs: the best voices, needs a key"};
@@ -124,11 +124,13 @@ async function showSettings(tab){
       Videos with saved text keep it: these only fill what's empty. Title and description follow YouTube's limits.</p>
       <div class="sg">
       <label class="sl">Title pattern<input id="s_up_title_pattern" value="${esc(v.up_title_pattern)}" maxlength="100" placeholder="empty = just the title, e.g. {title} #shorts" spellcheck="false">
-        <small><code>{title}</code> is the video's title from the ledger. <span class="cc" data-cc="s_up_title_pattern" data-max="100"></span></small></label>
+        <small><code>{title}</code> is the suggested title: the script's first line plus "(Roblox Story)", the words people search for. <span class="cc" data-cc="s_up_title_pattern" data-max="100"></span></small></label>
       <label class="sl">Description footer<textarea id="s_up_footer" rows="4" placeholder="Under the hook line in every description: your channel line, a credit, links">${esc(v.up_footer)}</textarea>
         <small>Added under the script's hook line, after a blank line. <span class="cc" data-cc="s_up_footer" data-max="4000"></span></small></label>
+      <label class="sl">Hashtags<input id="s_up_hashtags" value="${esc(v.up_hashtags)}" placeholder="empty = #inthistown #storytime #robloxstory #roblox #robloxshorts #shorts" spellcheck="false">
+        <small>The last line of the YouTube description. Each starts with #, separated by spaces; YouTube shows the first three above the title. 3-6 is plenty.</small></label>
       <label class="sl">Default tags<input id="s_up_tags" value="${esc(v.up_tags)}" placeholder="roblox, story, shorts" spellcheck="false">
-        <small>YouTube tags, separated by commas. <span class="cc" data-cc="s_up_tags" data-max="500"></span></small></label>
+        <small>YouTube's Tags box (Studio: Show more &gt; Tags): plain words separated by commas, no #. Added before the keywords taken from the script's first line. <span class="cc" data-cc="s_up_tags" data-max="500"></span></small></label>
       <label class="sl" ${tiktok?"":"style=\"display:none\""}>TikTok hashtags<input id="s_up_tiktok_hashtags" value="${esc(v.up_tiktok_hashtags)}" placeholder="#roblox #story #fyp" spellcheck="false">
         <small>Under the hook line in the TikTok caption (TikTok has no title). Each starts with #, separated by spaces. Shown because you post to TikTok.</small></label>
       </div></section>
@@ -150,7 +152,7 @@ async function showSettings(tab){
   pick(sTab);
   // stability / style: ElevenLabs voice settings (ypv6wbr4mt-a11y's fork)
   const ids=["provider","speed","pitch","stability","style","edge_voice","kokoro_voice","elevenlabs_voice","music","render_jobs","blender",
-    "caption_color","watermark","gpu_backend","platforms","loudness","up_title_pattern","up_footer","up_tags","up_tiktok_hashtags"];
+    "caption_color","watermark","gpu_backend","platforms","loudness","up_title_pattern","up_footer","up_tags","up_hashtags","up_tiktok_hashtags"];
   const all=[...ids,"level","captions","clear","music_db"];
   const val=k=>k==="level"||k==="captions"?document.querySelector(`input[name=s_${k}]:checked`).value
     :k==="clear"?String($("#s_clear").checked):k==="music_db"?($("#s_mdb_off").checked?"off":$("#s_mdb_n").value):$("#s_"+k).value;
@@ -214,7 +216,7 @@ async function showSettings(tab){
   $("#ssave").onclick=async()=>{
     const body=changed(); ["speed","pitch","stability","style"].forEach(k=>k in body&&(body[k]=+body[k])); if("render_jobs" in body) body.render_jobs=+body.render_jobs;
     if("clear" in body) body.clear=body.clear==="true";
-    const UPK=["title_pattern","footer","tags","tiktok_hashtags"];      // the Upload text fields go as one "upload" object
+    const UPK=["title_pattern","footer","tags","hashtags","tiktok_hashtags"];      // the Upload text fields go as one "upload" object
     if(UPK.some(k=>"up_"+k in body)){body.upload=Object.fromEntries(UPK.map(k=>[k,$("#s_up_"+k).value])); UPK.forEach(k=>delete body["up_"+k])}
     const r=await (await fetch("/api/settings",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})).json();
     if(r.error){$("#smsg").innerHTML=`<b style="color:var(--bad)">Not saved: ${esc(r.error)}</b>`; return}
