@@ -28,7 +28,9 @@ function uploadHtml(v){
       ${tt?`<label>TikTok caption ${cnt("utt",L.tiktok_caption||2200)} <button class="sm ghost" data-copy="utt">${ic("copy",12)} Copy for TikTok</button></label>
         <textarea id="utt" rows="3" placeholder="the hook line, then #hashtags">${esc(u.tiktok_caption||"")}</textarea>`:""}
       <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button id="usave">Save</button><span id="usmsg" class="note" role="status"></span></div></div>
-    ${yt?`<div class="uledger"><b>Captions file</b> ${u.srt?`<a href="${u.srt}" download="${esc(v.name)}.srt">${ic("doc",12)} Download ${esc(v.name)}.srt</a>`:`<span class="note">needs the voice's word timings (timings.json) first</span>`}
+    ${yt?`<div class="uledger"><b>Captions file</b> ${u.srt?`<a href="${u.srt}" download="${esc(v.name)}.srt">${ic("doc",12)} Download ${esc(v.name)}.srt</a>`
+      :!("srt" in u)?`<span class="note" style="color:var(--accent)">the dashboard is older than this page: restart it (<code>python make_video.py dashboard</code>) to get the link</span>`
+      :`<span class="note">needs the voice's word timings (timings.json) first</span>`}
       <small class="note" style="display:block;margin-top:4px">Every spoken word with its timing. The captions in the video are part of the picture, so YouTube can't read them; this file lets search read the whole story.
         In YouTube Studio: <b>Subtitles</b> &gt; the video &gt; <b>Add language</b> (English) &gt; <b>Upload file</b> &gt; <b>With timing</b>.
         Viewers only see these captions if they turn on CC.</small></div>`:""}
