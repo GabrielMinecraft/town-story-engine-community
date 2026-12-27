@@ -120,7 +120,8 @@ straight to any video.
   the characters and camera into place on a map of the set, and **Undo last save** takes back up to 3 saves),
   **Notes & approvals**, **Script & voice** (Claude can't hear audio, so listen here; caption words whose timing was
   guessed are flagged for you to check, and **Fix caption timing** shows the voice's waveform with every caption word
-  on it: drag a word or its edge into place, listen to it, Save (Undo puts the original times back), then
+  on it: drag a word or its edge into place (zoom in down to half a second across, with the buttons, + and −,
+  Ctrl+wheel or a pinch, for fine work), listen to it, Save (Undo puts the original times back), then
   **Captions & mix again**; **Check the script** marks each house rule PASS, WARN or FAIL), **Pictures**
   (characters, sets and storyboard), **Upload**, **Planning** and **Logs**.
 - **Verify the file**, under the player, checks the video file itself: its size, 24 fps, sound, length and loudness.
