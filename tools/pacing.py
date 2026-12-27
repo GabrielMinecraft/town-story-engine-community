@@ -12,7 +12,7 @@ Reads the clip's own data, no network and no outside program but ffmpeg's librar
 
 Writes <clip>/pacing.json (every number) and <clip>/pacing.jpg (a timeline strip: a thumbnail per shot, the cuts,
 words, captions and sound marks), shown on the dashboard's video page. Prints a summary and FLAG lines: things off
-the house style (the town-story-scripts skill: "a new picture about every second"; `check`'s 3 s shot limit and its
+the house style (the town-story-scripts skill: "a new picture about every 1.4 seconds"; `check`'s 3 s shot limit and its
 HOOK rule). Flags are advice, not errors: the exit code is 0 unless the clip can't be read.
 
 The report describes plan.json. When plan.json, timings.json or the audio changed after out.mp4 was made (the same
@@ -30,7 +30,8 @@ B = os.path.join(ROOT, "bounce")
 
 # house style (see the module docstring); the flags below compare against these
 SHOT_MAX = 3.05            # s: `check` says "max 3 s" (with the same 0.05 s slack)
-PACE = (0.6, 1.4)          # shots a second: "a new picture about every second", flagged well outside it
+PACE = (0.5, 1.2)          # shots a second: the most-viewed Shorts hold a shot ~1.4 s (0.8-2 s); `check` warns
+                           # over 70 cuts a minute (#2, make_video.CUTS_PER_MIN)
 FIRST_CUT_BY = 2.0         # s: the hook's first new picture
 VOICE_GAP = 1.0            # s: a silence this long in the narration
 CAPTION_FLASH = 0.15       # s: a caption shorter than this is counted (not flagged: one-word captions of "in" or
@@ -206,7 +207,7 @@ def flags(r):
                                                                              round(SHOT_MAX)))
     ps = r["shot_stats"]["per_s"]
     if ps and not PACE[0] <= ps <= PACE[1]:
-        out.append("%.2f shots a second over the video: the house style is about one a second (%s)"
+        out.append("%.2f shots a second over the video: the most-viewed Shorts hold a shot about 1.4 s (%s)"
                    % (ps, "slow" if ps < PACE[0] else "busy"))
     fc = r["hook"]["first_cut"]
     if fc is None or fc > FIRST_CUT_BY:

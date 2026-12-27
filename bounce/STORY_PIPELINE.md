@@ -1519,3 +1519,24 @@ A camera that travels with something that moves, and people whose eyes follow it
   (tfburgosamador-spec); `give` turns the short way (Ricky-001-2); renders wait out a GPU that hasn't woken up
   yet, up to 30 minutes (seiussfy3); the mix stops when a video has word timings but no `vo.wav`, `NO_VOICE=1`
   allows it (kimcm86).
+
+### The measured camera and the cutting pace (2026-12-27, #2)
+
+Numbers from [Stupi9/snx-style-skills](https://github.com/Stupi9/snx-style-skills) (MIT), found in sahilstha0007's
+fork: 1,448 shots measured from the 20 most-viewed Roblox-look "In this town" Shorts.
+
+- **`"camera": "measured"`** (plan.json, top level) switches a video to the camera tuned on those numbers
+  (`STYLES["measured"]` in `camera/shots.py`; `"classic"`, the default, is the old camera, so old plans render
+  exactly as before). It never stops: every shot is a straight dolly-in at a constant +12.7 % a second, no ease in
+  or out (`move: "hold"` still creeps ~1.5 % a second); a normal lens (62 deg, wides 76, close-ups 52; a shot's own
+  `"fov"` wins); and about 1 shot in 3 gets a slow dutch roll of 2-5 deg at 3.3 deg a second riding on the push
+  (picked from the beat and shot number, so a re-render rolls the same way). A shot's `"amount"` still adds an
+  opening move; punches and kicks work as before and add on top.
+- **`"roll"`** on a shot: degrees of slow dutch roll (`-4`, `3`), or `0` for none. Works with both cameras.
+- **`"crash"`** on a shot: `"wN"`, a fast speeding-up push into the shock word (0.3 s, +110 %, or +80 % on the
+  measured camera; `"crash_amount"` changes it). Put the cut right after it.
+- **Pace:** the popular Shorts hold a shot about 1.4 s (most 0.8-2 s, longest ~3.4 s), about 43 cuts a minute. Ours
+  ran 60-90. `check` now warns (not a problem) past 70 cuts a minute, and the pacing report's "busy" flag starts
+  at 1.2 shots a second. Let one shot cover two or three lines instead of cutting on every one.
+- A wider lens puts the camera closer for the same framing, so a plan switched to the measured camera can get new
+  BLOCK or SIGN problems in `check` (achoo beat 9 did): fix them with an `az` or size like any other.

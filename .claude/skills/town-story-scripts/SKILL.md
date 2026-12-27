@@ -25,17 +25,17 @@ per-question scorecard directly. Show them the script as plain text and ask befo
 |---|---|
 | narration pace | about 4.3 words per second, no pauses over 0.8 s |
 | first sentence | 12 words or fewer, contains the rule AND its consequence |
-| shots | a new picture about every second |
+| shots | a new picture about every 1.4 s (most 0.8-2 s; `check` warns past 70 cuts a minute) |
 | narrator | first person ("I") works best; third person is fine too |
 | ending | stop on the last word |
 
 | video | words | shots |
 |---|---|---|
-| 30 s | 130 | 28 |
-| **45 s (default)** | **190** | **42** |
-| 60 s | 260 | 55 |
-| 90 s | 390 | 82 |
-| 120 s | 520 | 110 |
+| 30 s | 130 | 21 |
+| **45 s (default)** | **190** | **32** |
+| 60 s | 260 | 43 |
+| 90 s | 390 | 64 |
+| 120 s | 520 | 86 |
 
 Count the words; don't estimate. Stay within 5%. The budget is a ceiling, not a target: fewer words is fine.
 
