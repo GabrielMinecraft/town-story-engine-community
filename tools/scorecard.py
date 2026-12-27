@@ -38,8 +38,9 @@ IDEA_MAX = 8
 IDEA_GATES = [   # key, gate, how it's checked: "auto" = worked out by tools/ideas.py (a judgement still wins)
     ("new", "Not already made", "auto"),
     ("short", "The rule and its consequence fit in one sentence of 12 words or fewer, after \"In this town,\"", "auto"),
-    ("engine", "The engine can show it today, or it needs one new thing", "judged"),
 ]
+# What the engine would need built ("a dragon, its nest") is on the card too, as information: building never fails an
+# idea (the user, 2026-12-27; it was a third gate, "the engine can show it today, or it needs one new thing").
 IDEA_QUESTIONS = [
     ("One clear picture?", ("needs a paragraph", "a stretch", "one picture")),
     ("A loved one on screen by sentence 2-3, and in trouble?", ("no", "on screen, safe", "on screen and in trouble")),

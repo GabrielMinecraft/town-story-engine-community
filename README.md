@@ -81,8 +81,8 @@ straight to any video.
   or **Uploaded**. **New video** starts one: a name and, if you have it, the script.
 - **Ideas** is your list of future videos, shown as a compact list (click a row to open it) or as cards. Each idea is
   checked against your other ideas and videos so you don't make the same one twice. Each one has a **pitch card**:
-  three gates (not already made, the rule in 12 words, the engine can show it) and four questions scored 0, 1 or 2,
-  out of 8. The assistant's scores show as guesses until you confirm or change them; sort by score, or show only the
+  two gates (not already made, the rule in 12 words), four questions scored 0, 1 or 2, out of 8, and what it would
+  need built (just so you know: building never fails an idea). The assistant's scores show as guesses until you confirm or change them; sort by score, or show only the
   ideas not scored yet or failing a gate. **Start a video** on an idea makes the video and marks the idea used.
 - **Script lab** is where you write or paste a script and watch the script check follow as you type, before anything
   is voiced: the word budget for the length you pick, what's heard in the first 3 seconds, a timeline of the sentences

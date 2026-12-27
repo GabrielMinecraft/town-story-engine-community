@@ -3500,7 +3500,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, str(e))
             elif act == "unref" and isinstance(iid, int):
                 ID.remove_ref(iid, str(body.get("url", "")))
-            elif act in ("score", "gate", "confirm") and isinstance(iid, int):   # the pitch card (#42): always
+            elif act in ("score", "gate", "needs", "confirm") and isinstance(iid, int):   # the pitch card (#42): always
                 try:                                                             # the user's own answer
                     if act == "score":
                         v = body.get("v")
@@ -3509,6 +3509,8 @@ class Handler(BaseHTTPRequestHandler):
                     elif act == "gate":
                         ID.set_gate(iid, str(body.get("gate", "")), body.get("v"), str(body.get("note") or ""),
                                     by="user")
+                    elif act == "needs":
+                        ID.set_needs(iid, body.get("text"), by="user")
                     else:
                         ID.confirm(iid)
                 except (TypeError, ValueError) as e:

@@ -35,13 +35,17 @@ function pitchCard(i){
   const head=c.failed.length?`<span class="pbadge bad">fails a gate</span>`:c.complete?`<b>${c.total}</b><small>/${c.max}</small>`
     :`<span class="pdim">${c.answered} of ${D.questions.length} answered</span>`;
   return `<details class="pcard" data-pcard="${i.id}" ${cardOpen.has(i.id)?"open":""}><summary>${ic("check",13)} Pitch card ${head}${c.guess?` <span class="pguess">has guesses</span>`:""}</summary>
-    <p class="note">Three gates first (a failed one means fix it or drop it), then four questions, 0/1/2 each.
+    <p class="note">Two gates first (a failed one means fix it or drop it), then four questions, 0/1/2 each.
       A <span class="pguess">guess</span> is the assistant's; your answer always wins.</p>
     <div class="pgates">${D.gates.map(g=>{const x=c.gates[g.key], m=GMARK[x.v];
       return `<div class="pgate ${m[1]}"><span class="pgi" title="${m[2]}">${ic(m[0],13)}</span>
         <span class="sqq">${esc(g.q)}${x.why||x.by!=="user"?`<small>${esc(x.why||"")} ${x.by==="auto"&&g.how!=="auto"?"":who(x.by)}</small>`:""}</span>
         <span class="sb">${["pass","fail"].map(v=>`<button class="sm ${x.v===v&&x.by!=="auto"?"on "+(v==="pass"?"s2":"s0")+(x.by==="agent"?" guess":""):"ghost"}" data-pg="${i.id}" data-gate="${g.key}" data-gv="${v}">${v==="pass"?"Passes":"Fails"}</button>`).join("")}
-          ${x.by!=="auto"&&g.how==="auto"?`<button class="sm ghost" data-pg="${i.id}" data-gate="${g.key}" data-gv="" title="Back to the worked-out answer">Reset</button>`:""}</span></div>`}).join("")}</div>
+          ${x.by!=="auto"&&g.how==="auto"?`<button class="sm ghost" data-pg="${i.id}" data-gate="${g.key}" data-gv="" title="Back to the worked-out answer">Reset</button>`:""}</span></div>`}).join("")}
+      <div class="pgate pneeds"><span class="pgi" title="What the engine would need built: information, never a gate">${ic("plus",13)}</span>
+        <span class="sqq">To build <small>information only: building never fails an idea ${c.needs?who(c.needs.by):""}</small></span>
+        <span class="pnrow"><input data-pn="${i.id}" value="${esc(c.needs?c.needs.v:"")}" placeholder="${c.needs&&!c.needs.v?"nothing to build":"e.g. a dragon, its nest (empty = nothing)"}">
+          <button class="sm ghost" data-pns="${i.id}">Save</button></span></div></div>
     <div class="sc">${D.questions.map(q=>{const x=c.score[q.n];
       return `<div class="sq"><span class="sn">${q.n}</span><span class="sqq">${esc(q.q)}${x&&(x.note||x.by==="agent")?`<small>${esc(x.note||"")} ${who(x.by)}</small>`:""}</span>
         <span class="sb">${q.opts.map((o,k)=>`<button class="sm ${x&&x.v===k?"on s"+k+(x.by==="agent"?" guess":""):"ghost"}" data-pq="${i.id}" data-q="${q.n}" data-qv="${k}" title="${k}: ${esc(o)}">${k} &middot; ${esc(o)}</button>`).join("")}</span></div>`}).join("")}</div>
@@ -189,6 +193,9 @@ function renderIdeas(){
     cardOpen.add(id); ideaPost({action:"score",id,q:n,v:x&&x.v===k&&x.by==="user"?null:k})});   // your answer clicked again = clear it
   box.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pg, g=b.dataset.gate, v=b.dataset.gv||null, x=cardOf(id).gates[g];
     cardOpen.add(id); ideaPost({action:"gate",id,gate:g,v:v&&x&&x.v===v&&x.by==="user"?null:v})});
+  box.querySelectorAll("[data-pns]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pns; cardOpen.add(id);
+    ideaPost({action:"needs",id,text:$(`[data-pn="${id}"]`).value})});
+  box.querySelectorAll("[data-pn]").forEach(n=>n.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault(); $(`[data-pns="${n.dataset.pn}"]`).click()}});
   box.querySelectorAll("[data-pconfirm]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pconfirm; cardOpen.add(id); ideaPost({action:"confirm",id})});
   box.querySelectorAll("[data-unref]").forEach(b=>b.onclick=()=>ideaPost({action:"unref",id:+b.dataset.unref,url:b.dataset.url}));
   box.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{e.preventDefault(); const id="idea-"+a.dataset.goto;
