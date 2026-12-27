@@ -9,6 +9,7 @@ import {stageOpen} from "./stage.js";
 import {manageButtons, wireManage} from "./manage.js";
 import {scriptEditHtml, wireScriptEdit} from "./scriptedit.js";
 import {vsettingsHtml, wireVsettings} from "./vsettings.js";
+import {captionsHtml, wireCaptions} from "./captions.js";
 
 let V=null;
 async function post(name,body){
@@ -122,14 +123,14 @@ async function show(name,keep,to){
   else if(v.folders&&v.folders.some(f=>f.replace(/\\/g,"/").startsWith("bounce/clips/"))) pane.script+=`<section id="s-script"><h3>Script</h3>
     <p class="note">No <code>script.txt</code> yet.</p>${scriptEditHtml(v)}</section>`;
   pane.script+=scriptCheckHtml(v);
-  const gw=(t&&t.guessed)||[];
+  const gw=(t&&t.guessed)||[], capt=captionsHtml(v);   // #28: drag caption words into place on the voice
   if(v.audio.length) pane.script+=`<section id="s-voice"><h3>Voice</h3><p class="note">The assistant can't hear audio, so you're the only one who can check these.</p>
     <div class="audio">${v.audio.map(a=>`<label>${esc(a.label)}</label><audio controls preload="none" src="${a.url}"></audio>`).join("")}</div>
     ${gw.length?`<div class="guessed"><div class="subh">Caption words placed by guess <span class="n">${gw.length}</span></div>
       <p class="note">The voice aligner couldn't find these, so they were laid over the speech around them. Single words
       sit between their neighbours and are usually right; check the runs (marked) by playing from there.</p>
-      <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" title="${g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}
-    ${voiceRedoHtml(v)}</section>`;
+      <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" data-gi="${g.i}" title="${capt?"Open it in Fix caption timing":g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}
+    ${capt}${voiceRedoHtml(v)}</section>`;
   else if(v.build&&v.build.voice) pane.script+=`<section id="s-voice"><h3>Voice</h3>${voiceRedoHtml(v)}</section>`;
   pane.script+=dubHtml(v);
   pane.script+=scoreHtml(v);
@@ -254,6 +255,7 @@ async function show(name,keep,to){
     if(mv) mv.currentTime=+el.dataset.t};
   document.querySelectorAll("[data-sb]").forEach(s=>s.onclick=()=>goBeat(+s.dataset.sb));
   document.querySelectorAll("[data-gseek]").forEach(b=>b.onclick=()=>{   // a guessed caption word: play from just before it
+    if($("#s-capt")) return;                         // (or, with the caption editor there, open it at that word)
     const at=parseFloat(b.dataset.gseek); if(isNaN(at)) return;
     const p=mv||document.querySelector("#s-voice audio"); if(!p) return;
     p.currentTime=Math.max(0,at-1.0); p.play().catch(()=>{})});
@@ -276,6 +278,7 @@ async function show(name,keep,to){
     `Make a new preview of the whole video "${name}"?\n\nIt takes a few minutes (longer for long videos). The current video is kept, so you can compare the two.`
     +checkWarn(B));
   wireBuild(v,name,B);
+  wireCaptions(v,name,()=>show(name,true));
   wireVsettings(v,async r=>{                       // saved or undone: reload, keep the box open, say what's next
     await show(name,true); if(S.current!==name) return;
     const box=$("#s-vset"), d=box&&box.querySelector("details"), m=$("#vsmsg"); if(!box||!m) return;

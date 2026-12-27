@@ -56,6 +56,7 @@ import upload as UP  # noqa: E402
 import srt as SRT  # noqa: E402
 import scorecard as SC  # noqa: E402
 import scriptcheck as SCK  # noqa: E402
+import captime as CT  # noqa: E402
 import thumbnail as TH  # noqa: E402
 import channel as CH  # noqa: E402
 import moves as MV  # noqa: E402
@@ -3021,6 +3022,37 @@ def save_script(name, text, mtime):
                 plan=bool(find(name, "plan.json")))
 
 
+def caption_times(name):
+    """The caption word editor's data (#28, tools/captime.py): words, times, guessed, mtime, undo, plus the voice's
+    URL and whether "Captions & mix again" (post) can run, or error."""
+    tp, vo = find(name, "timings.json"), find(name, "audio/vo.wav")
+    if name not in video_names() or not tp or not vo:
+        return dict(error="this video has no voice with word times yet")
+    if os.path.dirname(tp) != video_dir(name):
+        return dict(error="this video's word times aren't in its own folder")
+    try:
+        r = CT.load(os.path.dirname(tp))
+    except (OSError, ValueError) as e:
+        return dict(error="timings.json doesn't read: %s" % e)
+    info = build_steps_info(name)
+    r.update(voice=url_for(vo), post=info["post"], post_why=info["post_why"])
+    return r
+
+
+def save_caption_times(name, body, undo=False):
+    tp = find(name, "timings.json")
+    if not tp or os.path.dirname(tp) != video_dir(name):
+        raise ValueError("this video's word times aren't in its own folder")
+    # A beat starts at its first word (plan_story.py _time_beats), so moving that word changes the beat's length:
+    # the frames drawn no longer fit and post can't reuse them. post_before says whether it could before the save.
+    before = build_steps_info(name)["post"]
+    with _plan_lock:
+        s = CT.undo(os.path.dirname(tp)) if undo else CT.save(os.path.dirname(tp), body.get("changes"), body.get("mtime"))
+    r = caption_times(name)
+    r.update(moved=s.get("moved", []), unguessed=s.get("unguessed", []), undone=undo, post_before=before)
+    return r
+
+
 def script_lab(body):
     """The script lab (#32): scriptcheck.check() on text that isn't saved anywhere, for the page to show as you type.
     body: text, target (seconds, or None = the video's "length:" line, else as long as it reads), video (optional:
@@ -3184,6 +3216,9 @@ class Handler(BaseHTTPRequestHandler):
             up = any(x["key"] == "upload" and x["done"] for x in r["start"]["steps"])
             r["start"]["show"] = getting_started() and not up    # Home's card, until the first upload
             return self._json(r)
+        m = re.match(r"^/api/captions/([A-Za-z0-9_\-]+)$", path)   # #28: the caption word editor
+        if m:
+            return self._json(caption_times(m.group(1)))
         if path == "/api/ideas":
             return self._json(ideas_payload())
         if path == "/api/agents":                       # the real team, for the Studio's workers
@@ -3532,6 +3567,17 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 return self._json(script_lab(body))
             except ValueError as e:
+                return self._json(dict(error=str(e)))
+        m = re.match(r"^/api/captions/([A-Za-z0-9_\-]+)(/undo)?$", path)   # #28: save or undo caption word times
+        if m:
+            if m.group(1) not in video_names():
+                return self._send(404, "no such video")
+            body = self._body()
+            if body is None:
+                return
+            try:
+                return self._json(save_caption_times(m.group(1), body, undo=bool(m.group(2))))
+            except (ValueError, OSError) as e:
                 return self._json(dict(error=str(e)))
         m = re.match(r"^/api/(video-settings|script)/([A-Za-z0-9_\-]+)(/undo)?$", path)   # #34: Video settings, script
         if m and not (m.group(1) == "script" and m.group(3)):

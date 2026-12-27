@@ -52,8 +52,9 @@ Rules: reward quality, not speed or volume.
   average at or above the channel's, gold at HOOK_GOLD (6) readings HOOK_GOLD_LEAD (5) points above it. Worked out
   fresh, so a tier can drop with the numbers. hook_<type>_<metal> unlocks; compute()["hooks"] feeds the Channel
   page, ["rewards"]["medals"] the medals under the Growth plaque.
-- Check problems fixed (worklog problems_fixed: a video's first check's problems minus its last's, demo left out):
-  fixes_5 / 25 / 100, upkeep-style credit; fixes_5 lights the Study.
+- Problems fixed: check problems put right (worklog problems_fixed: a video's first check's problems minus its
+  last's) plus guessed caption words moved into place on the video page (worklog captions_fixed, tools/captime.py),
+  demo left out: fixes_5 / 25 / 100, upkeep-style credit; fixes_5 lights the Study.
 - What's next (ladder()): every unlock there is, earned or not, with have / need, what's left in words and the
   piece it becomes; compute()["next"]["closest"] = the three nearest (Home's This week card, the command line),
   ["all"] = the Studio's full list.
@@ -762,10 +763,10 @@ def ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, ste
             "hooks", r, HOOK_GOLD, tier >= 3,
             _plural(max(0, HOOK_GOLD - r), "more settled day-7 reading") + " (%d+ views) of %s-hook videos" % (CH.CHANNEL_VIEWS, h)
             if r < HOOK_GOLD else "%s-hook videos %g points above your channel's day-7 average%s" % (h, HOOK_GOLD_LEAD, vs))
-    fx = clean.get("problems_fixed", 0)
+    fx = clean.get("problems_fixed", 0) + clean.get("captions_fixed", 0)
     for m in FIX_MILESTONES:
-        add("fixes_%d" % m, "%d check problems fixed" % m, "fixes", fx, m, fx >= m,
-            _plural(m - fx, "more check problem") + " fixed (check finds them, you put them right)")
+        add("fixes_%d" % m, "%d problems fixed" % m, "fixes", fx, m, fx >= m,
+            _plural(m - fx, "more fix", "es") + " (check problems put right, or guessed caption words moved into place)")
     t = len(tidy)
     add("tidy_5", "cleaned up 5 finished videos", "tidy", t, 5, t >= 5, "clean up " + _plural(5 - t, "more finished video"))
     d = chl["done"]
@@ -782,7 +783,7 @@ SERIES = dict(ship="Videos out", streak="The weekly streak", sets="Different set
               clean="Plans that passed check the first time", scripts="Clean scripts", kits="Kits tried",
               challenges="Weekly challenges", retention="Retention (day 7)", upkeep="Numbers in on time",
               tidy="Tidying up", start="First steps", themes="Dashboard themes", hooks="Hook mastery",
-              fixes="Check problems fixed")
+              fixes="Problems fixed")
 ROOM_NAMES = dict(copy="Upload desk", prod="Render floor", gm="Control room", rvv="Staging", rndv="Sets lab",
                   rvc="Cast room", rndc="Character lab", arch="Archive", grow="Growth desk", script="Script room",
                   study="Study")
@@ -937,6 +938,7 @@ def compute(root=ROOT, today=None):
         verified_clean=sorted(n for n, s in logs.items() if s["verify_last"] == 0),
         script_ok_before_voice=sorted(n for n, s in logs.items() if s["script_ok_before_voice"]),
         problems_fixed=sum(s.get("problems_fixed", 0) for n, s in logs.items() if n != DEMO),   # #30: fixes credit
+        captions_fixed=sum(s.get("captions_fixed", 0) for n, s in logs.items() if n != DEMO),   # (#28's caption editor)
     )
 
     def union(kind, fs):
@@ -1101,7 +1103,7 @@ LANTERNS = (            # (room id in studio.js, the unlock that lights it)
     ("arch", "tidy_5"),          # Archive: 5 finished videos cleaned up
     ("grow", "retention_50"),    # Growth desk: a video kept viewers 50%+ (day 7)
     ("script", "clean_script_1"),  # Script room: the first clean script
-    ("study", "fixes_5"),        # Study (the traps log): 5 check problems fixed
+    ("study", "fixes_5"),        # Study (the traps log): 5 problems fixed (check problems, guessed captions)
 )
 METALS = ("bronze", "silver", "gold")
 

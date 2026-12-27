@@ -92,7 +92,7 @@ straight to any video.
   the walls show your real numbers and notes, and the yellow **!** marks stand for work that's waiting. Your Golden
   Lantern rewards live here too: trophies, lanterns by the doors, the Growth plaque and a certificate wall, plus a
   bronze, silver or gold medal under the plaque for each hook type you've mastered (the Channel page shows them by its
-  hook bars, with what the next one needs), and the Study's lantern for 5 check problems fixed. New ones
+  hook bars, with what the next one needs), and the Study's lantern for 5 problems fixed (check problems put right, or guessed caption words moved into place). New ones
   sparkle once. The office's panel lists "Everything to earn", and the Growth desk lists your clean scripts and
   records (quickest idea to upload, cleanest first check, best script score). The Control room's wall calendar shows
   your weekly streak. The **Machine room** is your computer: a gauge of free disk space (red when a render could run
@@ -114,7 +114,9 @@ straight to any video.
 - The tabs on the right: **Beats** (each sentence with its key frames and check problems; **stage** lets you drag
   the characters and camera into place on a map of the set, and **Undo last save** takes back up to 3 saves),
   **Notes & approvals**, **Script & voice** (Claude can't hear audio, so listen here; caption words whose timing was
-  guessed are flagged for you to check; **Check the script** marks each house rule PASS, WARN or FAIL), **Pictures**
+  guessed are flagged for you to check, and **Fix caption timing** shows the voice's waveform with every caption word
+  on it: drag a word or its edge into place, listen to it, Save (Undo puts the original times back), then
+  **Captions & mix again**; **Check the script** marks each house rule PASS, WARN or FAIL), **Pictures**
   (characters, sets and storyboard), **Upload**, **Planning** and **Logs**.
 - **Verify the file**, under the player, checks the video file itself: its size, 24 fps, sound, length and loudness.
   Neither this nor Check the script approves anything; that's still up to you.

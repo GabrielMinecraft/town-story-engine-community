@@ -78,7 +78,9 @@ def summary(clip, events=None):
                        (the first render at each size isn't a redo; preview -> final isn't either); fresh_renders
     verify_last        problems in the last verify (None = never verified)
     problems_fixed     check problems put right: the first check's problems minus the last one's (0 if it got
-                       worse), so one problem fixed, broken and fixed again counts once (Golden Lantern, #30)"""
+                       worse), so one problem fixed, broken and fixed again counts once (Golden Lantern, #30)
+    captions_fixed     guessed caption words put right on the video page (tools/captime.py "captions" events: each
+                       word once; an undo takes back the ones before it)"""
     ev = read(clip) if events is None else events
     sc = [e for e in ev if e["event"] == "scriptcheck"]
     ck = [e for e in ev if e["event"] == "check"]
@@ -95,6 +97,12 @@ def summary(clip, events=None):
         for b in r.get("kept") or []:             # kept from the cache = drawn before, at this size
             seen.add((size, b))
     counted = [e["problems"] for e in ck if isinstance(e.get("problems"), int)]
+    cap_fixed = set()
+    for e in ev:
+        if e["event"] == "captions":
+            if e.get("undo"):
+                cap_fixed = set()
+            cap_fixed.update(i for i in e.get("guessed") or [] if isinstance(i, int))
     first_by_plan = {}                            # plan version -> problems in its first check
     for e in ck:
         if e.get("plan"):
@@ -119,6 +127,7 @@ def summary(clip, events=None):
         failed_renders=sum(1 for r in rd if not r.get("ok", True)),
         verify_last=vf[-1].get("problems") if vf else None,
         problems_fixed=max(0, counted[0] - counted[-1]) if len(counted) > 1 else 0,
+        captions_fixed=len(cap_fixed),
     )
 
 
