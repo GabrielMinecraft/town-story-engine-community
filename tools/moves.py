@@ -378,9 +378,6 @@ CREATURE_STYLES = [
     ("dragon", "A living drawing.", '"dragon[:cry]"'),
     ("potato_cat", "A living drawing.", '"potato_cat[:scream]"'),
     ("pigeon:hat", "A pigeon in a little top hat.", '"pigeon:hat"'),
-    ("gift_kid", "A kid wrapped up as a present, worried eyes peeking out.", '"gift_kid[:#paper[:#ribbon[:#hair]]]"'),
-    ("bow_kid", "A kid turned into a giant striped bow with a face.", '"bow_kid[:#ribbon[:#cap]]"'),
-    ("cookie_kid", "A kid turned into a giant sugar cookie with a face.", '"cookie_kid[:cap[:#hex]]"'),
     ("clock_man", "Clock Man: takes the clock keys above (hands, dial, eyes, door, pendulum, kid, pound, reach).",
      '"clock_man[:reach][:red][:frozen][:kid][:grip][:arm][:open]"'),
 ]
