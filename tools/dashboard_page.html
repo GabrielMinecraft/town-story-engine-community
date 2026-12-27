@@ -265,6 +265,8 @@ code.folder{background:none;border:0;color:var(--faint);font-size:12px;margin-le
 .tcheck .ok b{color:var(--ok)}.tcheck .warn b{color:var(--warn)}.tcheck .bad b,.tcheck .bad i{color:var(--bad)}.tcheck .look b{color:var(--info)}
 .verify{padding:8px 12px 10px;background:var(--surface);border-top:1px solid var(--border);font-size:13px}
 .verify .vrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.buildrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.buildrow .note{margin:0}
+.voiceredo{margin-top:14px}.voiceredo .vrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .verify .vres{margin-top:6px}.verify .vres summary{color:var(--dim)}.verify .vres .note{margin:6px 0 4px}
 .verify pre{white-space:pre-wrap;margin:6px 0 0}
 #s-pacing pre{white-space:pre-wrap;margin-top:8px}
@@ -750,6 +752,8 @@ button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
 .theme .nm{display:flex;align-items:center;gap:7px;font-weight:650;font-size:15px;margin-top:10px}
 .theme .nm .tag{margin-left:auto}
 .theme:not(.on) .tick{display:none}.theme .tick{color:var(--accent)}
+.theme.locked .tick{display:inline-flex;color:var(--dim)}.theme.locked .tmini{filter:grayscale(.85) brightness(.75)}
+button.theme.locked{cursor:default}.theme.locked small b{color:var(--text)}
 .theme small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
 /* ---- studio: see tools/studio.css (linked after this style block) */
 </style>

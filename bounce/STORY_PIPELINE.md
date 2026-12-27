@@ -1440,9 +1440,6 @@ A camera that travels with something that moves, and people whose eyes follow it
     and a light; melt = drips and a puddle.
   - `dog:talk` (Ricky-001-2): the mouth wide open; swap it with a plain `dog` (show / hide) for a talking dog.
     `dog:#hex` = its coat.
-  - `gift_kid`, `bow_kid`, `cookie_kid` (negro0935): kids turned into a present, a giant striped bow and a sugar
-    cookie, ~4.8, ~4 and ~4.4 tall, worried eyes peeking out. `gift_kid[:#paper[:#ribbon[:#hair]]]`,
-    `bow_kid[:#ribbon[:#cap]]`, `cookie_kid[:cap[:#hex]]`.
 - **Props** (beat `"props"`; pictures with `--only props`): `cell_door` (wwrzky568t-boop; a sliding barred cell
   door, see-through for the shot check), `giant_key` and `key_stand` (ypv6wbr4mt-a11y; the key turns about its root
   with a path pitch), `lights_string` (ypv6wbr4mt-a11y; a glowing garland ~12 wide), `candy_cane` and `sack`

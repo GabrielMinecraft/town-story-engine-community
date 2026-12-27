@@ -84,6 +84,7 @@ async function show(name,keep,to){
       ${v.can_preview&&(v.redo.ok||v.redo.reason)?`<p class="note">${v.redo.ok?`Or redo one beat with its <b>redo</b> button (${v.redo.quality} quality, about
         ${v.redo.quality==="final"?"3-6 min":"1-2 min"} including re-joining the video${v.redo.quality==="final"?"; this video's frames are final size":""}).`
         :`Redo one beat: ${esc(v.redo.reason)}.`}</p>`:""}
+      ${buildHtml(v)}
       <details class="chkout"><summary>Check output</summary><pre id="checkout">(run check)</pre></details>
       <div class="bfilt">${[["all","All",B.beats.length],["bad","Problems",nBad],["note","With notes",nNote]].map(([k,l,n])=>
         `<button class="${beatF===k?"on":""}" data-bf="${k}">${l} ${n}</button>`).join("")}</div>
@@ -120,7 +121,9 @@ async function show(name,keep,to){
     ${gw.length?`<div class="guessed"><div class="subh">Caption words placed by guess <span class="n">${gw.length}</span></div>
       <p class="note">The voice aligner couldn't find these, so they were laid over the speech around them. Single words
       sit between their neighbours and are usually right; check the runs (marked) by playing from there.</p>
-      <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" title="${g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}</section>`;
+      <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" title="${g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}
+    ${voiceRedoHtml(v)}</section>`;
+  else if(v.build&&v.build.voice) pane.script+=`<section id="s-voice"><h3>Voice</h3>${voiceRedoHtml(v)}</section>`;
   pane.script+=scoreHtml(v);
   if(v.cast_sheet) pane.pictures+=`<section id="s-cast"><h3>Cast sheet</h3><img class="big" data-single="${v.cast_sheet}" src="${v.cast_sheet}" alt="cast sheet"></section>`;
   if(v.sets_sheet) pane.pictures+=`<section id="s-sets"><h3>Sets &amp; props</h3><p class="note">The places, creatures and props built for this video
@@ -261,6 +264,7 @@ async function show(name,keep,to){
   if($("#pvwbtn")) $("#pvwbtn").onclick=()=>startRender(name,{kind:"preview"},
     `Make a new preview of the whole video "${name}"?\n\nIt takes a few minutes (longer for long videos). The current video is kept, so you can compare the two.`
     +checkWarn(B));
+  wireBuild(v,name,B);
   document.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>{const i=+b.dataset.redo;
     startRender(name,{kind:"beat",beat:i},`Redo beat ${i} at ${v.redo.quality} quality (about ${v.redo.quality==="final"?"3-6 minutes":"1-2 minutes"}, most of it re-joining the video), then re-join the video?\n\nThe current video is kept, so you can compare the two.`+checkWarn(B))});
   runCheck(name,false);          // a check already running (started earlier or in another tab): follow it
@@ -395,12 +399,13 @@ async function pollProgress(name){
   if(j&&j.running){
     const pct=p.active&&p.expected?Math.round(100*p.done/p.expected):0, beat=j.kind==="beat"&&p.active;
     const bdone=beat?p.per_beat[j.beat]||0:0, bexp=beat&&V&&V.beats&&V.beats.beats?V.beats.beats[j.beat].frames:0;
-    h=`<div class="prog"><b>${esc(j.label)}</b> (${esc(j.quality)} quality, started here ${dur(j.seconds)} ago)
-      ${p.active?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:" &middot; getting ready..."}
+    const noFrames=/^voice|^post$/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
+    h=`<div class="prog"><b>${esc(j.label)}</b> (${j.quality?esc(j.quality)+" quality, ":""}started here ${dur(j.seconds)} ago)
+      ${p.active&&!noFrames?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:noFrames?" &middot; working (no frames to count; see the last lines below)...":" &middot; getting ready..."}
       ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}
       <button class="sm ghost" id="rstop" style="margin-left:8px">Stop</button>
-      ${bar(p.active&&p.phase.startsWith("joining")?100:beat&&bexp?Math.round(100*bdone/bexp):pct,j.label)}
-      <details ${logOpen?"open":""}><summary>what it's doing (last lines)</summary><pre>${esc(j.log)}</pre></details></div>`;
+      ${noFrames?"":bar(p.active&&p.phase.startsWith("joining")?100:beat&&bexp?Math.round(100*bdone/bexp):pct,j.label)}
+      <details ${logOpen||noFrames?"open":""}><summary>what it's doing (last lines)</summary><pre>${esc(j.log)}</pre></details></div>`;
   } else if(j&&j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
     h=`<div class="prog"><b>${esc(j.label)} stopped.</b> The video is as it was before; the half-drawn frames stay until the next render.
       <button class="sm ghost" id="rdismiss" style="margin-left:8px">OK</button></div>`;
@@ -414,12 +419,13 @@ async function pollProgress(name){
     <div class="pb">${p.per_beat.map((n,i)=>`<i class="${n>=(V&&V.beats&&V.beats.beats?V.beats.beats[i].frames:1e9)?"full":n?"part":""}" title="beat ${i}: ${n} frames"></i>`).join("")}</div>
     <small style="color:var(--dim)">Read from the frame files; a render of only some beats counts the others as not done.</small></div>`;
   } else if(j&&j.rc&&!j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
-    h=`<div class="prog stalled"><b>${esc(j.label)} failed</b> (${esc(j.quality)} quality). The last lines of its log are below; ask the
+    h=`<div class="prog stalled"><b>${esc(j.label)} failed</b>${j.quality?` (${esc(j.quality)} quality)`:""}. The last lines of its log are below; ask the
       assistant to look if it isn't clear. <button class="sm ghost" id="rdismiss" style="margin-left:8px">Dismiss</button>
       <pre style="margin-top:8px">${esc(j.log)}</pre></div>`;
   }
   box.innerHTML=h;
-  if($("#rstop")) $("#rstop").onclick=async()=>{if(!confirm("Stop this render? The video stays as it was before it started.")) return;
+  if($("#rstop")) $("#rstop").onclick=async()=>{if(!confirm(j&&/^voice/.test(j.kind)?"Stop making the voice? It may be left half made: the old one is in voice_prev/ if you started over."
+      :"Stop this render? The video stays as it was before it started.")) return;
     await fetch("/api/render-stop",{method:"POST",headers:{"X-Dashboard":"1"}}); pollProgress(name)};
   if($("#rdismiss")) $("#rdismiss").onclick=()=>{store.set("dismiss:"+j.ended,"1"); box.innerHTML=""};
   document.querySelectorAll("[data-rbtn]").forEach(b=>b.disabled=busy);
@@ -432,6 +438,43 @@ async function startRender(name,body,question){
   const r=await (await fetch("/api/render/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})).json();
   if(r.error) return alert(r.error);
   wasActive=true; const m=$("#main"); m.scrollTo({top:0,behavior:smooth()}); pollProgress(name);
+}
+// ---- the other build steps (#33): draft, final, final --fast, post, and a new voice. They start work, never approve.
+function buildHtml(v){
+  const b=v.build; if(!b||!b.render) return "";
+  return `<div class="buildrow" id="s-build"><span class="note">Also:</span>
+    <button class="sm ghost" data-build="draft" data-rbtn title="The whole video tiny and rough (180x320): timing, cuts and captions in a minute or two (python make_video.py draft ${esc(v.name)})">${ic("film",13)} Draft</button>
+    <button class="sm ghost" data-build="post" data-rbtn ${b.post?"":"disabled"} title="${b.post?`Captions and sound mixed again from the frames already drawn, no redraw (python make_video.py post ${esc(v.name)})`:esc(b.post_why||"needs a render first")}">${ic("music",13)} Captions &amp; mix again</button>
+    <button class="sm ghost" data-build="final_fast" data-rbtn title="1080x1920 with the preview lighting: nearly the same look, several times faster without a GPU (python make_video.py final ${esc(v.name)} --fast)">${ic("play",13)} Final (fast)</button>
+    <button class="sm" data-build="final" data-rbtn title="The 1080x1920 final, then the file check and the YouTube captions file (python make_video.py final ${esc(v.name)})">${ic("play",13)} Final</button></div>`;
+}
+function voiceRedoHtml(v){
+  const b=v.build; if(!b||!b.voice) return "";
+  return `<div class="voiceredo"><div class="subh">${b.has_voice?"Make the voice again":"Make the voice"}</div>
+    ${b.fit?`<p class="note"><b>Keep the staging</b> makes a new take fitted to the word times the video already has, so nothing on
+      screen moves${b.post?", then makes the captions and mix again":" (make a preview after to hear it in the video)"}. Only some
+      words: list them (a name said wrong, one flat line) and only their sentences are redone.</p>
+    <p class="vrow"><input type="text" id="vfwords" placeholder="Only these words (optional): Nubi, Tarek" aria-label="Only redo the sentences with these words" style="flex:1;min-width:12em">
+      <button class="sm ghost" data-build="voice_fit" data-rbtn>${ic("mic",13)} Keep the staging</button></p>`:""}
+    <p class="note"><b>${b.has_voice?"Start over":"Make it"}</b> ${b.has_voice?"makes a brand-new voice: the word timings and captions change, so the staging may stop lining up (run check and make a preview after).":"makes the narration and its word timings from script.txt."}
+      It uses the voice in Settings &gt; Voice.${b.has_voice?` The current voice files are copied to <code>voice_prev/</code> first.`:""}</p>
+    <p class="vrow"><label for="vrtarget">Length</label> <input type="number" id="vrtarget" min="10" max="300" step="1" value="${Math.round(b.seconds||89)}" style="width:5em"> s
+      <button class="sm ${b.has_voice?"ghost":""}" data-build="voice_redo" data-rbtn>${ic("mic",13)} ${b.has_voice?"Start over":"Make the voice"}</button></p></div>`;
+}
+function wireBuild(v,name,B){
+  const b=v.build||{}, cw=checkWarn(B), keep="\n\nThe current video is kept, so you can compare the two.";
+  const Q={
+    draft:()=>[{},`Make a draft of "${name}"?\n\nThe whole video at 180x320 with rough lighting, in a minute or two: for checking timing, cuts and captions. It replaces out.mp4, and the next preview redraws every beat.${keep}`+cw],
+    post:()=>[{},`Make the captions and sound mix again for "${name}"?\n\nNo redraw: the frames already drawn are joined again with the current captions, music and sound settings (about a minute).${keep}`],
+    final:()=>[{},`Render the final video of "${name}" (1080x1920)?\n\nIt usually takes 5-30+ minutes, longer for long videos or without a GPU. ${b.jobs} beat${b.jobs>1?"s":""} render at the same time (Settings > Rendering). When it's done, the file is verified and the YouTube captions file is made.\n\nIt doesn't approve anything: that stays with you.${keep}`+cw],
+    final_fast:()=>[{},`Render a fast final of "${name}" (1080x1920, preview lighting)?\n\nIt looks nearly the same and is several times faster without a GPU. ${b.jobs} beat${b.jobs>1?"s":""} render at the same time (Settings > Rendering). When it's done, the file is verified and the YouTube captions file is made.\n\nIt doesn't approve anything: that stays with you.${keep}`+cw],
+    voice_fit:()=>{const w=($("#vfwords").value||"").split(/[\s,]+/).filter(Boolean);
+      return [{words:w},`Make a new voice for "${name}" fitted to its word times${w.length?`, only the sentences with: ${w.join(", ")}`:""}?\n\nNothing on screen moves.${b.post?" Then the captions and mix are made again (no redraw).":" Make a preview after to hear it in the video."}\n\nThe assistant can't hear audio: listen to it yourself.`]},
+    voice_redo:()=>{const t=+$("#vrtarget").value;
+      return [{target:t},b.has_voice?`Start the voice of "${name}" over, about ${t} s long?\n\nThe word timings and captions change, so the staging may stop lining up with the words: run check and make a preview after.\n\nThe current voice files (including your own recording, if vo_raw is one) are copied to voice_prev/ first.`
+        :`Make the voice of "${name}", about ${t} s long?`]}};
+  document.querySelectorAll("[data-build]").forEach(el=>el.onclick=()=>{
+    const k=el.dataset.build, [body,q]=Q[k](); startRender(name,Object.assign({kind:k},body),q)});
 }
 function checkWarn(B){
   const c=B&&B.check;

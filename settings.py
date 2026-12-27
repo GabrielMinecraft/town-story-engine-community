@@ -55,7 +55,9 @@ DEFAULTS = {
 LEVELS = ("beginner", "advanced")
 # the dashboard's looks (tools/themes.css has one block per theme; the Settings page picks one). "auto" isn't a
 # block of its own: the page wears clean_light or studio_dark, following the computer's light/dark setting (AUTO)
-THEMES = ("studio_dark", "block_party", "clean_light", "auto")
+THEMES = ("studio_dark", "block_party", "clean_light", "auto", "high_contrast", "storyboard_paper",
+          "golden_lantern", "neon_circuit", "silver_screen", "copper_wire")   # the last four are earned
+                                                                              # (progress.py THEME_UNLOCKS)
 AUTO = {"light": "clean_light", "dark": "studio_dark"}
 
 

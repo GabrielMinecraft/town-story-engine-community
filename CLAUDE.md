@@ -203,7 +203,16 @@ in a plan, with the line to copy; a pose's pictures redraw from its card), and A
 there. Assets > Characters > **New character** is a form for `new_character.py` (`POST /api/character`: every field checked, then the pictures drawn like Redraw; "Variant of" = `--variant-of`, always the base character, so a variant of `dad_rain` is dad's).
 
 The user can also render from the dashboard: **Make a new preview**, or **redo** one beat (`story_render.py --segs
-<i>` at the size the other beats were drawn at, then re-join; only while every beat's frames are on disk).
+<i>` at the size the other beats were drawn at, then re-join; only while every beat's frames are on disk, and not
+after a draft). The other build steps are buttons too (`dashboard.py` BUILD_STEPS, `POST /api/render/<name>` with
+`kind`, each run through `make_video.py` in the same progress box): **Draft**, **Captions & mix again** (`post`,
+only while every beat's frames are on disk), **Final** / **Final (fast)** (they ask first, naming `render_jobs`;
+verify's result from the final's own run goes to `verify_log.txt` for the box under the player, and problems it
+finds don't mark the final as failed), and on the Script & voice tab **Make the voice again**: *Keep the staging*
+(`voice --fit [--words ...]`, then `post` when the frames are there) or *Start over* (`voice --redo --target <s>`;
+the old `audio/vo_raw.*`, `vo.wav` and `timings.json` are copied to `<video>/voice_prev/` first, since `--redo`
+deletes `vo_raw`, which may be the user's own recording). Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`.
+None of them approves anything.
 `preview` / `final` themselves only send changed beats to Blender: `run.py` keeps a segment's frames when its
 bake, render options and every file Blender reads match its last finished render (`segs/<i>/render_key.json`;
 the log says "ok (unchanged, kept)"). `--fresh` renders every beat anyway; use it if a change outside those
@@ -215,8 +224,13 @@ speed, pitch, voice names, render_jobs, Blender path, level, `"loudness"` standa
 **Upload text**: `"upload"` `title_pattern` / `footer` / `tags` / `hashtags` / `tiktok_hashtags`, the suggestions
 for a video with no saved upload text) through `settings.update()`, which writes only the
 changed fields; it shows `keys.env` keys as set / not set only. **Appearance** there picks the dashboard's theme
-(`"theme"`: `studio_dark`, the default, `block_party`, `clean_light`, or `auto`, which wears Clean Light or Studio
-Dark to follow the computer's light/dark mode); it applies straight away. **Where you post**
+(`"theme"`: `studio_dark`, the default, `block_party`, `clean_light`, `auto`, which wears Clean Light or Studio
+Dark to follow the computer's light/dark mode, `high_contrast` (7:1 text, solid panels, thick focus rings),
+`storyboard_paper`, and four earned ones: `golden_lantern` at a gold trophy, `neon_circuit` at a 4-week streak,
+`silver_screen` at 10 videos out, `copper_wire` at 10 plans that passed check the first time (`progress.py` THEME_UNLOCKS: `theme_<name>` ladder items, so they're in "what's
+next", celebrated once in the Studio with a **Try it** button; `dashboard.py` `theme_locks()` refuses a locked
+one, and with `"gamify"` off every theme is open); it applies straight away. `python tools/theme_contrast.py`
+checks every theme's contrast (4.5:1, High Contrast 7:1) from `themes.css`. **Where you post**
 has `"platforms"`. **Crowd** ticks your own characters into the background crowd (`"crowd_extras"`, added to
 `SHARED` in `bounce/moves/crowd.py`; private characters never need committing). **Streaks & rewards** has the Golden Lantern switch (`"gamify"`, default on; off hides This week, the year banner and the Studio's rewards and
 celebrations, but progress is still counted and `make_video.py progress` works either way) and the reward chime
@@ -267,7 +281,7 @@ pick on purpose with `python -m rbx.model <id>` (only the ones you actually use)
 | `setup_check.py` | checks and installs everything |
 | `tools/dashboard.py`, `tools/dashboard_page.html` | the local review web page (`make_video.py dashboard`): the server, and the page it serves (markup + CSS, read on every load) |
 | `tools/dash/*.js` | the page's code as native ES modules, served at `/dash/` and read on every load (no build step): `main.js` the router and start-up, `core.js` the shared helpers and the state object `S` (anything more than one module reassigns, since imports are read-only), then one module per page (`home`, `list`, `video`, `ideas`, `assets`, ...) |
-| `tools/themes.css` | the dashboard's themes: one block of colours, shapes and fonts each (`settings.py` THEMES lists the names; Settings > Appearance picks one; `auto` has no block: a script after `<body>` in `dashboard_page.html` switches between `settings.py` AUTO's two) |
+| `tools/themes.css` | the dashboard's themes: one block of colours, shapes and fonts each (`settings.py` THEMES lists the names; Settings > Appearance picks one; `auto` has no block: a script after `<body>` in `dashboard_page.html` switches between `settings.py` AUTO's two; earned ones also need a `progress.py` THEME_UNLOCKS row; check new colours with `tools/theme_contrast.py`) |
 | `tools/dash/studio.js`, `tools/studio.css` | the Studio office on that page (click a room to zoom in, Esc to zoom out; real data on the walls: Archive books = uploads, Study binders = sections of `staging-issues.md`, Review whiteboard = open notes, Growth TV = how long viewers stayed, from `/api/notes` and `/api/channel`; the Study lights for a day after the traps log changes and goes red with the Health alarm; Growth goes red and its lead holds the "!" while channel numbers are due, from `/api/progress-summary` `readings`; the Golden Lantern pieces come from its `rewards`, new ones sparkle once and are marked celebrated with `POST /api/progress-seen`) |
 | `tools/dash/studio_look.js` | how the office looks: floors, walls, doors that open, day and night and the holidays from the computer's clock (December decorations, New Year's Eve hats and countdown, midnight fireworks), lighting, the power cut (exit signs, flicker back on), the Study's Health alarm (`/api/health` picture check finds new problems), small moving things, and the Golden Lantern pieces: trophies by metal, lanterns by the doors, the Growth plaque, a sparkle for new ones and their hover boxes (`setRewards`, `sparkleFor`, `rewardHits`; preview with `window.STUDIO_HOUR` / `STUDIO_DATE` / `STUDIO_REWARDS` in the browser console) |
 | `tools/dash/year.js` | Year in the Studio (`#@year/<year>`): the recap hosted by one character (`HOST` in `tools/dashboard.py`, `red` until the studio has a mascot; don't build anything that only works with one host), from `/api/progress-summary?year=` (`progress.year()` + pictures from `dashboard.year_payload`). Home links to it from mid-December to mid-January |
