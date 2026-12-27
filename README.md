@@ -116,7 +116,9 @@ straight to any video.
   voice again** keeps the staging (only the words you list, if you like) or starts over. Starting over keeps a copy
   of the old voice. **Dub into another language** there makes a translated copy of a finished video from one
   translated line per beat (it needs `pip install faster-whisper` once, and a voice in Settings that speaks the
-  language). None of these buttons approves anything.
+  language). The **Tools** box under the beats has one-shot extras: **Quick stills** (every shot as small pictures
+  on one sheet, in seconds to minutes, before a long render), **Calmer camera**, **Tape voice** and **Upbeat music**.
+  Each keeps a backup, and **Undo** puts it back. None of these buttons approves anything.
 
 **Library**
 

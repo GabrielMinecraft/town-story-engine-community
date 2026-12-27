@@ -223,6 +223,15 @@ a voice when there's none). It uses the Settings voice, which must speak the lan
 source's own `audio/music.*` if it has one; most have none and mix library music the same way the source does.
 Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`, `dub_log.txt`. None of them approves anything.
 
+The video page's **Tools** box (Beats tab) runs the one-shot tools through `tools/one_shot.py`, in the same progress
+box (log `tools_log.txt`): **Quick stills** (`bounce/tools/stills.py` -> `stills.jpg`, shown in the box), **Calmer
+camera** (`plan_camfeel.py`, changes `plan.json`), **Tape voice** (`audio_tools/tape_voice.py`, needs Kokoro) and
+**Upbeat music** (`audio_tools/music_gen.py` -> `audio/music.wav`, a new seed each run; an existing `audio/music.*` is
+set aside, since the video's own track wins in the mix). The last two make the captions and mix again after, when the
+frames are kept. Each keeps a backup and has an **Undo** while the files are still as it left them
+(`one_shot.json` in the video folder notes how it left them). A backup older than a later change (a new voice, more
+staging) is replaced with the current files before a re-run, because the two fork tools always start from their backup.
+
 Videos can be started, copied, renamed and deleted from the dashboard too (`tools/video_admin.py`, buttons in
 `tools/dash/manage.js`). **New video** (Videos page, or **Start a video** on an idea's card) runs
 `make_video.py new <name> --text <script>` (the script may be empty; `Project/<name>/` and `scripts/<name>.md` may
@@ -310,6 +319,7 @@ pick on purpose with `python -m rbx.model <id>` (only the ones you actually use)
 | `tools/set3d.js`, `bounce/tools/set_glb.py`, `tools/vendor/three/` | the 3D set viewer (Assets > Sets > **3D**): `set_glb.py` exports a set to `bounce/out/previews/sets/<set>.glb` + `<set>_3d.json` on demand, `set3d.js` spins around it with three.js (r188, MIT, bundled: no internet needed). Shapes, sizes, colours and floor patterns, lit like the look; no haze/bloom/grade. Shows the plan.json (x, y, z) under the mouse |
 | `tools/review.py`, `tools/beat_info.py` | dashboard notes/approvals (`review.json`) and the per-beat timing list |
 | `tools/ideas.py`, `my-notes/ideas.json` | the ideas backlog (dashboard Ideas page) |
+| `tools/one_shot.py` | the video page's Tools box: quick stills, calmer camera, tape voice and upbeat music, each with a backup and an undo (`python tools/one_shot.py run <tool> <name>`, `undo <tool> <name>`, `status <name>`) |
 | `tools/video_admin.py`, `tools/dash/manage.js` | start, duplicate, rename and delete a video (and the bin, `bounce/clips/.bin/`, on History): every file that names a video is listed in the module's docstring; a new place that stores a video's name belongs in `rename()` too |
 | `tools/channel.py`, `my-notes/channel-stats.json` | YouTube Studio and TikTok Studio numbers per upload and each video's hook type (dashboard Channel page). every reading has a platform (none = `youtube`); TikTok gives average watch time and "watched full video" instead of "stayed to watch", and the % viewed is worked out from the video's length when it's saved. `settings.json` `"platforms"` says where you post, the main one first: records, hook averages and the challenges use the main one, and numbers are never mixed across platforms. Where each video went: its own `platforms` (ticked on the Upload or Channel page, or fixed by its first reading when you post to both), else the platforms of its readings, else the setting (`platforms_of()`). Posting to both gives the Channel page a tab per platform, and readings are due on each |
 | `tools/moves.py` | the Moves reference: every plan.json verb, pose, loop, face, shot option, beat / plan / creature key and look, with real examples (dashboard Moves page). Added a verb or a plan.json key? Describe it there: `python tools/moves.py --check` (and Health) fails on anything the engine reads that it doesn't describe |
