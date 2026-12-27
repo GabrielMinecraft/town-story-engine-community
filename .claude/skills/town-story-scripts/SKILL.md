@@ -70,7 +70,9 @@ Every script starts with **"In this town,"** or **"In this world,"** plus one ru
 - 20+ faces (shock, joy, cry, scream, love, dizzy...), poses, pointing, waving, hugs, high fives
 - props held or placed (phone, controller, pizza, bike, cookie jar, lamp...), sitting, eating, riding, sleeping
 - places: school front/hallway/cafeteria, house driveway, bedroom, dining room, park, playground, doctor's office,
-  North Pole, a maze, and a plain Roblox baseplate
+  North Pole, a maze (gate plaza, long hall, dead end, exit, aerial, map room; walls that slide shut across the hall,
+  a crowd running through it, a hand on the wall, the Gatekeeper, an overgrown/ancient look), and a plain Roblox
+  baseplate
 
 If the idea needs something not on this list, say so with the script: it can either be built first (Claude can add
 sets, props and verbs to the engine) or the line can be changed.

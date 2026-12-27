@@ -166,6 +166,12 @@ POSES = {
                     "torso.pitch": -3, "larm.swing": 6},
     "fist_up": {"rarm.raise": -18, "rarm.swing": 158, "rarm.twist": 10, "head.nod": -6, "head.tilt": -6,
                 "torso.pitch": -4, "larm.raise": 8},
+    # 2026-12-27: maze kit: one hand flat on the wall beside them, arm out sideways at shoulder height, leaning a
+    # touch toward it (wall_hand_l = the LEFT hand on a wall to their left, wall_hand_r = the right)
+    "wall_hand_l": {"larm.raise": 84, "larm.swing": 6, "larm.twist": 0, "torso.roll": 4, "head.tilt": 4,
+                    "rarm.swing": 12},
+    "wall_hand_r": {"rarm.raise": 84, "rarm.swing": 6, "rarm.twist": 0, "torso.roll": -4, "head.tilt": -4,
+                    "larm.swing": 12},
 }
 # wwrzky568t-boop's fork: a deep bow with the arms reaching forward (worship, "we are not worthy"), and a stiff
 # half bow of someone trying and failing to bend (arms out, twisted)

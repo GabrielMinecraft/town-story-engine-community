@@ -418,6 +418,42 @@ walls with ivy, a real random grid maze, lanterns, moon fills, houses, the tiny 
 - **Cast**: `gary` (long grey beard) and `pizza_guy` (red cap, beard).
 - **Test**: `python bounce/tools/prop_orbit.py creature:gatekeeper` renders the Gatekeeper from all around.
 
+#### Maze kit: moving walls, a running crowd, hand on the wall (2026-12-27)
+
+Tested in a throwaway clip (`maze_hall`, a night preview). Two of the three needed no new code; one pose is new.
+- **Walls that close across the hall** (works today): `maze_slab` is 16 long x 3 thick x 36 tall. The hall is 20 wide
+  (x -10..10), so close it with two slabs at yaw 0, one sliding in from each side, a little apart in y so they don't
+  overlap flat: `{"prop": "maze_slab", "name": "slab1", "pos": [-28, 4, 0], "yaw": 0, "path": [[0, -28, 4, 0, 0, 0],
+  [0.3, -28, 4, 0, 0, 0], [1.2, -2, 4, 0, 0, 0]]}` and `slab2` from x 28 to x 6 at y 7.5. Time the slide with the
+  `path` times (seconds from the beat start). At yaw 90 the slab lies along the side walls and slides into them, which
+  is not what you want. `check --through` lists the slab going through the floor and side walls while it slides:
+  expected, the slab is meant to scrape.
+- **A crowd running down the hall** (works today): `"followers": [{"leader": "leo", "n": 8, "cols": 4, "gait": "run",
+  "gap": 4.6, "back": 4.6, "row": 4.6}]`. With the default 2.2 spacing, 8 extras clip each other; 3.4 still clipped
+  a little at the start; 4.6 is clean. A high wide shot from behind reads best (the hall is dark).
+- **Poses `wall_hand_l` / `wall_hand_r`** (new, `moves/act.py`): one arm straight out sideways at shoulder height, the
+  body leaning a touch toward it. Keep the pose through a walk: start `walk`, then `pose` a moment later (the arm stays
+  up through the whole walk cycle). Stand 2.2 studs from the wall for the hand to rest on it: x -7.8 for the left
+  wall at x -10 (`wall_hand_l`), x 7.8 for the right wall (`wall_hand_r`). At 7.0 the hand floats short of the wall.
+  `check --through` then reports the arm going through `mz_side_L` / `mz_side_R` by 0.38: that's the hand on the
+  wall, on purpose. Shoot it from the front (world az 0, the actor facing +y at yaw 0), where the raised arm reads.
+  A side-on shot hides it behind the body.
+- **Overgrown look** (older, Adria418, see "Maze look keys" below): beat `"look": {"overgrown": true}` for an ancient,
+  ivy-and-creepers maze; `"claw_marks": true` adds claw marks to the hall walls.
+
+#### Story shapes the maze kit supports (2026-12-27)
+
+What the sets, props and creatures can already carry, so a script can be written to fit (idea #104 "Hand on the WALL"
+is the first one built on this list). Keep away from the known film's look: no camp, no glade, no "runner" wording.
+| beat | kit pieces |
+|---|---|
+| a rule at the gate (the walls move at dusk, the Gatekeeper takes anyone inside) | `maze_gate` (look `dusk`), `maze_door` leaves sliding shut, the Gatekeeper's shadow, `maze_aerial` for the town ringed by the maze |
+| plant a fact as trivia (the left/right-kid gag, "walls never move under a hand") | `map_room` (desk, chair, map stacks), the `map_paper` hand prop (held upside down), cast `gary` |
+| the chase | `maze_hall`, the Gatekeeper at scale 3.2 with `walk` and `pecks` (the sniff), slabs closing behind, a running `followers` crowd |
+| the loophole | hand on the wall (`wall_hand_l`, `wall_hand_r`); or the tiny door at `maze_deadend` (5.6 tall: kids fit, the Gatekeeper does not) |
+| the way out | `maze_exit` at sunrise (`dusk` look turns faces magenta: use `"look": "day"` at the pizza shop), `pizza_guy`, `finish_ribbon` |
+| a darker, older maze | `"overgrown": true` + `"claw_marks": true` |
+
 ### Clock Man kit: alarm clock prop, the Clock Man creature (2026-12-03)
 
 Reusable for any clock/time premise.
