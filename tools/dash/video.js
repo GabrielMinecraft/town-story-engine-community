@@ -6,6 +6,7 @@ import {uploadHtml, scoreHtml, wireScore, compareHtml, wireUpload} from "./uploa
 import {openLb} from "./lightbox.js";
 import {selectBeat, stepVideo} from "./keys.js";
 import {stageOpen} from "./stage.js";
+import {manageButtons, wireManage} from "./manage.js";
 
 let V=null;
 async function post(name,body){
@@ -171,8 +172,10 @@ async function show(name,keep,to){
         <span class="grow"></span><span id="bwhere"></span></div></div>`:"";
   const h=`<div class="page vpage">
     <div class="crumbs"><a href="#@videos">${ic("film",14)} Videos</a><span>/</span><span>${esc(v.name)}</span><span class="grow"></span>
+      ${manageButtons()}
       <button class="ghost sm" id="vidprev" title="Previous video (K)" ${k<=0?"disabled":""}>${ic("chevl",15)}</button>
       <button class="ghost sm" id="vidnext" title="Next video (J)" ${k<0||k>=S.shown.length-1?"disabled":""}>${ic("chevr",15)}</button></div>
+    <section class="vadmin" id="vadmin" hidden aria-live="polite"></section>
     <div class="vhead"><div><h1>${esc(vt||v.name)}</h1>${hook?`<p class="hook">${esc(hook)}</p>`:v.title?"":`<p class="hook">Not in the ledger yet.</p>`}</div>
       <div class="chips">${v.uploaded?`<span class="tag okt" title="${esc(v.status)}">${ic("check",12)} uploaded</span>`:v.status?`<span class="tag">${esc(v.status)}</span>`:""}
         ${v.date?`<span class="tag">${esc(v.date)}</span>`:""}
@@ -212,6 +215,7 @@ async function show(name,keep,to){
   const hk=$(".vhead .hook");                       // a long ledger hook shows 2 lines; click for the rest
   if(hk&&hk.scrollHeight>hk.clientHeight+8){hk.classList.add("more"); hk.title="Click to show all"; hk.onclick=()=>hk.classList.toggle("open")}
   $("#vidprev").onclick=()=>stepVideo(-1); $("#vidnext").onclick=()=>stepVideo(1);
+  wireManage(v);
   if($("#tocompare")) $("#tocompare").onclick=e=>{e.preventDefault(); const d=$("#s-compare"); if(d){d.open=true; flash(d.closest("section"))}};
   document.querySelectorAll(".sheets img").forEach(img=>img.onclick=()=>{S.gallery=v.sheets;S.caps=[];openLb(+img.dataset.i)});
   document.querySelectorAll("img[data-single]").forEach(img=>img.onclick=()=>{S.gallery=[img.dataset.single];openLb(0)});

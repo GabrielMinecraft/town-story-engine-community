@@ -3,6 +3,7 @@
 import {S, $, esc, store, ic, setNav} from "./core.js";
 import {loadList} from "./list.js";
 import {flash} from "./video.js";
+import {slug, newVideoHtml, wireNewVideo} from "./manage.js";
 
 // ------------------------------------------------ ideas
 // "All" groups them by status (up next first; dropped folded away); a status chip shows just that one.
@@ -91,6 +92,7 @@ function ideaCard(i,statuses,inRow){
       ?`<a href="#${esc(s.name)}" title="both mention: ${esc(s.shared.join(", "))}">the video ${esc(s.name)}</a>`
       :`<a href="#" data-goto="${s.id}" title="both mention: ${esc(s.shared.join(", "))}">${esc(s.name)}</a>${s.status==="dropped"?" (dropped)":""}`).join(", ")}</span></div>`:""}
     ${(i.refs||[]).length?`<div class="refs"><span>Look-alikes online:</span>${i.refs.map(r=>`<span class="ref"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title||r.url)}</a><button class="x" data-unref="${i.id}" data-url="${esc(r.url)}" title="Remove">${ic("x",11)}</button></span>`).join("")}</div>`:""}
+    ${!i.video&&i.status!=="dropped"?`<details class="istart" data-istart="${i.id}"><summary>${ic("film",13)} Start a video</summary>${newVideoHtml("i"+i.id,i.id,slug(i.title))}</details>`:""}
     <div class="ifoot"><span>${esc(i.created)} &middot; ${i.source==="you"?"your idea":"pitched by the assistant"}${i.video?` &middot; made as <a href="#${esc(i.video)}">${esc(i.video)}</a>`:""}</span>
       <span class="grow"></span>
       <details class="addref"><summary>Cross-reference</summary><div class="refform">
@@ -140,6 +142,9 @@ function renderIdeas(){
   box.querySelectorAll("[data-addref]").forEach(b=>b.onclick=()=>{const id=b.dataset.addref, u=$(`[data-ru="${id}"]`), url=u.value.trim();
     if(!/^https?:\/\/\S+$/.test(url)){u.focus();return alert("Paste a link that starts with http:// or https://")}
     ideaPost({action:"ref",id:+id,url,title:$(`[data-rt="${id}"]`).value})});
+  box.querySelectorAll("[data-istart]").forEach(d=>{const id=+d.dataset.istart;
+    d.ontoggle=()=>{if(d.open) $("#i"+id+"nvname").focus()};
+    wireNewVideo("i"+id,id,()=>{d.open=false})});
   box.querySelectorAll("[data-unref]").forEach(b=>b.onclick=()=>ideaPost({action:"unref",id:+b.dataset.unref,url:b.dataset.url}));
   box.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{e.preventDefault(); const id="idea-"+a.dataset.goto;
     if(!document.getElementById(id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}
