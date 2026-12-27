@@ -2305,9 +2305,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, "forbidden")
         path = unquote(urlparse(self.path).path)
         if path == "/":                              # the saved theme goes in before the first paint (no flash)
-            page = read_text(PAGE_FILE, 10 ** 7).replace(    # and Golden Lantern's switch and chime
-                'data-look="studio_dark"', 'data-look="%s" data-gamify="%s" data-chime="%s"' % (
-                    ST.theme(), "on" if ST.flag("gamify") else "off", "on" if ST.flag("unlock_sound") else "off"), 1)
+            t = ST.theme()                               # and Golden Lantern's switch and chime. Auto: the
+            page = read_text(PAGE_FILE, 10 ** 7).replace(    # script after <body> picks light or dark first
+                'data-look="studio_dark"', 'data-look="%s" data-pref="%s" data-gamify="%s" data-chime="%s"' % (
+                    ST.AUTO["dark"] if t == "auto" else t, t,
+                    "on" if ST.flag("gamify") else "off", "on" if ST.flag("unlock_sound") else "off"), 1)
             return self._send(200, page, "text/html; charset=utf-8")
         if path in FONTS and os.path.isfile(FONTS[path]):
             with open(FONTS[path], "rb") as f:

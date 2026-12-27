@@ -7,7 +7,12 @@ import {renderList} from "./list.js";
 // The dashboard's looks: each is a [data-look=...] block in tools/themes.css; settings.py THEMES lists the names
 // the server accepts (its first one is the default).
 const THEMES=[["studio_dark","Studio Dark","Dark and amber, calm and roomy."],["block_party","Block Party","Chunky, colourful and game-like."],
-  ["clean_light","Clean Light","Bright and simple."]];
+  ["clean_light","Clean Light","Bright and simple."],
+  ["auto","Auto","Clean Light or Studio Dark, following your computer's light or dark mode."]];
+// "auto" has no block of its own: <body data-pref="auto"> and the script after <body> pick the look (window.autoLook)
+const lookOf=t=>t==="auto"?(window.autoLook?window.autoLook():"studio_dark"):t;
+const MINI=k=>`<div class="tmini" data-look="${k}"><div class="r"><i class="on"></i><i></i><i></i><i></i></div>
+          <div class="m"><b>Needs you</b><div class="c"></div><div class="c"></div><span class="p">Approve</span></div></div>`;
 // One section at a time (the left list is tabs): #@settings/<tab> opens one, and the last one is remembered.
 // Unsaved changes are kept across tabs (they're only hidden); a dot marks each tab that has some.
 let sTab=localStorage.getItem("settingsTab")||"theme";
@@ -39,8 +44,7 @@ async function showSettings(tab){
     <section id="s-theme">${sh("s-theme")}<p class="note">How the dashboard looks. It changes straight away and is saved in
       <code>settings.json</code>, so every browser on this computer gets it.</p>
       <div class="themes">${THEMES.filter(([k])=>s.themes.includes(k)).map(([k,n,d])=>`<button class="theme ${k===v.theme?"on":""}" data-theme="${k}">
-        <div class="tmini" data-look="${k}"><div class="r"><i class="on"></i><i></i><i></i><i></i></div>
-          <div class="m"><b>Needs you</b><div class="c"></div><div class="c"></div><span class="p">Approve</span></div></div>
+        ${k==="auto"?`<div class="tsplit">${MINI("studio_dark")}${MINI("clean_light")}</div>`:MINI(k)}
         <span class="nm"><span class="tick">${ic("check",15)}</span>${esc(n)}${k===s.themes[0]?`<span class="tag">default</span>`:""}</span>
         <small>${esc(d)}</small></button>`).join("")}</div>
       <p class="note" id="thmsg" role="status" style="margin:10px 0 0"></p></section>
@@ -212,11 +216,12 @@ async function showSettings(tab){
   $("#main").querySelectorAll("[data-pick]").forEach(a=>a.onclick=e=>{e.preventDefault(); $("#s_"+a.dataset.pick+"_voice").value=a.dataset.v; refresh()});
   $("#sreset").onclick=()=>showSettings(sTab);
   document.querySelectorAll("[data-theme]").forEach(b=>b.onclick=async()=>{
-    const t=b.dataset.theme, was=document.body.dataset.look, msg=$("#thmsg");
-    document.body.dataset.look=t; document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("on",x===b));
+    const t=b.dataset.theme, was=document.body.dataset.pref||document.body.dataset.look, msg=$("#thmsg");
+    const wear=k=>{document.body.dataset.pref=k; document.body.dataset.look=lookOf(k);};
+    wear(t); document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("on",x===b));
     let r; try{r=await (await fetch("/api/settings",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
       body:JSON.stringify({theme:t})})).json()}catch(e){r={error:String(e)}}
-    if(r.error){document.body.dataset.look=was; document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("on",x.dataset.theme===was));
+    if(r.error){wear(was); document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("on",x.dataset.theme===was));
       msg.innerHTML=`<b style="color:var(--bad)">Not saved: ${esc(r.error)}</b>`; return}
     msg.innerHTML=`<span style="color:var(--ok)">${ic("check",13)} Saved.</span>`});
   // Golden Lantern's switch and chime and the Getting started card: saved straight away like the theme;
