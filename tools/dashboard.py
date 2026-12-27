@@ -17,7 +17,8 @@ the same endpoints the video page uses. Each set on the Assets page has a 3D but
 in three.js (tools/vendor/three, served at /vendor/), from a model bounce/tools/set_glb.py exports on demand
 (/api/set3d/<set>). Press ? for keyboard shortcuts.
 
-It writes only what its buttons say: review notes/approvals, ideas, scores, upload text, clean-ups, settings.json
+It writes only what its buttons say: review notes/approvals, ideas, scores, upload text, clean-ups, new, duplicated,
+renamed and binned videos (tools/video_admin.py; a delete moves the folders to bounce/clips/.bin/), settings.json
 fields (Settings page; keys.env is never shown or changed), and renders ("Make a new preview", or "redo" one beat with
 story_render.py --segs at the size the other beats were drawn at; one render at a time, with a Stop button).
 Listens on 127.0.0.1 only. Standard library only. The page itself is tools/dashboard_page.html (markup + CSS) and its
@@ -57,6 +58,7 @@ import thumbnail as TH  # noqa: E402
 import channel as CH  # noqa: E402
 import moves as MV  # noqa: E402
 import kits as KT  # noqa: E402
+import video_admin as VA  # noqa: E402
 sys.path.insert(0, ROOT)
 import settings as ST  # noqa: E402
 
@@ -1498,6 +1500,79 @@ def review_dir(name):
     return d
 
 
+# ---------------------------------------------------------------- start, duplicate, rename, delete (#35; video_admin)
+_admin_lock = threading.Lock()
+
+
+def _busy(name):
+    """Why a video's folder can't be moved right now (a render or check is using it), or None."""
+    job = _render["job"]
+    if job and "ended" not in job and job["name"] == name:
+        return "it's rendering here (stop it first)"
+    if video_dir(name):
+        p = progress(name)
+        if p.get("active") and not p.get("stalled"):
+            return "it's rendering (started outside the dashboard)"
+    c = _checks.get(name)
+    if c and "ended" not in c:
+        return "its check is still running"
+    return None
+
+
+def _forget(name):
+    """Drop the caches kept under a name that's gone (its cover and beat pictures are made again on demand)."""
+    _hist_cache.pop(name, None)
+    _checks.pop(name, None)
+    _beat_cache.clear()
+    for p in (os.path.join(POSTERS, name + ".jpg"), os.path.join(BEAT_THUMBS, name)):
+        try:
+            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p) if os.path.exists(p) else None
+        except OSError:
+            pass
+
+
+def admin_info(name):
+    """The video page's Duplicate / Rename / Delete dialogs: what's in it, what else names it, a v2 name."""
+    return dict(contents=VA.contents(ROOT, name), links=VA.links(ROOT, name), suggest=VA.suggest_name(ROOT, name),
+                busy=_busy(name), uploaded="uploaded" in read_ledger().get(name, {}).get("status", "").lower())
+
+
+def new_video(body):
+    idea = body.get("idea")
+    idea = idea if isinstance(idea, int) and not isinstance(idea, bool) else None
+    with _admin_lock, ID._lock:
+        return VA.new_video(ROOT, str(body.get("name", "")), str(body.get("script", "")), idea)
+
+
+def video_admin(name, body):
+    act = body.get("action")
+    with _admin_lock:
+        if act == "duplicate":
+            return VA.duplicate(ROOT, name, str(body.get("to", "")))
+        if act not in ("rename", "delete"):
+            raise ValueError("bad request")
+        why = _busy(name)
+        if why:
+            raise ValueError("can't %s %s now: %s" % (act, name, why))
+        if act == "rename":
+            with ID._lock, CH._lock:                 # it rewrites ideas.json and channel-stats.json too
+                r = VA.rename(ROOT, name, str(body.get("to", "")))
+        else:
+            r = VA.delete(ROOT, name)
+        _forget(name)
+        return r
+
+
+def bin_action(body):
+    act = body.get("action")
+    with _admin_lock:
+        if act == "restore":
+            return VA.restore(ROOT, str(body.get("id", "")))
+        if act == "empty":
+            return VA.empty_bin(ROOT, str(body["id"]) if body.get("id") else None)
+    raise ValueError("bad request")
+
+
 _checks = {}                       # name -> dict(proc, started, log path); one check per video at a time
 _checks_lock = threading.Lock()
 CHECK_TIMEOUT = 600
@@ -2685,6 +2760,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(character_form())
         if path == "/api/history":
             return self._json(history())
+        if path == "/api/bin":                          # History's bin: deleted videos, to restore or empty
+            return self._json(dict(items=VA.bin_list(ROOT)))
+        if path == "/api/newname":                      # the New video form: is this name free? (+ an idea's slug)
+            q = parse_qs(urlparse(self.path).query)
+            n = q.get("name", [""])[0]
+            try:
+                return self._json(dict(name=VA.check_name(ROOT, n, new=True), ok=True))
+            except ValueError as e:
+                return self._json(dict(name=n, ok=False, error=str(e)))
+        m = re.match(r"^/api/videoadmin/([A-Za-z0-9_\-]+)$", path)
+        if m:
+            if m.group(1) not in video_names():
+                return self._send(404, "no such video")
+            return self._json(admin_info(m.group(1)))
         if path == "/api/progress-summary":             # Golden Lantern: tools/progress.py, worked out fresh
             import progress as PG                        # (/api/progress/<name> is a render's progress)
             q = parse_qs(urlparse(self.path).query)
@@ -2899,6 +2988,33 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as e:
                 return self._json(dict(error=str(e)))
             return self._json(channel_payload(data))
+        if path == "/api/videos/new":                # {name, script, idea?}: make_video.py new, then link the idea
+            body = self._body(131072)
+            if body is None:
+                return
+            try:
+                return self._json(new_video(body))
+            except (ValueError, OSError, subprocess.SubprocessError) as e:
+                return self._json(dict(error=str(e)))
+        m = re.match(r"^/api/videoadmin/([A-Za-z0-9_\-]+)$", path)
+        if m:                                        # {action: duplicate|rename (to), delete}
+            if m.group(1) not in video_names():
+                return self._send(404, "no such video")
+            body = self._body()
+            if body is None:
+                return
+            try:
+                return self._json(video_admin(m.group(1), body))
+            except (ValueError, OSError) as e:
+                return self._json(dict(error=str(e)))
+        if path == "/api/bin":                       # {action: restore (id) | empty (id = just that one)}
+            body = self._body()
+            if body is None:
+                return
+            try:
+                return self._json(bin_action(body))
+            except (ValueError, OSError) as e:
+                return self._json(dict(error=str(e)))
         m = re.match(r"^/api/dub/([A-Za-z0-9_\-]+)$", path)
         if m:                                        # {lang, beats: [...], signs: {...}}: save the dub, then make it
             if m.group(1) not in video_names():

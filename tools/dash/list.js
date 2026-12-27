@@ -1,6 +1,7 @@
 // The video list (kept fresh from /api/videos), video cards, the Videos page and the find box.
 
 import {S, $, esc, store, ic, setNav} from "./core.js";
+import {newVideoHtml, wireNewVideo} from "./manage.js";
 
 // ------------------------------------------------ videos: the list (kept fresh), cards, the Videos page, find box
 const VF={"":"All", progress:"In progress", uploaded:"Uploaded"};
@@ -49,12 +50,18 @@ function showVideos(f){
   const cnt=k=>S.VIDS.filter(v=>inF(v,k)).length, np=cnt("progress");
   $("#main").innerHTML=`<div class="page"><div class="phead"><div><h1>Videos</h1>
       <p class="sub"><b>${S.VIDS.length}</b> video${S.VIDS.length===1?"":"s"}: <b>${np}</b> in progress, <b>${S.VIDS.length-np}</b> uploaded.
-      Newest changes first; the bar on each one shows its stages.</p></div></div>
+      Newest changes first; the bar on each one shows its stages.</p></div><div class="grow"></div>
+      <div class="pacts"><button id="vnew" aria-expanded="false" aria-controls="vnewf">${ic("plus",15)} New video</button></div></div>
+    <section class="iform" id="vnewf" hidden><h3 class="wic"><span class="sic">${ic("film",16)}</span>New video</h3>${newVideoHtml("v",null,"")}
+      <p class="note" style="margin:6px 0 0">To start one from an idea, use <b>Start a video</b> on its card on the <a href="#@ideas">Ideas</a> page.</p></section>
     <div class="tbar"><div class="seg">${Object.entries(VF).map(([k,l])=>`<a href="#@videos/${k||"all"}" class="${k===vidF?"on":""}">${l} <span class="n">${cnt(k)}</span></a>`).join("")}</div>
       <span class="grow"></span>
       <div class="isearch">${ic("search",15)}<input type="search" id="vq" placeholder="Search videos" value="${esc(vidQ)}" spellcheck="false"></div></div>
     <div id="vgrid"></div></div>`;
   $("#vq").oninput=e=>{vidQ=e.target.value; renderVideoGrid()};
+  const nf=on=>{$("#vnewf").hidden=!on; $("#vnew").setAttribute("aria-expanded",String(on)); if(on) $("#vnvname").focus()};
+  $("#vnew").onclick=()=>nf($("#vnewf").hidden);
+  wireNewVideo("v",null,()=>nf(false));
   renderList(true);
 }
 // the find box: type part of a name, title or status; arrows + Enter, or click

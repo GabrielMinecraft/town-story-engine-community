@@ -78,9 +78,10 @@ straight to any video.
   page.
 - From mid-December to mid-January, Home links to **Year in the Studio**, a recap of your year.
 - **Videos** shows all your videos as covers, with how far along each one is. Filter them by **All**, **In progress**
-  or **Uploaded**.
+  or **Uploaded**. **New video** starts one: a name and, if you have it, the script.
 - **Ideas** is your list of future videos, shown as a compact list (click a row to open it) or as cards. Each idea is
-  checked against your other ideas and videos so you don't make the same one twice.
+  checked against your other ideas and videos so you don't make the same one twice. **Start a video** on an idea
+  makes the video and marks the idea used.
 - **Studio** is a cartoon office that shows your videos being made. The assistant's real helpers sit at the desks,
   the walls show your real numbers and notes, and the yellow **!** marks stand for work that's waiting. Your Golden
   Lantern rewards live here too: trophies, lanterns by the doors, the Growth plaque and a certificate wall. New ones
@@ -89,6 +90,8 @@ straight to any video.
 
 **Each video's page**
 
+- At the top right, **Duplicate** makes a copy to work on (a v2: the script and staging, nothing drawn or spoken),
+  **Rename** changes its name everywhere at once, and **Delete** moves it to the bin on the History page.
 - A row of steps across the top shows how far the video has got. Under it, a **"your turn"** card says what to do
   next, with a button for it.
 - On the left are the player and a strip of the video's beats (one beat per sentence). Click the strip to jump to a
@@ -123,7 +126,8 @@ straight to any video.
 **Track**
 
 - **History** lists every video, newest first, with its numbers and the disk space it uses, plus a button to free
-  that space.
+  that space. Deleted videos wait in **the bin** there: **Restore** puts one back, **Empty the bin** deletes them for
+  good.
 - **Channel** is where you type in each upload's numbers from YouTube Studio, TikTok Studio, or both (pick in
   Settings > Where you post; posting to both gives a tab per platform). Numbers are due on day 2 and day 7 after an
   upload, and the page marks "day N due" and "not settled yet". It shows what the numbers say about hooks and video

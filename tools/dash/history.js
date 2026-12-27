@@ -2,6 +2,7 @@
 
 import {S, $, esc, ic, gb, setNav} from "./core.js";
 import {splitTitle, posterHtml, loadList} from "./list.js";
+import {binHtml, wireBin} from "./manage.js";
 
 // ------------------------------------------------ history
 async function showHistory(){
@@ -20,6 +21,7 @@ async function showHistory(){
       <div class="stat ${left?"hot":""}"><div class="k">${ic("trash",14)} Render leftovers</div><div class="v">${gb(left)}</div>
         <div class="s">${left?`<button id="cleanall" class="sm" style="margin-top:4px">Clean up all</button>`:"nothing to clean up"}</div></div></div>
     <div id="cleanmsg" class="note" role="status"></div>
+    <div id="hbinw"></div>
     <details class="hwhy"><summary>What does <b>Clean up</b> delete?</summary><p class="note">Render leftovers: every frame as a full-size
       picture, twice, plus temporary audio. It keeps <code>out.mp4</code>, the script, plan, voice, timings, storyboard sheets and your
       notes, so you can still watch the video, review it and render it again. After a clean-up, a sound-only remix (<code>post</code>)
@@ -41,6 +43,9 @@ async function showHistory(){
       <td class="nw c-sz" data-l="size">${r.size!=null?gb(r.size):r.on_disk?"":"not on disk"}</td><td class="nw c-lo" data-l="leftovers">${r.leftovers?gb(r.leftovers):r.on_disk?"-":""}</td>
       <td class="c-act">${r.leftovers&&r.has_video&&!r.rendering?`<button class="sm ghost" data-clean="${esc(r.name)}" data-gb="${gb(r.leftovers)}" data-up="${up?1:0}">Clean up</button>`:""}</td></tr>`}).join("")}
     </tbody></table></div></div>`;
+  const bin=async()=>{const w=$("#hbinw"); if(!w) return; w.innerHTML=await binHtml();
+    wireBin(restored=>restored?location.hash="#"+encodeURIComponent(restored):showHistory())};
+  bin();
   let hf="";
   const hfilter=()=>{const q=$("#hq").value.toLowerCase();
     document.querySelectorAll("tr[data-q]").forEach(tr=>tr.style.display=tr.dataset.q.includes(q)&&(!hf||(hf==="up"?tr.dataset.up==="1":tr.dataset.left==="1"))?"":"none")};
