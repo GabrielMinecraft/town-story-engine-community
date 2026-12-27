@@ -211,8 +211,14 @@ verify's result from the final's own run goes to `verify_log.txt` for the box un
 finds don't mark the final as failed), and on the Script & voice tab **Make the voice again**: *Keep the staging*
 (`voice --fit [--words ...]`, then `post` when the frames are there) or *Start over* (`voice --redo --target <s>`;
 the old `audio/vo_raw.*`, `vo.wav` and `timings.json` are copied to `<video>/voice_prev/` first, since `--redo`
-deletes `vo_raw`, which may be the user's own recording). Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`.
-None of them approves anything.
+deletes `vo_raw`, which may be the user's own recording). **Dub into another language** (Script & voice tab, closed
+on a video that can be dubbed, open on a dub): a form of one translated line per beat plus the signs' words;
+`POST /api/dub/<source>` (`save_dub()`) writes `bounce/clips/<source>_<lang>/beats_<lang>.json` and runs
+`make_video.py dub` there (changed lines: the old voice goes to `voice_prev/` and is set aside, since dub only makes
+a voice when there's none). It uses the Settings voice, which must speak the language, and needs `faster-whisper`
+(not in requirements.txt: `pip install faster-whisper`; the button says so when it's missing). `dub.py` reuses the
+source's own `audio/music.*` if it has one; most have none and mix library music the same way the source does.
+Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`, `dub_log.txt`. None of them approves anything.
 `preview` / `final` themselves only send changed beats to Blender: `run.py` keeps a segment's frames when its
 bake, render options and every file Blender reads match its last finished render (`segs/<i>/render_key.json`;
 the log says "ok (unchanged, kept)"). `--fresh` renders every beat anyway; use it if a change outside those
@@ -225,12 +231,12 @@ speed, pitch, voice names, render_jobs, Blender path, level, `"loudness"` standa
 for a video with no saved upload text) through `settings.update()`, which writes only the
 changed fields; it shows `keys.env` keys as set / not set only. **Appearance** there picks the dashboard's theme
 (`"theme"`: `studio_dark`, the default, `block_party`, `clean_light`, `auto`, which wears Clean Light or Studio
-Dark to follow the computer's light/dark mode, `high_contrast` (7:1 text, solid panels, thick focus rings),
+Dark to follow the computer's light/dark mode, `high_contrast` (7:1 text, solid panels, thick focus rings) and `high_contrast_light` (the same, black on white),
 `storyboard_paper`, and four earned ones: `golden_lantern` at a gold trophy, `neon_circuit` at a 4-week streak,
 `silver_screen` at 10 videos out, `copper_wire` at 10 plans that passed check the first time (`progress.py` THEME_UNLOCKS: `theme_<name>` ladder items, so they're in "what's
 next", celebrated once in the Studio with a **Try it** button; `dashboard.py` `theme_locks()` refuses a locked
 one, and with `"gamify"` off every theme is open); it applies straight away. `python tools/theme_contrast.py`
-checks every theme's contrast (4.5:1, High Contrast 7:1) from `themes.css`. **Where you post**
+checks every theme's contrast (4.5:1, both High Contrasts 7:1) from `themes.css`. **Where you post**
 has `"platforms"`. **Crowd** ticks your own characters into the background crowd (`"crowd_extras"`, added to
 `SHARED` in `bounce/moves/crowd.py`; private characters never need committing). **Streaks & rewards** has the Golden Lantern switch (`"gamify"`, default on; off hides This week, the year banner and the Studio's rewards and
 celebrations, but progress is still counted and `make_video.py progress` works either way) and the reward chime

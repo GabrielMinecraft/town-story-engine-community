@@ -6,7 +6,7 @@
 What is checked, per [data-look=...] block: text, dim, faint and the status colours (ok, warn, bad, info, note-ink,
 accent) on bg, surface and surface2; text and dim on surface3; accent-ink on accent; each status colour on its own
 -soft background laid over the surface (see-through colours are blended first). The bar is 4.5:1 (normal text),
-7:1 for high_contrast. Exit code 1 when anything fails, so it can run in CI.
+7:1 for high_contrast and high_contrast_light. Exit code 1 when anything fails, so it can run in CI.
 """
 import os
 import re
@@ -14,7 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSS = os.path.join(HERE, "themes.css")
-BAR = dict(high_contrast=7.0)
+BAR = dict(high_contrast=7.0, high_contrast_light=7.0)
 INKS = ("text", "dim", "faint", "ok", "warn", "bad", "info", "note-ink", "accent")
 
 
@@ -91,7 +91,7 @@ def main(argv):
         ps = pairs(v)
         fails = [p for p in ps if p[2] < bar]
         bad += len(fails)
-        print("%-17s %s  (bar %.1f:1, lowest %.2f:1 %s on %s)" % (
+        print("%-20s %s  (bar %.1f:1, lowest %.2f:1 %s on %s)" % (
             theme, "FAIL %d" % len(fails) if fails else "ok", bar, *min((p[2], p[0], p[1]) for p in ps)))
         for ink, bgn, r in ps if show_all else fails:
             print("    %-5s %-10s on %-12s %.2f:1" % ("FAIL" if r < bar else "", ink, bgn, r))

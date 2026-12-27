@@ -8,7 +8,7 @@
    the name to THEMES in settings.py and a card to THEMES in tools/dash/settings.js (Settings > Appearance).
    Anything with data-look wears that theme, which is how the small preview cards on the Settings page work.
    An earned theme also goes in progress.py THEME_UNLOCKS (what earns it); Studio Dark, Clean Light, Auto and High
-   Contrast are never locked, and with the Golden Lantern switch off none is.
+   Contrast (dark and light) are never locked, and with the Golden Lantern switch off none is.
    Contrast: text, dim and faint at 4.5:1 or more on every surface (High Contrast: 7:1), checked with
    tools/theme_contrast.py. */
 @font-face{font-family:Fredoka;src:url(/fonts/Fredoka-var.ttf) format("truetype");font-weight:300 700;font-display:swap}
@@ -66,13 +66,25 @@
   --bad:#ff9d94;--bad-soft:#2e0b07;--info:#8ccbff;--info-soft:#06213a;--note-ink:#ffc98a;
   --r:10px;--r2:7px;--bw:2px;--shadow:0 0 0 2px #fff;--card-shadow:none;--press:none;
   --hero:var(--surface)}
-[data-look=high_contrast] a:focus-visible,[data-look=high_contrast] button:focus-visible,[data-look=high_contrast] summary:focus-visible,
-[data-look=high_contrast] [tabindex]:focus-visible,[data-look=high_contrast] input:focus-visible,[data-look=high_contrast] select:focus-visible,
-[data-look=high_contrast] textarea:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
-[data-look=high_contrast] a{text-decoration-thickness:2px}
-[data-look=high_contrast] button{border-color:var(--border2)}
-[data-look=high_contrast] input,[data-look=high_contrast] select,[data-look=high_contrast] textarea{border-color:var(--border2)}
-[data-look=high_contrast] .stage-warn{color:var(--bad)}
+/* High Contrast Light: the same rules on white, black text, deep blue accent. Never locked. */
+[data-look=high_contrast_light]{color-scheme:light;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;--hw:750;--hs:-.01em;
+  --bg:#fff;--rail:#fff;--surface:#fff;--surface2:#f2f2f2;--surface3:#e0e0e0;--border:#595959;--border2:#000;
+  --sunk:#fff;--field:#fff;--text:#000;--dim:#1a1a1a;--faint:#2b2b2b;
+  --accent:#0037a6;--accent2:#002a80;--accent-ink:#fff;--accent-soft:#e3ebff;
+  --ok:#005c26;--ok-soft:#e1f5e8;--warn:#6b3f00;--warn-soft:#fff0d6;
+  --bad:#96000e;--bad-soft:#ffe5e7;--info:#003a99;--info-soft:#e3ecff;--note-ink:#6b3500;
+  --r:10px;--r2:7px;--bw:2px;--shadow:0 0 0 2px #000;--card-shadow:none;--press:none;
+  --hero:var(--surface)}
+:is([data-look=high_contrast],[data-look=high_contrast_light]) :is(a,button,summary,[tabindex],input,select,textarea):focus-visible{
+  outline:4px solid var(--accent);outline-offset:3px}
+[data-look=high_contrast_light] :is(a,button,summary,[tabindex],input,select,textarea):focus-visible{
+  box-shadow:0 0 0 7px #fff}                                     /* a white gap, so the ring shows on blue buttons too */
+:is([data-look=high_contrast],[data-look=high_contrast_light]) a{text-decoration-thickness:2px}
+:is([data-look=high_contrast],[data-look=high_contrast_light]) button{border-color:var(--border2)}
+:is([data-look=high_contrast],[data-look=high_contrast_light]) :is(input,select,textarea){border-color:var(--border2)}
+:is([data-look=high_contrast],[data-look=high_contrast_light]) .stage-warn{color:var(--bad)}
 
 /* ---- Storyboard Paper: cream paper and pencil-grey ink, a hand-drawn feel; a warmer light theme than Clean Light */
 [data-look=storyboard_paper]{color-scheme:light;
