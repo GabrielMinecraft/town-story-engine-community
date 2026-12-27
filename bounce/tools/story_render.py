@@ -20,6 +20,17 @@ import os
 import shutil
 import subprocess
 import sys
+import time
+
+_lap_at = [time.time()]
+
+
+def _lap(what):
+    """Print how long the finishing step since the last one took, so a slow one shows in the log."""
+    now = time.time()
+    print("  %-20s %5.1f s" % (what, now - _lap_at[0]), flush=True)
+    _lap_at[0] = now
+
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
@@ -98,6 +109,7 @@ if not args.only_post:
         sys.exit(0)
 
 # ------------------------------------------------------------------ 2. join frames
+_lap("render beats" if not args.only_post else "start")
 fdir = os.path.join(clip, "frames")
 os.makedirs(fdir, exist_ok=True)
 for f in glob.glob(os.path.join(fdir, "*.png")):
@@ -163,6 +175,7 @@ if grade_name != "none":
 else:
     for s, d in pairs:
         shutil.copyfile(s, d)
+_lap("join + grade")
 # smooth scene changes (ypv6wbr4mt-a11y's fork): beat "fade_out": 0.9 = its last 0.9 s sinks to black; "fade_in": 0.6
 # = up from black over its first 0.6 s, or [0.4, 0.6] = black for 0.4 s, then up over 0.6 s. Captions stay bright.
 _beats = (json.load(open(_pp, encoding="utf8")).get("beats") or []) if os.path.exists(_pp) else []
@@ -191,6 +204,7 @@ if len(_beats) == len(story.SEGMENTS) and any(bt.get("fade_out") or bt.get("fade
             if u < 1.0 and os.path.exists(p_):
                 u = u * u * (3 - 2 * u)
                 _Im.open(p_).convert("RGB").point(lambda v, u=u: int(v * u + 0.5)).save(p_, compress_level=1)
+_lap("fades")
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
@@ -259,7 +273,9 @@ data = dict(fps=FPS, captions=caps, effects=[], screen_signs=screen_signs, water
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(fdir, "%04d.png"),
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "fast",
                 os.path.join(clip, "clean.mp4")], check=True)
+_lap("clean.mp4")
 post.captions(fdir, data)
+_lap("captions")
 
 # ------------------------------------------------------------------ 4. audio + encode
 music_db = args.music_db or plan_cfg.get("music_db")      # "off" / 100+ = no music (idea from anthonyFalter's fork)
@@ -274,9 +290,12 @@ if loudness is None:
     loudness = settings.load().get("loudness", "standard")
 subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
                check=True, env=dict(os.environ, MUSIC_DB=str(music_db), LOUDNESS=str(loudness)))
+_lap("sound mix")
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
+_lap("contact sheets")
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)
+_lap("encode")
 out = os.path.join(clip, "out.mp4")
 # no -shortest: with B-frames it can cut the last frame or two when the audio ends a hair before the picture (a
 # 1515-frame video came out with 1514); +faststart puts the index first, so it starts playing at once on the web.
@@ -284,4 +303,5 @@ out = os.path.join(clip, "out.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
                 "-movflags", "+faststart", out], check=True)
+_lap("mux")
 print("done ->", out)
