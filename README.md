@@ -86,7 +86,10 @@ straight to any video.
   the walls show your real numbers and notes, and the yellow **!** marks stand for work that's waiting. Your Golden
   Lantern rewards live here too: trophies, lanterns by the doors, the Growth plaque and a certificate wall. New ones
   sparkle once. The office's panel lists "Everything to earn", and the Growth desk lists your clean scripts and
-  records (quickest idea to upload, cleanest first check, best script score).
+  records (quickest idea to upload, cleanest first check, best script score). The Control room's wall calendar shows
+  your weekly streak. The **Machine room** is your computer: a gauge of free disk space (red when a render could run
+  out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
+  smoking if it's missing.
 
 **Each video's page**
 

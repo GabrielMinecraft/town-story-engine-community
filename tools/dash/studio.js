@@ -46,6 +46,8 @@ async function showStudio(){
               <li><b>Lamps over rooms:</b> <span class="stu-lamp g"></span> working, <span class="stu-lamp a"></span> busy, <span class="stu-lamp r"></span> waiting on you, <span class="stu-lamp o"></span> quiet.</li>
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
+              <li><b>The Machine room</b> is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
+              <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Red light turning in the Study:</b> the Health page's picture check found a new problem in a finished video. Click the Study, then open Health.</li>
               <li><b>Grey shirts</b> are our real agents (<code>.claude/agents/</code>): the scriptwriter, reviewer, stager and the rest, at the desks where they do their work. Hover one for its model and job.</li>
               <li${gameOn()?'':' hidden'}><b>Golden Lantern rewards:</b> a lantern hangs on a room's brass hook once its work earns one, your office shelf gets a trophy for each kind of milestone (bronze, silver, then gold; click your office for <b>everything still to earn</b> and how close you are), the frames on your office wall fill with a certificate for each first step (first voice, first upload and the rest), the Ideas room's whiteboard has this week's challenge pinned up (green once done), the Growth plaque names your best-retention video, and Growth keeps your <b>records</b> (quickest idea to upload, cleanest first check, best script score). A first clean script (scriptcheck passed before the voice, scorecard 15+) lights the Script room. New ones sparkle once. Hover a piece to see what it was for.</li>
@@ -108,12 +110,16 @@ function startStudio(){
     lead:'Character lead', job:['Build a new character when the script needs one','Outfits, faces and poses','Keep the cast sheet up to date'], out:['new_character.py','CHARACTERS.md']},
    {id:'rvv',  n:'Staging',  title:'Staging & storyboard', x:16,y:242,w:135,h:112,row:2, floor:'check', wall:'#a8457f',
     lead:'Staging lead', job:['Every line plays in the place it names','No overlaps, no back-of-head shots','Storyboard sheets for your OK'], out:['sets_sheet.jpg','sheet_*.jpg']},
-   {id:'prod', n:'Render',   title:'Render floor', x:16,y:374,w:180,h:112,row:3, floor:'check', wall:'#c86a1c',
+   {id:'prod', n:'Render',   title:'Render floor', x:16,y:374,w:135,h:112,row:3, floor:'check', wall:'#c86a1c',
     lead:'Render lead', job:['Stage plan.json, then run check','Preview first, then the 1080x1920 final','Re-render only the beats that changed'], out:['plan.json','bounce/clips/<name>/']},
-   {id:'copy', n:'Upload',   title:'Upload desk', x:196,y:374,w:180,h:112,row:3, floor:'check', wall:'#55616e',
+   {id:'copy', n:'Upload',   title:'Upload desk', x:151,y:374,w:135,h:112,row:3, floor:'check', wall:'#55616e',
     lead:'Upload lead', job:['Thumbnail, title and description','Upload checklist and ledger status','You do the upload yourself'], out:['upload.json','thumbnail.jpg']},
-   {id:'grow', n:'Growth',   title:'Growth desk', x:376,y:374,w:180,h:112,row:3, floor:'check', wall:'#5f8f2e',
+   {id:'grow', n:'Growth',   title:'Growth desk', x:286,y:374,w:135,h:112,row:3, floor:'check', wall:'#5f8f2e',
     lead:'Growth lead', job:['Titles that tell the truth','Watch what the numbers say','No clickbait'], out:['my-notes/video-ledger.md']},
+   // this PC (GET /api/machine): the disk gauge, the server racks (faster lights while Blender renders) and one machine
+   // per setup_check.py line, broken while it's missing
+   {id:'mach', n:'Machine',  title:'Machine room', x:421,y:374,w:135,h:112,row:3, floor:'machine', wall:'#3d5a73',
+    lead:'Machine keeper', job:['Keep an eye on the free disk space (renders fail late when it runs out)','Blender, FFmpeg and the voice installed and working','Run the renders on this PC'], out:['bounce/out/','setup_check.py']},
   ];
   ROOMS.forEach(r=>{r.dx=r.x+Math.floor(r.w/2)});
   const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
@@ -123,7 +129,8 @@ function startStudio(){
 
   /* ---------------- staff ---------------- */
   const TC={ceo:'#e0b040',gm:'#e8604c',legal:'#8a63d2',plan:'#3f8efc',script:'#3f8efc',rndv:'#20b39a',rndc:'#20b39a',
-            prod:'#f08a24',sound:'#f08a24',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57'};
+            prod:'#f08a24',sound:'#f08a24',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57',
+            mach:'#4f86b8'};
   const SUB='#c9c4b8';                                   // the agents' grey shirt: no team colour may match it
   // [name, role, agent]: a worker with an agent is one of our real subagents (.claude/agents/), named after it
   // and in the grey shirt; only real agents wear grey. If its file is gone (/api/agents doesn't list it), the
@@ -145,6 +152,7 @@ function startStudio(){
    rvv:[['Staging lead','Team lead'],['Overlap checker','Crew','stager'],['Sheet checker','Crew','reviewer']],
    copy:[['Upload lead','Team lead'],['Thumbnail maker','Crew','publisher']],
    grow:[['Growth lead','Team lead'],['Title writer','Crew','publisher']],
+   mach:[['Machine keeper','Team lead']],
   };
   const HAIR=['#2b1d14','#4a2f1d','#1c1c22','#6b4423','#a0522d','#3b2a20','#d8b26a'];
   const SKIN=['#f4cfae','#eebf98','#d9a27a','#f7d9bd','#c98d64'];
@@ -363,6 +371,7 @@ function startStudio(){
     if(r.id==='meet'){const n=wallIdeas().length;bits.push(`${n} idea${n===1?'':'s'} on the wall`);}
     if(r.id==='legal'){const n=(DATA.home.videos||[]).reduce((a,v)=>a+v.items.length,0);bits.push(n?`${n} waiting on you`:'nothing waiting on you');}
     if(r.id==='prod'){const js=Object.entries(RENDER);if(js.length)bits.push(js.map(([n,p])=>`rendering ${n}: ${p.stalled?'stalled':renderPct(p)+'%'}`).join(', '));}
+    if(r.id==='mach'){const d=machDisk();bits.length=0;if(d)bits.push(`${gbText(d.free)} free on the disk`);if(machMissing().length)bits.push(machWords());}
     bits.push('room is '+STATUS_WORD[statusMap()[r.id]]);
     return bits.join(' · ');
   }
@@ -378,7 +387,9 @@ function startStudio(){
       else if(r.id==='sound'&&needs.some(v=>v.items.some(i=>i.kind==='timing'))) m[r.id]='red';   // Timing checker
       else if(r.id==='study'&&healthAlarm()) m[r.id]='red';                  // the Health alarm
       else if(r.id==='grow'&&readingsDue().length) m[r.id]='red';            // channel numbers to type in
+      else if(r.id==='mach'&&machAlarm()) m[r.id]='red';                     // disk nearly full, or a setup line missing
       else if(r.id==='prod'&&Object.keys(RENDER).length) m[r.id]='amber';
+      else if(r.id==='mach'&&machWarn()) m[r.id]='amber';
       else m[r.id]=lit.has(r.id)?'green':'off';
     });
     return m;
@@ -390,7 +401,8 @@ function startStudio(){
     if(needs.length){s.add('ceo');s.add('legal');}
     if(needs.some(v=>v.items.some(i=>i.kind==='upload')))s.add('copy');
     if(allIdeas().some(i=>['next','new','maybe'].includes(i.status)))s.add('meet');
-    if(Object.keys(RENDER).length||vs.some(v=>v.rendering))s.add('prod');
+    if(Object.keys(RENDER).length||vs.some(v=>v.rendering)){s.add('prod');s.add('mach');}   // this PC is doing the work
+    if(machAlarm()||machWarn())s.add('mach');
     if(healthAlarm()||studyFresh())s.add('study');
     if(readingsDue().length||readingFresh())s.add('grow');
     staff.forEach(p=>{if(p.real)s.add(p.room);});
@@ -444,7 +456,7 @@ function startStudio(){
      <div class="doing">${esc(p.doing)}${p.where!==p.room&&p.state!=='walk'?` <span style="color:var(--dim)">(now in ${esc(where.title)})</span>`:''}</div>
      ${agentHtml}
      ${target?`<p class="role" style="margin:8px 0 0"><a href="#${esc(target.name)}?go=${encodeURIComponent(target.go)}">Open what's waiting for you &rarr;</a></p>`:''}
-     ${!p.isClip&&p.real&&p.page?`<p class="role" style="margin:8px 0 0"><a href="${esc(p.page)}">Open the Channel page to type them in &rarr;</a></p>`:''}`;
+     ${!p.isClip&&p.real&&p.page?`<p class="role" style="margin:8px 0 0"><a href="${esc(p.page)}">${esc(p.pageText||'Open the Channel page to type them in')} &rarr;</a></p>`:''}`;
     if(html!==lastWho){whoEl.innerHTML=html;lastWho=html;}
   }
   // every unlock, earned or not, grouped by what it's for: locked ones dimmed with "3 of 5" and what's left.
@@ -483,6 +495,12 @@ function startStudio(){
       rows='';
       extra=`<div class="doing"><b>Today</b><div style="margin-top:6px">${DATA.videos.length} video${DATA.videos.length===1?'':'s'} on disk &middot; ${renders} rendering &middot; ${needs} waiting on you &middot; ${DATA.home.ideas_total||0} ideas saved.</div></div>`;
       const team=AGENTS.list;
+      const sk=gameOn()&&WALLS.streak, wk=sk&&sk.weeks;
+      if(wk&&wk.length){const n=k=>wk.filter(w=>w.mark===k).length;
+        extra+=`<div class="doing"><b>Streak calendar</b><div style="margin-top:6px">The last ${wk.length} weeks on the wall, oldest top left:
+          ${n('out')} with a video out (green), ${n('break')} planned break${n('break')===1?'':'s'} (the beach umbrella), ${n('free')} kept by the month's free week (yellow)${n('missed')?`, ${n('missed')} that ended a streak (red)`:''}.
+          This week is circled${sk.shipped_this_week?' and already has a video out':': nothing out yet'}. Streak now <b>${sk.current}</b> week${sk.current===1?'':'s'}, longest ${sk.longest}.
+          Plan a break on <a href="#">Home</a>.</div></div>`;}
       if(team) extra+=`<div class="doing"><b>The team</b><div style="margin-top:6px">${team.length} real agent${team.length===1?'':'s'} in <code>.claude/agents/</code>, in grey shirts: ${team.map(a=>`${esc(a.name)} <span style="color:var(--dim)">(${esc(a.model||'?')}; ${esc(agentRooms(a.name).join(', ')||'no desk yet')})</span>`).join(', ')}.${AGENTS.extra.length?` <b style="color:var(--warn)">No desk yet:</b> ${esc(AGENTS.extra.map(a=>a.name).join(', '))}; give them one in <code>STAFF_DEF</code> in <code>tools/dash/studio.js</code>.`:''}</div></div>`;
     }else if(r.id==='meet'){
       const ideas=wallIdeas(),c=DATA.home.idea_counts||{};
@@ -526,6 +544,19 @@ function startStudio(){
         const secs=renderStartedSecs(p);
         return `<div style="margin-top:6px"><a href="#${esc(n)}?go=${p.stalled?'stalled':'render'}">${esc(n)}</a> &mdash; ${renderPct(p)}% &middot; ${esc(p.phase||'rendering')}${p.stalled?' &middot; no new frames for '+Math.round((p.quiet||0)/60)+' min':''}${secs!=null?' &middot; '+agoText(secs):''}</div>`;
       }).join('')}</div>`;
+    }else if(r.id==='mach'){
+      const M=WALLS.machine,d=machDisk(),s=(M&&M.sizes)||null,items=machSetup();
+      rows='';
+      extra=!M?`<p class="role" style="margin:10px 0 0">Asking this PC how it's doing...</p>`:
+        `<div class="doing"><b${d.level==='low'?' style="color:var(--bad)"':d.level==='tight'?' style="color:var(--warn)"':''}>Disk gauge</b><div style="margin-top:6px">
+          <b>${gbText(d.free)}</b> free of ${gbText(d.total)}${d.level==='low'?`: under ${gbText(d.low)}, so a long render may run out of space. <a href="#@history">Clean up finished videos on History</a>.`
+          :d.level==='tight'?`: under ${gbText(d.tight)}, getting low. A finished video keeps 4-7 GB of leftovers; <a href="#@history">History</a> cleans them up.`:'.'}
+          ${s?`<br>On the gauge: video folders <b style="color:#f08a24">${gbText(s.clips)}</b>, pre-production <b style="color:#d65aa0">${gbText(s.project)}</b>, <code>bounce/out</code> <b style="color:#3f8efc">${gbText(s.out)}</b>, and everything else on the drive in grey.`
+            :'<br>Adding up the folder sizes...'}</div></div>
+        <div class="doing"><b>The machines</b><div style="margin-top:6px">${items&&items.length?items.map(i=>`${i.level==='ok'?'&#10003;':i.level==='missing'?'<b style="color:var(--bad)">&#10007;</b>':'&middot;'} ${esc(i.text)}${i.level!=='ok'&&i.fix?` <span style="color:var(--dim)">(${esc(i.fix)})</span>`:''}`).join('<br>')
+          :M.setup_running?'Checking what is installed (setup_check.py)...':'Not checked yet.'}
+          ${M.setup_at?`<div style="margin-top:6px;color:var(--dim)">Checked ${esc(agoWords(Date.now()/1000-M.setup_at))}; it checks again once a day, or now on <a href="#@health">Health</a>.</div>`:''}</div></div>
+        <p class="role" style="margin:10px 0 0">The server racks' lights blink fast while Blender renders.</p>`;
     }else if(r.id==='rndc'){
       extra=`<p class="role" style="margin:10px 0 0">A new character is built here only when a script needs one (see CHARACTERS.md).</p>`;
     }else if(r.id==='study'){
@@ -788,6 +819,16 @@ function startStudio(){
   // the last day (or red while the Health alarm is on), Growth when channel numbers are due (red, and the Growth
   // lead holds the "!": progress.py readings_due) or one was typed in the last two days.
   let WALLS={traps:null,stayed:null,trapsAt:0,due:null,lastReading:null,challenges:null},wallsAt=0;
+  // the Machine room's data (GET /api/machine), read with the walls; drawn by machineRoom()
+  const MACH_NAMES=[[/^python \d/i,'Python'],[/packages/i,'Python packages'],[/ffmpeg/i,'FFmpeg'],[/blender/i,'Blender'],
+    [/^voice/i,'Voice'],[/api key/i,'Roblox API key'],[/roblox/i,'Roblox']];
+  const machName=t=>{for(const [re,n] of MACH_NAMES) if(re.test(t)) return n; return String(t).split(/[\s(:]/)[0];};
+  const machSetup=()=>{const M=WALLS.machine;return M&&Array.isArray(M.setup)?M.setup:null;};
+  const machMissing=()=>(machSetup()||[]).filter(i=>i.level==='missing');
+  const machDisk=()=>WALLS.machine&&WALLS.machine.disk||null;
+  const machAlarm=()=>{const d=machDisk();return !!(d&&d.level==='low')||machMissing().length>0;};
+  const machWarn=()=>{const d=machDisk();return !!(d&&d.level==='tight');};
+  const gbText=b=>b>=1e12?(b/1e12).toFixed(1)+' TB':b>=1e9?Math.round(b/1e9)+' GB':Math.max(0,Math.round(b/1e6))+' MB';
   const studyFresh=()=>!!WALLS.trapsAt&&Date.now()/1000-WALLS.trapsAt<86400;
   const readingsDue=()=>WALLS.due||[];
   const readingFresh=()=>{if(!WALLS.lastReading)return false;const d=new Date(WALLS.lastReading+'T00:00:00');return Date.now()-d<3*86400000;};
@@ -796,6 +837,22 @@ function startStudio(){
     const d=readingsDue(),p=staff.find(x=>x.name==='Growth lead'); if(!p) return;
     p.real=d.length?`Channel numbers to type in: ${d.length} video${d.length===1?'':'s'} (${dueWords(d)})`:null;
     p.page=d.length?'#@channel':null;
+    if(p.state==='work') p.doing=jobOf(p);
+  }
+  // what's wrong in the Machine room, in words (the keeper's line, the chatter and the room panel)
+  function machWords(){
+    const d=machDisk(),bits=[];
+    if(d&&d.level==='low') bits.push(`only ${gbText(d.free)} free on the disk`);
+    machMissing().forEach(i=>bits.push(`${machName(i.text)} is missing`));
+    if(!bits.length&&d&&d.level==='tight') bits.push(`${gbText(d.free)} free on the disk, getting low`);
+    return bits.join('; ');
+  }
+  function machineReal(){
+    const p=staff.find(x=>x.name==='Machine keeper'); if(!p) return;
+    const w=machWords();
+    p.real=w?w.replace(/^./,c=>c.toUpperCase())+(machDisk()&&machDisk().level!=='ok'?': clean up finished videos on History':''):null;
+    p.page=w?(machMissing().length?'#@health':'#@history'):null;
+    p.pageText=machMissing().length?'Open the Health page to see how to fix it':'Open History to clean up';
     if(p.state==='work') p.doing=jobOf(p);
   }
   function trapSections(text){
@@ -810,7 +867,10 @@ function startStudio(){
     if(Date.now()-wallsAt<60000) return;
     wallsAt=Date.now();
     const get=async u=>{try{const r=await fetch(u);return r.ok?await r.json():null}catch(e){return null}};
-    const [n,c,pg]=await Promise.all([get('/api/notes'),get('/api/channel'),get('/api/progress-summary')]);
+    const [n,c,pg,mc]=await Promise.all([get('/api/notes'),get('/api/channel'),get('/api/progress-summary'),get('/api/machine')]);
+    if(mc){const was=machAlarm();WALLS.machine=mc;machineReal();
+      if(machAlarm()&&!was) said('Machine keeper',`Trouble in the Machine room: ${machWords()}.`);}
+    if(pg) WALLS.streak=pg.streak||null;                      // the Control room's wall calendar
     const f=n&&(n.files||[]).find(f=>f.key==='traps');
     if(f){WALLS.traps=trapSections(f.text);WALLS.trapsAt=+f.mtime||0;}
     if(pg&&pg.readings){WALLS.due=Array.isArray(pg.readings.due)?pg.readings.due:[];WALLS.lastReading=pg.readings.last||null;}
@@ -821,7 +881,7 @@ function startStudio(){
     if(c&&Array.isArray(c.videos)) WALLS.stayed=c.videos.filter(v=>v.latest&&typeof v.latest.stayed==='number')
       .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).slice(-8)
       .map(v=>({name:v.name,stayed:v.latest.stayed}));
-    if(selRoom&&['study','grow','ceo'].includes(selRoom.id)) showRoom(selRoom);
+    if(selRoom&&['study','grow','ceo','gm','mach'].includes(selRoom.id)) showRoom(selRoom);
     if(sel) showWho(sel);
   }
   // Golden Lantern: progress.py's rewards fill the trophy shelf in your office, the lanterns by the
@@ -952,6 +1012,7 @@ function startStudio(){
       return {x:r.x+12+(j%cols)*((r.w-24)/(cols-1)),y:r.y+44+Math.floor(j/cols)*14};
     }
     if(r.id==='study'){const j=k%15;return {x:r.x+18+(j%5)*16,y:r.y+44+Math.floor(j/5)*14};}
+    if(r.id==='mach') return {x:r.x+44+rnd()*(r.w-80),y:r.y+56+rnd()*16};    // clear of the racks and the machines
     const y0=r.row===0?r.y+46:r.y+52;
     return {x:r.x+14+rnd()*(r.w-28),y:y0+rnd()*16};
   }
@@ -1398,6 +1459,8 @@ function startStudio(){
       P(cx+13,cy-4,4,4,'#f7f1e3');P(cx+14,cy-3,2,2,'#5a3a22');
     }
     if(r.id==='prod') renderFloor(r);
+    if(r.id==='mach') machineRoom(r);
+    if(r.id==='gm'&&gameOn()) streakCalendar(r);
     roomProps(r);
     LOOK.identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
   }
@@ -1493,10 +1556,10 @@ function startStudio(){
     }
     if(r.id==='copy'){
       const ready=(DATA.home.videos||[]).filter(v=>v.items.some(i=>i.kind==='upload')).length;
-      P(x+60,y+9,60,14,'#2b2f36');P(x+61,y+10,58,12,lit?'#16324a':'#1a1f27');
-      P(x+67,y+13,5,2,'#ffcf5a');P(x+68,y+12,3,1,'#ffcf5a');P(x+69,y+15,1,4,'#ffcf5a');
-      for(let i=0;i<Math.min(ready,6);i++)P(x+77+i*7,y+12,5,8,'#ffdf9e');
-      if(!ready)P(x+77,y+15,30,2,'#2f4a62');
+      P(x+74,y+9,42,14,'#2b2f36');P(x+75,y+10,40,12,lit?'#16324a':'#1a1f27');   // right of the door
+      P(x+78,y+13,5,2,'#ffcf5a');P(x+79,y+12,3,1,'#ffcf5a');P(x+80,y+15,1,4,'#ffcf5a');
+      for(let i=0;i<Math.min(ready,4);i++)P(x+86+i*7,y+12,5,8,'#ffdf9e');
+      if(!ready)P(x+86,y+15,26,2,'#2f4a62');
       P(x+46,y+90,10,8,'#c9975a');P(x+46,y+90,10,1,'#e3b878');P(x+50,y+90,2,8,'#ecd3a1');
       P(x+70,y+84,40,4,'#8b5a2b');P(x+72,y+88,1,3,'#4a2f1d');P(x+107,y+88,1,3,'#4a2f1d');
       P(x+86,y+82,5,3,'#f3ede0');P(x+87,y+81,3,1,'#5a3a22');
@@ -1549,6 +1612,69 @@ function startStudio(){
       P(cx,cy,1,1,day===d.getDate()?'#e8604c':day<d.getDate()?'#c9c4b8':'#59616e');
     }
   }
+  // The Machine room (WALLS.machine, GET /api/machine once a minute). On the wall left of the door, the disk gauge:
+  // the whole drive, used from the left (the video folders orange, pre-production pink, bounce/out blue, the rest
+  // grey) and free in the dark part; its frame and light go amber under 40 GB free and blink red under 15 GB. Along
+  // the bottom wall, one machine per setup_check.py line: a blue screen and a green light when it's there, amber for
+  // an optional one that's missing, and a cracked screen, a red light and smoke for a missing one. The two server
+  // racks on the right are in studio_look.js (they blink faster while Blender renders).
+  function machineRoom(r){
+    const {x,y,h}=r,d=machDisk(),blink=REDUCED||Math.floor(T*2)%2===0;
+    const gx=x+7,gy=y+10,gw=48,gh=11;
+    const frame=!d?'#2b2f36':d.level==='low'?(blink?'#ff6b5e':'#7a2e25'):d.level==='tight'?'#ffc247':'#3d5a73';
+    P(gx-2,gy-2,gw+4,gh+4,frame);P(gx-1,gy-1,gw+2,gh+2,'#15191f');P(gx,gy,gw,gh,'#1d252e');
+    if(d&&d.total){
+      const px=b=>Math.max(0,Math.round(gw*b/d.total)),used=Math.min(gw,px(d.used)),s=WALLS.machine.sizes||{};
+      P(gx,gy+1,used,gh-2,'#6b7480');
+      let cx=gx;
+      [[s.clips,'#f08a24'],[s.project,'#d65aa0'],[s.out,'#3f8efc']].forEach(([b,c])=>{     // at least a sliver if it's there
+        const n=Math.min(b>0?Math.max(1,px(b)):0,gx+used-cx);
+        if(n>0){P(cx,gy+1,n,gh-2,c);P(cx,gy+1,n,1,light(c,.3));cx+=n;}});
+      if(used<gw&&d.level!=='ok') P(gx+used,gy+1,gw-used,gh-2,d.level==='low'&&blink?'#3a1a18':'#2a2414');
+    }
+    for(let i=1;i<6;i++)P(gx+Math.round(i*gw/6),gy+gh,1,1,'#4b5563');                         // tick marks
+    P(gx+gw-3,gy-5,3,3,!d?'#2b2f36':d.level==='ok'?'#6ee36e':d.level==='tight'?'#ffc247':(blink?'#ff6b5e':'#4a2420'));
+    // an air conditioner on the wall right of the door: its fan turns faster while it renders
+    const ax=x+78,ay=y+10,fast=Object.values(RENDER).some(p=>p&&!p.stalled);
+    P(ax,ay,26,11,'#d6dbe0');P(ax,ay,26,1,'#f0f3f6');P(ax,ay+10,26,1,'#8b95a5');
+    for(let i=0;i<4;i++)P(ax+2,ay+3+i*2,14,1,'#9aa3ad');
+    const fa=REDUCED?0:Math.floor(T*(fast?10:2))%2;P(ax+18,ay+2,6,7,'#59616e');
+    P(ax+20+(fa?0:1),ay+3,1,5,'#c9c4b8');P(ax+19,ay+5,4,1,'#c9c4b8');
+    // the machines: one per setup line (grey ones until the first setup check is in)
+    const items=machSetup(),list=items&&items.length?items:Array.from({length:5},()=>null);
+    list.slice(0,7).forEach((it,i)=>{
+      const mx=x+6+i*15,my=y+h-27,lvl=it?it.level:'';
+      LOOK.shadow(mx,my+16,12);
+      P(mx,my,12,16,lvl==='missing'?'#59616e':'#6b7480');P(mx,my,12,1,'#a3acb7');P(mx,my+15,12,1,'#3a414d');
+      P(mx+2,my+3,8,5,'#1d2430');
+      if(lvl==='ok'){P(mx+3,my+4,6,3,Math.floor(T*3+i)%7?'#7fd0ff':'#c4ecff');P(mx+3,my+4,6,1,'#bfe6ff');}
+      else if(lvl==='optional') P(mx+3,my+4,6,3,'#4b5563');
+      else if(lvl==='missing'){P(mx+3,my+4,6,3,'#2a1515');P(mx+4,my+4,1,1,'#c9c4b8');P(mx+5,my+5,1,1,'#c9c4b8');P(mx+6,my+6,1,1,'#c9c4b8');P(mx+7,my+5,1,1,'#c9c4b8');}
+      for(let k=0;k<3;k++)P(mx+2,my+10+k*2,6,1,'#3a414d');
+      P(mx+9,my+10,2,2,lvl==='ok'?'#6ee36e':lvl==='optional'?'#ffc247':lvl==='missing'?(blink?'#ff6b5e':'#4a2420'):'#3a414d');
+      if(lvl==='missing'&&!REDUCED)for(let k=0;k<3;k++){const t=(T*.9+k/3+i*.17)%1;   // smoke
+        P(mx+4+Math.round(Math.sin(t*6+k)*2),my-2-Math.round(t*12),2,2,`rgba(90,95,105,${(.7*(1-t)).toFixed(2)})`);}
+    });
+  }
+  // The weekly streak as a calendar on the Control room wall (progress.py week_marks, /api/progress-summary): the
+  // last 12 weeks, oldest top left, two rows of 6. Green: a video went out; a beach umbrella: a planned break;
+  // yellow: the month's free week kept the streak; red: the week that ended it; this week circled in red.
+  function streakCalendar(r){
+    const wk=WALLS.streak&&WALLS.streak.weeks; if(!wk||!wk.length) return;
+    const kx=r.x+42,ky=r.y+10,cols=6;
+    P(kx,ky,32,15,'#fbf8f0');P(kx,ky,32,3,'#e8604c');P(kx+4,ky-1,1,2,'#3a2f28');P(kx+27,ky-1,1,2,'#3a2f28');
+    P(kx,ky+14,32,1,'#c9c4b8');
+    wk.slice(-12).forEach((w,i)=>{
+      const cx=kx+2+(i%cols)*5,cy=ky+4+Math.floor(i/cols)*5;
+      if(w.mark==='out'){P(cx,cy,4,4,'#6fbf5f');P(cx+1,cy+2,1,1,'#f3fbe9');P(cx+2,cy+1,1,1,'#f3fbe9');}
+      else if(w.mark==='break'){P(cx,cy,4,1,'#e8604c');P(cx+1,cy+1,2,1,'#ffcf5a');P(cx+2,cy+2,1,2,'#8b5a2b');}
+      else if(w.mark==='free') P(cx,cy,4,4,'#ffe27a');
+      else if(w.mark==='missed'){P(cx,cy,4,4,'#f0b8b0');P(cx,cy,1,1,'#c0392b');P(cx+1,cy+1,2,2,'#c0392b');P(cx+3,cy+3,1,1,'#c0392b');}
+      else if(w.mark==='open') P(cx,cy,4,4,'#f3ede0');
+      else P(cx,cy,4,4,'#ebe5d8');
+      if(w.now){P(cx-1,cy-1,6,1,'#c0392b');P(cx-1,cy+4,6,1,'#c0392b');P(cx-1,cy,1,4,'#c0392b');P(cx+4,cy,1,4,'#c0392b');}
+    });
+  }
   // The Render floor runs off the real render (RENDER). The renderer on the left eats plan pages, blank frames
   // ride the belt through the Frame checker's arch and come out as pictures, and the bin fills with the real
   // progress. The board on the wall shows the % and the beats. When a render stalls, the belt stops, the
@@ -1563,9 +1689,9 @@ function startStudio(){
     const joining=moving&&!!(cur.phase&&/join/i.test(cur.phase)),pct=active?renderPct(cur):0;
     const blink=REDUCED||Math.floor(T*2)%2===0,anim=moving&&!REDUCED;
 
-    // film cans on a wall shelf
-    P(x+38,y+19,40,2,'#7a5a3a');P(x+38,y+21,40,1,'#5a3f26');
-    for(let i=0;i<5;i++){const cx=x+40+i*8;P(cx,y+13,6,6,'#8b95a5');P(cx+1,y+14,4,4,'#59616e');P(cx+2,y+15,2,2,'#c9c4b8');}
+    // film cans on a wall shelf, left of the door
+    P(x+28,y+19,34,2,'#7a5a3a');P(x+28,y+21,34,1,'#5a3f26');
+    for(let i=0;i<4;i++){const cx=x+30+i*8;P(cx,y+13,6,6,'#8b95a5');P(cx+1,y+14,4,4,'#59616e');P(cx+2,y+15,2,2,'#c9c4b8');}
 
     // the progress board
     const bx=r.dx+10,bw=x+w-19-bx,by=y+8,barW=bw-6;
