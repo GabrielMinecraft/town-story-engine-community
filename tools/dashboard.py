@@ -27,6 +27,7 @@ stage.js the stage editor). No build step: these,
 the CSS files and themes.css are read on every load, so a change shows after a browser refresh (no restart).
 """
 import glob
+import hashlib
 import importlib
 import io
 import json
@@ -1660,10 +1661,55 @@ def beat_thumb(name, frame):
 # The dashboard owns only the numbers you can drag: where someone stands ("place": [x, y, yaw]), where a move goes
 # ("to": [x, y]) and the angle a shot looks from ("az"). Everything else in plan.json - every verb, kit and key
 # plan_story.py understands - is loaded and written back untouched. plan.json is not in git (bounce/clips/ is
-# ignored), so the file it replaces is kept next to it as plan.prev.json.
+# ignored), so the file it replaces is kept next to it as plan.prev.json (as punchup --apply does), and the stage
+# editor also keeps its last STAGE_BACKUPS saves as plan.json.bak1 (newest) .. bak3 for "Undo last save".
+# plan.json.undo lists, for each of them, what that save wrote (a sha1), the beat and when: an undo is only allowed
+# while plan.json is still exactly what the save wrote, so it never throws away a later change by punchup, the
+# assistant or a hand edit. None of these files end in .json, so nothing mistakes them for a plan.
 
 STAGE_MAX = 400.0                      # studs; past this it's a typo, not a stage
+STAGE_BACKUPS = 3
 _plan_lock = threading.Lock()
+
+
+def _file_sha(path):
+    with open(path, "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()
+
+
+def _undo_list(p):
+    """plan.json.undo, newest first, cut where a backup file is missing: [{"after", "beat", "at"}]."""
+    try:
+        with open(p + ".undo", encoding="utf8") as f:
+            v = json.load(f)
+    except (OSError, ValueError):
+        return []
+    out = []
+    for k, e in enumerate(v if isinstance(v, list) else []):
+        if k >= STAGE_BACKUPS or not isinstance(e, dict) or not isinstance(e.get("after"), str) \
+                or not os.path.exists("%s.bak%d" % (p, k + 1)):
+            break
+        out.append(e)
+    return out
+
+
+def _write_undo(p, lst):
+    if not lst:
+        if os.path.exists(p + ".undo"):
+            os.remove(p + ".undo")
+        return
+    tmp = p + ".undo.tmp"
+    with open(tmp, "w", encoding="utf8") as f:
+        json.dump(lst, f, indent=1)
+    os.replace(tmp, p + ".undo")
+
+
+def _stage_undo_info(p):
+    """What "Undo last save" would undo right now, or None (nothing kept, or plan.json changed since)."""
+    lst = _undo_list(p)
+    if not lst or _file_sha(p) != lst[0]["after"]:
+        return None
+    return dict(beat=lst[0].get("beat"), at=lst[0].get("at"), left=len(lst))
 
 
 def _num(v):
@@ -1755,7 +1801,7 @@ def stage_beat(name, i):
              for k, s in enumerate(b.get("shots") or []) if isinstance(s, dict) and _num(s.get("az"))]
     return dict(name=name, beat=i, beats=len(plan.get("beats") or []), set=b.get("set") or "baseplate",
                 text=b.get("text") or "", cast=plan.get("cast") or {}, place=place, moves=moves, shots=shots,
-                auto_shots=not (b.get("shots") or []))
+                auto_shots=not (b.get("shots") or []), undo=_stage_undo_info(p))
 
 
 def stage_save(name, i, edits):
@@ -1801,12 +1847,45 @@ def stage_save(name, i, edits):
             else:
                 raise ValueError("the stage editor can't change %r" % (kind,))
         shutil.copyfile(p, os.path.join(os.path.dirname(p), "plan.prev.json"))
+        # still the plan the last save wrote: its undo history carries on; changed since: start a new one
+        undo = _undo_list(p) if _stage_undo_info(p) else []
+        for k in range(STAGE_BACKUPS, 1, -1):            # bak2 -> bak3, bak1 -> bak2, then the plan -> bak1
+            if os.path.exists("%s.bak%d" % (p, k - 1)):
+                os.replace("%s.bak%d" % (p, k - 1), "%s.bak%d" % (p, k))
+        shutil.copyfile(p, p + ".bak1")
         tmp = p + ".tmp"
         with open(tmp, "w", encoding="utf8") as f:
             json.dump(plan, f, indent=_json_indent(text), ensure_ascii=False)
             f.write("\n")
         os.replace(tmp, p)
+        _write_undo(p, ([dict(after=_file_sha(p), beat=i, at=time.strftime("%Y-%m-%d %H:%M:%S"))] + undo)
+                    [:STAGE_BACKUPS])
     return stage_beat(name, i)
+
+
+def stage_undo(name, beat):
+    """Put plan.json back as it was before the last Save staging (up to STAGE_BACKUPS saves back). Refused when
+    plan.json changed since that save. Returns {stage: beat `beat` as it is now, undone_beat: the beat that save
+    changed}."""
+    p = _plan(name)
+    with _plan_lock:
+        lst = _undo_list(p)
+        if not lst:
+            raise ValueError("there's no Save staging to undo")
+        if _file_sha(p) != lst[0]["after"]:
+            raise ValueError("plan.json has changed since the last Save staging (punchup, the assistant or a hand "
+                             "edit), so undoing it would throw that change away. The plan from before that save is "
+                             "still in plan.json.bak1.")
+        shutil.copyfile(p, os.path.join(os.path.dirname(p), "plan.prev.json"))   # the undone version, just in case
+        tmp = p + ".tmp"
+        shutil.copyfile(p + ".bak1", tmp)
+        os.replace(tmp, p)
+        os.remove(p + ".bak1")
+        for k in range(2, STAGE_BACKUPS + 1):            # bak2 -> bak1, bak3 -> bak2
+            if os.path.exists("%s.bak%d" % (p, k)):
+                os.replace("%s.bak%d" % (p, k), "%s.bak%d" % (p, k - 1))
+        _write_undo(p, lst[1:])
+    return dict(stage=stage_beat(name, beat), undone_beat=lst[0].get("beat"))
 
 
 # ---------------------------------------------------------------- renders started here (one at a time)
@@ -2575,6 +2654,14 @@ class Handler(BaseHTTPRequestHandler):
             except (RuntimeError, ValueError) as e:
                 return self._json(dict(error=str(e)))
             return self._json(dict(ok=True))
+        m = re.match(r"^/api/stage/([A-Za-z0-9_\-]+)/(\d+)/undo$", path)   # "Undo last save"; the number is the
+        if m:                                                                # beat on screen, to send back fresh
+            if m.group(1) not in video_names():
+                return self._send(404, "no such video")
+            try:
+                return self._json(stage_undo(m.group(1), int(m.group(2))))
+            except (ValueError, OSError) as e:
+                return self._json(dict(error=str(e)))
         m = re.match(r"^/api/stage/([A-Za-z0-9_\-]+)/(\d+)$", path)
         if m:
             if m.group(1) not in video_names():
