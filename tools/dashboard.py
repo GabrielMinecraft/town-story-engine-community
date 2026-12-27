@@ -1342,6 +1342,44 @@ def start_setup_check():
     return setup_health()
 
 
+# ---------------------------------------------------------------- the Studio's Machine room (#22): this PC
+# Free space on the drive the project is on, how much of it the video folders and bounce/out take (a walk of every
+# frame, so it runs in the background and is kept MACHINE_SIZES_TTL), and setup_check.py's last answers (run again in
+# the background once they're a day old, as the Health page's button would). It changes nothing else.
+MACHINE_SIZES_TTL = 600
+SETUP_STALE = 86400
+DISK_LOW, DISK_TIGHT = 15e9, 40e9      # red below 15 GB free (two finals' leftovers), amber below 40 GB
+_machine = dict(at=0, sizes=None, running=False)
+_machine_lock = threading.Lock()
+
+
+def _machine_sizes():
+    try:
+        sizes = dict(clips=CL.folder_size(BASES[0]), project=CL.folder_size(BASES[1]),
+                     out=CL.folder_size(os.path.join(ROOT, "bounce", "out")))
+    except OSError:
+        sizes = None
+    with _machine_lock:
+        _machine.update(at=time.time(), sizes=sizes or _machine["sizes"], running=False)
+
+
+def machine():
+    with _machine_lock:
+        if not _machine["running"] and time.time() - _machine["at"] > MACHINE_SIZES_TTL:
+            _machine["running"] = True
+            threading.Thread(target=_machine_sizes, daemon=True).start()
+        sizes, at = _machine["sizes"], _machine["at"]
+    u = shutil.disk_usage(ROOT)
+    level = "low" if u.free < DISK_LOW else "tight" if u.free < DISK_TIGHT else "ok"
+    st = setup_health()
+    last = st["last"]
+    if not st["running"] and (not last or time.time() - last.get("at", 0) > SETUP_STALE):
+        st = start_setup_check()
+    return dict(disk=dict(total=u.total, free=u.free, used=u.used, level=level, low=DISK_LOW, tight=DISK_TIGHT),
+                sizes=sizes, sizes_at=at or None, setup=(last or {}).get("items"), setup_at=(last or {}).get("at"),
+                setup_running=st["running"])        # whether it's rendering: the Studio's own RENDER
+
+
 # ---------------------------------------------------------------- notes (the Notes page): my-notes/*.md
 # Shown as they are, with search on the page. The one thing the page writes is a new trap: a bullet appended to the
 # end of a "## <section>" in staging-issues.md, in the file's own style ("- **Lead.** detail [video, video]",
@@ -2760,6 +2798,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(character_form())
         if path == "/api/history":
             return self._json(history())
+        if path == "/api/machine":                      # the Studio's Machine room: disk, folder sizes, setup
+            return self._json(machine())
         if path == "/api/bin":                          # History's bin: deleted videos, to restore or empty
             return self._json(dict(items=VA.bin_list(ROOT)))
         if path == "/api/newname":                      # the New video form: is this name free? (+ an idea's slug)

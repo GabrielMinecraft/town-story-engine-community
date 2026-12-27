@@ -47,10 +47,11 @@ const ROOM_FLOOR={
   prod: {kind:'concrete',c:['#b9bcc0','#b1b4b9']},
   copy: {kind:'tile',   c:['#f1f4f8','#e6ebf2'], grout:'#d3dbe5', size:6},
   grow: {kind:'turf',   c:['#9cc47a','#93bc70']},
+  mach: {kind:'tile',   c:['#4a525c','#454d57'], grout:'#363c45', size:8},     // a raised server-room floor
 };
 
 // Door styles: wood swings, glass slides, the voice booth's door is padded, your office has double doors.
-const DOOR_STYLE={ceo:'double',rndv:'glass',rndc:'glass',prod:'glass',copy:'glass',sound:'padded'};
+const DOOR_STYLE={ceo:'double',rndv:'glass',rndc:'glass',prod:'glass',copy:'glass',mach:'glass',sound:'padded'};
 const DOOR_WOOD={wood:'#9a6a3c',padded:'#4a3438',double:'#7a2e25'};
 
 function hexRgb(c){c=c.replace('#','');if(c.length===3)c=c.split('').map(x=>x+x).join('');
@@ -315,13 +316,15 @@ export function makeLook(o){
       P(x+94,y+13,12,7,'#fbf8f0');P(x+95,y+14,4,3,'#c8e6a0');P(x+100,y+15,5,4,'#bfe6ff'); // set sketch
       P(x+112,y+14,8,6,'#59616e');P(x+113,y+15,6,1,'#8b95a5');                   // a drill
     }
-    if(r.id==='prod'){                               // Render floor: a server rack, LEDs busy while it renders
-      const rx=x+w-10,ry=y+28;
-      shadow(rx-1,ry+34,9);
-      P(rx,ry,7,34,'#2b2f36');P(rx,ry,7,1,'#4b5563');
-      for(let i=0;i<6;i++){P(rx+1,ry+2+i*5,5,4,'#3a414d');
-        const on=rendering&&(REDUCED||((Math.floor(T*6)+i*3)%5)!==0);
-        P(rx+2,ry+3+i*5,1,1,on?'#6ee36e':'#2d4a2d');P(rx+4,ry+3+i*5,1,1,on&&i%2?'#ffc247':'#4a3d20');}
+    if(r.id==='mach'){                               // Machine room: two server racks; their lights blink faster
+      for(let k=0;k<2;k++){                          // while Blender renders, and idle slowly otherwise
+        const rx=x+w-24+k*11,ry=y+30;
+        shadow(rx-1,ry+42,10);
+        P(rx,ry,9,42,'#22262d');P(rx,ry,9,1,'#4b5563');P(rx+8,ry,1,42,'#15181d');
+        for(let i=0;i<8;i++){P(rx+1,ry+2+i*5,7,4,'#333a45');P(rx+5,ry+3+i*5,2,2,'#262b33');
+          const rate=rendering?7:1.1,on=REDUCED?rendering||i%3===0:((Math.floor(T*rate)+i*3+k*5)%5)!==0;
+          P(rx+2,ry+3+i*5,1,1,on?'#6ee36e':'#2d4a2d');P(rx+3,ry+4+i*5,1,1,on&&(i+k)%2?'#ffc247':'#4a3d20');}
+      }
     }
     if(r.id==='rvc'){                                // Cast: bulbs round the mirror, lit while the room works
       for(let i=0;i<5;i++){const by=y+57+i*6;P(x+w-10,by,2,2,lit?'#fff3b0':'#8a8270');}

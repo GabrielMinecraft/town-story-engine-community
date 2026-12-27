@@ -201,6 +201,34 @@ def _streak_walk(ship_dates, breaks, today):
     return cur, best, forgiven, run_weeks
 
 
+def week_marks(ship_dates, breaks, today, n=12):
+    """The last n weeks for the Studio's wall calendar, oldest first: [{week, monday, mark, now}]. mark is out (a
+    video went out), break (a planned break), free (the month's free week kept the streak), missed (it ended the
+    streak), open (this week, nothing out yet) or none (before the first video). Walks like _streak_walk."""
+    weeks = {_monday(d) for d in ship_dates}
+    breaks, used, out = set(breaks), set(), {}
+    end = _monday(today)
+    w = min(weeks) if weeks else end
+    while w <= end:
+        if w in weeks:
+            m = "out"
+        elif week_of(w) in breaks:
+            m = "break"
+        elif w == end:
+            m = "open"
+        elif (w.year, w.month) not in used:
+            used.add((w.year, w.month))
+            m = "free"
+        else:
+            m = "missed"                          # this week ended the streak
+        out[w] = m
+        w += dt.timedelta(days=7)
+    first = end - dt.timedelta(days=7 * (n - 1))
+    return [dict(week=week_of(d), monday=d.isoformat(), now=d == end,
+                 mark=out.get(d, "break" if week_of(d) in breaks else "none"))
+            for d in (first + dt.timedelta(days=7 * i) for i in range(n))]
+
+
 # ---------------------------------------------------------------- channel results
 # Every reading belongs to one platform (tools/channel.py): youtube when it says nothing. Records, hook averages
 # and the challenges compare videos within the main platform only (settings.json "platforms", the first one), since
@@ -880,7 +908,8 @@ def compute(root=ROOT, today=None):
         today=today.isoformat(),
         shipped=len(ship),
         streak=dict(current=cur, longest=best, forgiven=forgiven, breaks=sorted(st["breaks"]),
-                    this_week=week_of(today), shipped_this_week=any(_monday(d) == _monday(today) for d in ship.values())),
+                    this_week=week_of(today), shipped_this_week=any(_monday(d) == _monday(today) for d in ship.values()),
+                    weeks=week_marks(list(ship.values()), st["breaks"], today)),   # the Studio's wall calendar
         clean=clean,
         variety=dict({k: len(v) for k, v in variety.items()}, kits_tried=tried_kits, kits_total=len(KT.KITS)),
         backlog=backlog,
