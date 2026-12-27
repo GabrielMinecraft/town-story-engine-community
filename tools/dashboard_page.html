@@ -64,7 +64,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visi
 }
 @media (max-width:700px){
   body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
-  main{grid-row:1;padding:16px 14px 30px}
+  main{grid-row:1}
   .rail{grid-row:2;flex-direction:row;align-items:center;padding:4px 4px 8px;border-right:0;border-top:var(--bw) solid var(--border)}
   .brand,.find,#keysbtn,#helpbtn,.mainnav .rlbl,.mainnav.foot .ver{display:none}
   .rail{min-width:0;max-width:100vw;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -76,6 +76,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visi
 }
 /* ---- page */
 main{overflow-y:auto;min-height:0;padding:28px 32px 90px;scrollbar-color:var(--border2) transparent}
+@media (max-width:700px){main{padding:16px 14px 30px}}  /* after the rule above, or the phone padding loses */
 .page{max-width:1400px;margin:0 auto}
 .phead{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
 .phead h1{margin:0;font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-.015em}
@@ -749,7 +750,13 @@ a.btn.btn-big{padding:11px 20px;font-size:15.5px;flex:none}
   .vgrid{grid-template-columns:minmax(0,1fr);gap:16px}
   .vside .stick{position:static}
   .player{display:grid;grid-template-columns:128px minmax(0,1fr);align-content:start}
-  .player video{grid-row:span 3;max-height:none}
+  .player{background:var(--surface)}
+  .player video{grid-row:1/span 9;max-height:none;background:#000}
+  .player:not(.none)>:not(video){grid-column:2}   /* strip, file, check and the note button all stack beside the video */
+  .crumbs{flex-wrap:wrap}.crumbs .vadm{order:9;width:100%;flex-wrap:nowrap}   /* Duplicate/Rename/Delete: one row under the path */
+  .irow .it{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* idea titles get two lines */
+  table.hist .c-st{min-width:0}table.hist .c-st .tag{white-space:normal;border-radius:10px}
+  .vsout{overflow-x:auto}   /* the outfits table swipes sideways instead of running off the screen */
   .player .bstripw{border-top:0;border-left:1px solid var(--border)}
   .player .pmeta,.player .atnote{border-left:1px solid var(--border)}
   .beat{grid-template-columns:40px minmax(0,1fr);gap:10px}.beat .bn{display:none}
