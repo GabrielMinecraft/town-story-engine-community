@@ -627,7 +627,7 @@ function startStudio(){
       const G=DATA.garden,n=s=>G?G.plants.filter(p=>p.stage===s).length:0;
       extra=G?`<div class="doing"><b>The beds</b><div style="margin-top:6px">A plant for every idea you keep, and it grows as the idea moves along:
         ${n('seed')} seed${n('seed')===1?'':'s'} (new), ${n('bud')?`${n('bud')} bud${n('bud')===1?'':'s'} (new and through its pitch card), `:''}${n('pot')} in pots (maybe), ${n('sprout')} sprout${n('sprout')===1?'':'s'} (next) and ${n('bloom')} bloom${n('bloom')===1?'':'s'} (used for a video; they stay).
-        ${G.more?`${G.more} older one${G.more===1?' is':'s are'} on the "+${G.more}" sign. `:''}The compost heap holds the ${G.compost} dropped idea${G.compost===1?'':'s'}.
+        ${G.more?`${G.more} older one${G.more===1?' is':'s are'} on the "+${G.more}" sign. `:''}<a href="#@ideas/dropped">The compost heap</a> holds the ${G.compost} dropped idea${G.compost===1?'':'s'}.
         Hover a plant for its idea; click it to open it. <a href="#@ideas/all">Open the ideas page</a>.</div></div>`
         :'<p class="role" style="margin:10px 0 0">No ideas yet. <a href="#@ideas/all">Open the ideas page</a>.</p>';
     }else if(r.id==='meet'){
@@ -2548,7 +2548,7 @@ function startStudio(){
   function tipHtml(h){
     if(h.kind==='clip'){const v=h.p.v||{};return `<b>${esc(v.title||h.p.name)}</b><span>${esc(h.p.name)} &middot; ${esc(stageLabel(v))} &middot; ${esc(RM[h.p.room].title)}</span><span class="hint">Click to approve, check or render it here</span>`;}
     if(h.kind==='plant'){const i=h.i,G=DATA.garden||{};
-      if(i.heap) return `<b>The compost heap</b><span>${G.compost||0} dropped idea${G.compost===1?'':'s'}, kept so they aren't pitched again</span><span class="hint">Click to open the Ideas page</span>`;
+      if(i.heap) return `<b>The compost heap</b><span>${G.compost||0} dropped idea${G.compost===1?'':'s'}, kept so they aren't pitched again</span><span class="hint">Click to see them on the Ideas page</span>`;
       if(i.more) return `<b>${i.more} more idea${i.more===1?'':'s'}</b><span>Older ones that don't fit in the beds</span><span class="hint">Click to open the Ideas page</span>`;
       const sc=i.failed?'Its pitch card fails a gate':i.score!=null?`Pitch card: ${i.score} of 8`:'';
       return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(PLANT_WORD[i.stage]||i.stage)}</span>${sc?`<span>${esc(sc)}</span>`:''}<span class="hint">Click to open it on the Ideas page</span>`;}
@@ -2601,7 +2601,8 @@ function startStudio(){
       openActions(h.p.name);return;
     }
     if(h.kind==='idea'){S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
-    if(h.kind==='plant'){if(typeof h.i.id==='number')S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
+    if(h.kind==='plant'){if(h.i.heap){location.hash='#@ideas/dropped';return;}   // the compost heap: the Dropped tab
+      if(typeof h.i.id==='number')S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
     if(h.kind==='lift'){setView(h.to);return;}
     if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
