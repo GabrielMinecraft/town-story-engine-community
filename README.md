@@ -107,7 +107,9 @@ straight to any video.
   Next to them: a quick **Draft**, **Captions & mix again** (no redraw), and the **Final** or **Final (fast)**. A
   final checks the file when it's done and makes the YouTube captions file. On the Script & voice tab, **Make the
   voice again** keeps the staging (only the words you list, if you like) or starts over. Starting over keeps a copy
-  of the old voice. None of these buttons approves anything.
+  of the old voice. **Dub into another language** there makes a translated copy of a finished video from one
+  translated line per beat (it needs `pip install faster-whisper` once, and a voice in Settings that speaks the
+  language). None of these buttons approves anything.
 
 **Library**
 

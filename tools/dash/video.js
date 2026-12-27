@@ -124,6 +124,7 @@ async function show(name,keep,to){
       <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" title="${g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}
     ${voiceRedoHtml(v)}</section>`;
   else if(v.build&&v.build.voice) pane.script+=`<section id="s-voice"><h3>Voice</h3>${voiceRedoHtml(v)}</section>`;
+  pane.script+=dubHtml(v);
   pane.script+=scoreHtml(v);
   if(v.cast_sheet) pane.pictures+=`<section id="s-cast"><h3>Cast sheet</h3><img class="big" data-single="${v.cast_sheet}" src="${v.cast_sheet}" alt="cast sheet"></section>`;
   if(v.sets_sheet) pane.pictures+=`<section id="s-sets"><h3>Sets &amp; props</h3><p class="note">The places, creatures and props built for this video
@@ -399,7 +400,7 @@ async function pollProgress(name){
   if(j&&j.running){
     const pct=p.active&&p.expected?Math.round(100*p.done/p.expected):0, beat=j.kind==="beat"&&p.active;
     const bdone=beat?p.per_beat[j.beat]||0:0, bexp=beat&&V&&V.beats&&V.beats.beats?V.beats.beats[j.beat].frames:0;
-    const noFrames=/^voice|^post$/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
+    const noFrames=/^voice|^post$|^dub$/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
     h=`<div class="prog"><b>${esc(j.label)}</b> (${j.quality?esc(j.quality)+" quality, ":""}started here ${dur(j.seconds)} ago)
       ${p.active&&!noFrames?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:noFrames?" &middot; working (no frames to count; see the last lines below)...":" &middot; getting ready..."}
       ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}
@@ -461,7 +462,52 @@ function voiceRedoHtml(v){
     <p class="vrow"><label for="vrtarget">Length</label> <input type="number" id="vrtarget" min="10" max="300" step="1" value="${Math.round(b.seconds||89)}" style="width:5em"> s
       <button class="sm ${b.has_voice?"ghost":""}" data-build="voice_redo" data-rbtn>${ic("mic",13)} ${b.has_voice?"Start over":"Make the voice"}</button></p></div>`;
 }
+// A dub (bounce/tools/dub.py): its own video folder, <source>_<lang>, with one translated line per source beat.
+// On a video that can be dubbed the box starts closed; on a dub it's open with its lines to edit.
+function dubHtml(v){
+  const D=v.dub; if(!D||!D.src) return D&&D.is_dub?`<section id="s-dub"><h3>Dub</h3><p class="note">A ${esc(D.lang)} dub of
+    <b>${esc(D.source)}</b>, but that video's plan or word timings aren't on disk any more, so it can't be made again here.</p></section>`:"";
+  const lines=D.is_dub?D.lines:[], signs=D.is_dub?D.signs:{};
+  const voice=`${esc(D.provider)}${D.voice?` (<code>${esc(D.voice)}</code>)`:""}`;
+  const body=`<p class="note">A copy of <b>${esc(D.source)}</b> in another language, staged the same way: one translated line per beat,
+      and the words on its signs. It makes the narration with the voice in Settings &gt; Voice, now ${voice}: pick one that
+      speaks the language first. Then it lines the words up and the new video is previewed and finished like any other.</p>
+    ${D.ready?"":`<p class="note" style="color:var(--warn)">${ic("alert",13)} Dubbing needs <b>faster-whisper</b> to line up the words, and it isn't
+      installed: <code>pip install faster-whisper</code>, then restart the dashboard.</p>`}
+    ${!D.is_dub&&D.dubs.length?`<p class="note">Dubs so far: ${D.dubs.map(x=>`<a href="#${esc(x.name)}">${esc(x.lang)} (${esc(x.name)})</a>`).join(", ")}.
+      To change one, open it.</p>`:""}
+    <p class="vrow"><label for="dublang">Language</label> <input id="dublang" value="${esc(D.is_dub?D.lang:"")}" placeholder="es" maxlength="3" style="width:4.5em"
+      ${D.is_dub?"readonly":""} aria-describedby="dublangh"> <small id="dublangh" class="note" style="margin:0">a 2-3 letter code: es, fr, pt, de...${D.is_dub?"":` The new video is called <b>${esc(D.source)}_&lt;code&gt;</b>.`}</small></p>
+    <ol class="dublines">${D.src.beats.map((t,i)=>`<li><label for="dub${i}"><small>${esc(t)}</small></label>
+      <textarea id="dub${i}" rows="1" data-dubline>${esc(lines[i]||"")}</textarea></li>`).join("")}</ol>
+    ${D.src.signs.length?`<div class="subh">Signs</div><div class="dubsigns">${D.src.signs.map((s,i)=>`<label>${esc(s)}
+      <input data-dubsign="${esc(s)}" value="${esc(signs[s]||"")}" placeholder="(keep it)"></label>`).join("")}</div>`:""}
+    <p class="vrow"><button class="sm" id="dubgo" data-rbtn ${D.ready?"":"disabled"}>${ic("mic",13)} ${D.is_dub?(D.made?"Save and make the dub again":"Save and make the dub"):"Make the dub"}</button>
+      <span id="dubmsg" role="status"></span></p>`;
+  return D.is_dub?`<section id="s-dub"><h3>Dub: ${esc(D.lang)}</h3>${body}</section>`
+    :`<section id="s-dub"><details><summary><b>Dub into another language</b></summary>${body}</details></section>`;
+}
+function wireDub(v){
+  const D=v.dub, b=$("#dubgo"); if(!D||!b) return;
+  b.onclick=async()=>{
+    const msg=$("#dubmsg"), lang=$("#dublang").value.trim().toLowerCase();
+    const beats=[...document.querySelectorAll("[data-dubline]")].map(t=>t.value.trim()), signs={};
+    document.querySelectorAll("[data-dubsign]").forEach(i=>{if(i.value.trim()) signs[i.dataset.dubsign]=i.value.trim()});
+    const empty=beats.findIndex(x=>!x);
+    if(!/^[a-z]{2,3}$/.test(lang)){msg.innerHTML=`<b style="color:var(--bad)">The language is a 2-3 letter code, like es.</b>`; return}
+    if(empty>=0){msg.innerHTML=`<b style="color:var(--bad)">Beat ${empty} has no translated line yet.</b>`; $("#dub"+empty).focus(); return}
+    const dst=`${D.source}_${lang}`;
+    if(!confirm(`Make the ${lang} dub "${dst}"?\n\nIt makes a new voice with ${D.provider}${D.voice?" ("+D.voice+")":""} from Settings > Voice: it has to speak this language. Then it lines the words up and copies the staging from ${D.source}. A few minutes; no pictures are drawn yet.${D.is_dub&&D.made?"\n\nChanged lines get a new voice; the old one is copied to voice_prev/ first.":""}\n\nThe assistant can't hear audio: listen to it yourself.`)) return;
+    b.disabled=true; msg.textContent="Starting...";
+    let r; try{r=await (await fetch("/api/dub/"+encodeURIComponent(D.source),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
+      body:JSON.stringify({lang,beats,signs})})).json()}catch(e){r={error:String(e)}}
+    if(r.error){b.disabled=false; msg.innerHTML=`<b style="color:var(--bad)">${esc(r.error)}</b>`; return}
+    if(r.dub&&r.dub!==v.name) location.hash="#"+r.dub;        // its progress shows on the dub's own page
+    else{wasActive=true; $("#main").scrollTo({top:0,behavior:smooth()}); pollProgress(v.name)}
+  };
+}
 function wireBuild(v,name,B){
+  wireDub(v);
   const b=v.build||{}, cw=checkWarn(B), keep="\n\nThe current video is kept, so you can compare the two.";
   const Q={
     draft:()=>[{},`Make a draft of "${name}"?\n\nThe whole video at 180x320 with rough lighting, in a minute or two: for checking timing, cuts and captions. It replaces out.mp4, and the next preview redraws every beat.${keep}`+cw],

@@ -211,8 +211,14 @@ verify's result from the final's own run goes to `verify_log.txt` for the box un
 finds don't mark the final as failed), and on the Script & voice tab **Make the voice again**: *Keep the staging*
 (`voice --fit [--words ...]`, then `post` when the frames are there) or *Start over* (`voice --redo --target <s>`;
 the old `audio/vo_raw.*`, `vo.wav` and `timings.json` are copied to `<video>/voice_prev/` first, since `--redo`
-deletes `vo_raw`, which may be the user's own recording). Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`.
-None of them approves anything.
+deletes `vo_raw`, which may be the user's own recording). **Dub into another language** (Script & voice tab, closed
+on a video that can be dubbed, open on a dub): a form of one translated line per beat plus the signs' words;
+`POST /api/dub/<source>` (`save_dub()`) writes `bounce/clips/<source>_<lang>/beats_<lang>.json` and runs
+`make_video.py dub` there (changed lines: the old voice goes to `voice_prev/` and is set aside, since dub only makes
+a voice when there's none). It uses the Settings voice, which must speak the language, and needs `faster-whisper`
+(not in requirements.txt: `pip install faster-whisper`; the button says so when it's missing). `dub.py` reuses the
+source's own `audio/music.*` if it has one; most have none and mix library music the same way the source does.
+Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`, `dub_log.txt`. None of them approves anything.
 `preview` / `final` themselves only send changed beats to Blender: `run.py` keeps a segment's frames when its
 bake, render options and every file Blender reads match its last finished render (`segs/<i>/render_key.json`;
 the log says "ok (unchanged, kept)"). `--fresh` renders every beat anyway; use it if a change outside those
