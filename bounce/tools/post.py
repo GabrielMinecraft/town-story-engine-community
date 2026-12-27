@@ -634,9 +634,10 @@ def _flash_alpha(effects, t):
     return (a if a >= 0.02 else 0.0), col
 
 
-def captions(fdir, data):
-    """Burn glitches, tints, flash effects, screen signs, the hook banner and captions into the rendered frames (in
-    place), in that order: a caption is never covered by a sign."""
+def _burner(data):
+    """burn(t, load) for the frame at time t: everything captions() draws, on the RGBA picture load() returns, or None
+    when that frame needs nothing (load() is then never called). _burner itself is None when no frame ever needs
+    anything. Used by captions() (frames on disk) and finish_frames() (frames in memory)."""
     caps = data.get("captions") or []
     flashes = [e for e in (data.get("effects") or []) if e.get("kind") == "flash"]
     tones = [e for e in (data.get("effects") or []) if e.get("kind") in ("tint", "vignette")]
@@ -645,13 +646,12 @@ def captions(fdir, data):
     mark = data.get("watermark")
     hook = data.get("hook")
     if not caps and not flashes and not signs and not tones and not mark and not hook and not glitches:
-        return
+        return None
     fps = data["fps"]
     cc = _hex(data.get("caption_color"))
     ywin = data.get("caption_y") or []
 
-    def one(f):
-        t = (int(os.path.basename(f)[:-4]) - 1) / fps
+    def burn(t, load):
         live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
         up = [s for s in signs if _sign_up(s, t)]
         fa, fcol = _flash_alpha(flashes, t)
@@ -659,8 +659,8 @@ def captions(fdir, data):
         hk = hook if hook and hook["t0"] <= t + 1e-6 < hook["t1"] else None
         gl = [e for e in glitches if e["t"] <= t + 1e-6 < e["t"] + e.get("dur", 0.3)]
         if not live and not up and fa <= 0 and not toned and not mark and not hk and not gl:
-            return
-        img = Image.open(f).convert("RGBA")
+            return None
+        img = load()
         if gl:                                             # the picture tears; signs and captions stay clean on top
             img = _glitch(img, gl, t, fps)
         if toned:
@@ -675,7 +675,24 @@ def captions(fdir, data):
             _draw_hook(img, hk, t)
         if live:
             _draw_caps(img, live, t, fps, cc, ywin)
-        img.convert("RGB").save(f, compress_level=1)     # a working file: quick to write matters more than small
+        return img
+
+    return burn
+
+
+def captions(fdir, data):
+    """Burn glitches, tints, flash effects, screen signs, the hook banner and captions into the rendered frames (in
+    place), in that order: a caption is never covered by a sign."""
+    burn = _burner(data)
+    if burn is None:
+        return
+    fps = data["fps"]
+
+    def one(f):
+        t = (int(os.path.basename(f)[:-4]) - 1) / fps
+        img = burn(t, lambda: Image.open(f).convert("RGBA"))
+        if img is not None:
+            img.convert("RGB").save(f, compress_level=1)     # a working file: quick to write matters more than small
 
     # frames are drawn side by side (samjennings975-oss's fork): same pixels, a few times faster
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 1)) as ex:
@@ -696,24 +713,110 @@ def _draw_watermark(img, text):
     img.alpha_composite(layer)
 
 
+def _tile(im, n, fps, w):
+    """Contact-sheet tile of frame n (a BGR picture): its number and time over the frame shrunk to w px wide."""
+    h = int(im.shape[0] * w / im.shape[1])
+    im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
+    bar = np.zeros((14, w, 3), np.uint8)
+    cv2.putText(bar, "%d %.2fs" % (n, (n - 1) / fps), (2, 11), cv2.FONT_HERSHEY_PLAIN, 0.8, (80, 255, 255), 1)
+    return np.vstack([bar, im])
+
+
+def write_sheets(tiles, out, per, cols=6):
+    """tiles (in frame order) -> sheet_01.jpg, sheet_02.jpg ... in out, `per` tiles on each."""
+    for s in range(0, len(tiles), per):
+        chunk = list(tiles[s:s + per])
+        while len(chunk) % cols:
+            chunk.append(np.zeros_like(chunk[0]))
+        rows = [np.hstack(chunk[i:i + cols]) for i in range(0, len(chunk), cols)]
+        cv2.imwrite(os.path.join(out, "sheet_%02d.jpg" % (s // per + 1)), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
+
+
 def sheet(fdir, out, fps, per=None, cols=6, w=180):
     files = sorted(glob.glob(os.path.join(fdir, "*.png")))
-    per = per or fps
-    for s in range(0, len(files), per):
-        chunk = files[s:s + per]
-        tiles = []
-        for f in chunk:
-            im = cv2.imread(f)
-            h = int(im.shape[0] * w / im.shape[1])
-            im = cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)
-            n = int(os.path.basename(f)[:-4])
-            bar = np.zeros((14, w, 3), np.uint8)
-            cv2.putText(bar, "%d %.2fs" % (n, (n - 1) / fps), (2, 11), cv2.FONT_HERSHEY_PLAIN, 0.8, (80, 255, 255), 1)
-            tiles.append(np.vstack([bar, im]))
-        while len(tiles) % cols:
-            tiles.append(np.zeros_like(tiles[0]))
-        rows = [np.hstack(tiles[i:i + cols]) for i in range(0, len(tiles), cols)]
-        cv2.imwrite(os.path.join(out, "sheet_%02d.jpg" % (s // per + 1)), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    write_sheets([_tile(cv2.imread(f), int(os.path.basename(f)[:-4]), fps, w) for f in files], out, per or fps, cols)
+
+
+def _clean_encoder(mp4, size, fps):
+    """ffmpeg reading raw RGB frames on stdin: clean.mp4, the same encode as from the PNGs."""
+    return subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-video_size",
+                             "%dx%d" % size, "-framerate", str(fps), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                             "-crf", "18", "-preset", "fast", mp4], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+
+
+def finish_frames(pairs, fps, data=None, grade_preset=None, fade_u=None, clean_mp4=None, tile_w=None, jobs=None,
+                  png_level=1):
+    """One pass per frame for the whole story (story_render.py): read the rendered frame, colour grade it, fade it,
+    give the caption-free picture to clean_mp4 (an ffmpeg that is fed in frame order), burn in the captions, write
+    frames/NNNN.png and make the frame's contact-sheet tile. The same pixels as grade.grade_files, the fades,
+    clean.mp4, captions() and sheet() one after the other, but a frame is read and written once instead of four
+    times, and frames are drawn side by side (idea from limyuzhevic's Vic-engine, `finish_frames`).
+
+    pairs [(src_png, dst_png, frame_number)]; data as for captions() (None = nothing to burn in); grade_preset a
+    grade.py preset or None / "none"; fade_u {frame_number: brightness 0..1} for the beats that fade; clean_mp4 the
+    path to write; tile_w the tile width (None = no tiles). Returns {frame_number: tile}."""
+    from collections import deque
+    from itertools import islice
+    burn = _burner(data) if data else None
+    P = G = None
+    if grade_preset and grade_preset != "none":
+        import grade as G
+        P = G.PRESETS[grade_preset]
+    fade_u = fade_u or {}
+
+    def one(job):
+        src, dst, n = job
+        bgr = cv2.imread(src, cv2.IMREAD_COLOR)
+        if bgr is None:
+            raise RuntimeError("could not read frame %s" % src)
+        if P is not None:                                  # as grade.py's _one: the graded frame is 8 bit again
+            out = G.grade(bgr[..., ::-1].astype(np.float32) / 255, P)
+            bgr = (out[..., ::-1] * 255 + 0.5).astype(np.uint8)
+        u = fade_u.get(n)
+        if u is not None:                                  # a beat's fade_in / fade_out, as it was done on the files
+            faded = Image.fromarray(np.ascontiguousarray(bgr[..., ::-1])).point(lambda v: int(v * u + 0.5))
+            bgr = np.ascontiguousarray(np.asarray(faded)[..., ::-1])
+        rgb = np.ascontiguousarray(bgr[..., ::-1])
+        raw = rgb.tobytes() if clean_mp4 else None         # the caption-free picture, for clean.mp4
+        if burn is not None:
+            img = burn((n - 1) / fps, lambda: Image.fromarray(rgb).convert("RGBA"))
+            if img is not None:
+                bgr = np.ascontiguousarray(np.asarray(img.convert("RGB"))[..., ::-1])
+        cv2.imwrite(dst, bgr, [cv2.IMWRITE_PNG_COMPRESSION, png_level])
+        return n, raw, (bgr.shape[1], bgr.shape[0]), (_tile(bgr, n, fps, tile_w) if tile_w else None)
+
+    workers = jobs or max(1, (os.cpu_count() or 2) - 1)
+    tiles, enc, q = {}, None, deque()
+    try:
+        with ThreadPoolExecutor(workers) as ex:
+            todo = iter(pairs)                             # frames are handed on in order, and only a couple of
+            for job in islice(todo, workers * 2):          # dozen are in memory at any time (a 1080x1920 frame is 6 MB)
+                q.append(ex.submit(one, job))
+            while q:
+                n, raw, size, tile = q.popleft().result()
+                job = next(todo, None)
+                if job is not None:
+                    q.append(ex.submit(one, job))
+                tiles[n] = tile
+                if clean_mp4:
+                    if enc is None:
+                        enc = _clean_encoder(clean_mp4, size, fps)
+                    enc.stdin.write(raw)
+        if enc is not None:
+            enc.stdin.close()
+            err = enc.stderr.read().decode("utf8", "replace")
+            if enc.wait() != 0:
+                raise RuntimeError("ffmpeg could not make clean.mp4: " + err.strip()[-400:])
+    except BaseException as e:
+        for f in q:
+            f.cancel()
+        if enc is not None and enc.poll() is None:
+            enc.kill()
+        if isinstance(e, BrokenPipeError) and enc is not None:
+            raise RuntimeError("ffmpeg stopped while making clean.mp4: " + enc.stderr.read().decode("utf8", "replace")
+                               .strip()[-400:]) from e
+        raise
+    return tiles
 
 
 def encode(fdir, mp4, fps):
