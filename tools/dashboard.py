@@ -349,6 +349,7 @@ def detail(name, ledger):
     d = summary(name, ledger)
     s = find(name, "script.txt")
     d["script"] = read_text(s) if s else None
+    d["script_mtime"] = os.path.getmtime(s) if s else None   # the editor's "changed since you loaded it" check
     tp = find(name, "timings.json")
     if tp:
         try:
@@ -413,6 +414,7 @@ def detail(name, ledger):
     d["scriptcheck"] = dict(can=bool(s or doc), last=tool_result(name, "scriptcheck"))
     d["verify"] = dict(can=bool(out), last=tool_result(name, "verify"))
     d["build"] = build_steps_info(name)
+    d["vsettings"] = video_settings(name)
     d["dub"] = dub_info(name)
     return d
 
@@ -1974,7 +1976,7 @@ def _stage_undo_info(p):
     lst = _undo_list(p)
     if not lst or _file_sha(p) != lst[0]["after"]:
         return None
-    return dict(beat=lst[0].get("beat"), at=lst[0].get("at"), left=len(lst))
+    return dict(beat=lst[0].get("beat"), what=lst[0].get("what"), at=lst[0].get("at"), left=len(lst))
 
 
 def _num(v):
@@ -2111,21 +2113,28 @@ def stage_save(name, i, edits):
                 sh[k]["az"] = _angle(e.get("az"))
             else:
                 raise ValueError("the stage editor can't change %r" % (kind,))
-        shutil.copyfile(p, os.path.join(os.path.dirname(p), "plan.prev.json"))
-        # still the plan the last save wrote: its undo history carries on; changed since: start a new one
-        undo = _undo_list(p) if _stage_undo_info(p) else []
-        for k in range(STAGE_BACKUPS, 1, -1):            # bak2 -> bak3, bak1 -> bak2, then the plan -> bak1
-            if os.path.exists("%s.bak%d" % (p, k - 1)):
-                os.replace("%s.bak%d" % (p, k - 1), "%s.bak%d" % (p, k))
-        shutil.copyfile(p, p + ".bak1")
-        tmp = p + ".tmp"
-        with open(tmp, "w", encoding="utf8") as f:
-            json.dump(plan, f, indent=_json_indent(text), ensure_ascii=False)
-            f.write("\n")
-        os.replace(tmp, p)
-        _write_undo(p, ([dict(after=_file_sha(p), beat=i, at=time.strftime("%Y-%m-%d %H:%M:%S"))] + undo)
-                    [:STAGE_BACKUPS])
+        _save_plan(p, plan, text, dict(beat=i))
     return stage_beat(name, i)
+
+
+def _save_plan(p, plan, text, entry):
+    """Write plan.json for the dashboard (call with _plan_lock held): the old file kept as plan.prev.json and as
+    bak1 of the "Undo last save" chain, with `entry` (beat=i for a staging save, what="settings" for Video settings)
+    in plan.json.undo. `text` is the file as it was read, for its indent."""
+    shutil.copyfile(p, os.path.join(os.path.dirname(p), "plan.prev.json"))
+    # still the plan the last save wrote: its undo history carries on; changed since: start a new one
+    undo = _undo_list(p) if _stage_undo_info(p) else []
+    for k in range(STAGE_BACKUPS, 1, -1):                # bak2 -> bak3, bak1 -> bak2, then the plan -> bak1
+        if os.path.exists("%s.bak%d" % (p, k - 1)):
+            os.replace("%s.bak%d" % (p, k - 1), "%s.bak%d" % (p, k))
+    shutil.copyfile(p, p + ".bak1")
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf8") as f:
+        json.dump(plan, f, indent=_json_indent(text), ensure_ascii=False)
+        f.write("\n")
+    os.replace(tmp, p)
+    _write_undo(p, ([dict(entry, after=_file_sha(p), at=time.strftime("%Y-%m-%d %H:%M:%S"))] + undo)
+                [:STAGE_BACKUPS])
 
 
 def stage_undo(name, beat):
@@ -2150,7 +2159,8 @@ def stage_undo(name, beat):
             if os.path.exists("%s.bak%d" % (p, k)):
                 os.replace("%s.bak%d" % (p, k), "%s.bak%d" % (p, k - 1))
         _write_undo(p, lst[1:])
-    return dict(stage=stage_beat(name, beat), undone_beat=lst[0].get("beat"))
+    return dict(stage=stage_beat(name, beat) if beat is not None else None, undone_beat=lst[0].get("beat"),
+                undone_what=lst[0].get("what"))
 
 
 # ---------------------------------------------------------------- renders started here (one at a time)
@@ -2703,6 +2713,52 @@ def caption_preview(mode, color="", mark=""):
     return buf.getvalue()
 
 
+LOOK_KEYS = ("captions", "caption_color", "watermark", "music", "music_db", "loudness")
+
+
+def clean_look(body):
+    """The look and sound fields both Settings (settings.json, every video) and a video's Video settings (its
+    plan.json) can set, checked the same way: {key: clean value} for the ones in body."""
+    top = {}
+    if "music" in body:
+        m = str(body["music"]).strip()
+        if m not in MUSIC_MODES:
+            p = m if os.path.isabs(m) else os.path.join(ROOT, m)
+            if not (m.lower().endswith(MUSIC_EXT) and os.path.isfile(p)):
+                raise ValueError("music must be library, bed, upbeat, musicbox, off or a music file that exists")
+        top["music"] = m
+    if "loudness" in body:                      # the final loudness pass (audio_tools/mix.py)
+        if body["loudness"] not in ("standard", "dynamic"):
+            raise ValueError("loudness must be standard or dynamic")
+        top["loudness"] = body["loudness"]
+    if "captions" in body:
+        if body["captions"] not in CAPTION_MODES:
+            raise ValueError("captions must be word, group, caps_top or lower_mid")
+        top["captions"] = body["captions"]
+    if "caption_color" in body:                 # "" = white
+        c = str(body["caption_color"]).strip()
+        if c and not HEX.match(c):
+            raise ValueError('the caption colour must look like "#FFE600"')
+        top["caption_color"] = c.upper()
+    if "watermark" in body:                     # "" = no watermark
+        w = " ".join(str(body["watermark"]).split())
+        if len(w) > 40:
+            raise ValueError("the watermark can be 40 characters at most")
+        top["watermark"] = w
+    if "music_db" in body:                      # dB under the voice, or "off"
+        m = str(body["music_db"]).strip().lower()
+        if m != "off":
+            try:
+                n = int(float(m))
+            except ValueError:
+                raise ValueError('the music level is a number of dB, or "off"')
+            if not 6 <= n <= 40:
+                raise ValueError("the music level must be between 6 and 40 dB under the voice")
+            m = n
+        top["music_db"] = m
+    return top
+
+
 def save_settings(body):
     """Check every field the page sent, then write only those (settings.update keeps everything else)."""
     voice, top = {}, {}
@@ -2751,13 +2807,7 @@ def save_settings(body):
         if body["level"] not in ST.LEVELS:
             raise ValueError("unknown level")
         top["level"] = body["level"]
-    if "music" in body:
-        m = str(body["music"]).strip()
-        if m not in MUSIC_MODES:
-            p = m if os.path.isabs(m) else os.path.join(ROOT, m)
-            if not (m.lower().endswith(MUSIC_EXT) and os.path.isfile(p)):
-                raise ValueError("music must be library, bed, upbeat, musicbox, off or a music file that exists")
-        top["music"] = m
+    top.update(clean_look(body))                # music, loudness, captions, caption colour, watermark, music level
     if "theme" in body:
         if body["theme"] not in ST.THEMES:
             raise ValueError("unknown theme")
@@ -2770,10 +2820,6 @@ def save_settings(body):
             if not isinstance(body[k], bool):
                 raise ValueError("%s must be true or false" % k)
             top[k] = body[k]
-    if "loudness" in body:                      # the final loudness pass (audio_tools/mix.py)
-        if body["loudness"] not in ("standard", "dynamic"):
-            raise ValueError("loudness must be standard or dynamic")
-        top["loudness"] = body["loudness"]
     if "upload" in body:                        # the Upload panel's suggestions (tools/upload.py)
         top["upload"] = UP.clean_defaults(body["upload"])
     if "platforms" in body:                     # where you post: "youtube", "tiktok", "youtube,tiktok", ...
@@ -2792,31 +2838,6 @@ def save_settings(body):
         top["crowd_extras"] = c
     if "clear" in body:                         # voice "clear": the less-boom EQ (audio_tools/make_voice.py)
         voice["clear"] = bool(body["clear"]) and str(body["clear"]).lower() not in ("false", "0", "")
-    if "captions" in body:
-        if body["captions"] not in CAPTION_MODES:
-            raise ValueError("captions must be word, group, caps_top or lower_mid")
-        top["captions"] = body["captions"]
-    if "caption_color" in body:                 # "" = white
-        c = str(body["caption_color"]).strip()
-        if c and not HEX.match(c):
-            raise ValueError('the caption colour must look like "#FFE600"')
-        top["caption_color"] = c.upper()
-    if "watermark" in body:                     # "" = no watermark
-        w = " ".join(str(body["watermark"]).split())
-        if len(w) > 40:
-            raise ValueError("the watermark can be 40 characters at most")
-        top["watermark"] = w
-    if "music_db" in body:                      # dB under the voice, or "off"
-        m = str(body["music_db"]).strip().lower()
-        if m != "off":
-            try:
-                n = int(float(m))
-            except ValueError:
-                raise ValueError('the music level is a number of dB, or "off"')
-            if not 6 <= n <= 40:
-                raise ValueError("the music level must be between 6 and 40 dB under the voice")
-            m = n
-        top["music_db"] = m
     if "gpu_backend" in body:
         g = str(body["gpu_backend"]).strip().lower()
         if g not in GPU_BACKENDS:
@@ -2827,6 +2848,168 @@ def save_settings(body):
     if top:
         ST.update(top)
     return settings_payload()
+
+
+# ---------------------------------------------------------------- a video's own settings and script (#34)
+# The video page's Video settings box writes the plan.json top-level fields the renderer reads before settings.json
+# (bounce/tools/story_render.py, post.py, audio_tools/mix.py): the LOOK_KEYS (checked by clean_look, like Settings),
+# "highlights" ({"gold": [...], "red": [...]}: those words in capitals) and "outfit" ({role: ["scarf:#c0392b",
+# "boots"]}, worn the whole video; a beat's own "outfit" still adds to it). A field set to null goes back to the
+# default. Saves go through _save_plan, so "Undo last save" (shared with the stage editor) can take one back.
+OUTFIT_KINDS = ("scarf", "hat", "boots", "skates")       # bounce/render/proplib.py outfit_parts; scarf / hat take a colour
+HL_WORD = re.compile(r"^[\w'\-]{1,30}$")
+
+
+def _look_defaults():
+    cfg = ST.load()
+    return dict(captions=str(cfg.get("captions") or "word"), caption_color=str(cfg.get("caption_color") or ""),
+                watermark=str(cfg.get("watermark") or ""), music=str(cfg.get("music") or "library"),
+                music_db=str(cfg.get("music_db", 21)), loudness=str(cfg.get("loudness") or "standard"))
+
+
+def video_settings(name):
+    """The Video settings box: each field's value in plan.json (None = the default) and the default it falls back
+    to, the highlights, the outfits by cast role, the script's words (to check highlights against) and the undo."""
+    p = find(name, "plan.json")
+    if not p:
+        return None
+    try:
+        plan = json.loads(read_text(p, 10 ** 7))
+    except ValueError:
+        return dict(error="plan.json can't be read (a typo in it?)")
+    hl = plan.get("highlights") if isinstance(plan.get("highlights"), dict) else {}
+    outfit = plan.get("outfit") if isinstance(plan.get("outfit"), dict) else {}
+    words = []
+    tp = find(name, "timings.json")
+    if tp:
+        try:
+            words = sorted({w.lower().strip('".,!?;:¿¡') for w in json.load(open(tp, encoding="utf8"))["words"]} - {""})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+    own_music = sorted(os.path.basename(x) for x in glob.glob(os.path.join(os.path.dirname(p), "audio", "music.*")))
+    return dict(values={k: plan.get(k) for k in LOOK_KEYS}, defaults=_look_defaults(),
+                highlights=dict(gold=list(hl.get("gold") or []), red=list(hl.get("red") or [])),
+                outfit={r: list(outfit.get(r) or []) for r in (plan.get("cast") or {})},
+                other_outfit=sorted(set(outfit) - set(plan.get("cast") or {})), words=words,
+                tracks=music_tracks(), own_music=own_music, frames=frames_kept(name)[0],
+                undo=_stage_undo_info(p))
+
+
+def _clean_outfit(o, roles):
+    if not isinstance(o, dict):
+        raise ValueError("outfit must be {role: [things to wear]}")
+    out = {}
+    for role, items in o.items():
+        if role not in roles:
+            raise ValueError("%r isn't in this video's cast" % (role,))
+        if not isinstance(items, list):
+            raise ValueError("%s: a list of things to wear" % role)
+        clean = []
+        for it in items:
+            kind, _, arg = str(it).strip().partition(":")
+            if kind not in OUTFIT_KINDS:
+                raise ValueError("%s: %r isn't something to wear (%s)" % (role, kind, ", ".join(OUTFIT_KINDS)))
+            if arg and (kind not in ("scarf", "hat") or not HEX.match(arg)):
+                raise ValueError('%s: only the scarf and hat take a colour, like "scarf:#C0392B"' % role)
+            if any(c.partition(":")[0] == kind for c in clean):
+                raise ValueError("%s wears two of %s" % (role, kind))
+            clean.append(kind + (":" + arg.upper() if arg else ""))
+        if {"boots", "skates"} <= {c.partition(":")[0] for c in clean}:
+            raise ValueError("%s can't wear boots and skates at once" % role)
+        if clean:
+            out[role] = clean
+    return out
+
+
+def save_video_settings(name, body):
+    """body: {"set": {key: value, or null for the default}} for the LOOK_KEYS, "highlights" and "outfit"; only
+    what's in it changes. Returns video_settings plus "changed" and "next" (what to run to see it)."""
+    want = body.get("set")
+    if not isinstance(want, dict) or not want:
+        raise ValueError("nothing to save")
+    fields = LOOK_KEYS + ("highlights", "outfit")
+    p = _plan(name)
+    with _plan_lock:
+        text = read_text(p, 10 ** 7)
+        plan = json.loads(text)
+        same = lambda v: json.dumps(v, sort_keys=True)   # noqa: E731
+        before = {k: same(plan.get(k)) for k in fields}
+        look = clean_look({k: v for k, v in want.items() if k in LOOK_KEYS and v is not None})
+        for k in LOOK_KEYS:
+            if k in want:
+                if want[k] is None:
+                    plan.pop(k, None)
+                else:
+                    plan[k] = look[k]
+        if "highlights" in want:
+            h = want["highlights"]
+            if h is None:
+                plan.pop("highlights", None)
+            else:
+                if not isinstance(h, dict) or set(h) - {"gold", "red"}:
+                    raise ValueError('highlights must be {"gold": [...], "red": [...]}')
+                clean = {}
+                for style in ("gold", "red"):
+                    ws = [str(w).strip().lower() for w in (h.get(style) or []) if str(w).strip()]
+                    bad = [w for w in ws if not HL_WORD.match(w)]
+                    if bad:
+                        raise ValueError("a highlight is one word, not %r" % bad[0])
+                    if ws:
+                        clean[style] = list(dict.fromkeys(ws))[:40]
+                both = set(clean.get("gold", [])) & set(clean.get("red", []))
+                if both:
+                    raise ValueError("%r can't be gold and red at once" % sorted(both)[0])
+                if clean:
+                    plan["highlights"] = clean
+                else:
+                    plan.pop("highlights", None)
+        if "outfit" in want:
+            o = want["outfit"]
+            keep = {r: v for r, v in (plan.get("outfit") or {}).items() if r not in (plan.get("cast") or {})}
+            clean = dict(keep, **_clean_outfit(o or {}, set(plan.get("cast") or {})))   # roles not in the cast stay
+            if clean:
+                plan["outfit"] = clean
+            else:
+                plan.pop("outfit", None)
+        changed = [k for k in fields if same(plan.get(k)) != before[k]]
+        if changed:
+            _save_plan(p, plan, text, dict(what="settings", keys=changed))
+    r = video_settings(name)
+    r["changed"] = changed
+    r["next"] = ("preview" if "outfit" in changed else "post") if changed else None
+    return r
+
+
+SCRIPT_MAX = 20000
+
+
+def save_script(name, text, mtime):
+    """Write a video's script.txt from the video page (the old one kept as script.prev.txt), then run scriptcheck on
+    it. mtime is the file's time when the page loaded it: if it changed since, nothing is written (like save_note).
+    Says whether a voice or a plan already exists, since both were made from the old words."""
+    d = video_dir(name)
+    if not d:
+        raise ValueError("no such video")
+    text = str(text or "").replace("\r\n", "\n").strip() + "\n"
+    if len(text) > SCRIPT_MAX:
+        raise ValueError("the script can be %d characters at most" % SCRIPT_MAX)
+    if not text.strip():
+        raise ValueError("the script is empty")
+    p = find(name, "script.txt") or os.path.join(d, "script.txt")
+    with _plan_lock:
+        if os.path.exists(p):
+            if mtime is None or abs(os.path.getmtime(p) - float(mtime)) > 1e-6:
+                raise ValueError("script.txt changed since this page loaded it (the assistant or another tab?): "
+                                 "reload the page to see it, then make your change again")
+            if read_text(p) == text:
+                return dict(saved=False, mtime=os.path.getmtime(p), scriptcheck=tool_result(name, "scriptcheck"))
+            shutil.copy2(p, os.path.join(os.path.dirname(p), "script.prev.txt"))
+        with open(p + ".tmp", "w", encoding="utf8", newline="\n") as f:
+            f.write(text)
+        os.replace(p + ".tmp", p)
+    r = run_tool(name, "scriptcheck")
+    return dict(saved=True, mtime=os.path.getmtime(p), scriptcheck=r, voice=bool(find(name, "timings.json")),
+                plan=bool(find(name, "plan.json")))
 
 
 # ---------------------------------------------------------------- server
@@ -3280,6 +3463,22 @@ class Handler(BaseHTTPRequestHandler):
             except (RuntimeError, ValueError) as e:
                 return self._json(dict(error=str(e)))
             return self._json(dict(ok=True))
+        m = re.match(r"^/api/(video-settings|script)/([A-Za-z0-9_\-]+)(/undo)?$", path)   # #34: Video settings, script
+        if m and not (m.group(1) == "script" and m.group(3)):
+            if m.group(2) not in video_names():
+                return self._send(404, "no such video")
+            body = self._body()
+            if body is None:
+                return
+            try:
+                if m.group(3):                                   # Video settings' Undo: the shared "Undo last save"
+                    stage_undo(m.group(2), None)
+                    return self._json(video_settings(m.group(2)))
+                if m.group(1) == "script":
+                    return self._json(save_script(m.group(2), body.get("text"), body.get("mtime")))
+                return self._json(save_video_settings(m.group(2), body))
+            except (ValueError, OSError) as e:
+                return self._json(dict(error=str(e)))
         m = re.match(r"^/api/stage/([A-Za-z0-9_\-]+)/(\d+)/undo$", path)   # "Undo last save"; the number is the
         if m:                                                                # beat on screen, to send back fresh
             if m.group(1) not in video_names():

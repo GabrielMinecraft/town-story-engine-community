@@ -362,7 +362,7 @@ async function stageOpen(host,name,beat){
     const u=S.undo;
     undoBtn.hidden=!u;
     if(u) undoBtn.title=`Put plan.json back as it was before the save at ${u.at||"?"}`+
-      (u.beat!==beat?` (that save changed beat ${u.beat})`:"")+` · ${u.left} save${u.left===1?"":"s"} can be undone`;
+      (u.what==="settings"?" (that save was the Video settings)":u.beat!==beat?` (that save changed beat ${u.beat})`:"")+` · ${u.left} save${u.left===1?"":"s"} can be undone`;
   }
   undoShow();
   undoBtn.onclick=async()=>{
@@ -378,7 +378,8 @@ async function stageOpen(host,name,beat){
     if(err||(res&&res.error)){msg.textContent="could not undo: "+(err||res.error); return;}
     S=res.stage; base=JSON.stringify(S);
     dirty(true); draw(); undoShow();
-    msg.innerHTML=res.undone_beat===beat?`undid the last save &middot; plan.json is back as it was`
+    msg.innerHTML=res.undone_what==="settings"?`undid the last save, which was the Video settings &middot; plan.json is back as it was`
+      :res.undone_beat===beat?`undid the last save &middot; plan.json is back as it was`
       :`undid the last save, which changed beat ${res.undone_beat} &middot; open that beat to see it`;
   };
   // ---- the set under the grid: measured, measurable, or not available

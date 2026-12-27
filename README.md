@@ -119,7 +119,10 @@ straight to any video.
   translated line per beat (it needs `pip install faster-whisper` once, and a voice in Settings that speaks the
   language). The **Tools** box under the beats has one-shot extras: **Quick stills** (every shot as small pictures
   on one sheet, in seconds to minutes, before a long render), **Calmer camera**, **Tape voice** and **Upbeat music**.
-  Each keeps a backup, and **Undo** puts it back. None of these buttons approves anything.
+  Each keeps a backup, and **Undo** puts it back. **Video settings** there sets this video's own captions, caption
+  colour, watermark, music, music level, loudness, gold and red words and outfits (each shows the default from
+  Settings it falls back to), and on Script & voice you can **edit the script**: Save runs the script check, and it
+  tells you when the voice or the staging still has the old words. None of these buttons approves anything.
 
 **Library**
 

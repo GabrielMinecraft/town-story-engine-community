@@ -280,6 +280,11 @@ button.bad{background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}b
 .dublines label{display:block;color:var(--dim);margin-bottom:2px}.dublines textarea{width:100%;resize:vertical}
 .dubsigns{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0 10px}.dubsigns label{display:flex;gap:6px;align-items:center;font-size:13px}
 #s-dub summary{cursor:pointer}
+.vsgrid{display:grid;grid-template-columns:max-content 1fr;gap:8px 14px;align-items:center;margin:10px 0}
+.vsgrid>label{font-weight:600}.vsgrid input[type=color]{width:2.4em;height:1.8em;padding:0;vertical-align:middle}
+.vswear{border-collapse:collapse;margin:6px 0}.vswear th{text-align:left;padding:4px 12px 4px 0;font-weight:600}
+.vswear td{padding:4px 12px 4px 0;white-space:nowrap}.vswear input[type=color]{width:1.8em;height:1.4em;padding:0;vertical-align:middle}
+@media (max-width:640px){.vsgrid{grid-template-columns:1fr}}
 .toolrow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
 .toolrow .acts{display:flex;gap:6px;flex-shrink:0}
 .voiceredo{margin-top:14px}.voiceredo .vrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

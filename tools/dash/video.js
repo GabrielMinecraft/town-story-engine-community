@@ -7,6 +7,8 @@ import {openLb} from "./lightbox.js";
 import {selectBeat, stepVideo} from "./keys.js";
 import {stageOpen} from "./stage.js";
 import {manageButtons, wireManage} from "./manage.js";
+import {scriptEditHtml, wireScriptEdit} from "./scriptedit.js";
+import {vsettingsHtml, wireVsettings} from "./vsettings.js";
 
 let V=null;
 async function post(name,body){
@@ -113,9 +115,12 @@ async function show(name,keep,to){
   }
   pane.beats+=compareHtml(v);
   pane.beats+=toolsHtml(v);
+  pane.beats+=vsettingsHtml(v);
   // ---- Script & voice, Pictures, Upload, Planning, Logs
   if(v.script) pane.script+=`<section id="s-script"><div class="sh"><h3>Script</h3>${t&&!t.error?`<span class="note" style="margin:0">${t.words} words &middot; ${t.seconds} s &middot; ${t.wpm} words/min</span>`:""}</div>
-    <div class="script">${esc(v.script)}</div></section>`;
+    <div class="script">${esc(v.script)}</div>${scriptEditHtml(v)}</section>`;
+  else if(v.folders&&v.folders.some(f=>f.replace(/\\/g,"/").startsWith("bounce/clips/"))) pane.script+=`<section id="s-script"><h3>Script</h3>
+    <p class="note">No <code>script.txt</code> yet.</p>${scriptEditHtml(v)}</section>`;
   pane.script+=scriptCheckHtml(v);
   const gw=(t&&t.guessed)||[];
   if(v.audio.length) pane.script+=`<section id="s-voice"><h3>Voice</h3><p class="note">The assistant can't hear audio, so you're the only one who can check these.</p>
@@ -271,6 +276,26 @@ async function show(name,keep,to){
     `Make a new preview of the whole video "${name}"?\n\nIt takes a few minutes (longer for long videos). The current video is kept, so you can compare the two.`
     +checkWarn(B));
   wireBuild(v,name,B);
+  wireVsettings(v,async r=>{                       // saved or undone: reload, keep the box open, say what's next
+    await show(name,true); if(S.current!==name) return;
+    const box=$("#s-vset"), d=box&&box.querySelector("details"), m=$("#vsmsg"); if(!box||!m) return;
+    if(d) d.open=true; flash(box);
+    const kept=v.vsettings&&v.vsettings.frames, NAMES={captions:"captions",caption_color:"caption colour",watermark:"watermark",
+      music:"music",music_db:"music level",loudness:"loudness",highlights:"highlights",outfit:"outfits"};
+    if(r.undone){m.textContent="Undone: plan.json is back as it was before the last save."; return}
+    const what=(r.changed||[]).map(k=>NAMES[k]||k).join(", ");
+    if(r.next==="post"&&kept&&$('[data-build="post"]')){
+      m.innerHTML=`Saved ${esc(what)}. To see it in the video: <button class="sm ghost" id="vspost">${ic("music",13)} Captions &amp; mix again</button>`;
+      $("#vspost").onclick=()=>$('[data-build="post"]').click();
+    }else m.textContent=`Saved ${what}. ${r.next==="preview"?"Outfits are drawn into the pictures: make a new preview to see them.":"Make a preview to see it in the video."}`;
+  });
+  wireScriptEdit(v,async r=>{
+    await show(name,true); if(S.current!==name) return;
+    const s=$("#s-scriptcheck")||$("#s-script"); if(s) flash(s);
+    const box=$("#s-script");
+    if(box&&(r.voice||r.plan)) box.insertAdjacentHTML("beforeend",`<p class="note" style="color:var(--warn)">${ic("alert",13)} Saved.
+      ${r.voice?"The voice still says the old words: make it again (Make the voice again &gt; Start over) when the script is done. ":""}${r.plan?"The beats in plan.json still have the old lines: changed lines need staging again.":""}</p>`);
+  });
   document.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>{const i=+b.dataset.redo;
     startRender(name,{kind:"beat",beat:i},`Redo beat ${i} at ${v.redo.quality} quality (about ${v.redo.quality==="final"?"3-6 minutes":"1-2 minutes"}, most of it re-joining the video), then re-join the video?\n\nThe current video is kept, so you can compare the two.`+checkWarn(B))});
   runCheck(name,false);          // a check already running (started earlier or in another tab): follow it

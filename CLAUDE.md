@@ -232,6 +232,15 @@ frames are kept. Each keeps a backup and has an **Undo** while the files are sti
 (`one_shot.json` in the video folder notes how it left them). A backup older than a later change (a new voice, more
 staging) is replaced with the current files before a re-run, because the two fork tools always start from their backup.
 
+**Video settings** (Beats tab, `tools/dash/vsettings.js`, `save_video_settings` in `dashboard.py`) writes the plan.json
+top-level fields the renderer reads before settings.json: `captions`, `caption_color`, `watermark`, `music`,
+`music_db`, `loudness` (checked by `clean_look`, the same rules as Settings), `highlights` and the plan-wide `outfit`
+for cast roles (scarf / hat with a colour, boots or skates). Default takes a field out of plan.json. Saves go through
+`_save_plan`, the stage editor's backups (plan.prev.json, plan.json.bak1-3, `plan.json.undo`, entry `what: "settings"`),
+so one "Undo last save" covers both. The script (Script & voice tab, `tools/dash/scriptedit.js`, `save_script`) is
+edited in place: Save refuses if script.txt changed since the page loaded it, keeps `script.prev.txt`, runs scriptcheck
+and warns that the voice (`voice --redo`) and plan.json's beat lines still have the old words.
+
 Videos can be started, copied, renamed and deleted from the dashboard too (`tools/video_admin.py`, buttons in
 `tools/dash/manage.js`). **New video** (Videos page, or **Start a video** on an idea's card) runs
 `make_video.py new <name> --text <script>` (the script may be empty; `Project/<name>/` and `scripts/<name>.md` may
@@ -319,6 +328,7 @@ pick on purpose with `python -m rbx.model <id>` (only the ones you actually use)
 | `tools/set3d.js`, `bounce/tools/set_glb.py`, `tools/vendor/three/` | the 3D set viewer (Assets > Sets > **3D**): `set_glb.py` exports a set to `bounce/out/previews/sets/<set>.glb` + `<set>_3d.json` on demand, `set3d.js` spins around it with three.js (r188, MIT, bundled: no internet needed). Shapes, sizes, colours and floor patterns, lit like the look; no haze/bloom/grade. Shows the plan.json (x, y, z) under the mouse |
 | `tools/review.py`, `tools/beat_info.py` | dashboard notes/approvals (`review.json`) and the per-beat timing list |
 | `tools/ideas.py`, `my-notes/ideas.json` | the ideas backlog (dashboard Ideas page) |
+| `tools/dash/vsettings.js`, `tools/dash/scriptedit.js` | the video page's Video settings box (a video's own plan.json look and sound fields, highlights and outfits) and the script editor (shared with the script lab, #32) |
 | `tools/one_shot.py` | the video page's Tools box: quick stills, calmer camera, tape voice and upbeat music, each with a backup and an undo (`python tools/one_shot.py run <tool> <name>`, `undo <tool> <name>`, `status <name>`) |
 | `tools/video_admin.py`, `tools/dash/manage.js` | start, duplicate, rename and delete a video (and the bin, `bounce/clips/.bin/`, on History): every file that names a video is listed in the module's docstring; a new place that stores a video's name belongs in `rename()` too |
 | `tools/channel.py`, `my-notes/channel-stats.json` | YouTube Studio and TikTok Studio numbers per upload and each video's hook type (dashboard Channel page). every reading has a platform (none = `youtube`); TikTok gives average watch time and "watched full video" instead of "stayed to watch", and the % viewed is worked out from the video's length when it's saved. `settings.json` `"platforms"` says where you post, the main one first: records, hook averages and the challenges use the main one, and numbers are never mixed across platforms. Where each video went: its own `platforms` (ticked on the Upload or Channel page, or fixed by its first reading when you post to both), else the platforms of its readings, else the setting (`platforms_of()`). Posting to both gives the Channel page a tab per platform, and readings are due on each |
