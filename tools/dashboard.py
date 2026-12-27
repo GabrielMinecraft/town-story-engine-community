@@ -403,6 +403,8 @@ def detail(name, ledger):
     d["redo"] = redo_info(name) if d["beats"].get("beats") else dict(ok=False, quality=None, reason="")
     d["can_preview"] = bool(find(name, "story.py") and find(name, "timings.json") and find(name, "audio/vo.wav"))
     d["pacing"] = pacing_info(name)
+    d["scriptcheck"] = dict(can=bool(s or doc), last=tool_result(name, "scriptcheck"))
+    d["verify"] = dict(can=bool(out), last=tool_result(name, "verify"))
     return d
 
 
@@ -426,6 +428,70 @@ def pacing_info(name):
                            for f in ("plan.json", "timings.json", "out.mp4")))
         out["stats"].pop("longest", None)
     return out
+
+
+# ---------------------------------------------------------------- Script check and Verify buttons (#33)
+# Both take about a second (no Blender), so the POST waits for them like pacing does. They run through make_video.py,
+# so each run still goes in the video's work log, and the output is kept as <video>/<kind>_log.txt for the next visit.
+# Neither approves anything: they only report.
+
+TOOL_RUNS = ("scriptcheck", "verify")
+
+
+def _tool_sources(name, kind):
+    """The files a result is about: newer than the log = the result may be out of date."""
+    if kind == "verify":
+        return [p for p in [find(name, "out.mp4")] if p]
+    return [p for p in [find(name, "script.txt"), plan_doc(name)] if p]
+
+
+def parse_tool(kind, text):
+    """scriptcheck -> lines [{level PASS|WARN|FAIL|LOOK, what, detail}]; verify -> problems, warnings, info."""
+    if kind == "scriptcheck":
+        lines = [dict(level=m.group(1), what=m.group(2), detail=m.group(3))
+                 for m in re.finditer(r"^  (PASS|WARN|FAIL|LOOK)\s+([^:\n]+): (.*)$", text, re.M)]
+        head = re.search(r"^script check: (.*)$", text, re.M)
+        return dict(lines=lines, head=head.group(1).strip() if head else "",
+                    fails=sum(x["level"] == "FAIL" for x in lines), warns=sum(x["level"] == "WARN" for x in lines),
+                    looks=sum(x["level"] == "LOOK" for x in lines))
+    info = re.search(r"^verify \S+: (.*)$", text, re.M)
+    total = re.search(r"^(\d+) problem\(s\)", text, re.M)
+    return dict(problems=re.findall(r"^    - (.*)$", text, re.M), warnings=re.findall(r"^    \(warning\) (.*)$", text, re.M),
+                info=info.group(1).strip() if info else "", total=int(total.group(1)) if total else None)
+
+
+def tool_result(name, kind):
+    """The last saved run of `kind` for a video, parsed, or None."""
+    p = os.path.join(video_dir(name), kind + "_log.txt")
+    if not os.path.exists(p):
+        return None
+    text, when = read_text(p, 200000), os.path.getmtime(p)
+    r = parse_tool(kind, text)
+    r.update(output=text, when=int(when), stale=any(os.path.getmtime(s) > when + 1 for s in _tool_sources(name, kind)))
+    if kind == "verify":
+        r["preview"] = text.startswith("(preview)")
+    return r
+
+
+def run_tool(name, kind):
+    """`make_video.py scriptcheck|verify <name>`; verify adds --preview when out.mp4 is preview size. Saves the output
+    and returns tool_result (plus error when the tool itself failed, not when it found problems)."""
+    if kind not in TOOL_RUNS:
+        raise ValueError("unknown tool %r" % (kind,))
+    if kind == "verify" and not find(name, "out.mp4"):
+        raise ValueError("there's no out.mp4 to verify yet: make a preview or the final first")
+    preview = kind == "verify" and out_kind(name) == "preview"
+    p = subprocess.run([sys.executable, os.path.join(ROOT, "make_video.py"), kind, name] + (["--preview"] if preview else []),
+                       cwd=ROOT, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=300,
+                       env=dict(os.environ, PYTHONIOENCODING="utf8"))
+    text = ("(preview)\n" if preview else "") + p.stdout.strip() + "\n"
+    if p.returncode not in (0, 1) or not p.stdout.strip():         # 1 = it found something; anything else = it broke
+        return dict(error=(p.stdout + p.stderr).strip()[-2000:] or "%s failed" % kind)
+    log = os.path.join(video_dir(name), kind + "_log.txt")
+    with open(log + ".tmp", "w", encoding="utf8") as f:
+        f.write(text)
+    os.replace(log + ".tmp", log)
+    return tool_result(name, kind)
 
 
 def run_pacing(name):
@@ -2711,6 +2777,14 @@ class Handler(BaseHTTPRequestHandler):
             if m.group(1) not in video_names() or not pacing_info(m.group(1))["can"]:
                 return self._send(404, "no such video, or it has no plan.json + timings.json yet")
             return self._json(run_pacing(m.group(1)))
+        m = re.match(r"^/api/(scriptcheck|verify)/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
+        if m:                                            # the Script check and Verify buttons: report, never approve
+            if m.group(2) not in video_names():
+                return self._send(404, "no such video")
+            try:
+                return self._json(run_tool(m.group(2), m.group(1)))
+            except (ValueError, OSError, subprocess.TimeoutExpired) as e:
+                return self._json(dict(error=str(e)))
         m = re.match(r"^/api/check/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
         if not m or m.group(1) not in video_names():
             return self._send(404, "no such video")

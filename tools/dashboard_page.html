@@ -258,6 +258,15 @@ code.folder{background:none;border:0;color:var(--faint);font-size:12px;margin-le
 .sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .sheets img,.big{width:100%;border-radius:8px;cursor:zoom-in;background:#000;display:block}
 .pflags{margin:6px 0 12px;padding-left:20px;color:var(--warn)}.pflags li{margin:2px 0}
+/* Script check lines (PASS / WARN / FAIL / LOOK) and Verify under the player */
+.tcheck{list-style:none;margin:0 0 10px;padding:0;font-size:13px}
+.tcheck li{display:flex;gap:10px;padding:4px 0;border-bottom:1px solid var(--border)}.tcheck li:last-child{border-bottom:0}
+.tcheck b{flex:0 0 3.4em;font:700 11px var(--mono);padding-top:2px}.tcheck i{font-style:normal;font-weight:600}
+.tcheck .ok b{color:var(--ok)}.tcheck .warn b{color:var(--warn)}.tcheck .bad b,.tcheck .bad i{color:var(--bad)}.tcheck .look b{color:var(--info)}
+.verify{padding:8px 12px 10px;background:var(--surface);border-top:1px solid var(--border);font-size:13px}
+.verify .vrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.verify .vres{margin-top:6px}.verify .vres summary{color:var(--dim)}.verify .vres .note{margin:6px 0 4px}
+.verify pre{white-space:pre-wrap;margin:6px 0 0}
 #s-pacing pre{white-space:pre-wrap;margin-top:8px}
 .big{max-width:900px}
 video{max-height:78vh;max-width:100%;border-radius:10px;background:#000}

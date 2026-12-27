@@ -94,9 +94,12 @@ straight to any video.
 - On the left are the player and a strip of the video's beats (one beat per sentence). Click the strip to jump to a
   beat. Press **T** to pause and leave a note about that exact moment.
 - The tabs on the right: **Beats** (each sentence with its key frames and check problems; **stage** lets you drag
-  the characters and camera into place on a map of the set), **Notes & approvals**, **Script & voice** (Claude can't
-  hear audio, so listen here; caption words whose timing was guessed are flagged for you to check), **Pictures**
+  the characters and camera into place on a map of the set, and **Undo last save** takes back up to 3 saves),
+  **Notes & approvals**, **Script & voice** (Claude can't hear audio, so listen here; caption words whose timing was
+  guessed are flagged for you to check; **Check the script** marks each house rule PASS, WARN or FAIL), **Pictures**
   (characters, sets and storyboard), **Upload**, **Planning** and **Logs**.
+- **Verify the file**, under the player, checks the video file itself: its size, 24 fps, sound, length and loudness.
+  Neither this nor Check the script approves anything; that's still up to you.
 - The **Upload** tab has the title, description and tags (with a counter for each limit), a TikTok caption box if you
   post there, and a **Ledger** box to mark the video uploaded or scheduled for a date, with a note.
 - **Approve** each step or **leave a note** on a beat. Claude reads your notes and replies when they're fixed.
