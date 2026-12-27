@@ -629,6 +629,7 @@ def ideas_payload():
     card_def = dict(max=ID.IDEA_MAX, gates=[dict(key=k, q=q, how=h) for k, q, h in ID.IDEA_GATES],
                     questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
     return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
+                fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
                 garden=ID.garden(ideas, cards=cards))
 
 
@@ -3488,9 +3489,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             act, iid = body.get("action"), body.get("id")
             if act == "add" and str(body.get("title", "")).strip():
-                ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you")
+                ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you",
+                       **{k: str(body[k]) for k in ID.FIELD_KEYS if k in body})
             elif act == "update" and isinstance(iid, int):
-                ID.update(iid, **{k: str(body[k]) for k in ("title", "rule", "notes", "status", "video") if k in body})
+                ID.update(iid, **{k: str(body[k]) for k in ("title", "rule", "notes", "status", "video", *ID.FIELD_KEYS)
+                                  if k in body})
             elif act == "delete" and isinstance(iid, int):
                 ID.delete(iid)
             elif act == "ref" and isinstance(iid, int):

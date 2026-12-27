@@ -156,7 +156,8 @@ back the start, so a replay feels seamless.
 
 Before pitching, search YouTube for the idea (a few phrasings) if you can, and drop anything already made.
 Pitch the top 3 with the quick test: (a) first sentence, (b) first picture, (c) who is in danger by 15 s,
-(d) the loophole, (e) the last line. Let the user pick.
+(d) the loophole, (e) the last line, plus one line on why it could work ("a loved one at risk by 10 s"). Let the
+user pick. Spread a batch: no two on the same set or with the same villain, at most one food rule.
 
 **Check the backlog before pitching:** `python make_video.py ideas`. Offer the user's `next` ideas first, rework a
 `maybe` when they ask, never re-pitch `used` or `dropped` ones (the statuses and when to change them: CLAUDE.md
@@ -165,7 +166,11 @@ Pitch the top 3 with the quick test: (a) first sentence, (b) first picture, (c) 
 **Save every pitch to the dashboard in the same turn, unasked** (see CLAUDE.md "Keep the ideas backlog"):
 `python make_video.py ideas` first (avoid dropped ones), then `ideas add` each pitch, `ideas ref <id> <url> "title"`
 for every look-alike the YouTube search turned up, and save the ideas you dropped as already-made too (add + refs +
-`ideas set <id> dropped`). Tell the user they're on the dashboard's Ideas page.
+`ideas set <id> dropped`). Tell the user they're on the dashboard's Ideas page. Give each pitch its four lines as
+fields, not inside the notes: `ideas add "Title" "In this town, ..." "notes" --first "..." --frame "..." --danger
+"..." --why "..."` (or `ideas edit <id> <first|frame|danger|why> "..."` later). `ideas add` checks the rule against
+every video and idea: `REPEAT? same idea` = already made or saved (drop it or rework it); `same rule` = the same
+trigger and consequence in a new setting (keep it only if the twist is new, and say so).
 
 **Pitch scorecard** (#42): score every pitch you save on its own card, not the script scorecard below (every saved
 script passes that one). Your answers are saved as guesses; the user confirms or changes them on the Ideas page, and
