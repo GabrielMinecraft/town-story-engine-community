@@ -211,7 +211,12 @@ Blender renders it. Details: [bounce/STORY_PIPELINE.md](bounce/STORY_PIPELINE.md
 ## Problems?
 
 Tell Claude what happened (*"it says Blender was not found"*). The `setup` skill knows the usual fixes. Or run
-`python setup_check.py` and read the `[MISSING]` lines.
+`python setup_check.py` and read the `[MISSING]` lines. Still stuck? Ask in the Discord (below).
+
+## Join the Discord
+
+Questions, videos you made, ideas for the engine: **[join the Town Story Engine Discord](https://discord.gg/ckCfbW4KC5)**.
+Start in #welcome-and-rules. Bugs and feature requests still go in [Issues](../../issues), so they don't get lost.
 
 ## Roadmap
 
