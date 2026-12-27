@@ -80,7 +80,9 @@ straight to any video.
 - **Videos** shows all your videos as covers, with how far along each one is. Filter them by **All**, **In progress**
   or **Uploaded**. **New video** starts one: a name and, if you have it, the script.
 - **Ideas** is your list of future videos, shown as a compact list (click a row to open it) or as cards. Each idea is
-  checked against your other ideas and videos so you don't make the same one twice. Each one has a **pitch card**:
+  checked against your other ideas and videos so you don't make the same one twice: it tells you when it's the same
+  idea, or the same rule in a new setting. Each idea can carry four pitch lines (its first sentence, its first frame,
+  who's in danger by 15 s, and why it could work), and each one has a **pitch card**:
   two gates (not already made, the rule in 12 words), four questions scored 0, 1 or 2, out of 8, and what it would
   need built (just so you know: building never fails an idea). The assistant's scores show as guesses until you confirm or change them; sort by score, or show only the
   ideas not scored yet or failing a gate. **Start a video** on an idea makes the video and marks the idea used.

@@ -2,6 +2,9 @@
 
     python make_video.py ideas                                       list (newest first, with possible repeats)
     python make_video.py ideas add "Title" "In this town, ... (the rule)" ["notes / loophole / hook"]
+        [--first "the script's first sentence"] [--frame "what's on screen at 0 s"] [--danger "who's in danger by 15 s"]
+        [--why "one line: why it could work"]
+    python make_video.py ideas edit <id> <title|rule|notes|first|frame|danger|why> "text"   change one field
     python make_video.py ideas set <id> <new|maybe|next|used|dropped> [video_name]
     python make_video.py ideas ref <id> <url> ["title / what it does"]   a look-alike found online (cross-reference)
     python make_video.py ideas card <id>                              its pitch card (gates and score out of 8)
@@ -10,13 +13,14 @@
     python make_video.py ideas needs <id> "a dragon, its nest" [--you]   what it needs built ("" = nothing, - clears)
     python make_video.py ideas confirm <id>                           the user agrees with every guess on its card
 
-The pitch card (#42; IDEA_GATES / IDEA_QUESTIONS in tools/scorecard.py): three pass-or-fail gates, then four 0/1/2
-questions, 8 max. From the command line a score or gate is the assistant's guess (shown as a guess on the dashboard)
+The pitch card (#42; IDEA_GATES / IDEA_QUESTIONS in tools/scorecard.py): two pass-or-fail gates, then four 0/1/2
+questions, 8 max, and what it needs built (information, never a gate). From the command line a score or gate is the assistant's guess (shown as a guess on the dashboard)
 unless --you says it is the user's; a guess never overwrites the user's answer. "-" clears it.
 
-Save every pitch (the add command prints the new id, so refs can follow). Each idea is checked against the video
-ledger (my-notes/video-ledger.md) and the other ideas, dropped ones included, for a similar rule ("maybe a repeat
-of ..."). Ideas found already made online can be saved as "dropped" with their refs, so they aren't pitched again.
+Save every pitch (the add command prints the new id, so refs can follow), with its four pitch lines (#42): the
+first sentence, the first frame, who's in danger by 15 s, and why it could work. Each idea is checked against the
+video ledger (my-notes/video-ledger.md) and the other ideas, dropped ones included (repeat()): the same idea, or the
+same rule in a new setting. Ideas found already made online can be saved as "dropped" with their refs, so they aren't pitched again.
 The dashboard's Ideas page shows and edits the same file.
 """
 import datetime
@@ -71,6 +75,16 @@ def words(text):
     return out
 
 
+PITCH_FIELDS = (   # the pitch's own lines (#42), next to title / rule / notes; each a short text
+    ("first", "First sentence", "the script's first sentence"),
+    ("frame", "First frame", "what's on screen at 0 s"),
+    ("danger", "In danger by 15 s", "who, and how"),
+    ("why", "Why it could work", "one line, e.g. a loved one at risk by 10 s"),
+)
+FIELD_KEYS = [f[0] for f in PITCH_FIELDS]
+FIELD_MAX = 400
+
+
 def ledger_rows():
     rows = []
     if os.path.exists(LEDGER):
@@ -81,22 +95,88 @@ def ledger_rows():
     return rows
 
 
+# ---- the repeat check (#42): the rule's key words, as concepts (stems + synonyms), compared as a whole and by its
+# trigger ("stay awake past midnight") and its consequence ("the Clock Man takes you"). Shared everyday words gave
+# 50 flagged pairs on the 104 ideas, most of them noise ("through", "new year", "giant"); this gives 16, nearly all real.
+GENERIC = set("""through stay day new year old even right like kid kids giant people everyone everybody anyone
+someone whole last first time times thing until again back still nearest big little real really never ever always
+town world forever""".split())
+SYN = {}
+for _g in ("dusk sundown sunset nightfall dark", "midnight twelve bedtime",
+           "take carry pull snatch grab collect drag steal kidnap", "awake up late", "pop explode burst",
+           "float fly drift", "freeze frozen solid stone stuck", "eat food bite", "vanish disappear gone erase",
+           "turn become", "fall trip", "sleep asleep nap", "lie lying fib", "yell shout scream", "laugh giggle",
+           "maze labyrinth", "clock alarm", "shrink smaller", "grow bigger huge", "jump leap hop", "cry tear"):
+    for _w in _g.split():
+        SYN[_w] = _g.split()[0]
+_SPLIT = re.compile(r",\s+(?:and\s+)?|\s+and\s+(?=(?:you|the|your|it|they|he|she|a|an|someone|anyone|whoever)\b)|"
+                    r":\s+|\s+(?=(?:you|then)\s)", re.I)
+
+
+def _stem(w):
+    for suf in ("ing", "ies", "es", "ed", "s"):
+        if len(w) > len(suf) + 2 and w.endswith(suf):
+            return w[:-len(suf)] + ("y" if suf == "ies" else "")
+    return w
+
+
+def concepts(text):
+    """The key words of a text as concepts: everyday words out, stems and synonyms folded ("sundown" = "dusk")."""
+    out = set()
+    for w in words(text):
+        w = w.strip("'")
+        c = SYN.get(w) or SYN.get(_stem(w)) or _stem(w)
+        if w not in GENERIC and c not in GENERIC:
+            out.add(c)
+    return out
+
+
+def rule_parts(rule):
+    """(trigger, consequence) of a rule's first sentence; both the whole sentence when it doesn't split."""
+    s = re.sub(r"^\s*in this (town|world)\b[,:]?\s*", "", first_sentence(rule), flags=re.I)
+    s = re.sub(r"^(if|when|whenever)\s+", "", s, flags=re.I)
+    bits = _SPLIT.split(s, maxsplit=1)
+    return (bits[0], bits[1]) if len(bits) == 2 else (s, s)
+
+
+def repeat(ra, rb):
+    """(how, shared concepts) for two rules: "same idea" (most of the key words shared), "same rule" (the trigger and
+    the consequence both match, or the trigger alone on two or more concepts: a new setting or villain on the same
+    rule), or (None, shared)."""
+    A, B = concepts(ra), concepts(rb)
+    shared = A & B
+    if len(shared) >= 2 and len(shared) / max(1, min(len(A), len(B))) >= 0.6:
+        return "same idea", shared
+    (ta, ca), (tb, cb) = rule_parts(ra), rule_parts(rb)
+    t, c = concepts(ta) & concepts(tb), concepts(ca) & concepts(cb)
+    if (t and c and len(t | c) >= 2) or len(t) >= 2:
+        return "same rule", shared
+    return None, shared
+
+
+def _ledger_rule(hook):
+    """The rule clause of a ledger hook ('"Title" - in this town, ...; more') and its title."""
+    title, _, rest = hook.partition(" - ")
+    return (rest or hook).split(";")[0], title
+
+
 def similar(idea, ideas=None, rows=None):
-    """Videos / other ideas that share at least 2 key words with this idea's title + rule (a possible repeat)."""
-    mine = words(idea.get("title", "") + " " + idea.get("rule", ""))
+    """Videos / other ideas that repeat this idea's rule (repeat()): dicts with kind ("video" | "idea"), name,
+    how ("same idea" | "same rule") and shared (the concepts), the same idea first."""
+    mine = idea.get("rule") or idea.get("title", "")
     out = []
     for r in rows if rows is not None else ledger_rows():
-        hook = r["hook"].split(" - ")[0] + " " + " ".join(r["hook"].split(";")[:1])   # title + the rule clause
-        shared = mine & words(hook)
-        if len(shared) >= 2:
-            out.append(dict(kind="video", name=r["name"], shared=sorted(shared)))
+        rule, _ = _ledger_rule(r["hook"])
+        how, shared = repeat(mine, rule)
+        if how:
+            out.append(dict(kind="video", name=r["name"], how=how, shared=sorted(shared)))
     for o in ideas or []:
         if o["id"] != idea.get("id"):
-            shared = mine & words(o.get("title", "") + " " + o.get("rule", ""))
-            if len(shared) >= 2:
-                out.append(dict(kind="idea", id=o["id"], status=o.get("status", ""),
+            how, shared = repeat(mine, o.get("rule") or o.get("title", ""))
+            if how:
+                out.append(dict(kind="idea", id=o["id"], status=o.get("status", ""), how=how,
                                 name="#%d %s" % (o["id"], o.get("title", "")), shared=sorted(shared)))
-    return out
+    return sorted(out, key=lambda s: s["how"] != "same idea")
 
 
 def add_ref(nid, url, title=""):
@@ -116,12 +196,15 @@ def add_ref(nid, url, title=""):
         return ideas
 
 
-def add(title, rule="", notes="", source="assistant"):
+def add(title, rule="", notes="", source="assistant", **fields):
+    """A new idea; fields: the pitch lines (PITCH_FIELDS: first, frame, danger, why)."""
     with _lock:
         ideas = load()
         nid = max([i["id"] for i in ideas] + [0]) + 1
-        ideas.append(dict(id=nid, title=title.strip()[:200], rule=rule.strip()[:600], notes=notes.strip()[:3000],
-                          status="new", source=source, created=_now()))
+        idea = dict(id=nid, title=title.strip()[:200], rule=rule.strip()[:600], notes=notes.strip()[:3000],
+                    status="new", source=source, created=_now())
+        idea.update({k: str(v).strip()[:FIELD_MAX] for k, v in fields.items() if k in FIELD_KEYS and str(v).strip()})
+        ideas.append(idea)
         _save(ideas)
         return ideas
 
@@ -136,6 +219,12 @@ def update(nid, **fields):
                         continue
                     if k in ("title", "rule", "notes", "status", "video"):
                         i[k] = (v or "").strip()[:3000]
+                    elif k in FIELD_KEYS:                    # a pitch line; empty removes it
+                        v = (v or "").strip()[:FIELD_MAX]
+                        if v:
+                            i[k] = v
+                        else:
+                            i.pop(k, None)
                 i["updated"] = _now()
         _save(ideas)
         return ideas
@@ -185,15 +274,16 @@ def _auto_gate(key, idea, sim):
     """(value, why) for a gate nobody has judged: "pass", "fail" or "check" (not checked yet: have a look)."""
     if key == "new":
         refs = idea.get("refs") or []
-        vids = [s["name"] for s in sim if s["kind"] == "video"]
-        ids = ["#%d" % s["id"] for s in sim if s["kind"] == "idea"]
+        name = lambda s: ("the video " + s["name"]) if s["kind"] == "video" else ("#%d" % s["id"])
+        same = [name(s) for s in sim if s["how"] == "same idea"]
+        rule = [name(s) for s in sim if s["how"] == "same rule"]
+        if same:
+            return "check", "the same idea as %s" % ", ".join(same[:3])
+        if rule:
+            return "check", "the same rule as %s, in a new setting" % ", ".join(rule[:3])
         if refs:
             return "check", "%d look-alike%s online: is it the same idea?" % (len(refs), "" if len(refs) == 1 else "s")
-        if vids:
-            return "check", "might repeat the video %s" % ", ".join(vids[:3])
-        if ids:
-            return "check", "might repeat idea %s" % ", ".join(ids[:3])
-        return "pass", "no look-alike saved and no similar rule"
+        return "pass", "no look-alike saved and no repeat of a rule"
     if key == "short":
         if not (idea.get("rule") or "").strip():
             return "check", "no rule written yet"
@@ -504,10 +594,78 @@ def check_card():
     print("ideas pitch card: ok")
 
 
+def check_pitch():
+    """python tools/ideas.py --check: the repeat check on real-looking rules, and the pitch lines on a temp
+    ideas.json (never the user's)."""
+    T = "In this town, "
+    same_idea = [("stay awake past midnight and the Clock Man pulls you through the nearest clock.",
+                  "stay awake past midnight and the Clock Man takes you."),
+                 ("jump the gun and a cannon fires you out of town.", "jump the gun and a cannon fires you out of town."),
+                 ("eat too much and you get bigger until you explode.", "eat too much and you pop like a balloon."),
+                 ("hear your name and you fall flat.", "every time someone says your name, you fall over.")]
+    same_rule = [("be awake when the church bell strikes twelve and the Grinner at your window takes you.",
+                  "stay awake past midnight and the Clock Man takes you."),
+                 ("anyone still in the corn maze at sundown becomes a scarecrow in it.",
+                  "the maze walls move at dusk, trapping you for the Gatekeeper.")]
+    different = [("the first foot through your door on New Year's Day moves in for the whole year.",
+                  "everyone jumps in the frozen lake on New Year's Day, and the last one out is frozen."),
+                 ("fall for a prank and you fall straight through the floor.",
+                  "get mad and you hit the roof: you launch through it and stay up there."),
+                 ("get picked as the goose and a giant goose carries you to its nest.",
+                  "the kid picked last gets picked up by a giant, forever."),
+                 ("skip a chore and the chore does you.", "copy someone three times and you turn into a monkey.")]
+    for want, L in (("same idea", same_idea), ("same rule", same_rule), (None, different)):
+        for a, b in L:
+            how, shared = repeat(T + a, T + b)
+            assert how == want, (want, how, sorted(shared), a, b)
+            assert repeat(T + b, T + a)[0] == want, ("not symmetric", a, b)
+    assert concepts("At sundown, the kids vanish") == {"dusk", "vanish"}, concepts("At sundown, the kids vanish")
+    assert rule_parts(T + "say 'I'm bored' and you turn into a board.") == ("say 'I'm bored'", "you turn into a board.")
+    assert rule_parts(T + "if you lie, your nose grows.")[0] == "you lie"
+    import shutil
+    import tempfile
+    global PATH, LEDGER
+    keep = PATH, LEDGER
+    tmp = tempfile.mkdtemp(prefix="ideas_check_")
+    PATH, LEDGER = os.path.join(tmp, "ideas.json"), os.path.join(tmp, "video-ledger.md")
+    try:
+        open(LEDGER, "w", encoding="utf8").write(
+            "| date | name | hook |\n|---|---|---|\n"
+            '| 2026-12-01 | dont_stay_up | "Don\'t Stay Up" - in this town, stay awake past midnight and the Clock Man '
+            "takes you; he only comes through clocks | x | y |\n")
+        ideas = add("Wide Awake", T + "be awake when the church bell strikes twelve and the Grinner takes you.",
+                    first="I've never once been asleep at midnight.", frame="A bell tower at 11:59, a face at a window",
+                    danger="my little sister, still up reading", why="a loved one at risk by 10 s", bogus="x")
+        i = ideas[-1]
+        assert i["first"].startswith("I've") and i["why"] == "a loved one at risk by 10 s" and "bogus" not in i
+        add("Cannon", T + "jump the gun and a cannon fires you out of town.")
+        ideas = add("Cannon again", T + "jump the gun and a cannon fires you out of town.")
+        assert not any(k in ideas[-1] for k in FIELD_KEYS), "empty pitch lines aren't stored"
+        update(1, danger="Dad, shoveling", frame="")
+        i = load()[0]
+        assert i["danger"] == "Dad, shoveling" and "frame" not in i, "an empty line removes it"
+        update(1, why="x" * 999)
+        assert len(load()[0]["why"]) == FIELD_MAX
+        rows = ledger_rows()
+        sim = similar(load()[0], load(), rows)
+        assert [(s["kind"], s["how"]) for s in sim] == [("video", "same rule")], sim
+        sim3 = similar(load()[2], load(), rows)
+        assert sim3 and sim3[0]["how"] == "same idea" and sim3[0]["id"] == 2, sim3
+        g = card(load()[0], load(), rows)["gates"]["new"]
+        assert g["v"] == "check" and "same rule as the video dont_stay_up" in g["why"], g
+        g = card(load()[2], load(), rows)["gates"]["new"]
+        assert g["v"] == "check" and g["why"].startswith("the same idea as #2"), g
+    finally:
+        PATH, LEDGER = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("ideas repeats and pitch lines: ok")
+
+
 def main(argv):
     if argv and argv[0] == "--check":
         check_garden()
         check_card()
+        check_pitch()
         return
     if argv and argv[0] in ("score", "gate", "card", "confirm", "needs"):
         you = "--you" in argv
@@ -551,13 +709,37 @@ def main(argv):
                                        if x else "-"))
         return
     if argv and argv[0] == "add":
-        if len(argv) < 2:
-            raise SystemExit('usage: make_video.py ideas add "Title" "In this town, ..." ["notes"]')
-        ideas = add(argv[1], argv[2] if len(argv) > 2 else "", argv[3] if len(argv) > 3 else "")
+        pos, fields, k = [], {}, 1
+        while k < len(argv):                         # --first / --frame / --danger / --why "text"
+            if argv[k].startswith("--") and argv[k][2:] in FIELD_KEYS and k + 1 < len(argv):
+                fields[argv[k][2:]] = argv[k + 1]
+                k += 2
+            else:
+                pos.append(argv[k])
+                k += 1
+        if not pos:
+            raise SystemExit('usage: make_video.py ideas add "Title" "In this town, ..." ["notes"] '
+                             + " ".join('[--%s "..."]' % f for f in FIELD_KEYS))
+        ideas = add(pos[0], pos[1] if len(pos) > 1 else "", pos[2] if len(pos) > 2 else "", **fields)
         i = ideas[-1]
         print("added idea #%d %s" % (i["id"], i["title"]))
+        missing = [f for f in FIELD_KEYS if not i.get(f)]
+        if missing:
+            print("  pitch lines still to fill in: %s (ideas edit %d <field> \"text\")" % (", ".join(missing), i["id"]))
         for s in similar(i, ideas):
-            print("  maybe a repeat of %s %s (shared: %s)" % (s["kind"], s["name"], ", ".join(s["shared"])))
+            print("  REPEAT? %s %s %s (both: %s)" % (s["how"], s["kind"], s["name"], ", ".join(s["shared"])))
+        return
+    if argv and argv[0] == "edit":
+        keys = ("title", "rule", "notes") + tuple(FIELD_KEYS)
+        if len(argv) < 4 or argv[2] not in keys or not argv[1].isdigit():
+            raise SystemExit('usage: make_video.py ideas edit <id> <%s> "text" ("" clears a pitch line)' % "|".join(keys))
+        nid = int(argv[1])
+        if not any(i["id"] == nid for i in load()):
+            raise SystemExit("no idea #%d" % nid)
+        if argv[2] == "title" and not argv[3].strip():
+            raise SystemExit("the title can't be empty")
+        update(nid, **{argv[2]: argv[3]})
+        print("idea #%d: %s saved" % (nid, argv[2]))
         return
     if argv and argv[0] == "set":
         if len(argv) < 3 or argv[2] not in STATUSES:
@@ -582,8 +764,11 @@ def main(argv):
         print("#%d [%s] %s: %s" % (i["id"], i["status"], i["title"], i.get("rule", "")))
         if i.get("score") or i.get("gates"):
             print("    card: " + card_text(i, card(i, ideas, rows)))
+        for f, label, _ in PITCH_FIELDS:
+            if i.get(f):
+                print("    %s: %s" % (label, i[f]))
         for s in similar(i, ideas, rows):
-            print("    maybe a repeat of %s %s (shared: %s)" % (s["kind"], s["name"], ", ".join(s["shared"])))
+            print("    REPEAT? %s %s %s (both: %s)" % (s["how"], s["kind"], s["name"], ", ".join(s["shared"])))
         for r in i.get("refs", []):
             print("    look-alike: %s %s" % (r["url"], r.get("title", "")))
 

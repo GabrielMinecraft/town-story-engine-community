@@ -651,6 +651,12 @@ button.ib{padding:5px 7px}
 .irow .it b{font-weight:650}.irow .it span{color:var(--dim);margin-left:8px;font-size:13.5px}
 .irow .iflags{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--faint);white-space:nowrap}
 .irow .iflags .rep{color:var(--note-ink)}.irow .iflags .made{color:var(--ok)}
+/* ---- the pitch lines (#42) */
+.ipitch{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:6px 0 8px;font-size:13.5px}
+.ipitch dt{color:var(--dim);font-weight:600}.ipitch dd{margin:0}
+.ipf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+.ipf label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--dim)}.ipf input{width:100%}
+@media (max-width:700px){.ipf{grid-template-columns:minmax(0,1fr)}.ipitch{grid-template-columns:minmax(0,1fr)}.ipitch dd{margin-bottom:4px}}
 /* ---- the pitch card (#42) */
 .pbadge{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:999px;font-weight:700;font-size:12px;border:1.5px solid transparent;line-height:1.5}
 .pbadge small{font-weight:500;opacity:.75}

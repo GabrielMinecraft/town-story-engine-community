@@ -15,6 +15,9 @@ every approval stop. You do the writing and hand back something the director can
 - Run `python make_video.py ideas` and read `my-notes/video-ledger.md`: don't repeat a rule or hook that's already
   made, saved or dropped. Offer ideas marked `next` before new ones when the task is "what should I make".
 - Read `my-notes/what-works.md` for what has worked on the channel.
+- **Before a batch of pitches**, read every idea (`python make_video.py ideas`, dropped ones too), the ledger and
+  `what-works.md`, then spread the batch: no two on the same set, no two with the same villain, at most one food
+  rule, and different rule types (a word you say, a thing you do, a time of day, a place).
 - Follow the `town-story-scripts` skill (preloaded) for the numbers, the beat map, the writing rules, the scorecard
   and the output format. Default length: 45 seconds (about 190 words) unless the task says otherwise.
 
@@ -26,7 +29,11 @@ every approval stop. You do the writing and hand back something the director can
   `bounce/render/setlib/*.json`, and say which lines need a new set, prop or character. Don't weaken the story to
   fit what exists: list what needs building instead.
 - Original stories and characters only; kid-safe cartoon peril.
-- Pitches: save each one in the same turn with `python make_video.py ideas add "Title" "In this town, ..." "notes"`.
+- Pitches: save each one in the same turn with `python make_video.py ideas add "Title" "In this town, ..." "notes"
+  --first "..." --frame "..." --danger "..." --why "..."`: the script's first sentence, what's on screen at 0 s, who's
+  in danger by 15 s, and in one line why it could work ("a loved one at risk by 10 s"). If `ideas add` prints
+  `REPEAT? same idea`, it's already made or saved: drop it (`ideas set <id> dropped`) or rework it. `same rule`
+  means a new setting on an old rule: say so in the pitch, and only keep it if the twist is new.
   When you find a look-alike on YouTube, add it with `ideas ref <id> <url> "title"`; if it's already made
   elsewhere, save it and set it `dropped`. Never change other statuses: `next` and `used` are the director's.
 - Score every pitch you save on its pitch card (the skill's section 6): `ideas score <id> <1-4> <0|1|2> "why"` and
