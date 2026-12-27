@@ -148,7 +148,57 @@ def remove_ref(nid, url):
         return ideas
 
 
+GARDEN_SLOTS = 24                    # the Studio's idea garden: two beds of 3 x 4
+GARDEN_STAGE = {"new": "seed", "maybe": "pot", "next": "sprout", "used": "bloom"}
+COMPOST_CAP = 40                     # the heap stops growing here, so the garden still looks like a garden
+
+
+def garden(ideas, slots=GARDEN_SLOTS):
+    """The idea garden in the Studio (#58): one plant per idea that isn't dropped, by status (a seed for new, a seed
+    in a pot for maybe, a sprout for next, a bloom for used; blooms stay for good), and one compost heap for the
+    dropped ones. Each plant's bed spot comes from its id, and ideas are placed oldest first, so a new idea never moves
+    an older one. Past `slots` plants, the newest are planted and the rest are counted in `more`."""
+    live = sorted((i for i in ideas if i.get("status") in GARDEN_STAGE and isinstance(i.get("id"), int)),
+                  key=lambda i: i["id"])
+    shown = live[-slots:] if slots > 0 else []
+    taken, plants = set(), []
+    for i in shown:
+        s = (i["id"] * 7) % slots                # 7 and 24 share no factor, so the spots spread over both beds
+        while s in taken:
+            s = (s + 1) % slots
+        taken.add(s)
+        plants.append(dict(id=i["id"], title=i.get("title", ""), status=i["status"],
+                           stage=GARDEN_STAGE[i["status"]], slot=s))
+    dropped = sum(1 for i in ideas if i.get("status") == "dropped")
+    return dict(slots=slots, plants=plants, more=len(live) - len(shown), compost=dropped,
+                heap=min(dropped, COMPOST_CAP))
+
+
+def check_garden():
+    """python tools/ideas.py --check: the garden's rules on a small sample (run in CI)."""
+    sample = [dict(id=n, title="idea %d" % n, status=s) for n, s in
+              [(1, "dropped"), (2, "new"), (3, "maybe"), (4, "next"), (5, "used"), (6, "dropped"), (7, "new")]]
+    g = garden(sample)
+    stage = {p["id"]: p["stage"] for p in g["plants"]}
+    assert stage == {2: "seed", 3: "pot", 4: "sprout", 5: "bloom", 7: "seed"}, stage
+    assert g["compost"] == 2 and g["heap"] == 2 and g["more"] == 0, g
+    spots = {p["id"]: p["slot"] for p in g["plants"]}
+    assert len(set(spots.values())) == len(spots), "two plants in one spot"
+    g2 = garden(sample + [dict(id=8, title="a new one", status="new")])
+    assert all(spots[p["id"]] == p["slot"] for p in g2["plants"] if p["id"] in spots), "a new idea moved a plant"
+    many = [dict(id=n, title="", status="new") for n in range(1, 31)] + [dict(id=99, status="dropped")] * 50
+    g3 = garden(many)
+    assert len(g3["plants"]) == GARDEN_SLOTS and g3["more"] == 30 - GARDEN_SLOTS, g3["more"]
+    assert min(p["id"] for p in g3["plants"]) == 30 - GARDEN_SLOTS + 1, "the newest ideas are the ones planted"
+    assert g3["heap"] == COMPOST_CAP and g3["compost"] == 50
+    assert garden([])["plants"] == [] and garden([], 0)["plants"] == []
+    print("ideas garden: ok")
+
+
 def main(argv):
+    if argv and argv[0] == "--check":
+        check_garden()
+        return
     if argv and argv[0] == "add":
         if len(argv) < 2:
             raise SystemExit('usage: make_video.py ideas add "Title" "In this town, ..." ["notes"]')

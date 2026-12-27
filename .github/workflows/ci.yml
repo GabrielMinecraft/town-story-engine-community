@@ -45,6 +45,9 @@ jobs:
       - name: Moves reference describes every verb and key (tools/moves.py --check)
         run: python tools/moves.py --check
 
+      - name: The Studio's idea garden rules (tools/ideas.py --check)
+        run: python tools/ideas.py --check
+
       - name: Starter notes are copied in (settings.seed_notes)
         run: |
           python -c "import settings, sys; made = settings.seed_notes(); print('seeded:', made); sys.exit(0 if 'video-ledger.md' in made else 1)"

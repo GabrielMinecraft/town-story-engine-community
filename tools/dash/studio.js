@@ -50,6 +50,7 @@ async function showStudio(){
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
               <li><b>The brass plates</b> along the corridor upstairs are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
               <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive and Growth), and the Machine room is in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
+              <li><b>The Idea garden</b>, after Upload, has a plant for every idea you keep: a seed when it's new, a seed in a pot for maybe, a sprout when it's up next and a bloom once it's made into a video (blooms stay). The compost heap holds the dropped ones. Hover a plant for its idea; click it to open it on the Ideas page.</li>
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
@@ -122,6 +123,9 @@ function startStudio(){
     lead:'Render lead', job:['Stage plan.json, then run check','Preview first, then the 1080x1920 final','Re-render only the beats that changed'], out:['plan.json','bounce/clips/<name>/']},
    {id:'copy', n:'Upload',   title:'Upload desk', x:196,y:332,w:180,h:144,row:2,fl:1, floor:'check', wall:'#55616e',
     lead:'Upload lead', job:['Thumbnail, title and description','Upload checklist and ledger status','You do the upload yourself'], out:['upload.json','thumbnail.jpg']},
+   // the idea garden (#58): a plant per idea you keep, from GET /api/ideas `garden` (ideas.garden()), on the ground floor
+   {id:'garden',n:'Garden',  title:'Idea garden', x:376,y:332,w:180,h:144,row:2,fl:1, floor:'green', wall:'#4f7a3a',
+    lead:'Gardener', job:['A plant for every idea you keep','Seeds grow as ideas go from new to next to used','Dropped ideas go on the compost heap'], out:['my-notes/ideas.json']},
    {id:'grow', n:'Growth',   title:'Growth desk', x:376,y:136,w:180,h:112,row:1,fl:0, floor:'check', wall:'#5f8f2e',
     lead:'Growth lead', job:['Titles that tell the truth','Watch what the numbers say','No clickbait'], out:['my-notes/video-ledger.md']},
    // this PC (GET /api/machine): the disk gauge, the server racks (faster lights while Blender renders) and one machine
@@ -139,7 +143,7 @@ function startStudio(){
   const FLOORS=[
     {n:'Upstairs',k:'U',cors:[126,258],last:2,lc:0,lift:{x:HALL_X,y:106},   // last 2: the plots are its next row; the lift is in the wall by your office
      plots:[{x:16,y:268,w:180,h:208},{x:196,y:268,w:180,h:208},{x:376,y:268,w:180,h:208}]},
-    {n:'Ground floor',k:'G',cors:CORS,last:2,lc:1,lift:{x:HALL_X,y:342},plots:[{x:376,y:332,w:180,h:144}]},
+    {n:'Ground floor',k:'G',cors:CORS,last:2,lc:1,lift:{x:HALL_X,y:342},plots:[]},
     {n:'Basement',k:'B',cors:[100],last:1,lc:0,lift:{x:HALL_X,y:120},
      plots:[{x:196,y:110,w:180,h:112},{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}]},
   ];
@@ -153,7 +157,7 @@ function startStudio(){
 
   /* ---------------- staff ---------------- */
   const TC={ceo:'#e0b040',gm:'#e8604c',legal:'#8a63d2',plan:'#3f8efc',script:'#3f8efc',rndv:'#20b39a',rndc:'#20b39a',
-            prod:'#f08a24',sound:'#f08a24',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57',
+            prod:'#f08a24',sound:'#f08a24',garden:'#58b85e',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57',
             mach:'#4f86b8'};
   const SUB='#c9c4b8';                                   // the agents' grey shirt: no team colour may match it
   // [name, role, agent]: a worker with an agent is one of our real subagents (.claude/agents/), named after it
@@ -177,6 +181,7 @@ function startStudio(){
    copy:[['Upload lead','Team lead'],['Thumbnail maker','Crew','publisher']],
    grow:[['Growth lead','Team lead'],['Title writer','Crew','publisher']],
    mach:[['Machine keeper','Team lead']],
+   garden:[['Gardener','Crew']],
   };
   const HAIR=['#2b1d14','#4a2f1d','#1c1c22','#6b4423','#a0522d','#3b2a20','#d8b26a'];
   const SKIN=['#f4cfae','#eebf98','#d9a27a','#f7d9bd','#c98d64'];
@@ -198,6 +203,7 @@ function startStudio(){
     if(r.id==='ceo') return [{x:r.dx,y:r.y+58,desk:{x:r.dx-11,y:r.y+38,w:22,big:1}}];
     if(r.id==='gm') return [{x:r.dx,y:r.y+58,desk:{x:r.dx-11,y:r.y+38,w:22,big:1}},{x:r.x+r.w-18,y:r.y+60,desk:null}];
     if(r.id==='arch') return [{x:r.dx,y:r.y+32,desk:null}];
+    if(r.id==='garden') return [{x:r.dx,y:r.y+126,desk:null}];           // on the path, by the compost
     if(r.id==='legal'){const cols=[r.x+24,r.dx,r.x+r.w-24];return cols.map(cx=>({x:cx,y:r.y+56,desk:{x:cx-9,y:r.y+38,w:18}}));}
     const s=[],wide=r.w>=160,pad=wide?32:28;
     const cols=[r.x+pad,r.x+r.w-pad],rows=r.h>=100?[r.y+50,r.y+88]:[r.y+54];
@@ -317,7 +323,7 @@ function startStudio(){
   }
 
   /* ---------------- our real data ---------------- */
-  let DATA={videos:[],home:{videos:[],ideas:[],idea_counts:{},ideas_total:0},ideas:[]};
+  let DATA={videos:[],home:{videos:[],ideas:[],idea_counts:{},ideas_total:0},ideas:[],garden:null};
   let RENDER={}, OFFLINE=false;
   const STAGE_ROOM={preprod:'plan',script:'script',voice:'sound',cast:'rvc',sets:'rndv',plan:'rvv',board:'rvv',final:'prod'};
   const STEPS=[['Ideas','meet'],['Pre-production','plan'],['Script','script'],['Voice','sound'],['Cast','rvc'],['Sets','rndv'],['Staging','rvv','plan'],['Storyboard','rvv','board'],['Final','prod','final'],['Upload','copy']];
@@ -480,6 +486,7 @@ function startStudio(){
     if(r.id==='meet'){const n=wallIdeas().length;bits.push(`${n} idea${n===1?'':'s'} on the wall`);}
     if(r.id==='legal'){const n=(DATA.home.videos||[]).reduce((a,v)=>a+v.items.length,0);bits.push(n?`${n} waiting on you`:'nothing waiting on you');}
     if(r.id==='prod'){const js=Object.entries(RENDER);if(js.length)bits.push(js.map(([n,p])=>`rendering ${n}: ${p.stalled?'stalled':renderPct(p)+'%'}`).join(', '));}
+    if(r.id==='garden'){const G=DATA.garden;bits.length=0;if(G)bits.push(`${G.plants.length+G.more} plant${G.plants.length+G.more===1?'':'s'}`,`${G.compost} on the compost`);}
     if(r.id==='mach'){const d=machDisk();bits.length=0;if(d)bits.push(`${gbText(d.free)} free on the disk`);if(machMissing().length)bits.push(machWords());}
     bits.push('room is '+STATUS_WORD[statusMap()[r.id]]);
     return bits.join(' · ');
@@ -511,6 +518,7 @@ function startStudio(){
     if(needs.length){s.add('ceo');s.add('legal');}
     if(needs.some(v=>v.items.some(i=>i.kind==='upload')))s.add('copy');
     if(allIdeas().some(i=>['next','new','maybe'].includes(i.status)))s.add('meet');
+    if(DATA.garden&&DATA.garden.plants.length)s.add('garden');
     if(Object.keys(RENDER).length||vs.some(v=>v.rendering)){s.add('prod');s.add('mach');}   // this PC is doing the work
     if(machAlarm()||machWarn())s.add('mach');
     if(healthAlarm()||studyFresh())s.add('study');
@@ -615,10 +623,19 @@ function startStudio(){
           This week is circled${sk.shipped_this_week?' and already has a video out':': nothing out yet'}. Streak now <b>${sk.current}</b> week${sk.current===1?'':'s'}, longest ${sk.longest}.
           Plan a break on <a href="#">Home</a>.</div></div>`;}
       if(team) extra+=`<div class="doing"><b>The team</b><div style="margin-top:6px">${team.length} real agent${team.length===1?'':'s'} in <code>.claude/agents/</code>, in grey shirts: ${team.map(a=>{const b=staff.find(p=>p.agent===a.name&&p.busy);return `${b?'<b>':''}${esc(a.name)}${b?'</b>':''} <span style="color:var(--dim)">(${esc(a.model||'?')}; ${esc(agentRooms(a.name).join(', ')||'no desk yet')}${b?`; <span style="color:var(--accent)">busy: ${esc(b.busy.what)}${b.busy.video?' for '+esc(b.busy.video):''}</span>`:''})</span>`;}).join(', ')}.${AGENTS.extra.length?` <b style="color:var(--warn)">No desk yet:</b> ${esc(AGENTS.extra.map(a=>a.name).join(', '))}; give them one in <code>STAFF_DEF</code> in <code>tools/dash/studio.js</code>.`:''}</div></div>`;
+    }else if(r.id==='garden'){
+      const G=DATA.garden,n=s=>G?G.plants.filter(p=>p.stage===s).length:0;
+      extra=G?`<div class="doing"><b>The beds</b><div style="margin-top:6px">A plant for every idea you keep, and it grows as the idea moves along:
+        ${n('seed')} seed${n('seed')===1?'':'s'} (new), ${n('pot')} in pots (maybe), ${n('sprout')} sprout${n('sprout')===1?'':'s'} (next) and ${n('bloom')} bloom${n('bloom')===1?'':'s'} (used for a video; they stay).
+        ${G.more?`${G.more} older one${G.more===1?' is':'s are'} on the "+${G.more}" sign. `:''}The compost heap holds the ${G.compost} dropped idea${G.compost===1?'':'s'}.
+        Hover a plant for its idea; click it to open it. <a href="#@ideas/all">Open the ideas page</a>.</div></div>`
+        :'<p class="role" style="margin:10px 0 0">No ideas yet. <a href="#@ideas/all">Open the ideas page</a>.</p>';
     }else if(r.id==='meet'){
       const ideas=wallIdeas(),c=DATA.home.idea_counts||{};
       rows=ideas.map(i=>`<a class="stu-vrow" href="#@ideas/all" data-stu-idea="${i.id}"><span class="ph">IDEA</span><div><b>#${i.id} ${esc(i.title)}</b><small>${esc(i.rule||ISTL[i.status]||i.status)}</small></div></a>`).join('');
       extra=`<p class="role" style="margin:10px 0 0">${c.next||0} next &middot; ${c.new||0} new &middot; ${c.maybe||0} maybe &middot; ${DATA.home.ideas_total||0} in all. <a href="#@ideas/all">Open the ideas page</a>.</p>`;
+      const np=newestPitch();
+      if(np) extra+=`<div class="doing"><b>Newest pitch</b> (pinned by the whiteboard)<div style="margin-top:6px"><a href="#@ideas/all" data-stu-idea="${np.id}">#${np.id} ${esc(np.title)}</a> <span style="color:var(--dim)">(${esc(np.status)}${np.created?', saved '+esc(np.created):''})</span></div></div>`;
       const ch=gameOn()&&WALLS.challenges, cc=ch&&ch.current;
       if(cc) extra+=`<div class="doing"><b>Challenge board</b><div style="margin-top:6px">This week (${esc(cc.level)}): <b>${esc(cc.text)}</b>${cc.done?` &#10003; done with ${esc(cc.video)}`:''}. ${esc(cc.how)}</div>
         ${(ch.history||[]).filter(h=>h.done).length?`<div style="margin-top:6px;color:var(--dim)">Filed: ${(ch.history||[]).filter(h=>h.done).slice(-5).map(h=>`${esc(h.week)} ${esc(h.text)}`).join('; ')}.</div>`:''}
@@ -1080,7 +1097,7 @@ function startStudio(){
       const [vs,h,id]=await Promise.all([vr.json(),hr.json(),ir.json()]);
       if(!Array.isArray(vs)||!h||!Array.isArray(h.videos)) throw new Error('bad data');
       DATA={videos:vs,home:{videos:h.videos,ideas:Array.isArray(h.ideas)?h.ideas:[],idea_counts:h.idea_counts||{},ideas_total:h.ideas_total||0},
-            ideas:Array.isArray(id&&id.ideas)?id.ideas:[]};
+            ideas:Array.isArray(id&&id.ideas)?id.ideas:[],garden:id&&id.garden&&Array.isArray(id.garden.plants)?id.garden:null};
     }catch(e){ok=false;}
     if(ok) await loadProgress();
     loading=false;
@@ -1143,9 +1160,11 @@ function startStudio(){
   }
   function spotIn(r,k){
     if(r.id==='meet'){
-      if(k===0) return {x:r.dx,y:r.y+30};
-      const j=k-1,cols=11;
-      return {x:r.x+12+(j%cols)*((r.w-24)/(cols-1)),y:r.y+44+Math.floor(j/cols)*14};
+      if(k===0) return {x:r.dx,y:r.y+46};             // below the whiteboard, not in front of it
+      // around the pitch table: the row just behind it fills first, then the two in front, then one more behind
+      // (only for the all-hands); all below the top wall, so its boards stay clear to hover
+      const j=k-1,cols=11,row=Math.floor(j/cols),ys=[64,98,110,52];
+      return {x:r.x+12+(j%cols)*((r.w-24)/(cols-1)),y:r.y+ys[row%4]+(row>=4?6:0)};
     }
     if(r.id==='study'){                            // around the meeting table: 5 behind it, 5 in front, one at each end
       const j=k%12;
@@ -1701,6 +1720,7 @@ function startStudio(){
     }
     if(r.id==='prod') renderFloor(r);
     if(r.id==='mach') machineRoom(r);
+    if(r.id==='garden') gardenRoom(r);
     if(r.id==='gm'&&gameOn()) streakCalendar(r);
     roomProps(r);
     LOOKS[r.fl].identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
@@ -1711,7 +1731,7 @@ function startStudio(){
    * findClipSpot keeps video characters away from them.
    */
   const PROP_SPOTS={
-    sound:[{x:-40,y:88}],rvc:[{x:100,y:100}],rndv:[{x:-30,y:92}],rndc:[{x:-26,y:92}],rvv:[{x:-30,y:94}],
+    sound:[{x:-40,y:88}],meet:[{x:40,y:78},{x:67,y:78},{x:94,y:78}],rvc:[{x:100,y:100}],rndv:[{x:-30,y:92}],rndc:[{x:-26,y:92}],rvv:[{x:-30,y:94}],
     copy:[{x:90,y:98}],grow:[{x:35,y:98},{x:112,y:90}],
     ceo:[{x:32,y:96},{x:-24,y:96}],gm:[{x:37,y:92},{x:-20,y:98}],legal:[{x:30,y:94},{x:-20,y:98}],
     study:[{x:122,y:74},{x:34,y:98},{x:52,y:58}],arch:[{x:26,y:92},{x:-26,y:92},{x:64,y:104}],
@@ -1741,7 +1761,16 @@ function startStudio(){
       }
       P(x+6,y+56,5,1,'#3a2f28');P(x+8,y+57,1,20,'#3a2f28');P(x+5,y+77,7,2,'#3a2f28');P(x+5,y+51,7,5,'#ffd23f');P(x+6,y+52,5,3,'#fff3b0');
     }
-    if(r.id==='meet') rug(x+30,y+40,75,36,'#c9a36a');
+    if(r.id==='meet'){                              // the rug in the middle, and the pitch table on it
+      rug(x+20,y+58,95,48,'#c9a36a');
+      const tx=x+32,ty=y+70;
+      P(tx+2,ty+16,68,2,'rgba(0,0,0,.2)');P(tx,ty,72,16,'#6b4320');P(tx+1,ty+1,70,2,'#8b5a2b');
+      P(tx+3,ty+16,2,3,'#4a2f1d');P(tx+67,ty+16,2,3,'#4a2f1d');
+      P(tx+6,ty+5,9,7,'#fbf8f0');P(tx+8,ty+7,5,1,'#9aa3ad');P(tx+8,ty+9,4,1,'#9aa3ad');          // a script
+      P(tx+20,ty+6,5,5,'#ffe27a');P(tx+27,ty+4,5,5,'#7fd0ff');P(tx+24,ty+10,5,5,'#d8a7ff');       // sticky notes
+      P(tx+40,ty+4,14,9,'#2b2f36');P(tx+41,ty+5,12,6,lit?'#3f8efc':'#1a1f27');P(tx+39,ty+12,16,2,'#59616e');   // a laptop
+      P(tx+60,ty+6,4,5,'#f3ede0');P(tx+64,ty+7,1,2,'#f3ede0');P(tx+61,ty+5,2,1,'#5a3a22');      // a mug
+    }
     if(r.id==='plan'){
       P(x+50,y+10,58,12,'#5c4632');P(x+51,y+11,56,10,'#c9a36a');
       const cards=[[x+53,y+12],[x+60,y+15],[x+67,y+12],[x+74,y+16],[x+81,y+12],[x+88,y+15],[x+95,y+12],[x+101,y+16]];
@@ -1887,9 +1916,49 @@ function startStudio(){
       P(cx+14,cy-14,8,5,'#2b2f36');P(cx+20,cy-13,3,3,'#3f8efc');P(cx+17,cy-9,1,9,'#59616e');P(cx+14,cy,8,1,'#59616e');
     }
   }
+  // The idea garden (#58): two raised beds of 3 x 4 either side of a path from the door, a plant in each idea's spot
+  // (slot 0-11 the left bed, 12-23 the right, from ideas.garden()), the compost heap for the dropped ones and a
+  // "+N" sign for the older ideas that don't fit. Plants are hit-tested from gardenRects.
+  let gardenRects=[];
+  const gardenSpot=(r,s)=>{const b=s<12?0:1,k=s%12;return {x:r.x+(b?112:20)+(k%3)*24,y:r.y+40+Math.floor(k/3)*22};};
+  const BLOOMS=['#e8604c','#ffcf5a','#d8a7ff','#ff9a76','#7fd0ff','#f3ede0'];
+  function plantArt(p,x,y){
+    const soil='#6b4a2e',leaf='#58b85e',dk='#3f9a4a',sw=REDUCED?0:Math.round(Math.sin(T*1.3+p.id)*.6);
+    if(p.stage==='pot'){P(x-4,y-6,9,1,'#cf7c4c');P(x-3,y-5,7,5,'#b5653a');P(x-2,y-5,5,1,soil);P(x,y-6,1,1,'#8a6a3a');return;}
+    P(x-4,y-2,9,2,soil);P(x-3,y-3,7,1,'#7d5836');
+    if(p.stage==='seed'){P(x,y-4,1,1,'#c9a36a');return;}
+    const h=p.stage==='sprout'?5:9;
+    P(x+sw,y-2-h,1,h,dk);
+    P(x-2+sw,y-5,2,1,leaf);P(x+1+sw,y-6,2,1,leaf);
+    if(p.stage==='sprout'){P(x-1+sw,y-8,1,1,leaf);P(x+1+sw,y-8,1,1,leaf);return;}
+    P(x-3+sw,y-8,3,1,leaf);P(x+1+sw,y-9,3,1,leaf);
+    const c=BLOOMS[p.id%BLOOMS.length],fx=x+sw,fy=y-13;              // the bloom
+    P(fx-1,fy-2,3,1,c);P(fx-2,fy-1,5,3,c);P(fx-1,fy+2,3,1,c);P(fx,fy,1,1,'#ffd23f');P(fx-1,fy-1,1,1,light(c,.35));
+  }
+  function gardenRoom(r){
+    const {x,y,w,h}=r,G=DATA.garden;gardenRects=[];
+    P(r.dx-9,y+8,18,h-12,'#c9b48a');                                          // the path from the door
+    for(let j=y+12;j<y+h-6;j+=7)P(r.dx-6+((j*5)%7),j,4,2,'#b39d72');
+    [x+8,x+100].forEach(bx=>{P(bx,y+24,72,94,'#7a5a3a');P(bx+2,y+26,68,90,'#5a3d26');           // the raised beds
+      for(let j=0;j<4;j++)P(bx+3,y+38+j*22,66,2,'#4a301c');});
+    P(x+w-66,y+12,10,8,'#59616e');P(x+w-65,y+11,8,2,'#8b95a5');P(x+w-56,y+14,4,1,'#59616e');  // a watering can
+    for(let i=0;i<3;i++){P(x+w-40+i*8,y+8,2,14,'#8b5a2b');P(x+w-41+i*8,y+20,4,2,'#59616e');}  // tools on the wall
+    if(!G) return;
+    G.plants.forEach(p=>{const s=gardenSpot(r,p.slot);plantArt(p,s.x,s.y);gardenRects.push({x:s.x-7,y:s.y-17,w:14,h:19,i:p});});
+    const cx=x+10,cy=y+h-24,n=G.heap;                                        // the compost bin, fuller with more dropped ideas
+    P(cx,cy,40,20,'#6b4320');P(cx+2,cy+2,36,17,'#3a2a1c');
+    const fill=Math.round(15*n/40);
+    if(fill){P(cx+2,cy+19-fill,36,fill,'#5a4026');for(let i=0;i<Math.min(n,40);i++)P(cx+3+((i*13)%33),cy+18-((i*7)%Math.max(1,fill)),2,1,['#8a6a3a','#6f9a3a','#c98a52','#4a301c'][i%4]);}
+    for(let i=0;i<4;i++)P(cx+i*13,cy,2,20,'#8b5a2b');
+    gardenRects.push({x:cx,y:cy,w:40,h:20,i:{id:'heap',heap:true}});
+    if(G.more){const sx=x+w-30,sy=y+h-24;                                     // "+N" sign for the older ideas
+      P(sx+9,sy+8,2,12,'#6b4320');P(sx,sy,20,9,'#c9975a');P(sx,sy,20,1,'#e3b878');
+      P(sx+2,sy+4,3,1,'#3a2f28');P(sx+3,sy+3,1,3,'#3a2f28');digits(Math.min(99,G.more),sx+6,sy+2,'#3a2f28');
+      gardenRects.push({x:sx,y:sy,w:20,h:20,i:{id:'more',more:G.more}});}
+  }
   // The Ideas room's top wall, around the whiteboard, has three boards that all use real data.
   // On the left, "made it" photos of the latest uploads, with their real thumbnails.
-  // On the right, a scoreboard of how many ideas are next, new, maybe and used, and a wall calendar.
+  // On the right, the newest pitch pinned up (the counts live in the Idea garden now), and a wall calendar.
   const thumbCache=new Map();
   function thumbImg(src){
     if(!src) return null;
@@ -1897,6 +1966,10 @@ function startStudio(){
     if(!im){im=new Image();im.src=src;thumbCache.set(src,im);}
     return im.complete&&im.naturalWidth?im:null;
   }
+  const PITCH_PIN={next:'#ffcf5a',new:'#7fd0ff',maybe:'#d8a7ff',used:'#8bc34a',dropped:'#8a8270'};
+  let pitchRect=null;
+  const newestPitch=()=>allIdeas().reduce((a,i)=>!a||i.id>a.id?i:a,null);
+  const pitchFresh=i=>{const d=Date.parse(i.created||'');return !isNaN(d)&&Date.now()-d<3*864e5;};
   function ideaWalls(r){
     const {x,y}=r;
     // pinned photos of the 3 latest uploads; a plain coloured photo until (or unless) the thumbnail loads
@@ -1909,15 +1982,19 @@ function startStudio(){
       else{P(px+1,py+1,7,5,CLIP_SHIRTS[h%CLIP_SHIRTS.length]);P(px+1,py+6,7,3,'#8bc34a');}
       P(px+4,py-1,2,2,'#e8604c');
     });
-    // the idea scoreboard: one bar per status, scaled to the biggest
-    const c=DATA.home.idea_counts||{},bars=[['next','#ffcf5a'],['new','#7fd0ff'],['maybe','#d8a7ff'],['used','#8bc34a']];
-    const top=Math.max(1,...bars.map(([k])=>c[k]||0)),sx=r.dx+27,sy=y+13;
-    P(sx,sy,22,16,'#5c4632');P(sx+1,sy+1,20,14,'#2f3a33');
-    bars.forEach(([k,col],i)=>{
-      const n=c[k]||0,bh=n?Math.max(1,Math.round(11*n/top)):0;
-      P(sx+3+i*5,sy+13,3,1,'#4f5d54');
-      if(bh) P(sx+3+i*5,sy+13-bh,3,bh,col);
-    });
+    // the newest pitch: the idea saved last, on a little corkboard, its pin in its status colour, a star while it's
+    // under 3 days old; hover or click it like the sticky notes (pitchRect)
+    const sx=r.dx+27,sy=y+13,np=newestPitch();
+    P(sx,sy,22,16,'#5c4632');P(sx+1,sy+1,20,14,'#c9975a');
+    pitchRect=null;
+    if(np){
+      const hh=hashStr(np.title||''),w1=6+hh%7,w2=4+(hh>>3)%9;
+      P(sx+4,sy+4,15,10,'rgba(0,0,0,.2)');P(sx+3,sy+3,15,10,'#fbf8f0');
+      P(sx+5,sy+6,w1,1,'#3f8efc');P(sx+5,sy+8,Math.min(11,w2),1,'#9aa3ad');P(sx+5,sy+10,Math.min(11,w1+2),1,'#9aa3ad');
+      P(sx+10,sy+2,2,2,PITCH_PIN[np.status]||'#e8604c');
+      if(pitchFresh(np)){P(sx+17,sy+1,3,1,'#ffd23f');P(sx+18,sy,1,3,'#ffd23f');}
+      pitchRect={x:sx,y:sy,w:22,h:16,i:np};
+    }
     // this month's calendar with today ringed in red
     const d=new Date(),first=new Date(d.getFullYear(),d.getMonth(),1).getDay(),days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
     const kx=r.x+r.w-17,ky=y+13;
@@ -2456,6 +2533,8 @@ function startStudio(){
       return {kind:'lift',to:up?VIEW-1:VIEW+1};
     }
     if(VIEW===GF) for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
+    if(VIEW===GF&&pitchRect){const n=pitchRect;if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i,pitch:true};}
+    if(VIEW===GF) for(const n of gardenRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'plant',i:n.i};
     if(VIEW===OF){const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};}
     for(const w of LOOKS[VIEW].rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
     const r=roomAt(x,y);
@@ -2464,7 +2543,11 @@ function startStudio(){
   const roomAt=(x,y)=>ROOMS.find(r=>onView(r)&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
   function tipHtml(h){
     if(h.kind==='clip'){const v=h.p.v||{};return `<b>${esc(v.title||h.p.name)}</b><span>${esc(h.p.name)} &middot; ${esc(stageLabel(v))} &middot; ${esc(RM[h.p.room].title)}</span><span class="hint">Click to approve, check or render it here</span>`;}
-    if(h.kind==='idea'){const i=h.i;return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}
+    if(h.kind==='plant'){const i=h.i,G=DATA.garden||{};
+      if(i.heap) return `<b>The compost heap</b><span>${G.compost||0} dropped idea${G.compost===1?'':'s'}, kept so they aren't pitched again</span><span class="hint">Click to open the Ideas page</span>`;
+      if(i.more) return `<b>${i.more} more idea${i.more===1?'':'s'}</b><span>Older ones that don't fit in the beds</span><span class="hint">Click to open the Ideas page</span>`;
+      return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(PLANT_WORD[i.stage]||i.stage)}</span><span class="hint">Click to open it on the Ideas page</span>`;}
+    if(h.kind==='idea'){const i=h.i;return `${h.pitch?'<span>The newest pitch'+(i.created?' &middot; saved '+esc(i.created):'')+'</span>':''}<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}
     if(h.kind==='person'){const p=h.p,t=(!p.isClip&&p.real)?staffTarget(p):null;
       return `<b>${esc(p.name)}</b>${p.agent?`<span>${esc(agentLine(p))}</span>`:''}<span>${esc(p.real||p.doing||p.role)}</span><span class="hint">${t?'Click to deal with what is waiting on you':'Click for their job'}</span>`;}
     if(h.kind==='desk') return `<b>${esc(h.p.name)}'s desk</b><span>${esc(deskLine(h.p))}</span><span class="hint">Night shift</span>`;
@@ -2475,6 +2558,7 @@ function startStudio(){
       return `<b>The lift: ${up?'up':'down'}</b><span>${esc(floorLine(h.to))}</span><span class="hint">Click to go ${up?'':'down '}${esc(to)} (Page ${up?'Up':'Down'})${VIEW>0&&VIEW<FLOORS.length-1?`. Its top half goes up, its bottom half down`:''}</span>`;}
     return '';
   }
+  const PLANT_WORD={seed:'A seed: a new idea',pot:'A seed in a pot: maybe, not picked yet',sprout:'A sprout: up next',bloom:'In bloom: made into a video'};
   const deskLine=p=>`${p.agent?'Agent':p.crew&&p.crew.role||p.role} in ${RM[p.room].title}. Gone home for the night, back about ${hhmm(backAt(p))}.`;
   function hideTip(){tipKey='';tipHit=null;tipDesk=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
   function showTip(h,e){
@@ -2512,6 +2596,7 @@ function startStudio(){
       openActions(h.p.name);return;
     }
     if(h.kind==='idea'){S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
+    if(h.kind==='plant'){if(typeof h.i.id==='number')S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
     if(h.kind==='lift'){setView(h.to);return;}
     if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
