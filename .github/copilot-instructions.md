@@ -63,8 +63,11 @@ There is no unit-test suite. Validate changes with `python setup_check.py`, then
   Reword a commit into this style only while it is unpushed; never rewrite pushed history without the user's OK.
 - Only commit when the user says so: finishing a task is not permission. Leave the changes uncommitted and say
   they're ready. Never push unless asked.
-- Changes reach `main` through a pull request: push a branch, open a PR (`Closes #N`), merge once `checks` passes,
-  with a merge commit (not squash: CREDITS lists commit hashes). No direct pushes to `main` unless the user asks.
+- Commit straight to `main`. When asked to push: `git pull --ff-only` (or `git pull --rebase` if it can't
+  fast-forward; it only moves unpushed commits), then `git push`; `Closes #N` closes the issue once it's on `main`.
+  Watch the `checks` run the push starts and fix a failure with a follow-up commit, never a force-push. A branch and a
+  pull request only for a big or risky change or when the user asks: merge it once `checks` passes, with a merge commit
+  (not squash: CREDITS lists commit hashes).
 - A user-provided script is used word for word. Original characters/stories only; kid-safe cartoon peril.
 - House style: the rule is visible and something big moves in the first second; every place/object/action a line names
   is on screen; no shot over 3 s; no back-of-head shots; `check` must pass.

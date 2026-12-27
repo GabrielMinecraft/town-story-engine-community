@@ -188,9 +188,11 @@ in double quotes, so use single quotes there.)
 Then confirm with `git log --format=%s -3` and `git status -sb`, and tell the user what you committed, how you split
 it, and that nothing is pushed.
 
-**Commit on a branch, not on `main`.** Changes reach `main` through a pull request (CLAUDE.md, "Commits"),
-so if you're on `main`, first `git switch -c feat/<short-name>` (or `fix/`, `docs/`) and commit there. When the user
-asks to push: push the branch, `gh pr create`, wait for `checks`, merge with `gh pr merge --merge --delete-branch`.
+**Commit on `main`** (CLAUDE.md, "Commits"): no branch or pull request unless the change is big or risky, or the
+user asks for one. When the user asks to push: `git pull --ff-only` (or `git pull --rebase` if it can't fast-forward:
+it only moves your unpushed commits), `git push`, then watch the `checks` run it starts (`gh run list --branch main
+--limit 1`, `gh run watch <id>`) and say how it went. A failure gets a follow-up fix commit, never a force-push. With a
+branch: push it, `gh pr create`, wait for `checks`, merge with `gh pr merge --merge --delete-branch`.
 
 ## 5. Rewording and fixing up
 

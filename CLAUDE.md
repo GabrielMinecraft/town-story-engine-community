@@ -92,11 +92,14 @@ when they apply: `BREAKING CHANGE: ...` (plus `!` after the type) and `Closes #N
 issues. Layout, pairs and rules: `.github/copilot-instructions.md` ("Commit messages"). **Only commit when the
 user says so** (finishing a task is not permission; leave the changes uncommitted and say they're ready). Reword
 commits into this style whenever they're still unpushed (check `git status -sb` right before: another session may
-have pushed); never rewrite pushed history (force-push) without asking. Don't push unless asked. **Changes go
-through a pull request** (`main` requires one and a passing `checks` run): when asked to push, commit on a branch
-(`feat/...`, `fix/...`), push it, `gh pr create` with `Closes #N` for its issue, wait for `checks` to pass, then
-merge with a merge commit (`gh pr merge --merge --delete-branch`; not squash, so the hashes in CREDITS stay
-valid) and switch back to an up-to-date `main`. Never push straight to `main` unless the user asks for that.
+have pushed); never rewrite pushed history (force-push) without asking. Don't push unless asked. **Commit straight
+to `main`**: when asked to push, `git pull --ff-only` first (if it can't fast-forward, `git pull --rebase`, which only
+moves your unpushed commits), then `git push`. `Closes #N` in a commit closes that issue once it's on `main`. CI runs
+on every push to `main`: watch it (`gh run list --branch main --limit 1`, then `gh run watch <id>`) and tell the user;
+if `checks` fails, fix it with a follow-up commit, never by rewriting what's pushed. Use a branch and a pull request
+only for a big or risky change, or when the user asks for one: push the branch (`feat/...`, `fix/...`), `gh pr create`
+with `Closes #N`, wait for `checks`, merge with a merge commit (`gh pr merge --merge --delete-branch`; not squash, so
+the hashes in CREDITS stay valid) and switch back to an up-to-date `main`.
 
 ## Keep the ledger
 
