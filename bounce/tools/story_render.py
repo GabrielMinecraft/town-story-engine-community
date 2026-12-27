@@ -17,7 +17,6 @@ import argparse
 import glob
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -134,7 +133,7 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     if len(src) > f1 - f0:
         print("segment %d has %d frames, expected %d (the extra are left out)" % (i, len(src), f1 - f0))
     for k, s in enumerate(src[: f1 - f0]):
-        pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1))))
+        pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1)), f0 + k + 1))
     bake = json.load(open(os.path.join(clip, "segs", str(i), "bake.json")))
     base = f0 / FPS
     fx, bed = foley.segment(bake, base, set_name, prev_set, pops=bool(prop_pops))
@@ -171,17 +170,13 @@ if grade_name != "none":
     import grade
     if grade_name not in grade.PRESETS:
         sys.exit('plan.json "grade" must be "none" or one of %s, not %r' % (", ".join(sorted(grade.PRESETS)), grade_name))
-    grade.grade_files(pairs, grade_name)
-else:
-    for s, d in pairs:
-        shutil.copyfile(s, d)
-_lap("join + grade")
 # smooth scene changes (ypv6wbr4mt-a11y's fork): beat "fade_out": 0.9 = its last 0.9 s sinks to black; "fade_in": 0.6
 # = up from black over its first 0.6 s, or [0.4, 0.6] = black for 0.4 s, then up over 0.6 s. Captions stay bright.
+# Worked out here as each frame's brightness (fade_u); post.finish_frames applies it after the colour grade.
 _beats = (json.load(open(_pp, encoding="utf8")).get("beats") or []) if os.path.exists(_pp) else []
 fade_ends = []                                       # whole-video seconds where a fade_out reaches black
+fade_u = {}                                          # frame number -> brightness 0..1, only the frames that fade
 if len(_beats) == len(story.SEGMENTS) and any(bt.get("fade_out") or bt.get("fade_in") for bt in _beats):
-    from PIL import Image as _Im
     for i, bt in enumerate(_beats):
         fo_, fi_ = bt.get("fade_out") or 0, bt.get("fade_in") or 0
         if not (fo_ or fi_):
@@ -200,11 +195,8 @@ if len(_beats) == len(story.SEGMENTS) and any(bt.get("fade_out") or bt.get("fade
                 u = min(u, max(0.0, ((f - f0) / FPS - a_) / d_) if d_ else (1.0 if (f - f0) / FPS >= a_ else 0.0))
             if fo_:
                 u = min(u, max(0.0, (f1 - 1 - f) / (fo_ * FPS)))
-            p_ = os.path.join(fdir, "%04d.png" % (f + 1))
-            if u < 1.0 and os.path.exists(p_):
-                u = u * u * (3 - 2 * u)
-                _Im.open(p_).convert("RGB").point(lambda v, u=u: int(v * u + 0.5)).save(p_, compress_level=1)
-_lap("fades")
+            if u < 1.0:
+                fade_u[f + 1] = u * u * (3 - 2 * u)
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
@@ -269,15 +261,6 @@ if hook:
     hook = dict(t0=0.0, t1=min(until, tm["duration"]), text=text_, color=hook.get("color"))
 data = dict(fps=FPS, captions=caps, effects=[], screen_signs=screen_signs, watermark=str(mark or "").strip(),
             caption_y=cap_y, hook=hook or None, **({"caption_color": cap_color} if cap_color else {}))
-# the graded frames before captions -> clean.mp4 (no sound): tools/thumbnail.py grabs caption-free frames from it
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", os.path.join(fdir, "%04d.png"),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "fast",
-                os.path.join(clip, "clean.mp4")], check=True)
-_lap("clean.mp4")
-post.captions(fdir, data)
-_lap("captions")
-
-# ------------------------------------------------------------------ 4. audio + encode
 music_db = args.music_db or plan_cfg.get("music_db")      # "off" / 100+ = no music (idea from anthonyFalter's fork)
 if music_db is None:
     sys.path.insert(0, ROOT)
@@ -288,11 +271,29 @@ if loudness is None:
     sys.path.insert(0, ROOT)
     import settings                                        # noqa: E402
     loudness = settings.load().get("loudness", "standard")
-subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
-               check=True, env=dict(os.environ, MUSIC_DB=str(music_db), LOUDNESS=str(loudness)))
-_lap("sound mix")
-post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
+# the sound mix needs only sfx.json, amb.json, dips.json and the voice, so it runs while the frames are finished
+# (idea from limyuzhevic's Vic-engine)
+mixer = subprocess.Popen([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]],
+                         cwd=clip, env=dict(os.environ, MUSIC_DB=str(music_db), LOUDNESS=str(loudness)))
+_lap("get ready")
+
+# one pass per frame (post.finish_frames): colour grade -> the beats' fades -> clean.mp4 (the graded frames before the
+# captions, no sound: tools/thumbnail.py grabs caption-free frames from it) -> captions -> frames/NNNN.png + the
+# frame's contact-sheet tile. The same pictures as doing each of these over every frame in turn.
+try:
+    tiles = post.finish_frames(pairs, FPS, data, None if grade_name == "none" else grade_name, fade_u,
+                               os.path.join(clip, "clean.mp4"), tile_w=120)
+except BaseException:
+    mixer.kill()
+    raise
+_lap("grade + captions")
+post.write_sheets([tiles[n] for n in sorted(tiles)], clip, FPS * 3, cols=8)
 _lap("contact sheets")
+
+# ------------------------------------------------------------------ 4. audio + encode
+if mixer.wait() != 0:
+    sys.exit("the sound mix failed (audio_tools/mix.py): see its message above")
+_lap("wait for the mix")
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)
 _lap("encode")
