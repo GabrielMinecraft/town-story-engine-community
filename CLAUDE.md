@@ -204,7 +204,8 @@ they can play the voice there, page through the storyboard sheets, review beat b
 problems, play from that beat), and **approve the stop or leave notes** (whole video or per beat). While a
 `preview`/`final` runs, the video's page shows live render progress (read from the frame files), so you can tell the
 user to watch it there. The Assets page shows which videos use each set, character, prop, creature and sound (from
-the `plan.json` files on disk), and can filter to what's unused; faces and poses are on the Moves page (used by name
+the `plan.json` files on disk), and can filter to what's unused; a character's `crowd` ("shared" from `crowd.py`,
+"mine" from settings.json `crowd_extras`, as Settings > Crowd shows them) puts a crowd tag on its card; faces and poses are on the Moves page (used by name
 in a plan, with the line to copy; a pose's pictures redraw from its card), and Assets' old faces / poses links go
 there. Assets > Characters > **New character** is a form for `new_character.py` (`POST /api/character`: every field checked, then the pictures drawn like Redraw; "Variant of" = `--variant-of`, always the base character, so a variant of `dad_rain` is dad's).
 

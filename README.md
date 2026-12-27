@@ -131,7 +131,8 @@ straight to any video.
 
 - **Assets** has every character, set, model, prop, creature, pose, face, sound and music track, and shows which videos
   use each one. Sets have a **3D** button so you can look around them. Assets > Characters > **New character** is a
-  form for making a new character.
+  form for making a new character, and a **crowd** tag marks the characters who walk by in the background (click it for
+  Settings > Crowd).
 - **Moves** lists everything a beat can ask a character to do, each with a real line from your videos.
 - **Notes** collects what staging has taught so far, what worked on the channel, and what's planned next. **Edit**
   changes a notes file right there; the old copy is kept in `my-notes/.backups/`.

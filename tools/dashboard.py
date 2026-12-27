@@ -805,6 +805,13 @@ def assets():
             a["used"] = idx[kind].get(a["name"], [])
     for a in sounds:
         a["used"] = sound_used(idx, a["name"])
+    try:                                           # in the background crowd? shared (crowd.py) or yours (Settings > Crowd)
+        shared = crowd_shared()
+        mine = set(crowd_payload(ST.load())[1].split(",")) - {""}
+    except Exception:                              # noqa: BLE001  (a broken crowd list mustn't break the Assets page)
+        shared, mine = set(), set()
+    for a in chars:
+        a["crowd"] = "shared" if a["name"] in shared else "mine" if a["name"] in mine else None
     ms = model_sets()
     for a in models:                     # used through the sets that place them, plus plan props with an "id"
         a["in_sets"] = ms.get(a["id"], [])
