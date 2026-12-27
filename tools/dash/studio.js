@@ -785,11 +785,12 @@ function startStudio(){
       });
     }
     if(vids.length){
-      h+='<div class="stu-mob-h">All videos</div>';
+      h+=`<details class="stu-mob-all"${S.stuMobAllOpen?' open':''}><summary class="stu-mob-h">All videos <span class="n">${vids.length}</span></summary>`;
       vids.forEach(v=>{
         const r=RM[roomOf(v)]||RM.arch;
         h+=`<a class="stu-mob-row" href="#${esc(v.name)}"><span>${esc(v.title||v.name)}</span><small>${esc(r.n)}${v.uploaded?' &middot; uploaded':v.rendering?' &middot; rendering':''}</small></a>`;
       });
+      h+='</details>';
     }
     if(ideas.length){
       h+='<div class="stu-mob-h">Ideas up next</div>';
@@ -797,6 +798,7 @@ function startStudio(){
     }
     if(!h) h='<p class="note" style="margin:8px 2px">Nothing in the works right now.</p>';
     box.innerHTML=h;
+    const all=box.querySelector('.stu-mob-all'); if(all) all.ontoggle=()=>{S.stuMobAllOpen=all.open;};
     box.querySelectorAll('[data-stu-mob-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuMobIdea;location.hash='#@ideas/all';});
     wireActLinks(box);
   }
@@ -2210,8 +2212,8 @@ function startStudio(){
     const b=cv.getBoundingClientRect();
     return [CAM.x+(e.clientX-b.left)/(b.width||1)*W/CAM.z,CAM.y+(e.clientY-b.top)/(b.height||1)*H/CAM.z];
   }
-  function hitTest(x,y){
-    let best=null,bd=11;
+  function hitTest(x,y,reach=11){      // reach: how near (office pixels) a person must be; bigger for fingers
+    let best=null,bd=reach;
     clips.forEach(p=>{const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'clip',p};}});
     if(best) return best;
     staff.forEach(p=>{if(p.home)return;const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'person',p};}});
@@ -2253,9 +2255,17 @@ function startStudio(){
     tipHit=h&&h.p&&h.kind!=='desk'?h.p:null; tipDesk=h&&h.kind==='desk'?h:null; showTip(h,e);
     const hc=h&&h.kind==='credit'?h.c:null; if(hc!==hoverCredit){hoverCredit=hc;if(paused)draw();}
   }
+  // On a phone the whole office is a few hundred pixels wide and the people are specks, so the first tap
+  // zooms into the room under your finger; taps after that hit the (now big) people as usual.
+  const smallOffice=()=>(cv.getBoundingClientRect().width||W)<700;
   function onCanvasClick(e){
     if(OFFLINE) return;
-    const [x,y]=evPos(e),h=hitTest(x,y);
+    const [x,y]=evPos(e);
+    if(smallOffice()&&!zoomed()){
+      const r=ROOMS.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
+      if(r){hideTip();closeActions();sel=null;selRoom=r;showRoom(r);zoomTo(r);if(paused)draw();return;}
+    }
+    const h=hitTest(x,y,smallOffice()?Math.max(11,18*W/((cv.getBoundingClientRect().width||W)*CAM.z)):11);
     if(!h){if(zoomed()){zoomOut();if(paused)draw();}return;}        // a click in a corridor zooms back out
     hideTip();
     if(h.kind==='clip'){
