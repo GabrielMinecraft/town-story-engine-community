@@ -301,14 +301,16 @@ function startStudio(){
   const STU_ICON={stalled:'alert',render:'spin',notes:'pencil',approve:'check',check:'alert',timing:'alert',upload:'upload'};
   const RULES=[
    '<b>Hook first:</b> the rule is visible and something big moves in the first second.',
-   '<b>Every line plays where it says.</b> A place that is not built yet gets a real set, not a flat baseplate.',
+   '<b>Every line plays where it says,</b> with extras in the background and no shot over 3 s. A place that is not built yet gets a real set, not a flat baseplate.',
+   '<b>Roblox models first:</b> dress a set with saved or free Roblox models; build a prop by hand only when nothing fits.',
    '<b>The picture shows what the line says</b> &mdash; every object, place and action.',
    '<b>Nothing blocked, overlapping, tiny or seen from the back of the head.</b> <code>check</code> reports all of it.',
    '<b>Story first:</b> write the best script, then build the sets and characters it needs.',
-   '<b>Short and bouncy:</b> 40&ndash;150 s, one-word captions, a cut every second or two.',
-   '<b>Your OK at every stop,</b> and every note gets fixed and marked done.',
+   '<b>Your script stays yours:</b> a script you bring is used word for word unless you ask for changes.',
+   '<b>Short and bouncy:</b> 30&ndash;150 s, one-word captions, a cut every second or two.',
+   '<b>Your OK at every stop,</b> and every note gets fixed and marked done. Only you can hear the voice and music.',
    '<b>No repeats:</b> ideas are checked against the ledger and the other ideas.',
-   '<b>Never rewrite pushed history,</b> and ask before anything outward-facing.'
+   '<b>Commit straight to main,</b> never rewrite pushed history, and ask before anything outward-facing.'
   ];
   // the Archive only has room for a few people: the rest of your uploaded videos are "filed" (counted, no character)
   const ARCH_CAP=6;
