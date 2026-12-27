@@ -48,8 +48,8 @@ async function showStudio(){
               <li><b>Lamps over rooms:</b> <span class="stu-lamp g"></span> working, <span class="stu-lamp a"></span> busy, <span class="stu-lamp r"></span> waiting on you, <span class="stu-lamp o"></span> quiet.</li>
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
-              <li><b>The brass plates</b> along the top corridor are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
-              <li><b>Floors:</b> the office has a ground floor and a basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
+              <li><b>The brass plates</b> along the corridor upstairs are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
+              <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive and Growth), and the Machine room is in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
@@ -69,7 +69,7 @@ async function showStudio(){
         <div class="stu-card stu-who" id="stuWho" aria-live="polite"><p class="role" style="margin:0">Pick a video, a person or a room.</p></div>
       </div>
       <aside>
-        <div class="stu-card first"><h2>Waiting on you</h2><div id="stuNeeds"><p class="note" style="margin:0">Reading your videos...</p></div></div>
+        <details class="stu-card first" open><summary><h2>Waiting on you</h2><span class="stu-sum-n" id="stuNeedsN"></span></summary><div id="stuNeeds" style="margin-top:8px"><p class="note" style="margin:0">Reading your videos...</p></div></details>
         <details class="stu-card" open><summary><h2>Studio log</h2></summary><ul class="stu-log" id="stuLog" style="margin-top:8px"><li>Reading your videos...</li></ul></details>
         <details class="stu-card"><summary><h2>Office chatter</h2></summary><ul class="stu-log" id="stuComms" style="margin-top:8px"><li>Quiet for now.</li></ul></details>
         <details class="stu-card"><summary><h2>Pipeline</h2></summary><div class="stu-flow" id="stuFlow" style="margin-top:10px"></div><p class="note" style="margin:10px 0 0">Every stop waits for your OK. Click a step to see the videos there.</p></details>
@@ -89,57 +89,64 @@ function startStudio(){
   const REDUCED=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ---------------- rooms (office pixels) ---------------- */
-  const HALL_X=8, CORS=[100,232,364], LAST_ROW=3;
+  const HALL_X=8, OF=0, GF=1;                            // the offices floor (upstairs) and the ground floor
+  const CORS=[158,322];                                  // the ground floor's corridors (the cart, the night exit)
   const ROOMS=[
-   {id:'ceo',  n:'You',      title:'You (the boss)', x:16, y:4,  w:108,h:86, row:0, floor:'carpet', wall:'#7a2e25',
+   {id:'ceo',  n:'You',      title:'You (the boss)', x:16,y:4,w:180,h:112,row:0,fl:0, floor:'carpet', wall:'#7a2e25',
     lead:'You', job:['Approve each stop when it looks right','Pick which ideas to make next','Watch the video and listen to the voice before upload'], out:[]},
-   {id:'gm',   n:'Control',  title:'Control room', x:124,y:4,  w:108,h:86, row:0, floor:'wood', wall:'#6d4c2e',
+   {id:'gm',   n:'Control',  title:'Control room', x:196,y:4,w:180,h:112,row:0,fl:0, floor:'wood', wall:'#6d4c2e',
     lead:'Director (Claude main session)', job:['Turn an idea or script into work orders','Fix review notes and check staging','Run voice, renders and upload prep'], out:['scripts/','my-notes/']},
-   {id:'legal',n:'Review',   title:'Review desk', x:232,y:4,  w:108,h:86, row:0, floor:'wood', wall:'#5b4a7a',
+   {id:'legal',n:'Review',   title:'Review desk', x:376,y:4,w:180,h:112,row:0,fl:0, floor:'wood', wall:'#5b4a7a',
     lead:'Review lead', job:['Show every stop and note that waits for you','Keep track of open notes and fixes','Send each video back for a re-check after a fix'], out:['review.json']},
-   {id:'study',n:'Study',    title:'Study & notes', x:340,y:4,  w:108,h:86, row:0, floor:'green', wall:'#3e6b3a',
+   {id:'study',n:'Study',    title:'Study & notes', x:16,y:136,w:180,h:112,row:1,fl:0, floor:'green', wall:'#3e6b3a',
     lead:'Lead: Director', job:['Read the staging-issues log before staging','Keep the house style in STORY_PIPELINE.md','Write down each trap so it is not hit twice'], out:['my-notes/staging-issues.md']},
-   {id:'arch', n:'Archive',  title:'Archive', x:448,y:4,  w:108,h:86, row:0, floor:'light', wall:'#5a5f66',
+   {id:'arch', n:'Archive',  title:'Archive', x:196,y:136,w:180,h:112,row:1,fl:0, floor:'light', wall:'#5a5f66',
     lead:'Keeper: Director', job:['Keep the video ledger row by row','Store out.mp4 paths and upload status','Keep past scripts and plans'], out:['my-notes/video-ledger.md']},
-   {id:'meet', n:'Ideas',    title:'Ideas room', x:16, y:110,w:135,h:112,row:1, floor:'blue', wall:'#2d4a5e',
+   {id:'meet', n:'Ideas',    title:'Ideas room', x:16,y:4,w:135,h:144,row:0,fl:1, floor:'blue', wall:'#2d4a5e',
     lead:'Pitch: Director', job:['Pitch ideas with a rule and a hook','Check each pitch against videos already made','Save every pitch to the ideas backlog'], out:['my-notes/ideas.json']},
-   {id:'plan', n:'Pre-pro',  title:'Pre-production', x:151,y:110,w:135,h:112,row:1, floor:'check', wall:'#3f6fb5',
+   {id:'plan', n:'Pre-pro',  title:'Pre-production', x:151,y:4,w:135,h:144,row:0,fl:1, floor:'check', wall:'#3f6fb5',
     lead:'Story lead', job:['Premise, beats, hook and ending','Pre-production docs before any render','Decide what sets and characters the script needs'], out:['preprod/','scripts/<name>.md']},
-   {id:'script',n:'Script',  title:'Script room', x:286,y:110,w:135,h:112,row:1, floor:'check', wall:'#3f6fb5',
+   {id:'script',n:'Script',  title:'Script room', x:286,y:4,w:135,h:144,row:0,fl:1, floor:'check', wall:'#3f6fb5',
     lead:'Script lead', job:['Write the 40-150 s script','Short lines, easy to say and animate','Every line names something the camera can show'], out:['script.txt']},
-   {id:'sound',n:'Voice',    title:'Voice booth', x:421,y:110,w:135,h:112,row:1, floor:'check', wall:'#c86a1c',
+   {id:'sound',n:'Voice',    title:'Voice booth', x:421,y:4,w:135,h:144,row:0,fl:1, floor:'check', wall:'#c86a1c',
     lead:'Voice lead', job:['Narration with the free voice by default','Word timings for every beat','Keep the voice louder than the music'], out:['audio/vo.wav','timings.json']},
-   {id:'rvc',  n:'Cast',     title:'Cast room', x:421,y:242,w:135,h:112,row:2, floor:'check', wall:'#a8457f',
+   {id:'rvc',  n:'Cast',     title:'Cast room', x:421,y:168,w:135,h:144,row:1,fl:1, floor:'check', wall:'#a8457f',
     lead:'Cast lead', job:['Cast sheet: who is in the video','Faces, outfits, hands, cropping','Make sure nobody is hidden or tiny'], out:['cast_sheet.jpg']},
-   {id:'rndv', n:'Sets lab', title:'Sets & animation lab', x:286,y:242,w:135,h:112,row:2, floor:'lab', wall:'#1f8a76',
+   {id:'rndv', n:'Sets lab', title:'Sets & animation lab', x:286,y:168,w:135,h:144,row:1,fl:1, floor:'lab', wall:'#1f8a76',
     lead:'Sets lead (animation)', job:['Build sets and props the script asks for','Smooth moves: anticipation, follow-through','Reuse models from assets/models first'], out:['bounce/render/setlib/','assets/models/']},
-   {id:'rndc', n:'Character',title:'Character lab', x:151,y:242,w:135,h:112,row:2, floor:'lab', wall:'#1f8a76',
+   {id:'rndc', n:'Character',title:'Character lab', x:151,y:168,w:135,h:144,row:1,fl:1, floor:'lab', wall:'#1f8a76',
     lead:'Character lead', job:['Build a new character when the script needs one','Outfits, faces and poses','Keep the cast sheet up to date'], out:['new_character.py','CHARACTERS.md']},
-   {id:'rvv',  n:'Staging',  title:'Staging & storyboard', x:16,y:242,w:135,h:112,row:2, floor:'check', wall:'#a8457f',
+   {id:'rvv',  n:'Staging',  title:'Staging & storyboard', x:16,y:168,w:135,h:144,row:1,fl:1, floor:'check', wall:'#a8457f',
     lead:'Staging lead', job:['Every line plays in the place it names','No overlaps, no back-of-head shots','Storyboard sheets for your OK'], out:['sets_sheet.jpg','sheet_*.jpg']},
-   {id:'prod', n:'Render',   title:'Render floor', x:16,y:374,w:180,h:112,row:3, floor:'check', wall:'#c86a1c',
+   {id:'prod', n:'Render',   title:'Render floor', x:16,y:332,w:180,h:144,row:2,fl:1, floor:'check', wall:'#c86a1c',
     lead:'Render lead', job:['Stage plan.json, then run check','Preview first, then the 1080x1920 final','Re-render only the beats that changed'], out:['plan.json','bounce/clips/<name>/']},
-   {id:'copy', n:'Upload',   title:'Upload desk', x:196,y:374,w:180,h:112,row:3, floor:'check', wall:'#55616e',
+   {id:'copy', n:'Upload',   title:'Upload desk', x:196,y:332,w:180,h:144,row:2,fl:1, floor:'check', wall:'#55616e',
     lead:'Upload lead', job:['Thumbnail, title and description','Upload checklist and ledger status','You do the upload yourself'], out:['upload.json','thumbnail.jpg']},
-   {id:'grow', n:'Growth',   title:'Growth desk', x:376,y:374,w:180,h:112,row:3, floor:'check', wall:'#5f8f2e',
+   {id:'grow', n:'Growth',   title:'Growth desk', x:376,y:136,w:180,h:112,row:1,fl:0, floor:'check', wall:'#5f8f2e',
     lead:'Growth lead', job:['Titles that tell the truth','Watch what the numbers say','No clickbait'], out:['my-notes/video-ledger.md']},
    // this PC (GET /api/machine): the disk gauge, the server racks (faster lights while Blender renders) and one machine
-   // per setup_check.py line, broken while it's missing. Downstairs in the basement (fl:1, #71).
-   {id:'mach', n:'Machine',  title:'Machine room', x:16,y:110,w:180,h:112,row:1,fl:1, floor:'machine', wall:'#3d5a73',
+   // per setup_check.py line, broken while it's missing. Downstairs in the basement (fl:2, #71).
+   {id:'mach', n:'Machine',  title:'Machine room', x:16,y:110,w:180,h:112,row:1,fl:2, floor:'machine', wall:'#3d5a73',
     lead:'Machine keeper', job:['Keep an eye on the free disk space (renders fail late when it runs out)','Blender, FFmpeg and the voice installed and working','Run the renders on this PC'], out:['bounce/out/','setup_check.py']},
   ];
-  ROOMS.forEach(r=>{r.dx=r.x+Math.floor(r.w/2);r.fl=r.fl||0;});
+  ROOMS.forEach(r=>{r.dx=r.x+Math.floor(r.w/2);r.fl=r.fl??GF;});
   const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
-  // Floors (#71): each is its own W x H office, shown one at a time. cors = its corridors, last = its bottom row,
-  // lc = the corridor the lift opens onto, lift = where you stand in the lift (the hall end, under that corridor).
-  // A person on another floor walks to the lift, rides, and walks on from the lift there (route()).
+  // Floors (#71), top to bottom: the offices upstairs, production on the ground floor (where the Studio opens) and
+  // the basement. Each is its own W x H office, shown one at a time. cors = its corridors, last = its bottom row,
+  // lc = the corridor the lift opens onto, lift = where you stand in the lift (the hall end, in the wall just above or under that corridor),
+  // plots = the empty spaces marked "Room to build". A person on another floor walks to the lift, rides, and walks
+  // on from the lift there (route()).
   const FLOORS=[
-    {n:'Ground floor',k:'G',cors:CORS,last:LAST_ROW,lc:2,lift:{x:HALL_X,y:384}},
-    {n:'Basement',k:'B',cors:[100],last:1,lc:0,lift:{x:HALL_X,y:120}},
+    {n:'Upstairs',k:'U',cors:[126,258],last:2,lc:0,lift:{x:HALL_X,y:106},   // last 2: the plots are its next row; the lift is in the wall by your office
+     plots:[{x:16,y:268,w:180,h:208},{x:196,y:268,w:180,h:208},{x:376,y:268,w:180,h:208}]},
+    {n:'Ground floor',k:'G',cors:CORS,last:2,lc:1,lift:{x:HALL_X,y:342},plots:[{x:376,y:332,w:180,h:144}]},
+    {n:'Basement',k:'B',cors:[100],last:1,lc:0,lift:{x:HALL_X,y:120},
+     plots:[{x:196,y:110,w:180,h:112},{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}]},
   ];
-  const FLOOR_KEY='studioFloor';
-  let VIEW=Math.max(0,Math.min(FLOORS.length-1,+store.get(FLOOR_KEY)||0));
-  const onView=x=>(x.fl||0)===VIEW;                      // a room or a person on the floor you're looking at
+  const BF=2;                                            // the basement
+  const FLOOR_KEY='studioFloor';                         // the floor's letter, so a new floor never shifts it
+  let VIEW=FLOORS.findIndex(F=>F.k===store.get(FLOOR_KEY)); if(VIEW<0) VIEW=GF;   // first time: the ground floor
+  const onView=x=>(x.fl??GF)===VIEW;                     // a room or a person on the floor you're looking at
   // the Archive's uploaded videos line up on a fixed shelf grid instead of scattering to find empty floor
   // the Archive's 6 stand shoulder to shoulder in two tight groups of 3, close to the door, with room for it between them
   const ARCH_SPOTS=(()=>{const r=RM.arch,y=r.y+76,sp=13,sides=[r.dx-26,r.dx+26];return sides.flatMap(cx=>[-1,0,1].map(o=>({x:cx+o*sp,y})));})();
@@ -182,10 +189,10 @@ function startStudio(){
   const pick=a=>a[Math.floor(rnd()*a.length)];
   // floors, walls, doors that open, day and night, lighting and the small things that move (studio_look.js)
   // One look per floor, each with only its own rooms and corridors; LOOK (the ground floor's) does what every floor
-  // shares: the clock, shadows, mugs, plants and the celebrations, which all happen upstairs.
+  // shares: the clock, shadows, mugs and plants. A room's celebration goes through its own floor's look.
   const LOOKS=FLOORS.map((F,i)=>{const rs=ROOMS.filter(r=>r.fl===i);
-    return makeLook({g,W,H,ROOMS:rs,RM:Object.fromEntries(rs.map(r=>[r.id,r])),CORS:F.cors,TC,REDUCED,light,dark,LAST_ROW:F.last,under:i>0});});
-  const LOOK=LOOKS[0];
+    return makeLook({g,W,H,ROOMS:rs,RM:Object.fromEntries(rs.map(r=>[r.id,r])),CORS:F.cors,TC,REDUCED,light,dark,LAST_ROW:F.last,under:i===BF,roof:i===0});});
+  const LOOK=LOOKS[GF];                                 // the clock, shadows, mugs: the same on every floor
 
   function seatsFor(r,n){
     if(r.id==='ceo') return [{x:r.dx,y:r.y+58,desk:{x:r.dx-11,y:r.y+38,w:22,big:1}}];
@@ -269,13 +276,13 @@ function startStudio(){
   }
   const busyRooms=()=>new Set(staff.filter(p=>p.busy).map(p=>p.room));
   // The wall of fame (#26): a brass name plate for every fork in CREDITS.md (GET /api/credits, read once, so it
-  // stays current), along the top corridor's wall under the top rooms, between their doors and lanterns. The
+  // stays current), along the upstairs corridor's wall under the top rooms, between their doors and lanterns. The
   // original project gets a wider gold plate first. Hover one for who and what came over; click for the full list.
   let CREDITS=[],creditSpots=[];
   async function loadCredits(){
     try{const r=await fetch('/api/credits');if(!r.ok)return;const d=await r.json();
       CREDITS=Array.isArray(d.credits)?d.credits:[];}catch(e){return;}
-    const y=CORS[0]-9,keep=ROOMS.filter(r=>r.row===0).map(r=>[r.dx-9,r.dx+18]);   // a door and its lantern
+    const y=FLOORS[OF].cors[0]-9,keep=ROOMS.filter(r=>r.row===0&&r.fl===OF).map(r=>[r.dx-9,r.dx+18]);   // upstairs: a door and its lantern
     const free=(x,w)=>x>=18&&x+w<=W-30&&!keep.some(([a,b])=>x+w>a&&x<b);         // W-30: the water cooler
     creditSpots=[];let x=18;
     CREDITS.forEach(c=>{
@@ -301,7 +308,7 @@ function startStudio(){
     if(!whoEl) return;
     lastWho='';
     const shown=creditSpots.length,more=CREDITS.length-shown;
-    whoEl.innerHTML=`<h3>Wall of fame</h3><div class="role">The top corridor &middot; from <code>CREDITS.md</code></div>
+    whoEl.innerHTML=`<h3>Wall of fame</h3><div class="role">The corridor upstairs &middot; from <code>CREDITS.md</code></div>
       <p class="role" style="margin:8px 0 0">Every plate is someone whose fork of the engine gave us a piece we brought over: read, tested and
       usually rewritten. ${shown} plate${shown===1?'':'s'} on the wall${more>0?`, and ${more} more than the wall has room for`:''}. The gold one is the project this one is a fork of.</p>
       <div class="doing" style="max-height:320px;overflow:auto">${CREDITS.map(c=>`<div style="margin:4px 0"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(c.name)}</b></a>
@@ -383,7 +390,7 @@ function startStudio(){
   // where a new walk starts from: the room they were heading for, unless they're on another floor (sent somewhere new
   // halfway through a lift trip), then the nearest room on the floor they're on
   function walkFrom(p,fromRoom){
-    const fl=p.fl||0; if(RM[fromRoom]&&RM[fromRoom].fl===fl) return fromRoom;
+    const fl=p.fl??GF; if(RM[fromRoom]&&RM[fromRoom].fl===fl) return fromRoom;
     return ROOMS.filter(r=>r.fl===fl).sort((a,b)=>Math.hypot(a.dx-p.x,a.y+a.h/2-p.y)-Math.hypot(b.dx-p.x,b.y+b.h/2-p.y))[0].id;
   }
   function startClipWalk(p,toRoom,fromRoom,toSpot){
@@ -838,6 +845,7 @@ function startStudio(){
       box.innerHTML=needs.length?needs.map(v=>`<div class="stu-need"><a href="#${esc(v.name)}">${esc(v.title||v.name)}</a>${v.items.map(i=>`<a class="it" href="#${esc(v.name)}?go=${encodeURIComponent(i.kind||'review')}" data-stu-act="${esc(v.name)}" data-stu-go="${esc(i.kind||'review')}" title="Deal with it here in the office (Ctrl-click to open the video page)">${ic(STU_ICON[i.kind]||'alert',13)}<span>${esc(i.text)}</span></a>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Nothing is waiting on you right now.</p>';
       wireActLinks(box);
     }
+    const nEl=$('#stuNeedsN'); if(nEl) nEl.textContent=waiting?String(waiting):'';   // the count, still there when it's folded
     const log=$('#stuLog');
     if(log){
       const lines=[],shown=new Set(archShown());let filed=0;
@@ -1139,7 +1147,10 @@ function startStudio(){
       const j=k-1,cols=11;
       return {x:r.x+12+(j%cols)*((r.w-24)/(cols-1)),y:r.y+44+Math.floor(j/cols)*14};
     }
-    if(r.id==='study'){const j=k%15;return {x:r.x+18+(j%5)*16,y:r.y+44+Math.floor(j/5)*14};}
+    if(r.id==='study'){                            // around the meeting table: 5 behind it, 5 in front, one at each end
+      const j=k%12;
+      return j<10?{x:r.x+26+(j%5)*13,y:r.y+(j<5?48:76)}:{x:j===10?r.x+20:r.x+84,y:r.y+64};
+    }
     if(r.id==='mach') return {x:r.x+44+rnd()*(r.w-80),y:r.y+56+rnd()*16};    // clear of the racks and the machines
     const y0=r.row===0?r.y+46:r.y+52;
     return {x:r.x+14+rnd()*(r.w-28),y:y0+rnd()*16};
@@ -1203,32 +1214,34 @@ function startStudio(){
   }
   /* ---------------- the night shift (#21) ---------------- */
   // From about 9 pm on the office's clock (LOOK.phase().hour, so window.STUDIO_HOUR previews it) people go home one
-  // by one: out through their room's door and off the left end of the middle corridor. They come back between 7 and
+  // by one: out through their room's door and off the left end of the ground floor's first corridor (the lift first,
+  // from upstairs or the basement). They come back between 7 and
   // 8:30 am. Staying: you, anyone holding real work (the yellow !) or a busy agent (the blue spinner), so nothing
   // waiting on you is hidden; if something comes up at night, its person comes back in. A desk whose person is home
   // is dark, and clicking it says who sits there and when they're back. Opening the Studio at night starts with them
   // already gone; meetings wait for the morning.
-  const EXIT={x:-10,y:CORS[1]};
+  const EC=0, EXIT={x:-10,y:CORS[EC]};               // out at the left end of the ground floor's first corridor
   const leaveAt=p=>21+(hashStr(p.name||'')%48)/60,backAt=p=>7+(hashStr((p.name||'')+'am')%90)/60;
   const atNight=(p,h)=>h>=leaveAt(p)||h<backAt(p);
   const staysLate=p=>p.room==='ceo'||!!p.real||!!p.busy;
   const hhmm=h=>{const m=Math.round(h*60);return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;};
   function exitPts(r,from){                        // from a spot in room r to outside, through the hall
-    if(r.fl){                                      // downstairs: up in the lift first
-      const pts=[...toLift(r,from),...fromLift(0,null)];
-      if(FLOORS[0].lc!==1) pts.push({x:HALL_X,y:CORS[1]});
+    const G=FLOORS[GF];
+    if(r.fl!==GF){                                 // another floor: down (or up) in the lift first
+      const pts=[...toLift(r,from),...fromLift(GF,null)];
+      if(G.lc!==EC) pts.push({x:HALL_X,y:CORS[EC]});
       pts.push({...EXIT});
       return pts;
     }
     const ci=corridorFor(r,r.row),pts=[{x:r.dx,y:from.y},...doorOut(r,ci),{x:HALL_X,y:CORS[ci]}];
-    if(ci!==1) pts.push({x:HALL_X,y:CORS[1]});
+    if(ci!==EC) pts.push({x:HALL_X,y:CORS[EC]});
     pts.push({...EXIT});
     return pts;
   }
   function entryPts(r,seat){                       // the way in from outside to a seat (exitPts backwards)
-    if(r.fl){
-      const G=FLOORS[0],pts=[{x:HALL_X,y:CORS[1]}];
-      if(G.lc!==1) pts.push({x:HALL_X,y:CORS[G.lc]});
+    if(r.fl!==GF){
+      const G=FLOORS[GF],pts=[{x:HALL_X,y:CORS[EC]}];
+      if(G.lc!==EC) pts.push({x:HALL_X,y:CORS[G.lc]});
       pts.push({x:G.lift.x,y:G.lift.y,ride:true},...fromLift(r.fl,r,seat));
       return pts;
     }
@@ -1357,7 +1370,7 @@ function startStudio(){
     });
     was.renders.forEach((st,n)=>{if(now.renders.has(n))return;
       said('Render lead',`${n} is off the belt.`);
-      if(!st){LOOK.celebrate('prod','bell',T);ding([1319,1047],.5);}});   // a stalled one that went away isn't a win
+      if(!st){LOOKS[RM.prod.fl].celebrate('prod','bell',T);ding([1319,1047],.5);}});   // a stalled one that went away isn't a win
     const up=[...now.ups].filter(n=>!was.ups.has(n));
     up.forEach(n=>said('Archivist',`Filed ${n} in the Archive. Nice one!`));
     if(up.length) cheer();
@@ -1373,7 +1386,7 @@ function startStudio(){
   // Reduced motion: no confetti and no hopping, just the Office chatter line.
   const CHEER_FOR=2.6;
   function cheer(){
-    LOOK.celebrate('arch','confetti',T);
+    LOOKS[RM.arch.fl].celebrate('arch','confetti',T);
     staff.forEach(p=>{if(p.state!=='walk'&&p.state!=='talk')p.cheer=T+CHEER_FOR;});
     ding([523,659,784,1047],.2);
   }
@@ -1437,7 +1450,7 @@ function startStudio(){
       if(!inGroup.has(p)&&p.where!==p.room) go(p,p.room,{...p.seat},'heading back to my desk','work');
       else if(!inGroup.has(p)&&p.state==='stay'){p.state='work';p.doing=jobOf(p);}
     });
-    if(m==='study'&&inToday(director)) go(director,'study',{x:RM.study.dx,y:RM.study.y+36},'heading to the study session','stay');
+    if(m==='study'&&inToday(director)) go(director,'study',{x:RM.study.x+100,y:RM.study.y+64},'heading to the study session','stay');   // at the table's head
     who.forEach(p=>go(p,roomId,spotIn(RM[roomId],k++),m==='meeting'?'heading to the all-hands':m==='leads'?'heading to the leads meeting':'heading to the study session','stay'));
   }
   function arrive(p){
@@ -1474,13 +1487,13 @@ function startStudio(){
   // The doors on both floors open for a moment (liftOpen), and the one you can see dings.
   const liftT=FLOORS.map(()=>-9);
   function ride(p,t){
-    const from=p.fl||0;
+    const from=p.fl??GF;
     p.x=t.x;p.y=t.y;p.fl=t.fl;p.path.shift();p.face='down';
     liftT[from]=liftT[t.fl]=T;
     if(t.fl===VIEW||from===VIEW) blip(880,.08,.02,'sine');
     if(sel===p&&t.fl!==VIEW) say(`${p.name} took the lift to the ${FLOORS[t.fl].n.toLowerCase()}.`);
   }
-  const liftOpen=fl=>T-liftT[fl]<.9||[...staff,...clips].some(p=>!p.home&&(p.fl||0)===fl&&Math.hypot(p.x-FLOORS[fl].lift.x,p.y-FLOORS[fl].lift.y)<12);
+  const liftOpen=fl=>T-liftT[fl]<.9||[...staff,...clips].some(p=>!p.home&&(p.fl??GF)===fl&&Math.hypot(p.x-FLOORS[fl].lift.x,p.y-FLOORS[fl].lift.y)<12);
   function update(dt){
     clips.forEach(p=>{
       if(p.state!=='walk') return;
@@ -1557,13 +1570,13 @@ function startStudio(){
       if(s!=='off'&&!blink) P(x+1,y+1,1,1,'rgba(255,255,255,.7)');
     });
   }
-  // The delivery cart does a loop in the middle corridor that follows the pipeline. It goes right along the
+  // The delivery cart does a loop in the ground floor's first corridor that follows the pipeline. It goes right along the
   // top doors (Ideas, Pre-pro, Script, Voice), drops down to the other lane at Cast, then goes left along the
   // bottom doors (Sets, Staging) and back up to Ideas. It stops at each door to pick up that team's work: the
   // box tape turns that team's colour. Its position comes only from T, so pausing and the speed button
   // just work, and it never jumps.
   const CART=(()=>{
-    const cy=CORS[1],top=cy+2,bot=cy+8,SPEED=14,STOP=1.8;
+    const cy=CORS[0],top=cy+2,bot=cy+8,SPEED=14,STOP=1.8;   // the ground floor's corridor between the two rows
     const stops=[['meet',top],['plan',top],['script',top],['sound',top],['rvc',bot],['rndv',bot],['rvv',bot]]
       .map(([id,y])=>({id,x:RM[id].dx,y}));
     const legs=[];let t=0;
@@ -1604,7 +1617,7 @@ function startStudio(){
     const {x,y,w,h}=r;
     if(r.id==='ceo'){
       P(x+w-12,y+16,3,38,'#e0c06a');P(x+w-10,y+14,7,5,'#ffd23f');
-      P(x+8,y+60,w-16,16,'#b8902f');P(x+10,y+62,w-20,12,'#c9a443');plant(x+12,y+30);
+      P(r.dx-46,y+60,92,16,'#b8902f');P(r.dx-44,y+62,88,12,'#c9a443');plant(x+12,y+30);
     }
     if(r.id==='gm'){
       P(x+8,y+62,16,10,'#2b2f36');P(x+10,y+64,12,6,'#4b6a8a');plant(x+w-10,y+28);
@@ -1646,17 +1659,18 @@ function startStudio(){
     }
     if(r.id==='arch'){
       // one book per uploaded video, oldest first; the empty slots fill up as you upload
-      const up=uploadedOldestFirst(),per=Math.floor((w-18)/5.5);
-      for(let i=0;i<3;i++){
-        const sy=y+12+i*18;
-        P(x+6,sy,w-12,13,'#7a5a3a');P(x+6,sy+11,w-12,2,'#5a3f26');
-        for(let j=0;j<per;j++){
-          const v=up[i*per+j],bx=x+8+j*5.5;
+      const up=uploadedOldestFirst();let k=0;
+      const shelf=(sx,sy,sw)=>{                    // one shelf; its books are the next uploads in line
+        P(sx,sy,sw,13,'#7a5a3a');P(sx,sy+11,sw,2,'#5a3f26');
+        for(let j=0,per=Math.floor((sw-6)/5.5);j<per;j++,k++){
+          const v=up[k],bx=sx+2+j*5.5;
           if(!v){P(bx,sy+10,4,1,'#6b4d31');continue;}
           const hh=hashStr(v.name),bh=7+hh%3,col=['#e8604c','#3f8efc','#20b39a','#e0b040','#d65aa0','#8a63d2'][hh%6];
           P(bx,sy+11-bh,4,bh,col);P(bx,sy+11-bh,4,1,light(col,.3));P(bx+1,sy+13-bh,2,1,light(col,.5));
         }
-      }
+      };
+      for(let i=0;i<3;i++) shelf(x+6,y+12+i*18,w-12);
+      [x+6,x+w-48].forEach(bx=>{P(bx-1,y+h-38,44,34,'#5a3f26');shelf(bx+1,y+h-36,40);shelf(bx+1,y+h-20,40);});
     }
     if(r.floor==='lab'&&r.id!=='rndv'){             // the Sets lab has a pegboard instead (studio_look.js)
       P(x+6,y+12,w-12,9,'#c7d3d1');
@@ -1698,7 +1712,9 @@ function startStudio(){
    */
   const PROP_SPOTS={
     sound:[{x:-40,y:88}],rvc:[{x:100,y:100}],rndv:[{x:-30,y:92}],rndc:[{x:-26,y:92}],rvv:[{x:-30,y:94}],
-    copy:[{x:90,y:98}],grow:[{x:35,y:98}],
+    copy:[{x:90,y:98}],grow:[{x:35,y:98},{x:112,y:90}],
+    ceo:[{x:32,y:96},{x:-24,y:96}],gm:[{x:37,y:92},{x:-20,y:98}],legal:[{x:30,y:94},{x:-20,y:98}],
+    study:[{x:122,y:74},{x:34,y:98},{x:52,y:58}],arch:[{x:26,y:92},{x:-26,y:92},{x:64,y:104}],
   };
   const propSpots=r=>(PROP_SPOTS[r.id]||[]).map(s=>({x:s.x<0?r.x+r.w+s.x:r.x+s.x,y:r.y+s.y}));
   function rug(x,y,w,h,c){
@@ -1711,17 +1727,17 @@ function startStudio(){
   function roomProps(r){
     const {x,y,w,h}=r,lit=litRooms().has(r.id),spin=lit&&!REDUCED;
     if(r.id==='study'){
-      rug(x+14,y+38,68,36,'#c98a52');
-      P(x+58,y+10,30,12,'#6b4320');P(x+58,y+21,30,1,'#4a2f1d');
+      rug(x+12,y+36,76,46,'#c98a52');
+      P(x+58,y+10,36,12,'#6b4320');P(x+58,y+21,36,1,'#4a2f1d');
       const tr=WALLS.traps;
       if(tr&&tr.length){                          // one binder per section of staging-issues.md; taller = more traps in it
-        const top=Math.max(...tr.map(s=>s.count)),n=Math.min(tr.length,13),bw=Math.max(2,Math.floor(28/n)-1);
+        const top=Math.max(...tr.map(s=>s.count)),n=Math.min(tr.length,11),bw=Math.min(5,Math.max(2,Math.floor(34/n)-1));   // n*(bw+1) <= 34
         tr.slice(0,n).forEach((s,i)=>{const bh=3+Math.round(7*s.count/top),bx=x+59+i*(bw+1),col=['#e8604c','#3f8efc','#e0b040','#20b39a','#8a63d2','#c94f3d'][i%6];
           P(bx,y+21-bh,bw,bh,col);P(bx,y+21-bh,bw,1,light(col,.35));if(bh>5)P(bx,y+18-Math.floor(bh/2),bw,1,'#f3ede0');});
       }else{
-        P(x+58,y+15,30,1,'#4a2f1d');
-        for(let i=0;i<13;i++)P(x+59+i*2.2,y+11+(i%3===0?1:0),2,4-(i%3===0?1:0),['#e8604c','#3f8efc','#e0b040','#20b39a','#f3ede0'][i%5]);
-        for(let i=0;i<13;i++)P(x+59+i*2.2,y+16,2,5,['#8a63d2','#e0b040','#c94f3d','#3f8efc'][i%4]);
+        P(x+58,y+15,36,1,'#4a2f1d');
+        for(let i=0;i<13;i++)P(x+59+i*2.6,y+11+(i%3===0?1:0),2,4-(i%3===0?1:0),['#e8604c','#3f8efc','#e0b040','#20b39a','#f3ede0'][i%5]);
+        for(let i=0;i<13;i++)P(x+59+i*2.6,y+16,2,5,['#8a63d2','#e0b040','#c94f3d','#3f8efc'][i%4]);
       }
       P(x+6,y+56,5,1,'#3a2f28');P(x+8,y+57,1,20,'#3a2f28');P(x+5,y+77,7,2,'#3a2f28');P(x+5,y+51,7,5,'#ffd23f');P(x+6,y+52,5,3,'#fff3b0');
     }
@@ -1794,9 +1810,81 @@ function startStudio(){
       P(x+75,y+96,1,4,'#4a3d66');P(x+90,y+96,1,4,'#4a3d66');P(x+105,y+96,1,4,'#4a3d66');
     }
     if(r.id==='grow'){
-      P(x+70,y+19,50,2,'#7a5a3a');P(x+70,y+21,50,1,'#5a3f26');
-      [[x+74,'#ffd23f'],[x+88,'#c9c4b8'],[x+102,'#cd8a4a']].forEach(([tx,c])=>{P(tx,y+12,7,4,c);P(tx-1,y+12,1,2,c);P(tx+7,y+12,1,2,c);P(tx+2,y+16,3,1,c);P(tx+1,y+17,5,2,dark(c,.3));P(tx+2,y+13,1,2,light(c,.5));});
+      P(x+100,y+19,35,2,'#7a5a3a');P(x+100,y+21,35,1,'#5a3f26');                 // right of the door
+      [[x+103,'#ffd23f'],[x+114,'#c9c4b8'],[x+125,'#cd8a4a']].forEach(([tx,c])=>{P(tx,y+12,7,4,c);P(tx-1,y+12,1,2,c);P(tx+7,y+12,1,2,c);P(tx+2,y+16,3,1,c);P(tx+1,y+17,5,2,dark(c,.3));P(tx+2,y+13,1,2,light(c,.5));});
+      rug(x+16,y+86,46,22,'#4f7a9a');                // a rug under the beanbags
       [[x+22,'#e8604c'],[x+40,'#3f8efc']].forEach(([bx,c])=>{P(bx+2,y+103,12,2,'rgba(0,0,0,.2)');P(bx+2,y+92,10,1,c);P(bx+1,y+93,12,9,c);P(bx,y+95,14,6,c);P(bx+2,y+102,10,1,dark(c,.25));P(bx+3,y+94,5,3,light(c,.3));});
+    }
+    officeProps(r,lit);
+  }
+  // The offices upstairs (#71) are 180 x 112, so each gets more: things on the top wall and in the bottom
+  // corners, away from the desks, the doors and the middle where people stand.
+  function bookcase(bx,by,bw,rows,seed){           // a wooden case with rows of books
+    P(bx,by,bw,rows*8+2,'#5a3f26');
+    for(let r=0;r<rows;r++){const sy=by+1+r*8;P(bx+1,sy,bw-2,7,'#7a5a3a');
+      for(let i=0;i<Math.floor((bw-3)/3);i++){const hh=(seed*31+r*17+i*7)%11;if(hh===0)continue;
+        P(bx+2+i*3,sy+7-(4+hh%3),2,4+hh%3,['#e8604c','#3f8efc','#20b39a','#e0b040','#f3ede0','#8a63d2'][hh%6]);}
+      P(bx+1,sy+6,bw-2,1,'#4a2f1d');}
+  }
+  function sofa(sx,sy,sw,c){                        // against the bottom wall, seat facing up
+    P(sx+1,sy+13,sw,2,'rgba(0,0,0,.18)');
+    P(sx,sy+4,sw,10,dark(c,.25));P(sx+2,sy+6,sw-4,6,c);P(sx+2,sy+6,sw-4,1,light(c,.3));
+    P(sx,sy,3,14,dark(c,.35));P(sx+sw-3,sy,3,14,dark(c,.35));
+    for(let i=1;i<Math.round(sw/14);i++)P(sx+Math.round(i*sw/Math.round(sw/14)),sy+6,1,5,dark(c,.15));
+  }
+  function screens(sx,sy,n,on){                     // a row of wall screens with little bar charts
+    for(let i=0;i<n;i++){const kx=sx+i*16;P(kx,sy,14,10,'#2b2f36');P(kx+1,sy+1,12,8,on?'#16324a':'#1a1f27');
+      if(on)for(let j=0;j<4;j++){const bh=1+((i*5+j*3+Math.floor(T*(REDUCED?0:.5)))%6);P(kx+2+j*3,sy+8-bh,2,bh,['#7fd0ff','#8bc34a','#ffcf5a','#e8604c'][(i+j)%4]);}}
+  }
+  function officeProps(r,lit){
+    const {x,y,w,h}=r;
+    if(r.id==='ceo'){
+      bookcase(x+108,y+8,46,2,1);                                             // right of the trophy shelf
+      sofa(x+10,y+h-20,44,'#7a4a8a');
+      P(x+18,y+h-34,28,8,'#6b4320');P(x+19,y+h-34,26,1,'#8b5a2b');P(x+21,y+h-26,1,3,'#4a2f1d');P(x+42,y+h-26,1,3,'#4a2f1d');
+      P(x+26,y+h-36,5,3,'#f3ede0');P(x+34,y+h-37,4,4,'#e8604c');           // a cup and a magazine on the table
+      const gx=x+w-26,gy=y+h-24;                                              // a globe on a stand
+      P(gx-1,gy+14,8,2,'#3a2f28');P(gx+2,gy+9,2,5,'#6b4320');P(gx-1,gy,8,9,'#3f8efc');P(gx,gy+2,3,3,'#58b85e');P(gx+4,gy+5,2,2,'#58b85e');P(gx+1,gy+1,2,1,light('#3f8efc',.4));
+    }
+    if(r.id==='gm'){
+      screens(x+98,y+9,3,lit);                                                // the wall of screens
+      const tx=x+16,ty=y+h-26;                                                // a meeting table with four chairs
+      P(tx+4,ty-4,7,4,'#3a3f4a');P(tx+30,ty-4,7,4,'#3a3f4a');P(tx+4,ty+11,7,4,'#3a3f4a');P(tx+30,ty+11,7,4,'#3a3f4a');
+      P(tx,ty,42,10,'#6b4320');P(tx+1,ty+1,40,1,'#8b5a2b');P(tx+8,ty+3,8,5,'#f3ede0');P(tx+24,ty+4,6,4,'#bfe6ff');
+      cabinet(x+w-16,y+h-22);cabinet(x+w-28,y+h-22);
+    }
+    if(r.id==='legal'){
+      P(x+98,y+9,52,16,'#a9743c');P(x+99,y+10,50,14,'#c9975a');             // a corkboard of pinned notes
+      for(let i=0;i<7;i++){const nx=x+101+i*7,ny=y+11+(i%2)*5;P(nx,ny,6,6,['#fbf8f0','#ffe27a','#bfe6ff','#ffd0c8'][i%4]);P(nx+1,ny+2,4,1,'#9aa3ad');P(nx+2,ny,1,1,'#c0392b');}
+      const dx2=x+12,dy=y+h-22;                                               // the in and out trays, and the stamp
+      P(dx2,dy,36,10,'#6b4320');P(dx2+1,dy,34,1,'#8b5a2b');
+      P(dx2+3,dy-4,10,4,'#59616e');P(dx2+4,dy-5,8,1,'#fbf8f0');P(dx2+16,dy-3,10,3,'#59616e');P(dx2+17,dy-4,8,1,'#fbf8f0');
+      P(dx2+29,dy-5,3,5,'#3a2f28');P(dx2+28,dy-1,5,1,'#8a63d2');
+      cabinet(x+w-16,y+h-22);cabinet(x+w-28,y+h-22);
+    }
+    if(r.id==='study'){
+      bookcase(x+100,y+8,46,2,3);                                             // more books along the top wall
+      const mt=x+26,my=y+52;                                                  // the meeting table, on the rug
+      P(mt+2,my+12,48,2,'rgba(0,0,0,.18)');P(mt,my,52,12,'#6b4320');P(mt+1,my+1,50,1,'#8b5a2b');P(mt+3,my+12,2,2,'#4a2f1d');P(mt+47,my+12,2,2,'#4a2f1d');
+      P(mt+8,my+4,8,5,'#f3ede0');P(mt+12,my+4,1,5,'#c9c4b8');P(mt+24,my+3,6,6,'#3f8efc');P(mt+38,my+4,7,4,'#ffe27a');
+      rug(x+102,y+60,46,30,'#5f7f5a');                                        // a reading corner: rug, armchair, lamp
+      P(x+114,y+66,16,14,'#8a4a32');P(x+116,y+68,12,8,'#a95c3e');P(x+114,y+66,16,3,'#6e3a28');
+      P(x+136,y+70,8,6,'#6b4320');P(x+139,y+62,2,8,'#3a2f28');P(x+136,y+58,8,5,lit?'#ffd23f':'#c9a443');
+      const tx=x+14,ty=y+h-18;                                                // a side table with open books
+      P(tx,ty,40,8,'#6b4320');P(tx+1,ty,38,1,'#8b5a2b');
+      P(tx+6,ty+1,10,5,'#f3ede0');P(tx+11,ty+1,1,5,'#c9c4b8');P(tx+22,ty+2,8,4,'#e8604c');
+    }
+    if(r.id==='arch'){
+      const lx=x+w-14,ly=y+12;                                                // the rolling ladder on the long shelves
+      P(lx,ly,1,50,'#a9743c');P(lx+5,ly,1,50,'#a9743c');for(let j=ly+4;j<ly+50;j+=6)P(lx,j,6,1,'#c9975a');
+      P(x+56,y+h-14,16,10,'#c9975a');P(x+56,y+h-14,16,1,'#e3b878');P(x+63,y+h-14,2,10,'#ecd3a1');   // a box to file
+    }
+    if(r.id==='grow'){
+      P(x+139,y+9,22,18,'#f7f3ea');P(x+139,y+26,22,1,'#9aa3ad');             // the growth chart, going up
+      for(let i=0;i<4;i++)P(x+141+i*4,y+22-i*3,3,2,'#20b39a');P(x+156,y+11,3,3,'#20b39a');
+      const cx=x+104,cy=y+h-16;                                               // a ring light and a camera on a tripod
+      P(cx-1,cy-22,9,9,'#2b2f36');P(cx+1,cy-20,5,5,lit?'#fff3b0':'#59616e');P(cx+3,cy-13,1,13,'#59616e');P(cx,cy,7,1,'#59616e');
+      P(cx+14,cy-14,8,5,'#2b2f36');P(cx+20,cy-13,3,3,'#3f8efc');P(cx+17,cy-9,1,9,'#59616e');P(cx+14,cy,8,1,'#59616e');
     }
   }
   // The Ideas room's top wall, around the whiteboard, has three boards that all use real data.
@@ -2162,7 +2250,7 @@ function startStudio(){
   // Anything that zooms to a room on another floor (a room in a panel, Show my shelf) takes you there first.
   function setView(fl,keepZoom){
     if(fl===VIEW&&keepZoom) return;
-    VIEW=fl; store.set(FLOOR_KEY,String(fl));
+    VIEW=fl; store.set(FLOOR_KEY,FLOORS[fl].k);
     hideTip();
     if(selRoom&&!onView(selRoom)) selRoom=null;
     if(!keepZoom){Object.assign(CAMT,{z:1,x:0,y:0});Object.assign(CAM,CAMT);zoomUi();}
@@ -2251,10 +2339,10 @@ function startStudio(){
   }
   function draw(){
     const k=KS();g.setTransform(k,0,0,k,-CAM.x*k,-CAM.y*k);
-    const LK=LOOKS[VIEW],up=VIEW===0,FR=ROOMS.filter(onView),F=FLOORS[VIEW];   // only the floor you're looking at
+    const LK=LOOKS[VIEW],FR=ROOMS.filter(onView),F=FLOORS[VIEW];   // only the floor you're looking at
     LK.background();
-    if(up)[1,-1,1].forEach((dir,i)=>CORS.forEach((cy,ci)=>{if(ci===i)for(let x=72;x<W-36;x+=72)chevron(x,cy,dir);}));
-    else basement();
+    if(VIEW===GF)[1,-1].forEach((dir,i)=>{for(let x=72;x<W-36;x+=72)chevron(x,CORS[i],dir);});   // the pipeline's way
+    plots(F);
     LK.mats();
     FR.forEach(furniture);
     LOOKS.forEach(L=>L.setEnv({offline:OFFLINE,alarm:!OFFLINE&&healthAlarm()}));   // no Health result to trust while the server is down
@@ -2264,7 +2352,8 @@ function startStudio(){
     liftArt(VIEW);
     F.cors.forEach(cy=>plant(W-8,cy+6));
     LK.ambientBack(T);
-    if(up){creditWall();cart();ideaBoard(RM.meet);}
+    if(VIEW===OF) creditWall();                    // the wall of fame along the offices' corridor
+    if(VIEW===GF){cart();ideaBoard(RM.meet);}
     LK.lanterns(T);
     const lit=litRooms();
     LK.lighting({lit,rendering:Object.values(RENDER).some(p=>p&&!p.stalled),
@@ -2281,7 +2370,7 @@ function startStudio(){
     // the Archive is tight, so only name the one you're pointing at or have picked; everyone else just shows on hover
     clips.forEach(p=>{if(onView(p)&&(p.room!=='arch'||p===tipHit||p===sel))nameTag(p);});
     if(sel&&!sel.isClip&&onView(sel))nameTag(sel);
-    if(!up) plotSigns();
+    plotSigns(F);
     LK.overhead(T);
   }
   // The lift (#71) at the hall end, under the corridor it opens onto: steel doors that slide open while someone
@@ -2294,25 +2383,42 @@ function startStudio(){
     P(b.x+2,b.y+2,6-o,b.h-4,'#aeb6c2');P(b.x+8+o,b.y+2,6-o,b.h-4,'#aeb6c2');  // the two doors
     if(o<6){P(b.x+7-o,b.y+2,1,b.h-4,'#59616e');P(b.x+8+o,b.y+2,1,b.h-4,'#59616e');}
     P(b.x+2,b.y,b.w-4,2,'#3a2f28');P(b.x+5,b.y-1,6,1,'#ffcf5a');                // the frame and the lit strip over it
-    P(b.x+13,b.y+b.h-8,2,4,'#22262d');P(b.x+13,b.y+b.h-(fl?7:5),2,1,'#ffcf5a');   // the call button: up, or down
+    if(fl>0) P(b.x+13,b.y+b.h-8,2,1,'#ffcf5a');                             // the call buttons: up, if there's
+    if(fl<FLOORS.length-1) P(b.x+13,b.y+b.h-4,2,1,'#ffcf5a');               // a floor above, down if one below
   }
-  // The basement's unbuilt plots (room for more back rooms later) and the bedrock under the office
-  const PLOTS=[{x:196,y:110,w:180,h:112},{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}];
-  function basement(){
-    const y0=FLOORS[1].cors[0]+132;                                         // under the bottom row
-    P(0,y0,W,H-y0,'#2f2822');
-    for(let i=0;i<220;i++){const sx=(i*97)%W,sy=y0+4+((i*61)%(H-y0-6));P(sx,sy,2+(i%3),2,i%4?'#3a322a':'#4a3f34');}
-    P(0,y0,W,3,'#3a2f28');P(0,y0+3,W,1,'rgba(0,0,0,.25)');
-    for(let x=24;x<W-24;x+=6)P(x,y0+12,4,2,'#59616e');                        // a pipe along the foundation
-    PLOTS.forEach(r=>{
-      P(r.x,r.y,r.w,r.h,'#4a4640');
-      for(let i=0;i<r.w;i+=6){P(r.x+i,r.y,3,1,'#8a8270');P(r.x+i,r.y+r.h-1,3,1,'#8a8270');}
-      for(let i=0;i<r.h;i+=6){P(r.x,r.y+i,1,3,'#8a8270');P(r.x+r.w-1,r.y+i,1,3,'#8a8270');}
+  // Each floor's unbuilt plots (room for more rooms later), and the bedrock under the basement
+  function plots(F){
+    if(VIEW===BF){
+      const y0=F.cors[0]+132;                                               // under the basement's bottom row
+      P(0,y0,W,H-y0,'#2f2822');
+      for(let i=0;i<220;i++){const sx=(i*97)%W,sy=y0+4+((i*61)%(H-y0-6));P(sx,sy,2+(i%3),2,i%4?'#3a322a':'#4a3f34');}
+      P(0,y0,W,3,'#3a2f28');P(0,y0+3,W,1,'rgba(0,0,0,.25)');
+      for(let x=24;x<W-24;x+=6)P(x,y0+12,4,2,'#59616e');                    // a pipe along the foundation
+    }
+    (F.plots||[]).forEach((r,i)=>{
+      const {x,y,w,h}=r,s=hashStr(F.k+i);
+      P(x,y,w,h,VIEW===BF?'#4a4640':'#67625a');                             // bare concrete, a bit speckled
+      for(let k=0;k<w*h/90;k++)P(x+4+((k*53+s)%(w-8)),y+4+((k*37+s*3)%(h-8)),2,1,'rgba(0,0,0,.13)');
+      for(let k=0;k<5;k++){const cx=x+20+((s>>k)%(w-40)),cy=y+14+((s*7>>k)%(h-28));P(cx,cy,8+k*3,1,'rgba(255,255,255,.06)');}   // trowel marks
+      const tape=(a,b,n,hz)=>{for(let j=0;j<n;j+=4){const c=(j>>2)%2?'#2b2622':'#f2c230',l=Math.min(4,n-j);hz?P(a+j,b,l,2,c):P(a,b+j,2,l,c);}};
+      tape(x,y,w,1);tape(x,y+h-2,w,1);tape(x,y,h,0);tape(x+w-2,y,h,0);        // hazard tape round the edge
+      const cone=(cx,cy)=>{P(cx-1,cy+7,9,2,'#2b2622');P(cx+3,cy,1,2,'#f07a2a');P(cx+2,cy+2,3,2,'#f07a2a');P(cx+1,cy+4,5,3,'#f07a2a');P(cx+1,cy+4,5,1,'#f3ede0');};
+      cone(x+10,y+h-17);cone(x+21,y+h-15);
+      const px=x+w-48,py=y+h-22;                                              // a stack of planks
+      ['#d8a86a','#b8864a','#c9975a'].forEach((c,k)=>{P(px+k*2,py+k*4,36,4,c);P(px+k*2,py+k*4,36,1,light(c,.25));P(px+k*2+35,py+k*4,1,4,dark(c,.3));});
+      const bx=x+w-30,by=y+10;                                                // cement bags
+      [[0,6],[11,6],[5,0]].forEach(([ox,oy])=>{P(bx+ox,by+oy,11,7,'#d8d0c0');P(bx+ox,by+oy,11,1,'#ece6da');P(bx+ox+3,by+oy+3,5,1,'#9a907e');});
+      const sx=x+12,sy=y+14;                                                  // a sawhorse with a board on it
+      P(sx,sy+3,26,2,'#a9743c');P(sx+2,sy+5,1,7,'#6b4320');P(sx+5,sy+5,1,7,'#6b4320');P(sx+20,sy+5,1,7,'#6b4320');P(sx+23,sy+5,1,7,'#6b4320');
+      P(sx-2,sy,32,3,'#d8a86a');P(sx-2,sy,32,1,'#ecc690');
+      if(h>120){const wx=x+w/2-46,wy=y+h-24;                                 // and a wheelbarrow on the big plots
+        P(wx,wy,16,8,'#3f8efc');P(wx+1,wy,14,2,'#7fb4ff');P(wx+2,wy+8,4,4,'#2b2622');P(wx+16,wy+3,8,1,'#6b4320');P(wx+12,wy+8,1,4,'#6b4320');}
     });
   }
-  function plotSigns(){
+  function plotSigns(F){
+    if(!(F.plots||[]).length) return;
     g.save();g.setTransform(1,0,0,1,0,0);g.font=FONT(Math.max(6,LS-1));g.textBaseline='middle';
-    PLOTS.forEach(r=>{const t='Room to build',tw=g.measureText(t).width;
+    F.plots.forEach(r=>{const t='Room to build',tw=g.measureText(t).width;
       g.fillStyle='rgba(200,190,170,.55)';g.fillText(t,KX(r.x+r.w/2)-tw/2,KY(r.y+r.h/2));});
     g.restore();
   }
@@ -2345,11 +2451,12 @@ function startStudio(){
     staff.forEach(p=>{if(p.home||!onView(p))return;const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'person',p};}});
     if(best) return best;
     for(const p of staff) if(p.home&&p.desk&&RM[p.room].fl===VIEW&&x>=p.desk.x-2&&x<p.desk.x+p.desk.w+2&&y>=p.desk.y-10&&y<p.desk.y+16) return {kind:'desk',p};
-    const lb=liftBox(VIEW); if(x>=lb.x&&x<lb.x+lb.w&&y>=lb.y&&y<lb.y+lb.h) return {kind:'lift'};
-    if(VIEW===0){
-      for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
-      const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};
+    const lb=liftBox(VIEW); if(x>=lb.x&&x<lb.x+lb.w&&y>=lb.y&&y<lb.y+lb.h){
+      const up=VIEW>0&&(y<lb.y+lb.h/2||VIEW===FLOORS.length-1);           // top half: up, bottom half: down
+      return {kind:'lift',to:up?VIEW-1:VIEW+1};
     }
+    if(VIEW===GF) for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
+    if(VIEW===OF){const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};}
     for(const w of LOOKS[VIEW].rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
     const r=roomAt(x,y);
     return r?{kind:'room',r}:null;
@@ -2364,14 +2471,15 @@ function startStudio(){
     if(h.kind==='reward') return `<b>${esc(rewardTitle(h.w))}</b><span>${esc(h.w.piece.what||'')}</span><span class="hint">Golden Lantern${h.w.piece.new?' &middot; new!':''} &middot; click to see it in Office chatter</span>`;
     if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
     if(h.kind==='credit') return `<b>${esc(h.c.name)}</b><span>${esc(h.c.what)}</span><span class="hint">Wall of fame &middot; click for everyone in CREDITS.md</span>`;
-    if(h.kind==='lift'){const o=FLOORS[VIEW?0:1];return `<b>The lift</b><span>${esc(floorLine(VIEW?0:1))}</span><span class="hint">Click to go to the ${esc(o.n.toLowerCase())} (Page ${VIEW?'Up':'Down'})</span>`;}
+    if(h.kind==='lift'){const o=FLOORS[h.to],up=h.to<VIEW,to=o.k==='U'?'upstairs':`to the ${o.n.toLowerCase()}`;
+      return `<b>The lift: ${up?'up':'down'}</b><span>${esc(floorLine(h.to))}</span><span class="hint">Click to go ${up?'':'down '}${esc(to)} (Page ${up?'Up':'Down'})${VIEW>0&&VIEW<FLOORS.length-1?`. Its top half goes up, its bottom half down`:''}</span>`;}
     return '';
   }
   const deskLine=p=>`${p.agent?'Agent':p.crew&&p.crew.role||p.role} in ${RM[p.room].title}. Gone home for the night, back about ${hhmm(backAt(p))}.`;
   function hideTip(){tipKey='';tipHit=null;tipDesk=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
   function showTip(h,e){
     if(!tip) return;
-    const key=h?h.kind+':'+(h.kind==='lift'?VIEW:h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
+    const key=h?h.kind+':'+(h.kind==='lift'?VIEW+'>'+h.to:h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
     if(key!==tipKey){tipKey=key;tip.innerHTML=h?tipHtml(h):'';}
     if(!h||!key){tip.style.display='none';cv.style.cursor='default';return;}
     tip.style.display='block';cv.style.cursor='pointer';
@@ -2404,7 +2512,7 @@ function startStudio(){
       openActions(h.p.name);return;
     }
     if(h.kind==='idea'){S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
-    if(h.kind==='lift'){setView(VIEW?0:1);return;}
+    if(h.kind==='lift'){setView(h.to);return;}
     if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
     if(h.kind==='credit'){closeActions();sel=null;selRoom=null;showCredits();if(paused)draw();return;}
@@ -2557,7 +2665,7 @@ function startStudio(){
       stepCam(elapsed);
       const dt=elapsed*speed; T+=dt;
       schedule(); ambient(); update(dt);
-      LOOKS.forEach((L,i)=>L.update(dt,[...staff.filter(p=>!p.home),...clips].filter(p=>(p.fl||0)===i),   // each floor's doors
+      LOOKS.forEach((L,i)=>L.update(dt,[...staff.filter(p=>!p.home),...clips].filter(p=>(p.fl??GF)===i),   // each floor's doors
         i!==VIEW?null:style=>{if(style==='glass')blip(1250,.05,.005,'sine');else blip(150,.07,.012,'triangle');}));
       if((floorTick-=dt)<=0){floorTick=1;floorUi();}
       foley(elapsed); draw();

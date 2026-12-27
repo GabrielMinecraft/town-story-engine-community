@@ -44,6 +44,7 @@
 .stu-card summary::-webkit-details-marker{display:none}
 .stu-card summary h2{display:inline;margin:0}
 .stu-card summary:after{content:" ▾";color:var(--faint)}
+.stu-sum-n:not(:empty){display:inline-block;margin-left:6px;min-width:16px;height:16px;padding:0 5px;border-radius:8px;background:#ff6b5e;color:#2a0d0a;font-size:10.5px;font-weight:700;line-height:16px;text-align:center;vertical-align:2px}
 .stu-card[open] summary{margin-bottom:0}
 .stu-who h3{margin:0 0 2px;font-size:17px}
 .stu-who .role{color:var(--dim);font-size:13px}

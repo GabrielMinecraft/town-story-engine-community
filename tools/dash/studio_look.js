@@ -111,7 +111,8 @@ function phaseAt(hour){
 
 export function makeLook(o){
   const {g,W,H,ROOMS,RM,CORS,TC,REDUCED,light,dark}=o, LAST_ROW=o.LAST_ROW;
-  const UNDER=!!o.under;                              // a basement floor (#71): no windows, no roof, no cooler
+  const UNDER=!!o.under;                              // a basement floor (#71): no windows, cooler or vacuum
+  const ROOF=o.roof!==false;                          // the top floor: the snow on the roof in December
   const P=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
   const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
 
@@ -506,17 +507,17 @@ export function makeLook(o){
     for(let x=9;x<W;x+=13){const L=2+((x*7)%3);P(x,3,1,L,'rgba(220,236,255,.9)');P(x,3+L,1,1,'rgba(220,236,255,.5)');}
   }
   function ambientBack(T){                          // drawn under the people
-    if(UNDER) return;                                // the basement has no roof, cooler or robot vacuum
-    if(season.december) snowRoof();
+    if(UNDER) return;                                // the basement has no cooler or robot vacuum
+    if(season.december&&ROOF) snowRoof();
     // the water cooler at the end of the top corridor, with a bubble now and then
     const {x,y}=COOLER;
     shadow(x-1,y+14,8,.2);
     P(x,y+6,6,8,'#e9ecef');P(x,y+6,6,1,'#ffffff');P(x+1,y+9,1,1,'#3f8efc');P(x+4,y+9,1,1,'#e8604c');
     P(x+1,y,4,6,'rgba(127,208,255,.75)');P(x+1,y,4,1,'#bfe6ff');
     if(!REDUCED){const k=(T*.35)%1;if(k<.5)P(x+2+(Math.floor(T*3)%2),y+5-Math.round(k*10),1,1,'#ffffff');}
-    // after hours, a little robot vacuum does the bottom corridor
+    // after hours, a little robot vacuum does the floor's bottom corridor
     if(ph.amb>.32){
-      const cy=CORS[2],span=W-60,t=REDUCED?0:(T*9)%(span*2),vx=20+(t<span?t:span*2-t);
+      const cy=CORS[CORS.length-1],span=W-60,t=REDUCED?0:(T*9)%(span*2),vx=20+(t<span?t:span*2-t);
       P(vx-4,cy+3,9,4,'#59616e');P(vx-3,cy+2,7,1,'#8b95a5');P(vx-1,cy+3,3,1,'#2b2f36');
       P(vx+(t<span?3:-4),cy+4,1,1,REDUCED||Math.floor(T*2)%2?'#6ee36e':'#2d4a2d');
     }
