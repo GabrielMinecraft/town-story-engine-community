@@ -419,6 +419,12 @@ export function makeLook(o){
       P(px,py,11,9,rim);P(px+1,py+1,9,7,pl?'#3a2a12':'#4a3d30');
       if(pl){P(px+3,py+3,5,1,pl.gold?'#ffcf6a':'#d8c8a0');P(px+3,py+5,4,1,pl.gold?'#c9a443':'#a89878');
         if(pl.new)sparkle(px+5,py+4,T,7);}
+      rewards.medals.forEach((m,i)=>{                // hook mastery (#30): a medal per hook type, under the plaque
+        const [c,d,hi]=METAL[m.metal]||METAL.bronze,mx=medalAt(x,y,i);
+        P(mx+1,y+22,1,2,'#c0392b');P(mx+3,y+22,1,2,'#3f8efc');
+        P(mx,y+24,5,4,c);P(mx+1,y+23,3,1,c);P(mx+1,y+28,3,1,d);P(mx+1,y+24,1,2,hi);
+        if(m.new)sparkle(mx+2,y+26,T,11+i);
+      });
     }
   }
   const METAL={bronze:['#d08a4a','#8a5528','#f2c08f'],silver:['#d6dde6','#8b95a5','#ffffff'],gold:['#ffcf6a','#b8862a','#fff3b0']};
@@ -442,7 +448,8 @@ export function makeLook(o){
   // setRewards takes progress.py's rewards ({trophies:[{metal,what,new}], lanterns:[{room,what,new}], plaque:{gold,
   // what,new}|null, certificates:[{key,what,done,new}] (the first steps, framed on your office wall)}) or the short preview form ({lanterns:['rvv'], trophies:3, plaque:true}). sparkleFor(ms) makes the
   // new pieces twinkle; rewardHits() gives each piece's box (office pixels) and what it was for, for the tooltips.
-  let rewards={lanterns:new Map(),trophies:[],plaque:null,certs:[]};
+  let rewards={lanterns:new Map(),trophies:[],plaque:null,certs:[],medals:[]};
+  const medalAt=(x,y,i)=>x+56+i*7;                       // Growth room pixels of hook medal i (y+22 to y+29)
   const SHELF=7,SHELF_GAP=9;                             // trophy spots on your office shelf, and how far apart
   const certAt=(x,y,i)=>({cx:x+27+i*7,cy:y+21});         // office pixels of certificate i: a row under the shelf
   function setRewards(rw){
@@ -453,7 +460,9 @@ export function makeLook(o){
     let tr=rw.trophies;
     if(typeof tr==='number') tr=Array.from({length:Math.max(0,Math.min(SHELF,tr|0))},(_,i)=>({metal:'gold',what:'trophy '+(i+1)}));
     let pl=rw.plaque===true?{gold:true,what:'the best-retention plaque'}:rw.plaque||null;
-    rewards={lanterns:L,trophies:(Array.isArray(tr)?tr:[]).slice(0,SHELF),plaque:pl,certs};
+    let md=rw.medals;                                   // preview form: medals:['gold','bronze']
+    md=(Array.isArray(md)?md:[]).map((m,i)=>typeof m==='string'?{hook:'hook '+(i+1),metal:m,what:m+' hook medal'}:m).slice(0,2);
+    rewards={lanterns:L,trophies:(Array.isArray(tr)?tr:[]).slice(0,SHELF),plaque:pl,certs,medals:md};
   }
   function sparkleFor(ms){sparkUntil=Date.now()+ms;}
   function rewardHits(){
@@ -462,6 +471,7 @@ export function makeLook(o){
     if(ceo) rewards.certs.forEach((c,i)=>{const {cx,cy}=certAt(ceo.x,ceo.y,i);
       out.push({x:cx,y:cy,w:6,h:5,kind:'cert',piece:Object.assign({},c,{what:c.done?c.what+': done':c.what+': not yet'})});});
     if(grow&&rewards.plaque) out.push({x:grow.x+56,y:grow.y+12,w:11,h:9,kind:'plaque',piece:rewards.plaque});
+    if(grow) rewards.medals.forEach((m,i)=>out.push({x:medalAt(grow.x,grow.y,i),y:grow.y+22,w:5,h:7,kind:'medal',piece:m}));
     rewards.lanterns.forEach((l,id)=>{const s=lanternSpot(RM[id]),ly=s.up?s.y-10:s.y+3;
       out.push({x:s.x-3,y:ly-2,w:7,h:10,kind:'lantern',piece:l,room:RM[id]});});
     return out;

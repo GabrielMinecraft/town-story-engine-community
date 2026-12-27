@@ -90,7 +90,9 @@ straight to any video.
 - **Studio** is a cartoon office that shows your videos being made. The assistant's real helpers sit at the desks
   (a blue spinner over one means it just saved its work: a review, a plan, a cast sheet, a set),
   the walls show your real numbers and notes, and the yellow **!** marks stand for work that's waiting. Your Golden
-  Lantern rewards live here too: trophies, lanterns by the doors, the Growth plaque and a certificate wall. New ones
+  Lantern rewards live here too: trophies, lanterns by the doors, the Growth plaque and a certificate wall, plus a
+  bronze, silver or gold medal under the plaque for each hook type you've mastered (the Channel page shows them by its
+  hook bars, with what the next one needs), and the Study's lantern for 5 check problems fixed. New ones
   sparkle once. The office's panel lists "Everything to earn", and the Growth desk lists your clean scripts and
   records (quickest idea to upload, cleanest first check, best script score). The Control room's wall calendar shows
   your weekly streak. The **Machine room** is your computer: a gauge of free disk space (red when a render could run

@@ -1,6 +1,6 @@
 // The Channel page: YouTube Studio / TikTok Studio numbers per upload (tools/channel.py).
 
-import {S, $, esc, ic, setNav} from "./core.js";
+import {S, $, esc, ic, setNav, gameOn} from "./core.js";
 import {renderList} from "./list.js";
 
 // ------------------------------------------------ channel: numbers per upload and platform (tools/channel.py)
@@ -26,7 +26,21 @@ function chHookBars(vs){
   const unset=vs.filter(v=>!v.hook&&chCounted(v)).length;
   return (isTT()?bar("Average % viewed (the hold)","retention")+bar("Watched the full video","full")
       :bar("Stayed to watch (the hook)","stayed")+bar("Average % viewed (the hold)","retention"))
-    +`<p class="note" style="margin:10px 0 0">${unset?`${unset} counted video${unset>1?"s have":" has"} no hook type yet: set it in the table below.`:"Every counted video has a hook type."}</p>`;
+    +`<p class="note" style="margin:10px 0 0">${unset?`${unset} counted video${unset>1?"s have":" has"} no hook type yet: set it in the table below.`:"Every counted video has a hook type."}</p>`
+    +chMedals();
+}
+// Hook mastery (Golden Lantern, progress.py hook_mastery): bronze for 3 videos out with the hook, silver when 3
+// settled day-7 readings (100+ views) average at or above the channel, gold for 6 that are 5+ points above it.
+// Only on the main platform's tab (that's what it's worked out from), and not with the game layer switched off.
+function chMedals(){
+  if(!chHooks||!gameOn()||chData&&chPlat!==chData.platforms[0]) return "";
+  const next=x=>x.tier===0?`${Math.max(0,3-x.videos)} more video${3-x.videos===1?"":"s"} out with it for bronze`
+    :x.tier===1?(x.readings<3?`${3-x.readings} more settled reading${3-x.readings===1?"":"s"} (100+ views) for silver`:`silver once its average reaches your channel's`)
+    :x.tier===2?(x.readings<6?`${6-x.readings} more settled reading${6-x.readings===1?"":"s"} for gold`:`gold at 5 points above your channel`):"gold: the top";
+  return `<div class="chmedals">${Object.values(chHooks).map(x=>`<div class="chmedal ${x.metal||"none"}" title="${esc(x.avg==null?`${x.videos} videos out`:`${x.videos} videos out, ${x.readings} settled readings averaging ${x.avg}% (your channel: ${x.channel}%)`)}">
+      <span class="md" aria-hidden="true"></span><span><b>${x.hook==="big"?"Big open":x.hook==="quiet"?"Quiet open":esc(x.hook)}: ${x.metal?x.metal:"no medal yet"}</b>
+      <small>${esc(next(x))}</small></span></div>`).join("")}</div>
+    <p class="note" style="margin:4px 0 0">Hook mastery (Golden Lantern): the medals hang in the Studio's Growth room.</p>`;
 }
 function chScatter(vs){
   const pts=vs.filter(v=>chCounted(v)&&L(v).retention!=null&&v.seconds);
@@ -97,9 +111,10 @@ async function chPost(body){
 }
 // which readings are due and which videos aren't settled (no reading from day 7 on), from progress.py, per
 // platform. Asked again on every draw, so saving a reading clears its mark. A missing answer leaves the marks off.
-let chDue={due:{},unsettled:{}};
+let chDue={due:{},unsettled:{}}, chHooks=null;
 async function chLoadDue(){
   const pg=await fetch("/api/progress-summary").then(r=>r.ok?r.json():null).catch(()=>null), rd=pg&&pg.readings;
+  chHooks=pg&&pg.hooks||null;                        // hook mastery (#30): a medal per hook type
   if(!rd) return;
   const by=rd.unsettled_by||{youtube:rd.unsettled||[]};
   chDue={due:Object.fromEntries((rd.due||[]).map(d=>[d.name+"|"+(d.platform||"youtube"),d])),

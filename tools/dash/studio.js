@@ -55,7 +55,7 @@ async function showStudio(){
               <li><b>Colours:</b> the floors and walls follow your dashboard theme (Settings &gt; Appearance). The lamps and the lantern gold never change.</li>
               <li><b>Red light turning in the Study:</b> the Health page's picture check found a new problem in a finished video. Click the Study, then open Health.</li>
               <li><b>Grey shirts</b> are our real agents (<code>.claude/agents/</code>): the scriptwriter, reviewer, stager and the rest, at the desks where they do their work. Hover one for its model and job.</li>
-              <li${gameOn()?'':' hidden'}><b>Golden Lantern rewards:</b> a lantern hangs on a room's brass hook once its work earns one, your office shelf gets a trophy for each kind of milestone (bronze, silver, then gold; click your office for <b>everything still to earn</b> and how close you are), the frames on your office wall fill with a certificate for each first step (first voice, first upload and the rest), the Ideas room's whiteboard has this week's challenge pinned up (green once done), the Growth plaque names your best-retention video, and Growth keeps your <b>records</b> (quickest idea to upload, cleanest first check, best script score). A first clean script (scriptcheck passed before the voice, scorecard 15+) lights the Script room. New ones sparkle once. Hover a piece to see what it was for.</li>
+              <li${gameOn()?'':' hidden'}><b>Golden Lantern rewards:</b> a lantern hangs on a room's brass hook once its work earns one, your office shelf gets a trophy for each kind of milestone (bronze, silver, then gold; click your office for <b>everything still to earn</b> and how close you are), the frames on your office wall fill with a certificate for each first step (first voice, first upload and the rest), the Ideas room's whiteboard has this week's challenge pinned up (green once done), the Growth plaque names your best-retention video (with a bronze, silver or gold medal under it for each hook type you've mastered), and Growth keeps your <b>records</b> (quickest idea to upload, cleanest first check, best script score). A first clean script (scriptcheck passed before the voice, scorecard 15+) lights the Script room, and 5 check problems fixed light the Study. New ones sparkle once. Hover a piece to see what it was for.</li>
             </ul>
             <p class="note" style="margin:0 0 12px">Keyboard: Tab to the office, use the arrow keys to move, and press Enter to open.</p>
             <button class="ghost sm" id="stuGuideOk">Got it, let's look</button>
@@ -979,7 +979,7 @@ function startStudio(){
   // window.STUDIO_REWARDS (a preview, see studio_look.js) wins over the real ones.
   let REWARDS=null;const cheered=new Set();
   const PIECE_OF=id=>!REWARDS?'':id.startsWith('theme_')?'a theme in Settings':id.startsWith('start_')?'a certificate on your wall':id.startsWith('record_')?'the Records in Growth':(REWARDS.lanterns||[]).some(l=>l.ids.includes(id))?'a lantern':
-    REWARDS.plaque&&REWARDS.plaque.ids.includes(id)?'the plaque':(REWARDS.trophies||[]).some(t=>t.ids.includes(id))?'a trophy':'';
+    REWARDS.plaque&&REWARDS.plaque.ids.includes(id)?'the plaque':(REWARDS.medals||[]).some(m=>m.ids.includes(id))?'a hook medal in Growth':(REWARDS.trophies||[]).some(t=>t.ids.includes(id))?'a trophy':'';
   function applyRewards(pg){
     if(!gameOn()){REWARDS=null;if(!window.STUDIO_REWARDS) LOOK.setRewards(null);return;}
     REWARDS=pg.rewards;
@@ -2288,6 +2288,7 @@ function startStudio(){
     if(w.kind==='trophy') return `${w.piece.metal?w.piece.metal[0].toUpperCase()+w.piece.metal.slice(1)+' trophy':'Trophy'}${w.piece.about?', '+w.piece.about:''}`;
     if(w.kind==='plaque') return w.piece.gold?'Gold plaque':'Plaque';
     if(w.kind==='cert') return w.piece.done?'Certificate':'Empty frame';
+    if(w.kind==='medal') return `${w.piece.metal[0].toUpperCase()+w.piece.metal.slice(1)} medal, ${w.piece.hook} hooks`;
     return `Golden lantern, ${w.room?w.room.title:''}`;
   }
   const kbList=()=>[

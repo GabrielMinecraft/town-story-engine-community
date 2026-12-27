@@ -47,6 +47,13 @@ Rules: reward quality, not speed or volume.
   date of its "video"), cleanest first check (fewest problems, work log), best script score; plus the longest streak
   and first-try checks. A record needs 2+ videos to compare; ties go to whoever got there first. Each holder is a
   record_<kind>_<video> unlock, so a new record is celebrated once like any reward.
+- Hook mastery (hook_mastery(), #30): per hook type (channel.py HOOKS), bronze at HOOK_USE (3) videos out with it,
+  silver when HOOK_SILVER (3) settled day-7 readings with 100+ views (the channel challenges' bar, main platform)
+  average at or above the channel's, gold at HOOK_GOLD (6) readings HOOK_GOLD_LEAD (5) points above it. Worked out
+  fresh, so a tier can drop with the numbers. hook_<type>_<metal> unlocks; compute()["hooks"] feeds the Channel
+  page, ["rewards"]["medals"] the medals under the Growth plaque.
+- Check problems fixed (worklog problems_fixed: a video's first check's problems minus its last's, demo left out):
+  fixes_5 / 25 / 100, upkeep-style credit; fixes_5 lights the Study.
 - What's next (ladder()): every unlock there is, earned or not, with have / need, what's left in words and the
   piece it becomes; compute()["next"]["closest"] = the three nearest (Home's This week card, the command line),
   ["all"] = the Studio's full list.
@@ -642,6 +649,46 @@ def reroll(root=ROOT, today=None):
 
 # ---------------------------------------------------------------- scripts, records and what's next
 CLEAN_SCRIPT_MILESTONES = (1, 5, 10, 25)
+HOOK_USE = 3            # hook mastery (#30): bronze = this many videos out with the hook
+HOOK_SILVER = 3         # silver = this many settled readings (CH.CHANNEL_VIEWS+ views) at or above the channel average
+HOOK_GOLD = 6           # gold = this many, averaging HOOK_GOLD_LEAD points or more above it
+HOOK_GOLD_LEAD = 5.0
+FIX_MILESTONES = (5, 25, 100)   # check problems put right (worklog problems_fixed)
+
+
+def hook_mastery(stats, ship, ret7, platform="youtube"):
+    """{hook: dict(hook, videos, readings, avg, channel, lead, tier 0-3, metal)} for every hook type (channel.py
+    HOOKS). Readings are the settled day-7 ones (ret7, the main platform) with CH.CHANNEL_VIEWS+ views, the same bar
+    as the channel challenges; channel = the average of all of those, every hook together. Bronze: HOOK_USE videos
+    out with the hook. Silver: HOOK_SILVER readings averaging at or above the channel. Gold: HOOK_GOLD readings,
+    HOOK_GOLD_LEAD+ points above it. Worked out fresh, like everything here: a tier follows the numbers."""
+    vids = stats.get("videos") or {}
+    good = {}
+    for n, ret in ret7.items():
+        views = max([r.get("views") or 0 for r in (vids.get(n) or {}).get("readings") or []
+                     if (r.get("platform") or "youtube") == platform] or [0])
+        if views >= CH.CHANNEL_VIEWS:
+            good[n] = ret
+    chan = sum(good.values()) / len(good) if good else None
+    out = {}
+    for h in CHN.HOOKS:
+        if not h:
+            continue
+        used = sorted(n for n in ship if (vids.get(n) or {}).get("hook") == h)
+        rs = [good[n] for n in used if n in good]
+        avg = sum(rs) / len(rs) if rs else None
+        lead = avg - chan if avg is not None and chan is not None else None
+        tier = 0
+        if len(used) >= HOOK_USE:
+            tier = 1
+            if len(rs) >= HOOK_SILVER and lead is not None and lead >= -1e-9:
+                tier = 2
+                if len(rs) >= HOOK_GOLD and lead >= HOOK_GOLD_LEAD - 1e-9:
+                    tier = 3
+        out[h] = dict(hook=h, videos=len(used), readings=len(rs), avg=None if avg is None else round(avg, 1),
+                      channel=None if chan is None else round(chan, 1), lead=None if lead is None else round(lead, 1),
+                      tier=tier, metal=METALS[tier - 1] if tier else None)
+    return out
 
 
 def script_score(root, name):
@@ -660,7 +707,7 @@ def _plural(n, word, s="s"):
     return "%d %s%s" % (n, word, "" if n == 1 else s)
 
 
-def ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, steps):
+def ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, steps, hooks=None):
     """Every unlock there is, earned or not, in the order compute() lists them:
     [dict(id, what, series, have, need, earned, left)]. have / need say how far along: the streak counts the
     current run, since a new streak milestone needs a run that long (earned goes by the longest). left says what's
@@ -702,6 +749,23 @@ def ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, ste
     for m in UPKEEP_MILESTONES:
         add("upkeep_%d" % m, "%d weeks with every channel number in on time" % m, "upkeep", k, m, k >= m,
             _plural(m - k, "more week") + " with every channel number in on time")
+    for h, x in sorted((hooks or {}).items()):         # hook mastery: bronze, silver, gold per hook type
+        v, r, tier = x["videos"], x["readings"], x["tier"]
+        add("hook_%s_bronze" % h, "%d videos out with a %s hook" % (HOOK_USE, h), "hooks", v, HOOK_USE, tier >= 1,
+            _plural(HOOK_USE - v, "more video") + " out with a %s hook" % h)
+        vs = "" if x["avg"] is None or x["channel"] is None else " (now %.1f%% against %.1f%%)" % (x["avg"], x["channel"])
+        add("hook_%s_silver" % h, "%s hooks keep viewers as well as your channel does" % h.capitalize(), "hooks", r,
+            HOOK_SILVER, tier >= 2,
+            _plural(max(0, HOOK_SILVER - r), "more settled day-7 reading") + " (%d+ views) of %s-hook videos" % (CH.CHANNEL_VIEWS, h)
+            if r < HOOK_SILVER else "your %s-hook videos at or above your channel's day-7 average%s" % (h, vs))
+        add("hook_%s_gold" % h, "%s hooks keep viewers %g points better than your channel" % (h.capitalize(), HOOK_GOLD_LEAD),
+            "hooks", r, HOOK_GOLD, tier >= 3,
+            _plural(max(0, HOOK_GOLD - r), "more settled day-7 reading") + " (%d+ views) of %s-hook videos" % (CH.CHANNEL_VIEWS, h)
+            if r < HOOK_GOLD else "%s-hook videos %g points above your channel's day-7 average%s" % (h, HOOK_GOLD_LEAD, vs))
+    fx = clean.get("problems_fixed", 0)
+    for m in FIX_MILESTONES:
+        add("fixes_%d" % m, "%d check problems fixed" % m, "fixes", fx, m, fx >= m,
+            _plural(m - fx, "more check problem") + " fixed (check finds them, you put them right)")
     t = len(tidy)
     add("tidy_5", "cleaned up 5 finished videos", "tidy", t, 5, t >= 5, "clean up " + _plural(5 - t, "more finished video"))
     d = chl["done"]
@@ -717,9 +781,12 @@ def ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, ste
 SERIES = dict(ship="Videos out", streak="The weekly streak", sets="Different sets", cast="Different characters cast",
               clean="Plans that passed check the first time", scripts="Clean scripts", kits="Kits tried",
               challenges="Weekly challenges", retention="Retention (day 7)", upkeep="Numbers in on time",
-              tidy="Tidying up", start="First steps", themes="Dashboard themes")
+              tidy="Tidying up", start="First steps", themes="Dashboard themes", hooks="Hook mastery",
+              fixes="Check problems fixed")
 ROOM_NAMES = dict(copy="Upload desk", prod="Render floor", gm="Control room", rvv="Staging", rndv="Sets lab",
-                  rvc="Cast room", rndc="Character lab", arch="Archive", grow="Growth desk", script="Script room")
+                  rvc="Cast room", rndc="Character lab", arch="Archive", grow="Growth desk", script="Script room",
+                  study="Study")
+HOOK_ID = re.compile(r"^hook_(\w+?)_(bronze|silver|gold)$")
 
 
 def _pieces(items):
@@ -741,6 +808,9 @@ def _pieces(items):
             tier = earned[kind] + sum(1 for y in series[:series.index(x) + 1] if not y["earned"])
             out.append("the %s trophy" % name if x["earned"] else "the %s %s trophy" % (METALS[min(tier, 3) - 1], name)
                        if tier <= 3 else "another milestone on the gold %s trophy" % name)
+        hm = HOOK_ID.match(x["id"])
+        if hm:
+            out.append("the %s %s-hook medal in Growth" % (hm.group(2), hm.group(1)))
         if x["id"] in lant:
             out.append("the %s lantern" % ROOM_NAMES.get(lant[x["id"]], lant[x["id"]]))
         if x["id"] == "retention_50":
@@ -866,6 +936,7 @@ def compute(root=ROOT, today=None):
         blocked_renders=sum(s["blocked_renders"] for s in logs.values()),
         verified_clean=sorted(n for n, s in logs.items() if s["verify_last"] == 0),
         script_ok_before_voice=sorted(n for n, s in logs.items() if s["script_ok_before_voice"]),
+        problems_fixed=sum(s.get("problems_fixed", 0) for n, s in logs.items() if n != DEMO),   # #30: fixes credit
     )
 
     def union(kind, fs):
@@ -889,7 +960,8 @@ def compute(root=ROOT, today=None):
     scores = records.pop("scores")
     chl, _chal, _recent = _challenge(root, today, ship, pl, feats, stats, ret7, st)
     steps = first_steps(root, ship, logs)
-    lad = _pieces(ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, steps))   # what's next to earn
+    hooks = hook_mastery(stats, ship, ret7, pfs[0])
+    lad = _pieces(ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, steps, hooks))   # what's next
     lad += theme_items(lad, len(tried_kits))                                                         # earned themes
     recs = record_list(records)
     unlocks = [(x["id"], x["what"]) for x in lad if x["earned"]] + [(r["id"], r["what"]) for r in recs if r["counts"]]
@@ -932,6 +1004,7 @@ def compute(root=ROOT, today=None):
         themes={x["theme"]: dict(earned=x["earned"], what=x["what"], left=x["left"], new=x["new"])
                 for x in lad if x["series"] == "themes"},
         scripts=dict(scores={n: v for n, v in scores.items() if v is not None}, write_at=SC.WRITE_AT),
+        hooks=hooks,                                          # hook mastery: the Channel page's medals (#30)
     )
 
 
@@ -1028,14 +1101,16 @@ LANTERNS = (            # (room id in studio.js, the unlock that lights it)
     ("arch", "tidy_5"),          # Archive: 5 finished videos cleaned up
     ("grow", "retention_50"),    # Growth desk: a video kept viewers 50%+ (day 7)
     ("script", "clean_script_1"),  # Script room: the first clean script
+    ("study", "fixes_5"),        # Study (the traps log): 5 check problems fixed
 )
 METALS = ("bronze", "silver", "gold")
 
 
 def rewards(unlocks, records, kits_tried=0):
     """The Studio's Golden Lantern pieces from compute()'s unlocks: dict(trophies=[...], lanterns=[...],
-    plaque=None | {...}). Each piece says what it was for (what), its unlock ids (ids) and whether any of them is
-    new (not celebrated yet), so the office can sparkle it once."""
+    plaque=None | {...}, medals=[...] (hook mastery: one per hook type, its best metal, on the Growth wall)). Each
+    piece says what it was for (what), its unlock ids (ids) and whether any of them is new (not celebrated yet), so
+    the office can sparkle it once."""
     by = {u["id"]: u for u in unlocks}
     trophies = []
     for kind, what, pre in TROPHIES:
@@ -1055,7 +1130,15 @@ def rewards(unlocks, records, kits_tried=0):
         plaque = dict(name=best[0], retention=best[1], gold=best[1] >= 70, ids=ids,
                       what="best retention: %s, %.1f%% (day 7)" % (best[0], best[1]),
                       new=any(by[i]["new"] for i in ids))
-    return dict(trophies=trophies, lanterns=lanterns, plaque=plaque)
+    medals = {}
+    for u in unlocks:
+        m = HOOK_ID.match(u["id"])
+        if m:
+            medals.setdefault(m.group(1), []).append((METALS.index(m.group(2)), u))
+    medals = [dict(hook=h, metal=METALS[max(k for k, _u in got)], ids=[u["id"] for _k, u in got],
+                   what=max(got, key=lambda g: g[0])[1]["what"], new=any(u["new"] for _k, u in got))
+              for h, got in sorted(medals.items())]
+    return dict(trophies=trophies, lanterns=lanterns, plaque=plaque, medals=medals)
 
 
 def year(root=ROOT, y=None, today=None):

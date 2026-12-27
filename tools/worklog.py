@@ -76,7 +76,9 @@ def summary(clip, events=None):
                        their first check (rerunning check on the same plan until it passes never counts)
     renders            renders that drew beats; redone_beats: beats drawn again at a size already drawn once
                        (the first render at each size isn't a redo; preview -> final isn't either); fresh_renders
-    verify_last        problems in the last verify (None = never verified)"""
+    verify_last        problems in the last verify (None = never verified)
+    problems_fixed     check problems put right: the first check's problems minus the last one's (0 if it got
+                       worse), so one problem fixed, broken and fixed again counts once (Golden Lantern, #30)"""
     ev = read(clip) if events is None else events
     sc = [e for e in ev if e["event"] == "scriptcheck"]
     ck = [e for e in ev if e["event"] == "check"]
@@ -92,6 +94,7 @@ def summary(clip, events=None):
             seen.add((size, b))
         for b in r.get("kept") or []:             # kept from the cache = drawn before, at this size
             seen.add((size, b))
+    counted = [e["problems"] for e in ck if isinstance(e.get("problems"), int)]
     first_by_plan = {}                            # plan version -> problems in its first check
     for e in ck:
         if e.get("plan"):
@@ -115,6 +118,7 @@ def summary(clip, events=None):
         fresh_renders=sum(1 for r in rd if r.get("fresh")),
         failed_renders=sum(1 for r in rd if not r.get("ok", True)),
         verify_last=vf[-1].get("problems") if vf else None,
+        problems_fixed=max(0, counted[0] - counted[-1]) if len(counted) > 1 else 0,
     )
 
 
