@@ -18,6 +18,7 @@ async function showStudio(){
       <p class="sub">A cartoon office of how your videos get made. The video characters, notes and yellow <b style="color:var(--accent)">!</b> are your real work.</p></div>
       <div class="grow"></div>
       <div class="stu-ctrls">
+        <span class="stu-floors" id="stuFloors" role="group" aria-label="Floors (Page Up / Page Down)"></span>
         <button class="sm" id="stuZoomOut" hidden title="See the whole office again (Esc)">Zoom out</button>
         <button class="ghost sm" id="stuPause" aria-pressed="false" title="Pause the cartoon office">Pause</button>
         <button class="ghost sm" id="stuSpeed" title="Change how fast the cartoon moves">1&times; speed</button>
@@ -48,7 +49,8 @@ async function showStudio(){
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
               <li><b>The brass plates</b> along the top corridor are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
-              <li><b>The Machine room</b> is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
+              <li><b>Floors:</b> the office has a ground floor and a basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
+              <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
               <li><b>The night shift:</b> from about 9 pm the team goes home one by one and comes back between 7 and 8:30 in the morning. Anyone with something waiting on you stays (or comes back in), and so does a busy agent. Point at an empty desk to see whose it is and when they're back.</li>
@@ -115,19 +117,29 @@ function startStudio(){
     lead:'Character lead', job:['Build a new character when the script needs one','Outfits, faces and poses','Keep the cast sheet up to date'], out:['new_character.py','CHARACTERS.md']},
    {id:'rvv',  n:'Staging',  title:'Staging & storyboard', x:16,y:242,w:135,h:112,row:2, floor:'check', wall:'#a8457f',
     lead:'Staging lead', job:['Every line plays in the place it names','No overlaps, no back-of-head shots','Storyboard sheets for your OK'], out:['sets_sheet.jpg','sheet_*.jpg']},
-   {id:'prod', n:'Render',   title:'Render floor', x:16,y:374,w:135,h:112,row:3, floor:'check', wall:'#c86a1c',
+   {id:'prod', n:'Render',   title:'Render floor', x:16,y:374,w:180,h:112,row:3, floor:'check', wall:'#c86a1c',
     lead:'Render lead', job:['Stage plan.json, then run check','Preview first, then the 1080x1920 final','Re-render only the beats that changed'], out:['plan.json','bounce/clips/<name>/']},
-   {id:'copy', n:'Upload',   title:'Upload desk', x:151,y:374,w:135,h:112,row:3, floor:'check', wall:'#55616e',
+   {id:'copy', n:'Upload',   title:'Upload desk', x:196,y:374,w:180,h:112,row:3, floor:'check', wall:'#55616e',
     lead:'Upload lead', job:['Thumbnail, title and description','Upload checklist and ledger status','You do the upload yourself'], out:['upload.json','thumbnail.jpg']},
-   {id:'grow', n:'Growth',   title:'Growth desk', x:286,y:374,w:135,h:112,row:3, floor:'check', wall:'#5f8f2e',
+   {id:'grow', n:'Growth',   title:'Growth desk', x:376,y:374,w:180,h:112,row:3, floor:'check', wall:'#5f8f2e',
     lead:'Growth lead', job:['Titles that tell the truth','Watch what the numbers say','No clickbait'], out:['my-notes/video-ledger.md']},
    // this PC (GET /api/machine): the disk gauge, the server racks (faster lights while Blender renders) and one machine
-   // per setup_check.py line, broken while it's missing
-   {id:'mach', n:'Machine',  title:'Machine room', x:421,y:374,w:135,h:112,row:3, floor:'machine', wall:'#3d5a73',
+   // per setup_check.py line, broken while it's missing. Downstairs in the basement (fl:1, #71).
+   {id:'mach', n:'Machine',  title:'Machine room', x:16,y:110,w:180,h:112,row:1,fl:1, floor:'machine', wall:'#3d5a73',
     lead:'Machine keeper', job:['Keep an eye on the free disk space (renders fail late when it runs out)','Blender, FFmpeg and the voice installed and working','Run the renders on this PC'], out:['bounce/out/','setup_check.py']},
   ];
-  ROOMS.forEach(r=>{r.dx=r.x+Math.floor(r.w/2)});
+  ROOMS.forEach(r=>{r.dx=r.x+Math.floor(r.w/2);r.fl=r.fl||0;});
   const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
+  // Floors (#71): each is its own W x H office, shown one at a time. cors = its corridors, last = its bottom row,
+  // lc = the corridor the lift opens onto, lift = where you stand in the lift (the hall end, under that corridor).
+  // A person on another floor walks to the lift, rides, and walks on from the lift there (route()).
+  const FLOORS=[
+    {n:'Ground floor',k:'G',cors:CORS,last:LAST_ROW,lc:2,lift:{x:HALL_X,y:384}},
+    {n:'Basement',k:'B',cors:[100],last:1,lc:0,lift:{x:HALL_X,y:120}},
+  ];
+  const FLOOR_KEY='studioFloor';
+  let VIEW=Math.max(0,Math.min(FLOORS.length-1,+store.get(FLOOR_KEY)||0));
+  const onView=x=>(x.fl||0)===VIEW;                      // a room or a person on the floor you're looking at
   // the Archive's uploaded videos line up on a fixed shelf grid instead of scattering to find empty floor
   // the Archive's 6 stand shoulder to shoulder in two tight groups of 3, close to the door, with room for it between them
   const ARCH_SPOTS=(()=>{const r=RM.arch,y=r.y+76,sp=13,sides=[r.dx-26,r.dx+26];return sides.flatMap(cx=>[-1,0,1].map(o=>({x:cx+o*sp,y})));})();
@@ -169,7 +181,11 @@ function startStudio(){
   let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const pick=a=>a[Math.floor(rnd()*a.length)];
   // floors, walls, doors that open, day and night, lighting and the small things that move (studio_look.js)
-  const LOOK=makeLook({g,W,H,ROOMS,RM,CORS,TC,REDUCED,light,dark,LAST_ROW});
+  // One look per floor, each with only its own rooms and corridors; LOOK (the ground floor's) does what every floor
+  // shares: the clock, shadows, mugs, plants and the celebrations, which all happen upstairs.
+  const LOOKS=FLOORS.map((F,i)=>{const rs=ROOMS.filter(r=>r.fl===i);
+    return makeLook({g,W,H,ROOMS:rs,RM:Object.fromEntries(rs.map(r=>[r.id,r])),CORS:F.cors,TC,REDUCED,light,dark,LAST_ROW:F.last,under:i>0});});
+  const LOOK=LOOKS[0];
 
   function seatsFor(r,n){
     if(r.id==='ceo') return [{x:r.dx,y:r.y+58,desk:{x:r.dx-11,y:r.y+38,w:22,big:1}}];
@@ -194,7 +210,7 @@ function startStudio(){
         style,cap:style==='cap'?pick(CAPS):null,
         glasses:rnd()<.35,beard:rnd()<.18,headset:rnd()<.22,
         lanyard:lead?pick(['#ffcf5a','#c9c4b8','#8a94a3']):null,
-        seat:{x:st.x,y:st.y},desk:st.desk,x:st.x,y:st.y,path:[],state:'work',wait:1+rnd()*8,
+        seat:{x:st.x,y:st.y},desk:st.desk,x:st.x,y:st.y,fl:r.fl,path:[],state:'work',wait:1+rnd()*8,
         face:'down',step:0,doing:'',real:null});
     });
   });
@@ -364,9 +380,15 @@ function startStudio(){
     }
     return best||{x:r.x+r.w/2,y:r.y+r.h-14};
   }
+  // where a new walk starts from: the room they were heading for, unless they're on another floor (sent somewhere new
+  // halfway through a lift trip), then the nearest room on the floor they're on
+  function walkFrom(p,fromRoom){
+    const fl=p.fl||0; if(RM[fromRoom]&&RM[fromRoom].fl===fl) return fromRoom;
+    return ROOMS.filter(r=>r.fl===fl).sort((a,b)=>Math.hypot(a.dx-p.x,a.y+a.h/2-p.y)-Math.hypot(b.dx-p.x,b.y+b.h/2-p.y))[0].id;
+  }
   function startClipWalk(p,toRoom,fromRoom,toSpot){
     p.room=toRoom; p.spot=toSpot;
-    p.path=route({x:p.x,y:p.y},fromRoom,toRoom,toSpot);
+    p.path=route({x:p.x,y:p.y},walkFrom(p,fromRoom),toRoom,toSpot);
     p.where=toRoom; p.state='walk'; p.carry=true; p.after='clipwork'; p.step=0; p.face='down';
   }
   function syncClips(){
@@ -388,7 +410,7 @@ function startStudio(){
         const startRoom=(prev&&RM[prev]&&prev!==target)?prev:target;
         const startSpot=startRoom===target?dest:findClipSpot(startRoom,null);
         const h=hashStr(v.name);
-        p={name:v.name,isClip:true,v:v,role:'Video',room:target,where:startRoom,spot:dest,
+        p={name:v.name,isClip:true,v:v,role:'Video',room:target,where:startRoom,spot:dest,fl:RM[startRoom].fl,
            x:startSpot.x,y:startSpot.y,path:[],state:'work',after:'clipwork',step:0,face:'down',
            seat:startSpot,desk:null,sub:false,lead:false,real:null,carry:false,
            shirt:v.uploaded?'#8b93a3':CLIP_SHIRTS[h%CLIP_SHIRTS.length],hair:HAIR[h%HAIR.length],skin:SKIN[(h>>>3)%SKIN.length]};
@@ -404,7 +426,7 @@ function startStudio(){
   }
   function arriveClip(p){
     p.state='work'; p.carry=false; p.where=p.room; p.face='down';
-    p.x=p.spot.x; p.y=p.spot.y;
+    p.x=p.spot.x; p.y=p.spot.y; p.fl=RM[p.room].fl;
   }
   function firstTarget(kinds){
     for(const v of DATA.home.videos||[])for(const i of v.items||[]){
@@ -803,6 +825,7 @@ function startStudio(){
     wireActLinks(box);
   }
   function renderPanels(){
+    floorUi();
     const needs=DATA.home.videos||[],renders=renderMap();
     const waiting=needs.reduce((a,v)=>a+v.items.length,0),next=(DATA.home.ideas||[]).length;
     const live=$('#stuLive');
@@ -981,9 +1004,9 @@ function startStudio(){
   const PIECE_OF=id=>!REWARDS?'':id.startsWith('theme_')?'a theme in Settings':id.startsWith('start_')?'a certificate on your wall':id.startsWith('record_')?'the Records in Growth':(REWARDS.lanterns||[]).some(l=>l.ids.includes(id))?'a lantern':
     REWARDS.plaque&&REWARDS.plaque.ids.includes(id)?'the plaque':(REWARDS.medals||[]).some(m=>m.ids.includes(id))?'a hook medal in Growth':(REWARDS.trophies||[]).some(t=>t.ids.includes(id))?'a trophy':'';
   function applyRewards(pg){
-    if(!gameOn()){REWARDS=null;if(!window.STUDIO_REWARDS) LOOK.setRewards(null);return;}
+    if(!gameOn()){REWARDS=null;if(!window.STUDIO_REWARDS) LOOKS.forEach(L=>L.setRewards(null));return;}
     REWARDS=pg.rewards;
-    if(!window.STUDIO_REWARDS) LOOK.setRewards(REWARDS);
+    if(!window.STUDIO_REWARDS) LOOKS.forEach(L=>L.setRewards(REWARDS));   // each floor hangs its own rooms' pieces
     const fresh=(pg.unlocks||[]).filter(u=>u.new&&!cheered.has(u.id));
     if(!fresh.length) return;
     fresh.forEach(u=>cheered.add(u.id));
@@ -993,7 +1016,7 @@ function startStudio(){
   function celebrate(fresh){
     const box=$('#stuCheer'); if(!box) return;
     const gd=$('#stuGuide'); if(gd&&!gd.hidden){cheerLater=fresh;return;}
-    LOOK.sparkleFor(10*60000);                                   // twinkles while the banner is up
+    LOOKS.forEach(L=>L.sparkleFor(10*60000));                    // twinkles while the banner is up
     const words=fresh.slice(0,3).map(u=>u.what).join('; ')+(fresh.length>3?`; and ${fresh.length-3} more`:'');
     said('Director',`Golden Lantern! New in the office: ${words}.`);
     say(`${fresh.length} new Golden Lantern reward${fresh.length===1?'':'s'}!`);
@@ -1013,7 +1036,7 @@ function startStudio(){
       if(e.key==='Escape'&&!box.hidden){e.preventDefault();e.stopPropagation();done();}};
     const done=()=>{
       document.removeEventListener('keydown',esc_,true);
-      box.hidden=true;box.innerHTML='';LOOK.sparkleFor(20000);
+      box.hidden=true;box.innerHTML='';LOOKS.forEach(L=>L.sparkleFor(20000));
       fetch('/api/progress-seen',{method:'POST',headers:{'X-Dashboard':'1','Content-Type':'application/json'},
         body:JSON.stringify({ids:fresh.map(u=>u.id)})}).catch(()=>{});
       (back&&back!==document.body&&document.contains(back)?back:cv).focus();
@@ -1073,21 +1096,40 @@ function startStudio(){
   }
 
   /* ---------------- paths ---------------- */
+  const corsOf=r=>FLOORS[r.fl].cors;
   function doorOut(r,ci){
-    if(ci===r.row) return [{x:r.dx,y:r.y+r.h-6},{x:r.dx,y:CORS[ci]}];
-    return [{x:r.dx,y:r.y+8},{x:r.dx,y:CORS[ci]}];
+    const C=corsOf(r);
+    if(ci===r.row) return [{x:r.dx,y:r.y+r.h-6},{x:r.dx,y:C[ci]}];
+    return [{x:r.dx,y:r.y+8},{x:r.dx,y:C[ci]}];
   }
   function corridorFor(r,otherRow){
     if(r.row===otherRow) return r.row>0?r.row-1:0;
     return r.row<otherRow?r.row:r.row-1;
   }
+  // Between floors: out of the room to the lift ({ride}: step in), then {jump} puts you in the lift on the other
+  // floor (update() moves you there at once and sets p.fl), and on to the room from there.
+  function toLift(A,from){
+    const F=FLOORS[A.fl],ci=corridorFor(A,F.lc+1),pts=[{x:A.dx,y:from.y},...doorOut(A,ci),{x:HALL_X,y:F.cors[ci]}];
+    if(ci!==F.lc) pts.push({x:HALL_X,y:F.cors[F.lc]});
+    pts.push({x:F.lift.x,y:F.lift.y,ride:true});
+    return pts;
+  }
+  function fromLift(fl,B,to){                      // B = the room (or null: just out of the lift, to the hall)
+    const F=FLOORS[fl],pts=[{x:F.lift.x,y:F.lift.y,fl,jump:true},{x:HALL_X,y:F.cors[F.lc]}];
+    if(!B) return pts;
+    const ci=corridorFor(B,F.lc+1),o=doorOut(B,ci);
+    if(ci!==F.lc) pts.push({x:HALL_X,y:F.cors[ci]});
+    pts.push(o[1],o[0],{x:B.dx,y:to.y},to);
+    return pts;
+  }
   function route(from,fromRoom,toRoom,to){
     const A=RM[fromRoom],B=RM[toRoom];
     if(A===B) return [{x:A.dx,y:from.y},{x:A.dx,y:to.y},to];
-    const ca=corridorFor(A,B.row),cb=corridorFor(B,A.row);
+    if(A.fl!==B.fl) return [...toLift(A,from),...fromLift(B.fl,B,to)];
+    const C=corsOf(A),ca=corridorFor(A,B.row),cb=corridorFor(B,A.row);
     const a=doorOut(A,ca),b=doorOut(B,cb);
     const pts=[{x:A.dx,y:from.y},...a];
-    if(ca!==cb) pts.push({x:HALL_X,y:CORS[ca]},{x:HALL_X,y:CORS[cb]});
+    if(ca!==cb) pts.push({x:HALL_X,y:C[ca]},{x:HALL_X,y:C[cb]});
     pts.push(b[1],b[0],{x:B.dx,y:to.y},to);
     return pts;
   }
@@ -1172,10 +1214,25 @@ function startStudio(){
   const staysLate=p=>p.room==='ceo'||!!p.real||!!p.busy;
   const hhmm=h=>{const m=Math.round(h*60);return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;};
   function exitPts(r,from){                        // from a spot in room r to outside, through the hall
+    if(r.fl){                                      // downstairs: up in the lift first
+      const pts=[...toLift(r,from),...fromLift(0,null)];
+      if(FLOORS[0].lc!==1) pts.push({x:HALL_X,y:CORS[1]});
+      pts.push({...EXIT});
+      return pts;
+    }
     const ci=corridorFor(r,r.row),pts=[{x:r.dx,y:from.y},...doorOut(r,ci),{x:HALL_X,y:CORS[ci]}];
     if(ci!==1) pts.push({x:HALL_X,y:CORS[1]});
     pts.push({...EXIT});
     return pts;
+  }
+  function entryPts(r,seat){                       // the way in from outside to a seat (exitPts backwards)
+    if(r.fl){
+      const G=FLOORS[0],pts=[{x:HALL_X,y:CORS[1]}];
+      if(G.lc!==1) pts.push({x:HALL_X,y:CORS[G.lc]});
+      pts.push({x:G.lift.x,y:G.lift.y,ride:true},...fromLift(r.fl,r,seat));
+      return pts;
+    }
+    return [...exitPts(r,seat).reverse().slice(1),{...seat}];
   }
   let shiftClock=0,shiftFirst=true,nightSaid=false;
   const homeCount=()=>staff.filter(p=>p.home||p.after==='home').length;
@@ -1187,14 +1244,14 @@ function startStudio(){
     staff.forEach(p=>{
       const night=atNight(p,h)&&!staysLate(p);
       if(night&&!p.home&&p.after!=='home'){
-        if(first){goneHome(p);Object.assign(p,{x:EXIT.x,y:EXIT.y});nightSaid=true;return;}
+        if(first){goneHome(p);Object.assign(p,{x:EXIT.x,y:EXIT.y,fl:0});nightSaid=true;return;}
         if(mode!=='work'||p.state==='walk'||p.state==='talk'||p.state==='stay') return;   // after what they're doing
-        p.path=exitPts(RM[p.where]||RM[p.room],{x:p.x,y:p.y}); p.state='walk'; p.after='home';
+        p.path=exitPts(RM[walkFrom(p,p.where)]||RM[p.room],{x:p.x,y:p.y}); p.state='walk'; p.after='home';
         p.doing='heading home for the night';
         if(!nightSaid){nightSaid=true;logComm('Office: the team is heading home for the night. Anyone with something waiting on you stays.');}
       }else if(!night&&p.home){
-        p.home=false; Object.assign(p,{x:EXIT.x,y:EXIT.y}); p.where=p.room;
-        p.path=[...exitPts(RM[p.room],p.seat).reverse().slice(1),{...p.seat}]; p.state='walk'; p.after='work';
+        p.home=false; Object.assign(p,{x:EXIT.x,y:EXIT.y,fl:0}); p.where=p.room;
+        p.path=entryPts(RM[p.room],p.seat); p.state='walk'; p.after='work';
         p.doing=p.real?'called in: something is waiting on you':'coming in for the day';
         if(p.real) logComm(`${p.name}: on my way in. Something is waiting on you.`);
         else if(nightSaid&&h<12){nightSaid=false;logComm('Office: good morning! The team is coming in.');}
@@ -1207,7 +1264,7 @@ function startStudio(){
     if(sel===p){sel=null;}
   }
   function go(p,roomId,spot,doing,after){
-    p.path=route({x:p.x,y:p.y},p.where,roomId,spot);
+    p.path=route({x:p.x,y:p.y},walkFrom(p,p.where),roomId,spot);
     p.where=roomId; p.state='walk'; p.doing=doing; p.after=after;
   }
   const COLLAB={
@@ -1413,11 +1470,23 @@ function startStudio(){
     else if(p.state==='visit') p.doing=p.doing.replace(/^heading to /,'at ');
     else p.doing=jobOf(p);
   }
+  // The lift: you step in on one floor and out on the other at once (a cut, so reduced motion needs nothing more).
+  // The doors on both floors open for a moment (liftOpen), and the one you can see dings.
+  const liftT=FLOORS.map(()=>-9);
+  function ride(p,t){
+    const from=p.fl||0;
+    p.x=t.x;p.y=t.y;p.fl=t.fl;p.path.shift();p.face='down';
+    liftT[from]=liftT[t.fl]=T;
+    if(t.fl===VIEW||from===VIEW) blip(880,.08,.02,'sine');
+    if(sel===p&&t.fl!==VIEW) say(`${p.name} took the lift to the ${FLOORS[t.fl].n.toLowerCase()}.`);
+  }
+  const liftOpen=fl=>T-liftT[fl]<.9||[...staff,...clips].some(p=>!p.home&&(p.fl||0)===fl&&Math.hypot(p.x-FLOORS[fl].lift.x,p.y-FLOORS[fl].lift.y)<12);
   function update(dt){
     clips.forEach(p=>{
       if(p.state!=='walk') return;
       const t=p.path[0];
       if(!t){arriveClip(p);return;}
+      if(t.jump){ride(p,t);return;}
       const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),v=34*dt;
       if(d<=v){p.x=t.x;p.y=t.y;p.path.shift();}
       else{p.x+=dx/d*v;p.y+=dy/d*v;}
@@ -1430,6 +1499,7 @@ function startStudio(){
       if(p.state==='walk'){
         const t=p.path[0];
         if(!t){arrive(p);return;}
+        if(t.jump){ride(p,t);return;}
         const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy),v=(p.after==='stay'?40:28)*dt;
         if(d<=v){p.x=t.x;p.y=t.y;p.path.shift();}
         else{p.x+=dx/d*v;p.y+=dy/d*v;}
@@ -1479,7 +1549,7 @@ function startStudio(){
   }
   function statusLights(lit){
     const st=statusMap(lit),col={green:'#6ee36e',amber:'#ffc247',red:'#ff6b5e',off:'#4a4f58'};
-    ROOMS.forEach(r=>{
+    ROOMS.filter(onView).forEach(r=>{
       const s=st[r.id],x=r.x+r.w-9,y=r.y+1;
       const blink=s==='red'&&!REDUCED&&Math.floor(T*2)%2===0;
       P(x-1,y-1,5,5,'rgba(0,0,0,.45)');
@@ -1619,7 +1689,7 @@ function startStudio(){
     if(r.id==='mach') machineRoom(r);
     if(r.id==='gm'&&gameOn()) streakCalendar(r);
     roomProps(r);
-    LOOK.identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
+    LOOKS[r.fl].identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
   }
   /* ---------------- room props: 2-3 things per room so no room is just desks and a plant ----------------
    * They sit on the walls, in corners that have no desk, or flat on the floor (rugs), so people can still walk
@@ -1792,7 +1862,7 @@ function startStudio(){
     for(let i=1;i<6;i++)P(gx+Math.round(i*gw/6),gy+gh,1,1,'#4b5563');                         // tick marks
     P(gx+gw-3,gy-5,3,3,!d?'#2b2f36':d.level==='ok'?'#6ee36e':d.level==='tight'?'#ffc247':(blink?'#ff6b5e':'#4a2420'));
     // an air conditioner on the wall right of the door: its fan turns faster while it renders
-    const ax=x+78,ay=y+10,fast=Object.values(RENDER).some(p=>p&&!p.stalled);
+    const ax=r.dx+12,ay=y+10,fast=Object.values(RENDER).some(p=>p&&!p.stalled);
     P(ax,ay,26,11,'#d6dbe0');P(ax,ay,26,1,'#f0f3f6');P(ax,ay+10,26,1,'#8b95a5');
     for(let i=0;i<4;i++)P(ax+2,ay+3+i*2,14,1,'#9aa3ad');
     const fa=REDUCED?0:Math.floor(T*(fast?10:2))%2;P(ax+18,ay+2,6,7,'#59616e');
@@ -2088,7 +2158,28 @@ function startStudio(){
   const CAM={z:1,x:0,y:0},CAMT={z:1,x:0,y:0};
   const KS=()=>SC*CAM.z,KX=x=>(x-CAM.x)*KS(),KY=y=>(y-CAM.y)*KS();
   const zoomed=()=>CAMT.z>1;
+  // Changing floors: a cut (no slide, so reduced motion needs nothing more), zoomed out, and the floor buttons follow.
+  // Anything that zooms to a room on another floor (a room in a panel, Show my shelf) takes you there first.
+  function setView(fl,keepZoom){
+    if(fl===VIEW&&keepZoom) return;
+    VIEW=fl; store.set(FLOOR_KEY,String(fl));
+    hideTip();
+    if(selRoom&&!onView(selRoom)) selRoom=null;
+    if(!keepZoom){Object.assign(CAMT,{z:1,x:0,y:0});Object.assign(CAM,CAMT);zoomUi();}
+    floorUi(); if(paused) draw();
+  }
+  const floorLine=fl=>{const st=statusMap(),rs=ROOMS.filter(r=>r.fl===fl),red=rs.filter(r=>st[r.id]==='red').length;
+    return `${FLOORS[fl].n}: ${rs.map(r=>r.n).join(', ')}${red?` · ${red} room${red>1?'s':''} waiting on you`:''}`;};
+  function floorUi(){
+    const box=$('#stuFloors'); if(!box) return;
+    const st=statusMap(),col={green:'g',amber:'a',red:'r',off:'o'};
+    const html=FLOORS.map((F,i)=>{const rs=ROOMS.filter(r=>r.fl===i),red=rs.filter(r=>st[r.id]==='red').length;
+      return `<button class="ghost sm${i===VIEW?' on':''}" data-fl="${i}" aria-pressed="${i===VIEW}" title="${esc(floorLine(i))}">${esc(F.n)}
+        <span class="stu-fl-lamps" aria-hidden="true">${rs.map(r=>`<i class="stu-lamp ${col[st[r.id]]||'o'}"></i>`).join('')}</span>${red?`<span class="stu-fl-n">${red}</span>`:''}</button>`;}).join('');
+    if(box.innerHTML!==html){box.innerHTML=html;box.querySelectorAll('[data-fl]').forEach(b=>b.onclick=()=>setView(+b.dataset.fl));}
+  }
   function zoomTo(r){
+    if(r.fl!==VIEW) setView(r.fl);
     const raw=Math.min(3.6,W/(r.w+24),H/(r.h+24)),z=Math.round(SC*raw)/SC,vw=W/z,vh=H/z,k=SC*z;
     const cx=Math.max(0,Math.min(W-vw,r.x+r.w/2-vw/2)),cy=Math.max(0,Math.min(H-vh,r.y+r.h/2-vh/2));
     CAMT.z=z;CAMT.x=Math.round(cx*k)/k;CAMT.y=Math.round(cy*k)/k;   // whole canvas pixels, so the tiles meet cleanly
@@ -2160,35 +2251,70 @@ function startStudio(){
   }
   function draw(){
     const k=KS();g.setTransform(k,0,0,k,-CAM.x*k,-CAM.y*k);
-    LOOK.background();
-    [1,-1,1].forEach((dir,i)=>CORS.forEach((cy,ci)=>{if(ci===i)for(let x=72;x<W-36;x+=72)chevron(x,cy,dir);}));
-    LOOK.mats();
-    ROOMS.forEach(furniture);
-    LOOK.setEnv({offline:OFFLINE,alarm:!OFFLINE&&healthAlarm()});   // no Health result to trust while the server is down
+    const LK=LOOKS[VIEW],up=VIEW===0,FR=ROOMS.filter(onView),F=FLOORS[VIEW];   // only the floor you're looking at
+    LK.background();
+    if(up)[1,-1,1].forEach((dir,i)=>CORS.forEach((cy,ci)=>{if(ci===i)for(let x=72;x<W-36;x+=72)chevron(x,cy,dir);}));
+    else basement();
+    LK.mats();
+    FR.forEach(furniture);
+    LOOKS.forEach(L=>L.setEnv({offline:OFFLINE,alarm:!OFFLINE&&healthAlarm()}));   // no Health result to trust while the server is down
     const deskOn=p=>!OFFLINE&&p.state==='work'&&p.where===p.room;
-    staff.forEach(p=>{if(p.desk){LOOK.chair(p.seat);desk(p.desk,deskOn(p));}});
-    ROOMS.forEach(LOOK.walls);
-    CORS.forEach(cy=>plant(W-8,cy+6));
-    LOOK.ambientBack(T);
-    creditWall();
-    cart();
-    ideaBoard(RM.meet);
-    LOOK.lanterns(T);
+    staff.forEach(p=>{if(p.desk&&RM[p.room].fl===VIEW){LK.chair(p.seat);desk(p.desk,deskOn(p));}});
+    FR.forEach(LK.walls);
+    liftArt(VIEW);
+    F.cors.forEach(cy=>plant(W-8,cy+6));
+    LK.ambientBack(T);
+    if(up){creditWall();cart();ideaBoard(RM.meet);}
+    LK.lanterns(T);
     const lit=litRooms();
-    LOOK.lighting({lit,rendering:Object.values(RENDER).some(p=>p&&!p.stalled),
+    LK.lighting({lit,rendering:Object.values(RENDER).some(p=>p&&!p.stalled),
       desks:staff.filter(p=>p.desk).map(p=>({x:p.desk.x,y:p.desk.y,w:p.desk.w,room:p.room,on:deskOn(p)}))});
-    LOOK.motes(T);
-    LOOK.front(T);
+    LK.motes(T);
+    LK.front(T);
     if(!OFFLINE) statusLights(lit);
-    if(selRoom||(kbHit&&kbHit.kind==='room')){const r=(kbHit&&kbHit.kind==='room')?kbHit.r:selRoom;g.strokeStyle='#ffcf5a';g.lineWidth=1.5;g.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);}
-    [...staff.filter(p=>!p.home),...clips].sort((a,b)=>a.y-b.y).forEach(person);
+    const hr=(kbHit&&kbHit.kind==='room')?kbHit.r:selRoom;
+    if(hr&&onView(hr)){g.strokeStyle='#ffcf5a';g.lineWidth=1.5;g.strokeRect(hr.x+1,hr.y+1,hr.w-2,hr.h-2);}
+    [...staff.filter(p=>!p.home),...clips].filter(onView).sort((a,b)=>a.y-b.y).forEach(person);
     const dk=[kbHit,tipDesk].find(h=>h&&h.kind==='desk');           // an empty desk you're pointing at (night shift)
-    if(dk){const d=dk.p.desk;g.strokeStyle='#ffcf5a';g.lineWidth=1;g.strokeRect(d.x-1.5,d.y-9.5,d.w+3,24);}
-    ROOMS.forEach(label);
+    if(dk&&RM[dk.p.room].fl===VIEW){const d=dk.p.desk;g.strokeStyle='#ffcf5a';g.lineWidth=1;g.strokeRect(d.x-1.5,d.y-9.5,d.w+3,24);}
+    FR.forEach(label);
     // the Archive is tight, so only name the one you're pointing at or have picked; everyone else just shows on hover
-    clips.forEach(p=>{if(p.room!=='arch'||p===tipHit||p===sel)nameTag(p);});
-    if(sel&&!sel.isClip)nameTag(sel);
-    LOOK.overhead(T);
+    clips.forEach(p=>{if(onView(p)&&(p.room!=='arch'||p===tipHit||p===sel))nameTag(p);});
+    if(sel&&!sel.isClip&&onView(sel))nameTag(sel);
+    if(!up) plotSigns();
+    LK.overhead(T);
+  }
+  // The lift (#71) at the hall end, under the corridor it opens onto: steel doors that slide open while someone
+  // gets in or out, and a little panel with the floor's letter. Click it (or Page Up / Page Down) to change floors.
+  const liftBox=fl=>{const L=FLOORS[fl].lift;return {x:0,y:L.y-10,w:16,h:20};};
+  function liftArt(fl){
+    const b=liftBox(fl),open=liftOpen(fl)?(REDUCED?1:Math.min(1,(T-liftT[fl])*4)):0,o=Math.round(open*6);
+    P(b.x,b.y,b.w,b.h,'#2b2f36');P(b.x+1,b.y+1,b.w-2,b.h-2,'#4b5563');
+    P(b.x+2,b.y+2,b.w-4,b.h-4,'#7a8494');                                   // the car
+    P(b.x+2,b.y+2,6-o,b.h-4,'#aeb6c2');P(b.x+8+o,b.y+2,6-o,b.h-4,'#aeb6c2');  // the two doors
+    if(o<6){P(b.x+7-o,b.y+2,1,b.h-4,'#59616e');P(b.x+8+o,b.y+2,1,b.h-4,'#59616e');}
+    P(b.x+2,b.y,b.w-4,2,'#3a2f28');P(b.x+5,b.y-1,6,1,'#ffcf5a');                // the frame and the lit strip over it
+    P(b.x+13,b.y+b.h-8,2,4,'#22262d');P(b.x+13,b.y+b.h-(fl?7:5),2,1,'#ffcf5a');   // the call button: up, or down
+  }
+  // The basement's unbuilt plots (room for more back rooms later) and the bedrock under the office
+  const PLOTS=[{x:196,y:110,w:180,h:112},{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}];
+  function basement(){
+    const y0=FLOORS[1].cors[0]+132;                                         // under the bottom row
+    P(0,y0,W,H-y0,'#2f2822');
+    for(let i=0;i<220;i++){const sx=(i*97)%W,sy=y0+4+((i*61)%(H-y0-6));P(sx,sy,2+(i%3),2,i%4?'#3a322a':'#4a3f34');}
+    P(0,y0,W,3,'#3a2f28');P(0,y0+3,W,1,'rgba(0,0,0,.25)');
+    for(let x=24;x<W-24;x+=6)P(x,y0+12,4,2,'#59616e');                        // a pipe along the foundation
+    PLOTS.forEach(r=>{
+      P(r.x,r.y,r.w,r.h,'#4a4640');
+      for(let i=0;i<r.w;i+=6){P(r.x+i,r.y,3,1,'#8a8270');P(r.x+i,r.y+r.h-1,3,1,'#8a8270');}
+      for(let i=0;i<r.h;i+=6){P(r.x,r.y+i,1,3,'#8a8270');P(r.x+r.w-1,r.y+i,1,3,'#8a8270');}
+    });
+  }
+  function plotSigns(){
+    g.save();g.setTransform(1,0,0,1,0,0);g.font=FONT(Math.max(6,LS-1));g.textBaseline='middle';
+    PLOTS.forEach(r=>{const t='Room to build',tw=g.measureText(t).width;
+      g.fillStyle='rgba(200,190,170,.55)';g.fillText(t,KX(r.x+r.w/2)-tw/2,KY(r.y+r.h/2));});
+    g.restore();
   }
   let fitMode=false;
   const applyFit=()=>{
@@ -2214,17 +2340,21 @@ function startStudio(){
   }
   function hitTest(x,y,reach=11){      // reach: how near (office pixels) a person must be; bigger for fingers
     let best=null,bd=reach;
-    clips.forEach(p=>{const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'clip',p};}});
+    clips.forEach(p=>{if(!onView(p))return;const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'clip',p};}});
     if(best) return best;
-    staff.forEach(p=>{if(p.home)return;const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'person',p};}});
+    staff.forEach(p=>{if(p.home||!onView(p))return;const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'person',p};}});
     if(best) return best;
-    for(const p of staff) if(p.home&&p.desk&&x>=p.desk.x-2&&x<p.desk.x+p.desk.w+2&&y>=p.desk.y-10&&y<p.desk.y+16) return {kind:'desk',p};
-    for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
-    for(const w of LOOK.rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
-    const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};
-    const r=ROOMS.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
+    for(const p of staff) if(p.home&&p.desk&&RM[p.room].fl===VIEW&&x>=p.desk.x-2&&x<p.desk.x+p.desk.w+2&&y>=p.desk.y-10&&y<p.desk.y+16) return {kind:'desk',p};
+    const lb=liftBox(VIEW); if(x>=lb.x&&x<lb.x+lb.w&&y>=lb.y&&y<lb.y+lb.h) return {kind:'lift'};
+    if(VIEW===0){
+      for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
+      const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};
+    }
+    for(const w of LOOKS[VIEW].rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
+    const r=roomAt(x,y);
     return r?{kind:'room',r}:null;
   }
+  const roomAt=(x,y)=>ROOMS.find(r=>onView(r)&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
   function tipHtml(h){
     if(h.kind==='clip'){const v=h.p.v||{};return `<b>${esc(v.title||h.p.name)}</b><span>${esc(h.p.name)} &middot; ${esc(stageLabel(v))} &middot; ${esc(RM[h.p.room].title)}</span><span class="hint">Click to approve, check or render it here</span>`;}
     if(h.kind==='idea'){const i=h.i;return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}
@@ -2234,13 +2364,14 @@ function startStudio(){
     if(h.kind==='reward') return `<b>${esc(rewardTitle(h.w))}</b><span>${esc(h.w.piece.what||'')}</span><span class="hint">Golden Lantern${h.w.piece.new?' &middot; new!':''} &middot; click to see it in Office chatter</span>`;
     if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
     if(h.kind==='credit') return `<b>${esc(h.c.name)}</b><span>${esc(h.c.what)}</span><span class="hint">Wall of fame &middot; click for everyone in CREDITS.md</span>`;
+    if(h.kind==='lift'){const o=FLOORS[VIEW?0:1];return `<b>The lift</b><span>${esc(floorLine(VIEW?0:1))}</span><span class="hint">Click to go to the ${esc(o.n.toLowerCase())} (Page ${VIEW?'Up':'Down'})</span>`;}
     return '';
   }
   const deskLine=p=>`${p.agent?'Agent':p.crew&&p.crew.role||p.role} in ${RM[p.room].title}. Gone home for the night, back about ${hhmm(backAt(p))}.`;
   function hideTip(){tipKey='';tipHit=null;tipDesk=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
   function showTip(h,e){
     if(!tip) return;
-    const key=h?h.kind+':'+(h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
+    const key=h?h.kind+':'+(h.kind==='lift'?VIEW:h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
     if(key!==tipKey){tipKey=key;tip.innerHTML=h?tipHtml(h):'';}
     if(!h||!key){tip.style.display='none';cv.style.cursor='default';return;}
     tip.style.display='block';cv.style.cursor='pointer';
@@ -2262,7 +2393,7 @@ function startStudio(){
     if(OFFLINE) return;
     const [x,y]=evPos(e);
     if(smallOffice()&&!zoomed()){
-      const r=ROOMS.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
+      const r=roomAt(x,y);
       if(r){hideTip();closeActions();sel=null;selRoom=r;showRoom(r);zoomTo(r);if(paused)draw();return;}
     }
     const h=hitTest(x,y,smallOffice()?Math.max(11,18*W/((cv.getBoundingClientRect().width||W)*CAM.z)):11);
@@ -2273,6 +2404,7 @@ function startStudio(){
       openActions(h.p.name);return;
     }
     if(h.kind==='idea'){S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
+    if(h.kind==='lift'){setView(VIEW?0:1);return;}
     if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
     if(h.kind==='credit'){closeActions();sel=null;selRoom=null;showCredits();if(paused)draw();return;}
@@ -2291,10 +2423,10 @@ function startStudio(){
     if(w.kind==='medal') return `${w.piece.metal[0].toUpperCase()+w.piece.metal.slice(1)} medal, ${w.piece.hook} hooks`;
     return `Golden lantern, ${w.room?w.room.title:''}`;
   }
-  const kbList=()=>[
-    ...ROOMS.map(r=>({kind:'room',r})),
-    ...staff.map(p=>p.home?(p.desk?{kind:'desk',p}:null):{kind:'person',p}).filter(Boolean),
-    ...clips.map(p=>({kind:'clip',p}))
+  const kbList=()=>[                                 // what's on the floor you're looking at
+    ...ROOMS.filter(onView).map(r=>({kind:'room',r})),
+    ...staff.map(p=>p.home?(p.desk&&RM[p.room].fl===VIEW?{kind:'desk',p}:null):onView(p)?{kind:'person',p}:null).filter(Boolean),
+    ...clips.filter(onView).map(p=>({kind:'clip',p}))
   ];
   function kbMark(){
     const list=kbList(); if(!list.length){kbHit=null;return;}
@@ -2330,6 +2462,10 @@ function startStudio(){
       kbMark();
     }else if(k==='Enter'||k===' '){e.preventDefault();kbActivate();}
     else if(k==='Escape'){kbIdx=-1;kbHit=null;hideTip();zoomOut();if(paused)draw();}
+    else if(k==='PageUp'||k==='PageDown'){                // floors: Page Up goes up, Page Down goes down
+      e.preventDefault();const to=Math.max(0,Math.min(FLOORS.length-1,VIEW+(k==='PageDown'?1:-1)));
+      if(to!==VIEW){kbIdx=-1;kbHit=null;setView(to);}
+    }
   }
   cv.addEventListener('mousemove',onMove);
   cv.addEventListener('mouseleave',hideTip);
@@ -2412,6 +2548,7 @@ function startStudio(){
   };
   S.studioStop=stop;
 
+  let floorTick=0;                                     // the floor buttons' lamps, once a second
   function loop(now){
     if(!stuAlive||!cv.isConnected){stop();return;}
     const elapsed=Math.min(.1,(now-last)/1000); last=now;
@@ -2420,7 +2557,9 @@ function startStudio(){
       stepCam(elapsed);
       const dt=elapsed*speed; T+=dt;
       schedule(); ambient(); update(dt);
-      LOOK.update(dt,[...staff.filter(p=>!p.home),...clips],style=>{if(style==='glass')blip(1250,.05,.005,'sine');else blip(150,.07,.012,'triangle');});
+      LOOKS.forEach((L,i)=>L.update(dt,[...staff.filter(p=>!p.home),...clips].filter(p=>(p.fl||0)===i),   // each floor's doors
+        i!==VIEW?null:style=>{if(style==='glass')blip(1250,.05,.005,'sine');else blip(150,.07,.012,'triangle');}));
+      if((floorTick-=dt)<=0){floorTick=1;floorUi();}
       foley(elapsed); draw();
       if(sel) showWho(sel);
     }

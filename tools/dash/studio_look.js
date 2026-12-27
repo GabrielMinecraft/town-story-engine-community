@@ -111,6 +111,7 @@ function phaseAt(hour){
 
 export function makeLook(o){
   const {g,W,H,ROOMS,RM,CORS,TC,REDUCED,light,dark}=o, LAST_ROW=o.LAST_ROW;
+  const UNDER=!!o.under;                              // a basement floor (#71): no windows, no roof, no cooler
   const P=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h);};
   const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
 
@@ -152,8 +153,10 @@ export function makeLook(o){
       for(let i=0;i<w*h/22;i++)F(x+Math.floor(R()*w),y+Math.floor(R()*h),1,1,R()<.5?'rgba(120,100,70,.10)':'rgba(255,255,255,.10)');
     };
     CORS.forEach(cy=>{hall(0,cy-10,W,20);F(0,cy-10,W,1,'rgba(0,0,0,.12)');F(0,cy+9,W,1,'rgba(0,0,0,.08)');});
-    hall(0,CORS[0]+10,16,CORS[CORS.length-1]-CORS[0]-20);
-    F(15,CORS[0]+10,1,CORS[CORS.length-1]-CORS[0]-20,'rgba(0,0,0,.10)');
+    if(CORS.length>1){                                // the hall that joins the corridors at the left end
+      hall(0,CORS[0]+10,16,CORS[CORS.length-1]-CORS[0]-20);
+      F(15,CORS[0]+10,1,CORS[CORS.length-1]-CORS[0]-20,'rgba(0,0,0,.10)');
+    }
     ROOMS.forEach(r=>{
       s=7+(r.x*31+r.y*17)%9973;
       const f=ROOM_FLOOR[r.id]||{kind:'check',c:['#efe4cf','#e4d6bb']},[a,b]=f.c,{x,y,w,h}=r;
@@ -305,7 +308,7 @@ export function makeLook(o){
 
   /* ---------------- walls: a cap, a face with panels, a baseboard, and a shadow on the floor ---------------- */
   function windowsFor(r){
-    if(r.row!==0) return [];
+    if(r.row!==0||UNDER) return [];
     return [r.x+44,r.x+70];
   }
   function walls(r){
@@ -503,6 +506,7 @@ export function makeLook(o){
     for(let x=9;x<W;x+=13){const L=2+((x*7)%3);P(x,3,1,L,'rgba(220,236,255,.9)');P(x,3+L,1,1,'rgba(220,236,255,.5)');}
   }
   function ambientBack(T){                          // drawn under the people
+    if(UNDER) return;                                // the basement has no roof, cooler or robot vacuum
     if(season.december) snowRoof();
     // the water cooler at the end of the top corridor, with a bubble now and then
     const {x,y}=COOLER;
@@ -554,8 +558,9 @@ export function makeLook(o){
   }
   const EXITS=CORS.map(cy=>({x:3,y:cy-9}));         // green exit signs at the hall end of each corridor
   const emergency=r=>({x:r.x+5,y:r.y+r.h-3});       // a little emergency lamp set in each room's near wall
-  const BEACON=(()=>{const r=RM.study;return {r,x:r.x+r.w-20,y:r.y+2};})();
-  const treeAt=()=>{const r=RM.meet;return {x:r.x+8,y:r.y+62};};
+  const BEACON=(()=>{const r=RM.study;return r?{r,x:r.x+r.w-20,y:r.y+2}:{r:null,x:0,y:0};})();   // floors without
+  const treeAt=()=>{const r=RM.meet;return {x:r.x+8,y:r.y+62};};                                    // them: none
+  const TREE=!!RM.meet;
 
   /* ---------------- lighting ---------------- */
   const dk=mk(),dkc=dk.getContext('2d'),gl=mk(),glc=gl.getContext('2d');
@@ -605,9 +610,9 @@ export function makeLook(o){
     });
     if(night>.2) CORS.forEach(cy=>{for(let x=36;x<W;x+=72)blob(dkc,x,cy,16,'#ffffff',.55*night);});
     ROOMS.forEach(r=>{if(rewards.lanterns.has(r.id)){const s=lanternSpot(r);blob(dkc,s.x,s.up?s.y-7:s.y+6,18,'#ffffff',.85);}});
-    if(season.december&&amb>.1){const t=treeAt();inRoom(dkc,RM.meet,()=>blob(dkc,t.x,t.y-14,20,'#ffffff',.7));}
+    if(TREE&&season.december&&amb>.1){const t=treeAt();inRoom(dkc,RM.meet,()=>blob(dkc,t.x,t.y-14,20,'#ffffff',.7));}
     dkc.globalCompositeOperation='source-over';
-    if(season.december&&amb>.1){const t=treeAt();inRoom(glc,RM.meet,()=>blob(glc,t.x,t.y-14,16,'#ffd9a0',.18));}
+    if(TREE&&season.december&&amb>.1){const t=treeAt();inRoom(glc,RM.meet,()=>blob(glc,t.x,t.y-14,16,'#ffd9a0',.18));}
     // glow
     ROOMS.forEach(r=>{
       const lit=st.lit.has(r.id);
@@ -654,13 +659,13 @@ export function makeLook(o){
           if((i+step)%4!==0) P(x,r.y+3+sag,1,1,BULBS[(i+r.row)%BULBS.length]);
         }
       });
-      const t=treeAt();                              // and the tree's lights and star
-      [[-4,-9],[3,-11],[-2,-15],[2,-19],[-1,-23],[4,-7],[-5,-6]].forEach(([dx,dy],i)=>{
-        if(REDUCED||(i+step)%3) P(t.x+dx,t.y+dy,1,1,BULBS[i%BULBS.length]);});
-      if(REDUCED||step%2) P(t.x,t.y-30,1,1,'#ffffff');
+      if(TREE){const t=treeAt();                     // and the tree's lights and star
+        [[-4,-9],[3,-11],[-2,-15],[2,-19],[-1,-23],[4,-7],[-5,-6]].forEach(([dx,dy],i)=>{
+          if(REDUCED||(i+step)%3) P(t.x+dx,t.y+dy,1,1,BULBS[i%BULBS.length]);});
+        if(REDUCED||step%2) P(t.x,t.y-30,1,1,'#ffffff');}
     }
     // the Health alarm: a red light turning in the Study
-    if(env.alarm){
+    if(env.alarm&&BEACON.r){
       const {r,x,y}=BEACON,on=REDUCED||Math.floor(T*4)%2===0;
       P(x+1,y+1,3,2,on?'#ff6b5e':'#c0392b');
       g.save();g.beginPath();g.rect(r.x+2,r.y+2,r.w-4,r.h-4);g.clip();g.globalCompositeOperation='lighter';

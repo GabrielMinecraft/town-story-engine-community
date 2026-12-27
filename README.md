@@ -95,7 +95,9 @@ straight to any video.
   hook bars, with what the next one needs), and the Study's lantern for 5 problems fixed (check problems put right, or guessed caption words moved into place). New ones
   sparkle once. The office's panel lists "Everything to earn", and the Growth desk lists your clean scripts and
   records (quickest idea to upload, cleanest first check, best script score). The Control room's wall calendar shows
-  your weekly streak. The **Machine room** is your computer: a gauge of free disk space (red when a render could run
+  your weekly streak. The office has two floors: the buttons over it (or Page Up and Page Down, or a click on the lift
+  at the end of the hall) switch between them, each with its rooms' lamps and how many are waiting on you, and the
+  team takes the lift. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
   smoking if it's missing. The brass plates along the top corridor are the wall of fame: one for every fork in
   [CREDITS.md](CREDITS.md) that gave the engine a piece. Marking a video uploaded drops confetti in the Archive and

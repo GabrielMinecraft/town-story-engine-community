@@ -30,6 +30,10 @@
 .stu-guide li{margin:4px 0}
 .stu-guide li b{color:var(--text)}
 .stu-lamp{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:-1px;margin:0 2px}
+.stu-floors{display:inline-flex;gap:2px;margin-right:4px;padding-right:6px;border-right:var(--bw) solid var(--border)}
+.stu-floors:empty{display:none}.stu-floors button{display:inline-flex;align-items:center;gap:5px}
+.stu-fl-lamps{display:inline-flex;gap:1px}.stu-fl-lamps .stu-lamp{width:6px;height:6px;margin:0}
+.stu-fl-n{min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#ff6b5e;color:#2a0d0a;font-size:10px;font-weight:700;line-height:15px;text-align:center}
 .stu-lamp.g{background:#6ee36e}.stu-lamp.a{background:#ffc247}.stu-lamp.r{background:#ff6b5e}.stu-lamp.o{background:#6b7280}
 .stu-legend{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 2px 0;font-size:12px;color:var(--dim)}
 .stu-legend span{display:inline-flex;align-items:center;gap:4px}
