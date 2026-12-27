@@ -82,6 +82,11 @@ straight to any video.
 - **Ideas** is your list of future videos, shown as a compact list (click a row to open it) or as cards. Each idea is
   checked against your other ideas and videos so you don't make the same one twice. **Start a video** on an idea
   makes the video and marks the idea used.
+- **Script lab** is where you write or paste a script and watch the script check follow as you type, before anything
+  is voiced: the word budget for the length you pick, what's heard in the first 3 seconds, a timeline of the sentences
+  (too long ones in amber and red, the danger deadline, the reveal window) and the scorecard. A draft stays in your
+  browser. **Open in the script lab** on a video's Script & voice tab brings its script in, and **Save** writes it
+  back (the old one is kept as `script.prev.txt`).
 - **Studio** is a cartoon office that shows your videos being made. The assistant's real helpers sit at the desks
   (a blue spinner over one means it just saved its work: a review, a plan, a cast sheet, a set),
   the walls show your real numbers and notes, and the yellow **!** marks stand for work that's waiting. Your Golden

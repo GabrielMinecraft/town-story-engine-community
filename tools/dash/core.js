@@ -104,7 +104,7 @@ function md(src,post){                                     // post: optional ext
 }
 
 // ------------------------------------------------ the side rail: highlight the page you're on
-function setNav(k){[["navv","home"],["navl","videos"],["nava","assets"],["navo","studio"],["navh","history"],["navm","moves"],["navc","channel"],["navn","notes"],["navk","health"],["navi","ideas"],["navs","settings"]].forEach(([id,w])=>{const a=$("#"+id); a.classList.toggle("on",k===w);
+function setNav(k){[["navv","home"],["navl","videos"],["nava","assets"],["navo","studio"],["navh","history"],["navm","moves"],["navc","channel"],["navn","notes"],["navk","health"],["navi","ideas"],["navsl","scriptlab"],["navs","settings"]].forEach(([id,w])=>{const a=$("#"+id); a.classList.toggle("on",k===w);
   if(k===w) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current")})}
 // "smooth" for scrollIntoView / scrollTo, unless the system asks for less motion (then it jumps)
 const smooth=()=>matchMedia("(prefers-reduced-motion: no-preference)").matches?"smooth":"auto";

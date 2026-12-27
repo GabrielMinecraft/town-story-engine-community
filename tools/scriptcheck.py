@@ -76,6 +76,12 @@ def budget(seconds):
     return round(seconds * BUDGET[-1][1] / BUDGET[-1][0])
 
 
+def danger_by(goal):
+    """Seconds by which someone the narrator loves should be in danger (skill section 4): 15 s of a 45 s video, 20 s
+    of a 60 s one, ~36 % of longer ones."""
+    return 15.0 if goal <= 47 else 20.0 if goal <= 65 else 0.36 * goal
+
+
 def words(text):
     return re.findall(r"[A-Za-z0-9][A-Za-z0-9'’-]*", text)
 
@@ -252,7 +258,7 @@ def check(text, target=None, timings=None):
     # 5. the loved one in danger, the reveal. The turn = the first "Then..." / "Saturday," / "Last night," line;
     # it only counts as the danger if someone the narrator loves shows up in it or soon after (a "Then" can just
     # as well be the villain arriving, or a setup gag), else: check it by eye.
-    by = 15.0 if goal <= 47 else 20.0 if goal <= 65 else 0.36 * goal
+    by = danger_by(goal)
     turns = [i for i, s in enumerate(ss) if i > 0 and re.search(TROUBLE, s, re.I)]
     turn = turns[0] if turns else None
     who = None

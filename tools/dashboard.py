@@ -55,6 +55,7 @@ import ideas as ID  # noqa: E402
 import upload as UP  # noqa: E402
 import srt as SRT  # noqa: E402
 import scorecard as SC  # noqa: E402
+import scriptcheck as SCK  # noqa: E402
 import thumbnail as TH  # noqa: E402
 import channel as CH  # noqa: E402
 import moves as MV  # noqa: E402
@@ -3020,6 +3021,51 @@ def save_script(name, text, mtime):
                 plan=bool(find(name, "plan.json")))
 
 
+def script_lab(body):
+    """The script lab (#32): scriptcheck.check() on text that isn't saved anywhere, for the page to show as you type.
+    body: text, target (seconds, or None = the video's "length:" line, else as long as it reads), video (optional:
+    the video it was opened from; its voice's real word times count only while the text is still its script.txt).
+    Writes nothing: no log, no work log. Also gives each sentence's start time and the windows the page marks."""
+    text = str(body.get("text") or "").replace("\r\n", "\n")
+    if len(text) > SCRIPT_MAX:
+        raise ValueError("the script can be %d characters at most" % SCRIPT_MAX)
+    target, timings, from_doc = body.get("target"), None, False
+    if target is not None:
+        try:
+            target = float(target)
+        except (TypeError, ValueError):
+            raise ValueError("the length must be a number of seconds") from None
+        if not 10 <= target <= 300:
+            raise ValueError("the length must be between 10 and 300 seconds")
+    video = body.get("video")
+    if video and video in video_names():
+        try:
+            _where, saved, doc_target, tp = SCK.load(video)
+        except (OSError, ValueError):
+            saved, doc_target, tp = "", None, None
+        if target is None and doc_target:
+            target, from_doc = doc_target, True
+        sp = find(video, "script.txt")              # the voice's times: only a voice made from these very words
+        if tp and saved.strip() == text.strip() and (not sp or os.path.getmtime(tp) >= os.path.getmtime(sp)):
+            timings = tp
+    res, info = SCK.check(text, target, timings)
+    lines = [dict(level=lv, what=w, detail=d) for lv, w, d in res]
+    ss = SCK.sentences(text)
+    at, _real = SCK._clock(info["words"], timings)
+    sents, n = [], 0
+    for s in ss:
+        c = len(SCK.words(s))
+        sents.append(dict(text=s, words=c, at=round(at(n) if info["real_times"] else n / SCK.WPS, 1)))
+        n += c
+    goal = info["target"]
+    return dict(lines=lines, info=info, from_doc=from_doc, budget=SCK.budget(goal), wps=SCK.WPS, sentences=sents,
+                fails=sum(x["level"] == "FAIL" for x in lines), warns=sum(x["level"] == "WARN" for x in lines),
+                looks=sum(x["level"] == "LOOK" for x in lines),
+                limits=dict(first_max=SCK.FIRST_MAX, sent_max=SCK.SENT_MAX, sent_long=SCK.SENT_LONG,
+                            danger_by=round(SCK.danger_by(goal), 1),
+                            reveal=list(SCK.REVEAL_AIM), hook_secs=3))
+
+
 # ---------------------------------------------------------------- server
 
 class Handler(BaseHTTPRequestHandler):
@@ -3479,6 +3525,14 @@ class Handler(BaseHTTPRequestHandler):
             except (RuntimeError, ValueError) as e:
                 return self._json(dict(error=str(e)))
             return self._json(dict(ok=True))
+        if path == "/api/scriptlab":                      # #32: the script lab's live check (writes nothing)
+            body = self._body()
+            if body is None:
+                return
+            try:
+                return self._json(script_lab(body))
+            except ValueError as e:
+                return self._json(dict(error=str(e)))
         m = re.match(r"^/api/(video-settings|script)/([A-Za-z0-9_\-]+)(/undo)?$", path)   # #34: Video settings, script
         if m and not (m.group(1) == "script" and m.group(3)):
             if m.group(2) not in video_names():

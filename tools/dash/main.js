@@ -15,6 +15,7 @@ import {showSettings} from "./settings.js";
 import {showHome} from "./home.js";
 import {showStudio} from "./studio.js";
 import {showYear} from "./year.js";
+import {showScriptLab} from "./scriptlab.js";
 import "./keys.js";                        // the keyboard shortcuts (they wire themselves up)
 import "./help.js";                        // the Help box and version line
 
@@ -36,6 +37,7 @@ window.onhashchange=()=>{$("#minivid").pause();$("#mini").style.display="none";c
   if(n.startsWith("@ideas")){const f=n.split("/")[1]; if(f!==undefined) S.ideaF=f==="all"?"":f; return showIdeas()}
   if(n.startsWith("@settings")) return showSettings(n.split("/")[1]);   // @settings/<tab>: one section
   if(n.startsWith("@year")) return showYear(n.split("/")[1]);        // Year in the Studio
+  if(n.startsWith("@scriptlab")) return showScriptLab(n.split("/")[1]);   // @scriptlab/<video>: its script.txt
   if(n){setNav("videos"); const qi=n.indexOf("?"); return show(qi<0?n:n.slice(0,qi),false,qi<0?null:new URLSearchParams(n.slice(qi+1)).get("go"))}
   $("#main").scrollTop=0; showHome()};
 loadList().then(()=>window.onhashchange());
