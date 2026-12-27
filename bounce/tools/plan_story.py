@@ -2307,6 +2307,8 @@ def build_beat(plan, i):
     SMOOTH = plan.p.get("anim_style") == "smooth"     # plan.json "anim_style": "smooth" / "walk_style": "big"
     style_smooth.use_profile(SMOOTH, plan.p.get("walk_style") == "big")   # (moves/style_smooth.py; noahchowdhury963-hue)
     S = anim.Scene("beat_%02d" % i, duration=(f1 - f0) / FPS, set_name=b.get("set", "baseplate"))
+    CAM = C.set_style(plan.p.get("camera"))           # plan.json "camera": "measured" (#2); else "classic"
+    MEASURED = CAM == "measured"
     if b.get("look"):
         S.look = b["look"]
     S.face_set = plan.p.get("face_set")               # plan.json "face_set": "x" -> assets/generated/faces_x/ first
@@ -3483,7 +3485,8 @@ def build_beat(plan, i):
     # shots
     group = list(actors.values())
     if b.get("shots"):
-        for sh in b["shots"]:
+        amt0 = None if MEASURED else 0.25             # measured: no opening ease unless the shot sets "amount"
+        for k_sh, sh in enumerate(b["shots"]):
             if sh.get("track"):                       # tracking shot: travels with a creature / prop / person
                 try:
                     tc = at(sh.get("at", 0.0))
@@ -3519,7 +3522,7 @@ def build_beat(plan, i):
             base_az = sh.get("az", 0)
             if sh.get("over") in actors and not isinstance(subj, list):     # over-the-shoulder: "over": "<who>"
                 c = C.ots(S, t, subj, actors[sh["over"]], side=sh.get("side", "right"),
-                          size=sh.get("ots_size", 0.30), move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
+                          size=sh.get("ots_size", 0.30), move=sh.get("move", "push"), amount=sh.get("amount", amt0),
                           lateral=sh.get("ots_lateral", 0.9), height=sh.get("ots_height"))
                 others = []
             # "fov" (lens degrees), "el" (+ = above looking down, instead of a camera height) and "side"
@@ -3542,7 +3545,7 @@ def build_beat(plan, i):
                     c.floor = b["cam_floor"]         # (night_aerial with the palm off: the town is at z -85)
             for daz in ([] if c is not None else (0, 45, -45, 90, -90, 135, -135)):   # auto-rotate until no cast member blocks the lens
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
-                           az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
+                           az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", amt0),
                            follow=sh.get("follow", False), pose_t=at(sh["pose_at"]) if "pose_at" in sh else None,
                            world_az=sh.get("world_az", False), **lens)
                 if not others or not _blocked(S, t, others):
@@ -3551,18 +3554,39 @@ def build_beat(plan, i):
                 c = None
             if c is None:
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
-                           az=base_az, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
+                           az=base_az, move=sh.get("move", "push"), amount=sh.get("amount", amt0),
                            follow=sh.get("follow", False), world_az=sh.get("world_az", False), **lens)
             if "kick" in sh:
                 C.kick(c, at(sh["kick"]))
             if "punch" in sh:
                 C.punch(c, at(sh["punch"]), sh.get("punch_amount", 0.13))
+            if "crash" in sh:                         # "crash": "wN" = a fast accelerating push from that word
+                C.crash(c, at(sh["crash"]), sh.get("crash_amount"))   # (0.3 s; cut right after it)
+            roll = _shot_roll(i, k_sh, sh, MEASURED)
+            if roll:                                  # a slow dutch roll riding on the push
+                C.dutch(c, t, roll, snap=False, rate=C.P.get("roll_rate"))
     else:
         _auto_shots(S, i, group, falls, walkers, reactions, dur, doers)
     if getattr(S, "fx_shakes", None):                  # "fx" shakes: on every camera live during each one
         import fx as FX
         FX.apply_shakes(S, C)
     return S
+
+
+def _shot_roll(i, k, sh, measured):
+    """Degrees of slow dutch roll for shot k of beat i (0 = none). A shot's "roll" (degrees, 0 = none) wins;
+    otherwise the measured camera rolls about 1 shot in 3 (C.P roll_every), 2-5 deg, the side alternating, picked
+    from the beat and shot number so a re-render rolls the same way. Kicks, crashes and exact cameras don't roll."""
+    if "roll" in sh:
+        return float(sh["roll"] or 0)
+    if not measured or "kick" in sh or "crash" in sh or isinstance(sh.get("cam"), dict):
+        return 0.0
+    h = (i * 2654435761 + k * 40503) & 0xFFFFFFFF
+    if h % C.P.get("roll_every", 3):
+        return 0.0
+    lo, hi = C.P.get("roll_deg", (2.0, 5.0))
+    deg = lo + (hi - lo) * ((h >> 8) % 1000) / 999.0
+    return deg if (h >> 20) & 1 else -deg
 
 
 def _blocked(S, t, others, samples=(0.05, 0.5)):

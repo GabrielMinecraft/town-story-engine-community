@@ -30,7 +30,11 @@ Sign conventions (verified on renders): zoom + = push in; pan + = camera turns l
 tilt + = camera looks up (content moves down); roll + = tracker roll +; lens shift: Blender units (1.0 = frame
 height in portrait), content moves opposite to the shift.
 `shot`, `ots`, `whip`, `fly` cut to a new camera and return it (with cam.rig, cam.info); all others return a time.
+
+Styles (#2): set_style("measured") swaps in STYLES["measured"] on top of P, set_style("classic") puts P back.
+plan.json "camera": "measured" does it per video (plan_story.build_beat), so old plans render as they always did.
 """
+import copy
 import math
 import os
 import random
@@ -102,6 +106,39 @@ P = dict(
     # ---- check(): caption band, limits
     caption_band=(0.15, 0.28), max_turn=40.0, max_sky=0.5,
 )
+
+# ---- camera styles (#2). "classic" = P above, tuned on three reference Shorts (camera_look.md): an opening ease-out
+# then a slow drift, mostly lens. "measured" = tuned on 1,448 shots measured from the 20 most-viewed Roblox-look
+# "In this town" Shorts (Stupi9/snx-style-skills, MIT; CREDITS.md): the camera never stops; 80 % of shots are a slow
+# straight dolly-in at a constant speed (median +16.6 % a shot, ~12.7 %/s, no ease in or out); calm shots still
+# creep 1-2 %; ~1 shot in 3 has a slow 2-5 deg dutch roll at ~3.3 deg/s riding on the push; a normal lens (vertical
+# FOV ~70, wides 80-90, faces 45-55). plan_story adds the roll (roll_every / roll_deg / roll_rate) and the crash push.
+STYLES = dict(
+    classic={},
+    measured=dict(
+        amount=dict(push=0.0, pull=0.0, orbit=0.0, hold=0.0),      # no opening ease: full speed from frame 1
+        drift=dict(push=0.40, pull=0.30, orbit=0.22, hold=0.04),   # %/fr: +12.7 %/s; a "hold" still creeps ~1.5 %/s
+        shot_dolly=1.0,                                            # a real dolly-in, not a lens zoom
+        fov=62.0, fov_size=dict(wide=76.0, close=52.0, xclose=50.0),   # lens per size (an explicit "fov" wins)
+        roll_every=3, roll_deg=(2.0, 5.0), roll_rate=0.11,         # 1 shot in 3: creep to 2-5 deg at 3.3 deg/s
+        crash_amount=0.8,                                          # "crash": +80 % into the shock word (40-290 %)
+    ),
+)
+_BASE = copy.deepcopy(P)
+STYLE = "classic"
+
+
+def set_style(name=None):
+    """Use a camera style for the shots made from now on: "classic" (None) or "measured". Raises on others."""
+    global STYLE
+    name = name or "classic"
+    if name not in STYLES:
+        raise ValueError("camera style %r: use %s" % (name, " | ".join(STYLES)))
+    P.clear()
+    P.update(copy.deepcopy(_BASE))
+    P.update(copy.deepcopy(STYLES[name]))
+    STYLE = name
+    return name
 
 
 # ====================================================================================== small maths
@@ -389,7 +426,8 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
         if not 0.05 < frac < 3:
             raise ValueError("size=%r: wide|medium|close|xclose|group or a fraction 0.05..3" % (size,))
     if fov is None:
-        fov = P["fov_ground"] if height == "ground" else P["fov"]
+        fov = P["fov_ground"] if height == "ground" else P.get("fov_size", {}).get(size, P["fov"]) \
+            if isinstance(size, str) else P["fov"]
     caz = (az if world_az else _yaw(subs[0], t) + az)
     if backing:
         caz = _backing_az(S, tgt, caz, fov)

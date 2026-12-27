@@ -73,6 +73,12 @@ round.
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We found it in sahilstha0007's fork. Changes: written
   fresh in Python on this repo's own script rules; no ViewGum code or text is copied.
 
+- **The measured camera** (`"camera": "measured"`, `STYLES` in `bounce/camera/shots.py`, #2) and the cutting
+  pace warning: tuned on the shot measurements from
+  [snx-style-skills](https://github.com/Stupi9/snx-style-skills) by Stupi9 (MIT), 1,448 shots of the 20
+  most-viewed Roblox-look "In this town" Shorts. We found them in sahilstha0007's fork. Only the numbers are
+  used; no code or text is copied.
+
 ## Sounds, pictures, fonts and voices
 
 These aren't from forks. Their own licence notes are in:
