@@ -180,7 +180,8 @@ python make_video.py pacing <name>                   how it's timed: shots, cut 
 python make_video.py srt <name>                      captions.srt for YouTube Studio > Subtitles (also after final)
 python make_video.py punchup <name> [--max 2] [--apply]  split long holds into fresh angles on word starts (check's
                                                      camera rules decide each); --faces; dry run without --apply
-python make_video.py dashboard                       local review page (http://127.0.0.1:8765): a "What needs
+python make_video.py dashboard [--lan]               local review page (http://127.0.0.1:8765; --lan opens it to
+                                                     phones on the same Wi-Fi, no login): a "What needs
                                                      you" home page; per video a "your turn" card, the player
                                                      with a beat strip, and Beats / Notes & approvals / Script &
                                                      voice / Pictures / Upload tabs; a side rail grouped into

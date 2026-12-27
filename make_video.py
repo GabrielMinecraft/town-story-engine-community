@@ -468,6 +468,7 @@ def main():
     ap.add_argument("--preview", action="store_true", help="verify: the file is a 540x960 preview")
     ap.add_argument("--port", type=int, default=8765, help="dashboard: port")
     ap.add_argument("--no-open", action="store_true", help="dashboard: don't open the browser")
+    ap.add_argument("--lan", action="store_true", help="dashboard: also listen on the home network (phone testing)")
     ap.add_argument("--only", choices=["characters", "models", "sets", "props", "creatures", "poses"],
                     help="previews: one kind only")
     ap.add_argument("--clear", action="store_true", help="previews: delete every drawn picture to free space "
@@ -516,7 +517,7 @@ def main():
     if a.cmd == "dashboard":
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import dashboard
-        return dashboard.serve(a.port, not a.no_open)
+        return dashboard.serve(a.port, not a.no_open, a.lan)
     if a.jobs is None:
         sys.path.insert(0, ROOT)
         import settings

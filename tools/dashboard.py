@@ -1,6 +1,6 @@
 """A local web page for reviewing videos: every approval stop in one place.
 
-    python make_video.py dashboard [--port 8765] [--no-open]
+    python make_video.py dashboard [--port 8765] [--no-open] [--lan]
 
 Opens on "What needs you" (renders, open notes, stops waiting for approval, check results, videos ready to upload,
 ideas marked "next"). Shows each video in bounce/clips/<name>/ and Project/<name>/ with its stage, script, voice (play
@@ -21,7 +21,8 @@ It writes only what its buttons say: review notes/approvals, ideas, scores, uplo
 renamed and binned videos (tools/video_admin.py; a delete moves the folders to bounce/clips/.bin/), settings.json
 fields (Settings page; keys.env is never shown or changed), and renders ("Make a new preview", or "redo" one beat with
 story_render.py --segs at the size the other beats were drawn at; one render at a time, with a Stop button).
-Listens on 127.0.0.1 only. Standard library only. The page itself is tools/dashboard_page.html (markup + CSS) and its
+Listens on 127.0.0.1 only, unless --lan (for trying it on a phone on the same Wi-Fi): then on every interface,
+answering requests addressed to a private IP too; there is no login, so only on a trusted network. Standard library only. The page itself is tools/dashboard_page.html (markup + CSS) and its
 code is the ES modules in tools/dash/ (served at /dash/; main.js is the entry point, core.js the shared helpers, one
 module per page, studio.js the Studio page with tools/studio.css and studio_look.js its floors, doors and lighting,
 stage.js the stage editor). No build step: these,
@@ -3036,7 +3037,15 @@ class Handler(BaseHTTPRequestHandler):
     def _host_ok(self):
         # refuse DNS-rebinding: only answer requests addressed to this machine
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
-        return host in ("127.0.0.1", "localhost", "::1")
+        if host in ("127.0.0.1", "localhost", "::1"):
+            return True
+        if LAN_MODE:  # --lan: also answer requests addressed to a private (home network) IP
+            import ipaddress
+            try:
+                return ipaddress.ip_address(host).is_private
+            except ValueError:
+                return False
+        return False
 
     def _send(self, code, body, ctype="text/plain; charset=utf-8"):
         if isinstance(body, str):
@@ -3613,12 +3622,19 @@ class Handler(BaseHTTPRequestHandler):
             pass  # the browser stopped loading (normal when scrubbing video)
 
 
-def serve(port=8765, open_browser=True):
+LAN_MODE = False
+
+
+def serve(port=8765, open_browser=True, lan=False):
+    global LAN_MODE
+    LAN_MODE = lan
     refresh_catalogues()                 # note the asset sources' times, to reload them when they change
     ST.seed_notes()                      # blank personal notes (ledger, channel stats...) when missing
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = ThreadingHTTPServer(("0.0.0.0" if lan else "127.0.0.1", port), Handler)
     url = "http://127.0.0.1:%d/" % port
     print("Dashboard running at " + url)
+    if lan:
+        print("LAN mode: reachable from other devices on this network (no login). Use a trusted network only.")
     print("Leave this window open while you use it. Press Ctrl+C to stop.")
     if open_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
@@ -3633,5 +3649,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-open", action="store_true", help="don't open the browser")
+    ap.add_argument("--lan", action="store_true", help="also listen on the home network (for testing on a phone)")
     a = ap.parse_args()
-    serve(a.port, not a.no_open)
+    serve(a.port, not a.no_open, a.lan)
