@@ -297,6 +297,9 @@ def cmd_check(a):
         for m in warns:
             print("    ~ %s: %s" % ("frame" if " CUT: " in m else "angle", m))
         bad += len(msgs)
+    pace = _cut_pace(scenes)
+    if pace:
+        print("\n    ~ pace: " + pace)
     if getattr(a, "continuity", False) and os.path.exists(pp) and scenes:   # --continuity: across the cuts
         import continuity_check
         beats = json.load(open(pp, encoding="utf8"))["beats"]
@@ -314,6 +317,19 @@ def cmd_check(a):
     _log(d, "check", problems=bad, by=getattr(a, "check_by", "you"), through=bool(getattr(a, "through", False)),
          plan=_plan_hash(d))
     return bad
+
+
+CUTS_PER_MIN = 70          # the 20 most-viewed Roblox-look Shorts: median shot 1.40 s (~43 cuts a minute)
+
+
+def _cut_pace(scenes):
+    """A warning (not counted) when the video cuts faster than CUTS_PER_MIN, else "" (#2)."""
+    dur = sum(S.duration for S in scenes)
+    n = sum(max(1, len(S.cuts)) for S in scenes)
+    if dur < 10 or n / dur * 60 <= CUTS_PER_MIN:
+        return ""
+    return ("%d shots in %.0f s is %.0f cuts a minute, a shot every %.2f s: the most-viewed Shorts hold a shot "
+            "about 1.4 s (0.8-2 s). Let some shots run over two or three lines" % (n, dur, n / dur * 60, dur / n))
 
 
 def _plan_hash(clip):

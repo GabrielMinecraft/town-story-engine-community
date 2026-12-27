@@ -59,6 +59,9 @@ Then fill in every beat:
 - **Beat 1 is the hook:** the rule happening with big motion from the first frame (run, fall, crash, crowd...).
 - Every object, place and action a line names must be on screen (props, `hold`, verbs). See STORY_PIPELINE.
 - Shots are automatic. Add `"shots"` only to fix a problem. Sizes are `wide`, `medium`, `close`, `xclose`.
+  Hold a shot about 1.4 s (0.8-2 s): let one shot run over two or three lines; `check` warns past 70 cuts a
+  minute. `"camera": "measured"` in plan.json gives the camera of the most-viewed Shorts (STORY_PIPELINE
+  "The measured camera").
 - Busy places get extras automatically; `"life": [walkers, groups]` changes it (`[0, 0]` = nobody).
 - If no set fits a place in the script, you can build one (STORY_PIPELINE "Making and keeping new sets"), or pick
   the closest set. Tell the user which.
