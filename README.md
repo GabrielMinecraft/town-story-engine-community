@@ -90,7 +90,8 @@ straight to any video.
   records (quickest idea to upload, cleanest first check, best script score). The Control room's wall calendar shows
   your weekly streak. The **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
-  smoking if it's missing.
+  smoking if it's missing. The brass plates along the top corridor are the wall of fame: one for every fork in
+  [CREDITS.md](CREDITS.md) that gave the engine a piece.
 
 **Each video's page**
 

@@ -901,6 +901,34 @@ def agents():
     return out
 
 
+def _md_plain(s):
+    """Markdown to plain words for a tooltip: links to their text, no ** or backticks."""
+    s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
+    return re.sub(r"\s+", " ", s.replace("**", "").replace("`", "")).strip()
+
+
+def credits():
+    """The Studio's wall of fame, read from CREDITS.md so it stays current: [dict(name, url, what, original)]. The
+    project this repo is a fork of first ("Where this project comes from"), then every row of the forks table."""
+    out, section = [], ""
+    for line in read_text(os.path.join(ROOT, "CREDITS.md")).splitlines():
+        if line.startswith("## "):
+            section = line[3:].strip().lower()
+            continue
+        m = re.match(r"^- \*\*\[([^\]]+)\]\(([^)]+)\)\*\*:?\s*(.*)$", line)
+        if m and section.startswith("where"):
+            out.append(dict(name=m.group(1), url=m.group(2), what="The original project this one is a fork of",
+                            original=True))
+            continue
+        m = re.match(r"^\|\s*\[([^\]]+)\]\(([^)]+)\)\s*\|(.*?)\|", line)
+        if m:
+            what = _md_plain(m.group(3))
+            first = re.split(r"(?<=[.;])\s+", what)[0].rstrip(";.")
+            out.append(dict(name=m.group(1), url=m.group(2), what=first if len(first) <= 160 else first[:157] + "...",
+                            original=False))
+    return out
+
+
 # What each agent leaves on disk (its .claude/agents/ file says what it may edit), for the Studio's busy workers:
 # agent -> [(glob under ROOT, what it is)]. "<v>" in a pattern is a video folder (bounce/clips/<v>/); a file that
 # changed in the last BUSY_FOR seconds makes its agent busy. change-reviewer writes nothing, so it never shows busy.
@@ -2915,6 +2943,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(ideas_payload())
         if path == "/api/agents":                       # the real team, for the Studio's workers
             return self._json(dict(agents=agents()))
+        if path == "/api/credits":                      # the Studio's wall of fame, from CREDITS.md
+            return self._json(dict(credits=credits()))
         if path == "/api/agent-work":                   # which agents' files just changed: busy in the Studio
             return self._json(dict(work=agent_work(), busy_for=BUSY_FOR))
         if path == "/api/home":
