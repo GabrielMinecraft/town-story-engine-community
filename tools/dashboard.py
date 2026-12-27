@@ -202,11 +202,12 @@ def video_size(p):
 
 
 def out_kind(name):
-    """Whether out.mp4 came from `final` (1080 wide) or `preview` (540 wide); falls back to the newest log."""
+    """Whether out.mp4 came from `final` (1080 wide), `preview` (540 wide) or `draft` (180 wide); falls back to the
+    newest log."""
     out = find(name, "out.mp4")
     size = video_size(out) if out else None
     if size:
-        return "final" if size[0] >= 1080 else "preview"
+        return "final" if size[0] >= 1080 else "preview" if size[0] >= 540 else "draft"
     fl, pl = find(name, "final_log.txt"), find(name, "preview_log.txt")
     if fl and (not pl or os.path.getmtime(fl) >= os.path.getmtime(pl)):
         return "final"
@@ -367,7 +368,8 @@ def detail(name, ledger):
     d["sheets"] = [url_for(p) for p in find_all(name, "sheet_*.jpg")]
     out = find(name, "out.mp4")
     d["video"] = dict(url=url_for(out), kind=out_kind(name), mb=round(os.path.getsize(out) / 1e6, 1)) if out else None
-    d["logs"] = [dict(name=n, text=tail(p)) for n in ("preview_log.txt", "final_log.txt")
+    d["logs"] = [dict(name=n, text=tail(p)) for n in ("preview_log.txt", "final_log.txt", "draft_log.txt",
+                                                      "post_log.txt", "voice_log.txt")
                  for p in [find(name, n)] if p]
     d["folders"] = [os.path.relpath(os.path.join(b, name), ROOT) for b in BASES if os.path.isdir(os.path.join(b, name))]
     vd = video_dir(name)
@@ -405,6 +407,7 @@ def detail(name, ledger):
     d["pacing"] = pacing_info(name)
     d["scriptcheck"] = dict(can=bool(s or doc), last=tool_result(name, "scriptcheck"))
     d["verify"] = dict(can=bool(out), last=tool_result(name, "verify"))
+    d["build"] = build_steps_info(name)
     return d
 
 
@@ -1983,6 +1986,9 @@ def redo_info(name):
         w = Image.open(sample).size[0]
     except Exception:
         w = 540
+    if w < 540:                                  # a draft (180x320): a redone beat wouldn't match its neighbours
+        return dict(ok=False, quality=None, reason="the frames on disk are from a draft: make a whole preview first, "
+                                                   "then single beats can be redone")
     return dict(ok=True, quality="final" if w >= 1080 else "preview", reason="")
 
 
@@ -2016,12 +2022,110 @@ def _run_render(job, steps):
         log.write("\ncould not start: %s\n" % e)
         rc = -1
     log.close()
-    job.update(rc=rc, ended=time.time())
+    job["rc"] = rc
+    if job["kind"] in FINAL_KINDS and not job.get("stopped"):
+        _final_verify(job)
+    job["ended"] = time.time()
 
 
-def start_render(name, kind, beat=None):
-    """kind "preview" = `make_video.py preview <name>`; kind "beat" = re-render one beat at the size its neighbours
-    were drawn at, then re-join, re-caption and re-mix (story_render.py --segs)."""
+def frames_kept(name):
+    """Every beat still has its drawn frames at the right count (not cleaned up, voice not changed): what `post`
+    (re-join, captions and mix, no redraw) needs. -> (ok, reason)"""
+    d = video_dir(name)
+    info, err = beat_list(name)
+    if not info:
+        return False, err or "no beats yet"
+    for b in info["beats"]:
+        fd = os.path.join(d, "segs", str(b["i"]), "frames")
+        n = sum(e.name.endswith(".png") for e in os.scandir(fd)) if os.path.isdir(fd) else 0
+        if n != b["frames"]:
+            return False, ("beat %d has no up-to-date frames (cleaned up, voice changed, or a render stopped "
+                           "part-way): make a preview first" % b["i"])
+    return True, ""
+
+
+# The build steps the dashboard can start (#33), one at a time, each in the progress box. They start work; none of
+# them approves anything. kind -> (label, log name, make_video.py arguments after the video name)
+BUILD_STEPS = dict(
+    preview=("Whole preview", "preview", ["preview"]),
+    draft=("Draft", "draft", ["draft"]),
+    final=("Final", "final", ["final"]),
+    final_fast=("Final (fast)", "final", ["final", "--fast"]),
+    post=("Captions and mix again", "post", ["post"]),
+    voice_redo=("New voice (start over)", "voice", ["voice", "--redo"]),
+    voice_fit=("New voice (keep the staging)", "voice", ["voice", "--fit"]),
+)
+VOICE_KINDS = ("voice_redo", "voice_fit")
+FINAL_KINDS = ("final", "final_fast")
+BUILD_QUALITY = dict(preview="preview", draft="draft", final="final", final_fast="fast final")   # shown with the job
+
+
+def build_steps_info(name):
+    """What the video page's build buttons may do right now, and why not when they can't."""
+    d = video_dir(name)
+    has_plan = bool(find(name, "story.py") and find(name, "timings.json") and find(name, "audio/vo.wav"))
+    post_ok, post_why = frames_kept(name) if has_plan else (False, "")
+    tp = find(name, "timings.json")
+    secs = None
+    if tp:
+        try:
+            t = json.load(open(tp, encoding="utf8"))
+            secs = round(float(t.get("duration") or (t["times"][-1][1] if t.get("times") else 0)), 1) or None
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            pass
+    return dict(render=has_plan, post=post_ok, post_why=post_why, jobs=int(ST.load().get("render_jobs", 3) or 3),
+                voice=bool(d and os.path.exists(os.path.join(d, "script.txt"))), has_voice=bool(tp),
+                fit=bool(tp and find(name, "audio/vo.wav")), staged=staged(name), seconds=secs,
+                prev_voice=bool(d and os.path.isdir(os.path.join(d, VOICE_PREV))))
+
+
+VOICE_PREV = "voice_prev"        # <video>/voice_prev/: the voice files from before the dashboard's last voice redo
+
+
+def _keep_voice(d):
+    """Copy the voice files to <video>/voice_prev/ before a redo: `voice --redo` deletes audio/vo_raw.*, which may be
+    the user's own recording, and the old timings are the only way back."""
+    keep = os.path.join(d, VOICE_PREV)
+    files = glob.glob(os.path.join(d, "audio", "vo_raw.*")) + [os.path.join(d, "audio", "vo.wav"),
+                                                               os.path.join(d, "timings.json")]
+    files = [f for f in files if os.path.exists(f)]
+    if not files:
+        return
+    if os.path.isdir(keep):
+        shutil.rmtree(keep)
+    os.makedirs(keep)
+    for f in files:
+        shutil.copy2(f, os.path.join(keep, os.path.basename(f)))
+
+
+def _final_verify(job):
+    """`final` runs verify itself and exits 1 when the file has problems: keep its result for the Verify box under the
+    player (like the button does), and don't call the final "failed" just because verify found something."""
+    try:
+        text = read_text(job["log"], 400000)
+    except OSError:
+        return
+    at = text.rfind("\nverify ")
+    if at < 0:
+        return
+    block = text[at + 1:]
+    m = re.search(r"^(\d+) problem\(s\)", block, re.M)
+    if not m:
+        return
+    block = block[:m.end()] + "\n"
+    log = os.path.join(video_dir(job["name"]), "verify_log.txt")
+    with open(log + ".tmp", "w", encoding="utf8") as f:
+        f.write(block)
+    os.replace(log + ".tmp", log)
+    job["verify_problems"] = int(m.group(1))
+    if job.get("rc") == 1 and int(m.group(1)):
+        job["rc"] = 0                            # the video was made; the Verify box shows what's wrong with it
+
+
+def start_render(name, kind, beat=None, words=None, target=None):
+    """kind "beat" = re-render one beat at the size its neighbours were drawn at, then re-join, re-caption and re-mix
+    (story_render.py --segs); every other kind is a BUILD_STEPS entry run through make_video.py, like the command
+    line. voice_fit takes `words` (only those sentences); voice_redo takes `target` seconds."""
     d = video_dir(name)
     with _render_lock:
         job = _render["job"]
@@ -2030,9 +2134,37 @@ def start_render(name, kind, beat=None):
         p = progress(name)
         if p.get("active") and not p.get("stalled"):
             return dict(error="This video is already rendering (started outside the dashboard).")
-        if kind == "preview":
-            quality, label = "preview", "Whole preview"
-            steps = [[sys.executable, "-u", os.path.join(ROOT, "make_video.py"), "preview", name]]
+        if kind in BUILD_STEPS:
+            label, quality, args = BUILD_STEPS[kind]
+            args = list(args)
+            info = build_steps_info(name)
+            if kind in VOICE_KINDS and not info["voice"]:
+                return dict(error="there's no script.txt for this video yet")
+            if kind == "voice_fit":
+                if not info["fit"]:
+                    return dict(error="voice --fit needs a voice and word timings already: start over instead")
+                words = [w for w in (words or []) if re.match(r"^[\w'\-]{1,40}$", w)][:20]
+                if words:
+                    args += ["--words"] + words
+                    label += ": " + ", ".join(words)
+            if kind == "voice_redo" and target is not None:
+                if not 10 <= target <= 300:
+                    return dict(error="the length must be 10-300 seconds")
+                args += ["--target", "%g" % target]
+            if kind not in VOICE_KINDS and not info["render"]:
+                return dict(error="this video needs a plan, a voice and word timings before it can render")
+            if kind == "post" and not info["post"]:
+                return dict(error=info["post_why"])
+            steps = [[sys.executable, "-u", os.path.join(ROOT, "make_video.py"), args[0], name] + args[1:]]
+            if kind == "voice_fit" and info["post"]:     # the new voice goes into the video: captions and mix again
+                steps.append([sys.executable, "-u", os.path.join(ROOT, "make_video.py"), "post", name])
+            if kind == "post":
+                out = os.path.join(d, "out.mp4")
+                if os.path.exists(out):          # make_video.py keeps out_prev.mp4 only for renders; post too
+                    shutil.copy2(out, os.path.join(d, "out_prev.mp4"))
+            if kind == "voice_redo":
+                _keep_voice(d)
+            logname, quality = quality, BUILD_QUALITY.get(kind)
         else:
             info, _err = beat_list(name)
             if not info or not isinstance(beat, int) or not 0 <= beat < len(info["beats"]):
@@ -2049,9 +2181,11 @@ def start_render(name, kind, beat=None):
                       "--segs", str(beat), "--jobs", jobs] + QUALITY[quality]]
             if quality == "preview":
                 steps.append([sys.executable, "-u", os.path.join(ROOT, "bounce", "tools", "frame_qc.py"), d])
-        logp = os.path.join(d, "%s_log.txt" % quality)
+            logname = quality
+        logp = os.path.join(d, "%s_log.txt" % logname)
         with open(logp, "w", encoding="utf8") as f:
-            f.write("%s (%s quality), started from the dashboard %s\n\n" % (label, quality, time.strftime("%Y-%m-%d %H:%M")))
+            f.write("%s%s, started from the dashboard %s\n\n" % (label, " (%s quality)" % quality if quality else "",
+                                                                 time.strftime("%Y-%m-%d %H:%M")))
         job = dict(name=name, kind=kind, beat=beat, quality=quality, label=label, started=time.time(), log=logp)
         _render["job"] = job
         threading.Thread(target=_run_render, args=(job, steps), daemon=True).start()
@@ -2080,7 +2214,8 @@ def render_status():
     return dict(job=dict(name=job["name"], kind=job["kind"], beat=job["beat"], quality=job["quality"],
                          label=job["label"], running=running, stopped=bool(job.get("stopped")), rc=job.get("rc"),
                          seconds=int((time.time() if running else job["ended"]) - job["started"]),
-                         ended=job.get("ended"), log=tail(job["log"], 30) if os.path.exists(job["log"]) else ""))
+                         ended=job.get("ended"), verify_problems=job.get("verify_problems"),
+                         log=tail(job["log"], 30) if os.path.exists(job["log"]) else ""))
 
 
 # ---------------------------------------------------------------- settings page (settings.json; never keys.env)
@@ -2629,16 +2764,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(channel_payload(data))
         m = re.match(r"^/api/render/([A-Za-z0-9_\-]+)$", path)
         if m:
-            if m.group(1) not in video_names() or not find(m.group(1), "story.py"):
+            if m.group(1) not in video_names() or not video_dir(m.group(1)):
                 return self._send(404, "no such video")
             body = self._body()
             if body is None:
                 return
             kind = body.get("kind")
-            if kind not in ("preview", "beat"):
+            if kind != "beat" and kind not in BUILD_STEPS:
                 return self._send(400, "bad request")
-            beat = body.get("beat")
-            return self._json(start_render(m.group(1), kind, beat if isinstance(beat, int) else None))
+            if kind not in VOICE_KINDS and not find(m.group(1), "story.py"):
+                return self._send(404, "no such video")
+            beat, words, target = body.get("beat"), body.get("words"), body.get("target")
+            words = [str(w) for w in words] if isinstance(words, list) else None
+            target = float(target) if isinstance(target, (int, float)) and not isinstance(target, bool) else None
+            return self._json(start_render(m.group(1), kind, beat if isinstance(beat, int) else None, words, target))
         if path == "/api/ideas":
             body = self._body()
             if body is None:

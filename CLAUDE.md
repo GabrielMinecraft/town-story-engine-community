@@ -203,7 +203,16 @@ in a plan, with the line to copy; a pose's pictures redraw from its card), and A
 there. Assets > Characters > **New character** is a form for `new_character.py` (`POST /api/character`: every field checked, then the pictures drawn like Redraw; "Variant of" = `--variant-of`, always the base character, so a variant of `dad_rain` is dad's).
 
 The user can also render from the dashboard: **Make a new preview**, or **redo** one beat (`story_render.py --segs
-<i>` at the size the other beats were drawn at, then re-join; only while every beat's frames are on disk).
+<i>` at the size the other beats were drawn at, then re-join; only while every beat's frames are on disk, and not
+after a draft). The other build steps are buttons too (`dashboard.py` BUILD_STEPS, `POST /api/render/<name>` with
+`kind`, each run through `make_video.py` in the same progress box): **Draft**, **Captions & mix again** (`post`,
+only while every beat's frames are on disk), **Final** / **Final (fast)** (they ask first, naming `render_jobs`;
+verify's result from the final's own run goes to `verify_log.txt` for the box under the player, and problems it
+finds don't mark the final as failed), and on the Script & voice tab **Make the voice again**: *Keep the staging*
+(`voice --fit [--words ...]`, then `post` when the frames are there) or *Start over* (`voice --redo --target <s>`;
+the old `audio/vo_raw.*`, `vo.wav` and `timings.json` are copied to `<video>/voice_prev/` first, since `--redo`
+deletes `vo_raw`, which may be the user's own recording). Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`.
+None of them approves anything.
 `preview` / `final` themselves only send changed beats to Blender: `run.py` keeps a segment's frames when its
 bake, render options and every file Blender reads match its last finished render (`segs/<i>/render_key.json`;
 the log says "ok (unchanged, kept)"). `--fresh` renders every beat anyway; use it if a change outside those

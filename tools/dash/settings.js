@@ -68,7 +68,7 @@ async function showSettings(tab){
           it goes away by itself after your first upload.</small></label>
       </div><p class="note" id="flmsg" role="status" style="margin:6px 0 0"></p></section>
     <section id="s-voice">${sh("s-voice")}<p class="note">Used the next time a voice is made. Videos that already have a voice keep it until it's
-      made again (<code>python make_video.py voice &lt;name&gt; --redo</code>). If the voice you pick fails, Kokoro is tried next if it is set up (it stays on your computer); your script is never sent to an online voice you didn't pick.</p>
+      made again (a video's Script &amp; voice tab, <b>Make the voice again</b>, or <code>python make_video.py voice &lt;name&gt; --redo</code>). If the voice you pick fails, Kokoro is tried next if it is set up (it stays on your computer); your script is never sent to an online voice you didn't pick.</p>
       <div class="sg">
       <label class="sl">Voice maker<select id="s_provider">${s.providers.map(p=>`<option value="${p}" ${p===v.provider?"selected":""}>${esc(PROV[p]||p)}</option>`).join("")}</select>
         <small id="provnote"></small></label>

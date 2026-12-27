@@ -104,7 +104,10 @@ straight to any video.
   post there, and a **Ledger** box to mark the video uploaded or scheduled for a date, with a note.
 - **Approve** each step or **leave a note** on a beat. Claude reads your notes and replies when they're fixed.
 - **Make a new preview**, or **redo one beat** after a fix (about a minute or two), and watch the progress bar.
-  Full-quality renders are still something you ask Claude for.
+  Next to them: a quick **Draft**, **Captions & mix again** (no redraw), and the **Final** or **Final (fast)**. A
+  final checks the file when it's done and makes the YouTube captions file. On the Script & voice tab, **Make the
+  voice again** keeps the staging (only the words you list, if you like) or starts over. Starting over keeps a copy
+  of the old voice. None of these buttons approves anything.
 
 **Library**
 
