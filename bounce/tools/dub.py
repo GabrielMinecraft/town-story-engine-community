@@ -12,7 +12,8 @@ Writes into <dst>:
   timings.json       the SOURCE words, each source beat's word times stretched onto that beat's span in the new
                      voice, so every "wN" action in the staging still lands inside the right beat
   plan.json          the source plan with translated signs; story.py stub
-  audio/music.wav    the source clip's music, reused (looped from its music_raw if the dub runs longer)
+  audio/music.*      the source clip's own music file, if it has one, reused (looped from its music_raw, as
+                     music.wav, if the dub runs longer); without one the dub mixes music like the source does
 """
 import difflib
 import glob
@@ -138,13 +139,20 @@ for b in beats:
             sg["text"] = cfg["signs"].get(sg["text"], sg["text"])
 json.dump(plan, open(os.path.join(dst, "plan.json"), "w", encoding="utf8"), ensure_ascii=False, indent=1)
 shutil.copy(os.path.join(src, "story.py"), os.path.join(dst, "story.py"))
-music = os.path.join(src, "audio", "music.wav")
-mlen = wave.open(music).getnframes() / wave.open(music).getframerate()
-if mlen >= dur + 1.0:
-    shutil.copy(music, os.path.join(A, "music.wav"))
-else:                                       # same track, just looped longer (never regenerated)
-    mraw = (glob.glob(os.path.join(src, "audio", "music_raw.*")) or [music])[0]
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", mraw, "-t", "%.2f" % (dur + 2),
-                    "-ar", "48000", "-ac", "2", os.path.join(A, "music.wav")], check=True)
-print("music reused from", cfg["source"], "(%.0fs track, voice %.1fs)" % (mlen, dur))
+own = sorted(glob.glob(os.path.join(src, "audio", "music.*")))   # the source's own track (wav, or mp3 lately)
+if not own:                                 # most videos have none: the mix picks from the library by plan.json /
+    print("no music file in", cfg["source"], "to copy: the dub uses the same music settings (plan.json, settings)")
+else:
+    music = own[0]
+    mlen = len(read(music, 8000)) / 8000.0
+    if mlen >= dur + 1.0:
+        shutil.copy(music, os.path.join(A, os.path.basename(music)))
+    else:                                   # same track, just looped longer (never regenerated)
+        mraw = (glob.glob(os.path.join(src, "audio", "music_raw.*")) or [music])[0]
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", mraw, "-t", "%.2f" % (dur + 2),
+                        "-ar", "48000", "-ac", "2", os.path.join(A, "music.wav")], check=True)
+    print("music reused from", cfg["source"], "(%.0fs track, voice %.1fs)" % (mlen, dur))
+for f in ("_tmp.wav", "_tight.wav"):
+    if os.path.exists(os.path.join(A, f)):
+        os.remove(os.path.join(A, f))
 print("ready:", dst)
