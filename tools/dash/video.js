@@ -113,6 +113,7 @@ async function show(name,keep,to){
   // ---- Script & voice, Pictures, Upload, Planning, Logs
   if(v.script) pane.script+=`<section id="s-script"><div class="sh"><h3>Script</h3>${t&&!t.error?`<span class="note" style="margin:0">${t.words} words &middot; ${t.seconds} s &middot; ${t.wpm} words/min</span>`:""}</div>
     <div class="script">${esc(v.script)}</div></section>`;
+  pane.script+=scriptCheckHtml(v);
   const gw=(t&&t.guessed)||[];
   if(v.audio.length) pane.script+=`<section id="s-voice"><h3>Voice</h3><p class="note">The assistant can't hear audio, so you're the only one who can check these.</p>
     <div class="audio">${v.audio.map(a=>`<label>${esc(a.label)}</label><audio controls preload="none" src="${a.url}"></audio>`).join("")}</div>
@@ -182,6 +183,7 @@ async function show(name,keep,to){
         ${strip}
         <div class="pmeta"><span class="tag">${esc(v.video.kind)}</span><span class="tag">${v.video.mb} MB</span>
           ${v.video_prev?`<a href="#" id="tocompare">Compare with the previous ${ic("arrow",13)}</a>`:""}</div>
+        ${verifyHtml(v)}
         <div class="atnote"><button class="sm ghost" id="atbtn" title="Pause and write a note about this exact moment (T)">${ic("plus",13)} Note at this moment</button>
           <div class="addnote" id="atbox" style="display:none"><div class="atwhere" id="atwhere"></div>
             <textarea id="attext" rows="2" placeholder="What should change here?"></textarea>
@@ -210,6 +212,7 @@ async function show(name,keep,to){
   document.querySelectorAll(".sheets img").forEach(img=>img.onclick=()=>{S.gallery=v.sheets;S.caps=[];openLb(+img.dataset.i)});
   document.querySelectorAll("img[data-single]").forEach(img=>img.onclick=()=>{S.gallery=[img.dataset.single];openLb(0)});
   if($("#pacebtn")) $("#pacebtn").onclick=()=>runPacing(name);
+  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>runTool(name,b.dataset.tool));
   document.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();
     const [tab,id]=STAGE_GO[a.dataset.go]||[], el=document.getElementById(B.beats||a.dataset.go!=="plan"?id:"s-plan");
     if(tab&&!el&&document.querySelector(`.vtabs [data-tab="${tab}"]`)) return setTab(tab);
@@ -338,6 +341,45 @@ async function runPacing(name){
   if(r.error){b.disabled=false; b.textContent="Try again"; o.innerHTML=`<pre>${esc(r.error)}</pre>`; return}
   await show(name,true);
   const s=$("#s-pacing"); if(s) s.scrollIntoView({behavior:smooth()});
+}
+// ---- Script check (tools/scriptcheck.py) and Verify (tools/verify.py): about a second each; they report, never approve
+const when=s=>new Date(s*1000).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+function scriptCheckHtml(v){
+  const c=v.scriptcheck; if(!c||!c.can) return "";
+  const r=c.last, LV={FAIL:"bad",WARN:"warn",LOOK:"look",PASS:"ok"};
+  const sum=r?`${r.fails} fail &middot; ${r.warns} warn${r.looks?` &middot; ${r.looks} to check by eye`:""}`:"";
+  return `<section id="s-scriptcheck"><div class="sh"><h3>Script check ${r?`<span class="n">${sum}</span>`:""}</h3></div>
+    <p class="note">The script against the script skill's rules: PASS, WARN (a target you can break on purpose),
+      FAIL (a hard rule) and LOOK (can't be told from the words: read it yourself). Runs
+      <code>python make_video.py scriptcheck ${esc(v.name)}</code>; it doesn't approve anything.</p>
+    ${r?`${r.stale?`<p class="note" style="color:var(--warn)">The script changed since this check: run it again.</p>`:""}
+      <p class="note" style="margin:0 0 6px">${esc(r.head)} &middot; checked ${when(r.when)}</p>
+      <ul class="tcheck">${r.lines.map(x=>`<li class="${LV[x.level]||""}"><b>${x.level}</b><span><i>${esc(x.what)}</i>: ${esc(x.detail)}</span></li>`).join("")}</ul>`:""}
+    <p><button class="sm ghost" data-tool="scriptcheck">${r?"Check it again":"Check the script"}</button> <span id="tout-scriptcheck" role="status"></span></p></section>`;
+}
+function verifyHtml(v){
+  const c=v.verify; if(!c||!c.can) return "";
+  const r=c.last, bad=r&&(r.total??r.problems.length);
+  const chip=!r?"":bad?`<span class="chk bad">${ic("alert",13)} ${bad} problem${bad>1?"s":""}</span>`
+    :`<span class="chk good">${ic("check",13)} file OK${r.warnings.length?`, ${r.warnings.length} warning${r.warnings.length>1?"s":""}`:""}</span>`;
+  return `<div class="verify" id="s-verify"><div class="vrow"><button class="sm ghost" data-tool="verify"
+      title="Check the out.mp4 file: size, 24 fps, sound, length and loudness (python make_video.py verify ${esc(v.name)}). It doesn't approve anything.">${ic("check",13)} ${r?"Verify again":"Verify the file"}</button>
+      ${chip}<span id="tout-verify" role="status"></span></div>
+    ${r?`<details class="vres"${bad||r.stale?" open":""}><summary>${r.preview?"preview":"final"} &middot; checked ${when(r.when)}${r.stale?` &middot; <b class="stale">the video changed since</b>`:""}</summary>
+      ${r.info?`<p class="note">${esc(r.info)}</p>`:""}
+      ${r.problems.map(x=>`<div class="ck problem">${ic("alert",13)} ${esc(x)}</div>`).join("")}
+      ${r.warnings.map(x=>`<div class="ck warning">note: ${esc(x)}</div>`).join("")}</details>`:""}</div>`;
+}
+async function runTool(name,kind){
+  const b=document.querySelector(`[data-tool="${kind}"]`), o=$("#tout-"+kind); if(!b) return;
+  b.disabled=true; const was=b.innerHTML; b.textContent=kind==="verify"?"Verifying...":"Checking..."; if(o) o.textContent="";
+  let r;
+  try{r=await (await fetch(`/api/${kind}/${encodeURIComponent(name)}`,{method:"POST",headers:{"X-Dashboard":"1"}})).json()}
+  catch(e){r={error:String(e)}}
+  if(S.current!==name) return;
+  if(r.error){b.disabled=false; b.innerHTML=was; if(o) o.innerHTML=`<pre>${esc(r.error)}</pre>`; return}
+  await show(name,true);
+  const s=$(kind==="verify"?"#s-verify":"#s-scriptcheck"); if(s) flash(s);
 }
 let progT=null, wasActive=false;
 // the render progress bar, readable by screen readers (a progressbar with its percent)

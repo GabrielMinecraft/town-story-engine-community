@@ -2066,9 +2066,14 @@ function startStudio(){
       sndClock=.3+Math.random()*.5;
     }else sndClock=.4;
   }
-  if(pauseBtn) pauseBtn.onclick=()=>{
-    paused=!paused; pauseBtn.textContent=paused?'Resume':'Pause'; pauseBtn.setAttribute('aria-pressed',String(paused));
+  // Pause is remembered between visits (this browser's localStorage, like the guide): paused stays paused
+  function setPaused(v){
+    paused=v; if(pauseBtn){pauseBtn.textContent=paused?'Resume':'Pause'; pauseBtn.setAttribute('aria-pressed',String(paused));}
     if(paused) hideTip();
+  }
+  if(store.get('studioPaused')==='1') setPaused(true);
+  if(pauseBtn) pauseBtn.onclick=()=>{
+    setPaused(!paused); store.set('studioPaused',paused?'1':null);
   };
   if(spd) spd.onclick=()=>{
     speed=speed===1?2:speed===2?4:1;

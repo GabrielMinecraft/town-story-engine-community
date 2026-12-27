@@ -258,6 +258,15 @@ code.folder{background:none;border:0;color:var(--faint);font-size:12px;margin-le
 .sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .sheets img,.big{width:100%;border-radius:8px;cursor:zoom-in;background:#000;display:block}
 .pflags{margin:6px 0 12px;padding-left:20px;color:var(--warn)}.pflags li{margin:2px 0}
+/* Script check lines (PASS / WARN / FAIL / LOOK) and Verify under the player */
+.tcheck{list-style:none;margin:0 0 10px;padding:0;font-size:13px}
+.tcheck li{display:flex;gap:10px;padding:4px 0;border-bottom:1px solid var(--border)}.tcheck li:last-child{border-bottom:0}
+.tcheck b{flex:0 0 3.4em;font:700 11px var(--mono);padding-top:2px}.tcheck i{font-style:normal;font-weight:600}
+.tcheck .ok b{color:var(--ok)}.tcheck .warn b{color:var(--warn)}.tcheck .bad b,.tcheck .bad i{color:var(--bad)}.tcheck .look b{color:var(--info)}
+.verify{padding:8px 12px 10px;background:var(--surface);border-top:1px solid var(--border);font-size:13px}
+.verify .vrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.verify .vres{margin-top:6px}.verify .vres summary{color:var(--dim)}.verify .vres .note{margin:6px 0 4px}
+.verify pre{white-space:pre-wrap;margin:6px 0 0}
 #s-pacing pre{white-space:pre-wrap;margin-top:8px}
 .big{max-width:900px}
 video{max-height:78vh;max-width:100%;border-radius:10px;background:#000}
@@ -723,11 +732,14 @@ a.btn.btn-big{padding:11px 20px;font-size:15.5px;flex:none}
   .beat.cur .bmeta .acts{margin-left:0;width:100%}
 }
 /* ---- settings: Appearance (each preview card wears its own theme through data-look) */
-.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:1100px){.themes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.themes{grid-template-columns:minmax(0,1fr)}}
 button.theme{display:block;text-align:left;padding:10px 10px 12px;background:var(--surface2);color:var(--text);border:var(--bw) solid var(--border2);border-radius:var(--r);font-weight:400}
 button.theme:hover{background:var(--surface3)}
 button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
+.tsplit{position:relative;height:118px}.tsplit .tmini{position:absolute;inset:0}
+.tsplit .tmini+.tmini{clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%)}   /* Auto: dark, and light on the right */
 .tmini{display:grid;grid-template-columns:26% 1fr;height:118px;border-radius:10px;overflow:hidden;background:var(--bg);border:var(--bw) solid var(--border);font-family:var(--font);color:var(--text)}
 .tmini .r{background:var(--rail);border-right:var(--bw) solid var(--border);padding:9px 6px;display:flex;flex-direction:column;gap:6px}
 .tmini .r i{height:6px;border-radius:3px;background:var(--surface3)}.tmini .r i.on{background:var(--accent)}
@@ -746,6 +758,11 @@ button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
 <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/"}}</script>
 </head>
 <body data-look="studio_dark">
+<script>/* the Auto theme (settings.json "theme": "auto"): wear Clean Light or Studio Dark to match the computer's
+   light/dark setting, before the first paint and again whenever it changes. settings.js sets data-pref too. */
+(()=>{const b=document.body, m=matchMedia("(prefers-color-scheme: light)");
+  const f=()=>{if(b.dataset.pref==="auto") b.dataset.look=m.matches?"clean_light":"studio_dark";};
+  window.autoLook=()=>m.matches?"clean_light":"studio_dark"; f(); m.addEventListener("change",f);})();</script>
 <a class="skip" href="#main" id="skip">Skip to the page</a>
 <aside class="rail">
   <a class="brand" href="#"><span class="logo">TS</span><span>Town Story <b>Engine</b></span></a>

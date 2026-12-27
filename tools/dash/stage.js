@@ -70,6 +70,7 @@ async function stageOpen(host,name,beat){
       <button class="sm ghost" id="sgFitSet" title="Zoom out to the whole set">Fit the set</button>
       <span class="grow"></span>
       <span class="stage-msg" id="sgMsg" role="status"></span>
+      <button class="sm ghost" id="sgUndo" hidden>Undo last save</button>
       <button class="sm ghost" id="sgReset" disabled>Undo changes</button>
       <button class="sm" id="sgSave" disabled>Save staging</button>
     </div>
@@ -86,6 +87,7 @@ async function stageOpen(host,name,beat){
   const cv=host.querySelector("#sgCv"), g=cv.getContext("2d");
   const msg=host.querySelector("#sgMsg"), readout=host.querySelector("#sgReadout");
   const saveBtn=host.querySelector("#sgSave"), resetBtn=host.querySelector("#sgReset");
+  const undoBtn=host.querySelector("#sgUndo");
   const warnBox=host.querySelector("#sgWarn"), geoBox=host.querySelector("#sgGeo");
   let base=JSON.stringify(S);                    // what's on disk: edits are the difference from this
   const colour={}; Object.keys(S.cast||{}).concat(Object.keys(S.place)).forEach(w=>{
@@ -351,8 +353,33 @@ async function stageOpen(host,name,beat){
     }catch(e){ err="the server did not answer"; }
     if(err||(res&&res.error)){msg.textContent="could not save: "+(err||res.error); saveBtn.disabled=false; return;}
     S=res; base=JSON.stringify(S);                   // what the server wrote is now what's on screen
-    dirty(true); draw();
+    dirty(true); draw(); undoShow();
     msg.innerHTML=`saved to plan.json &middot; run <b>check</b>, then redo this beat to see it`;
+  };
+  // "Undo last save": the server keeps the last 3 stage-editor saves (plan.json.bak1..3) and refuses when plan.json
+  // changed since, so a later punchup or hand edit is never thrown away. S.undo says what it would undo.
+  function undoShow(){
+    const u=S.undo;
+    undoBtn.hidden=!u;
+    if(u) undoBtn.title=`Put plan.json back as it was before the save at ${u.at||"?"}`+
+      (u.beat!==beat?` (that save changed beat ${u.beat})`:"")+` · ${u.left} save${u.left===1?"":"s"} can be undone`;
+  }
+  undoShow();
+  undoBtn.onclick=async()=>{
+    if(JSON.stringify(S)!==base&&!confirm("Undo the last save? Your unsaved changes here are lost too.")) return;
+    undoBtn.disabled=true; msg.textContent="undoing...";
+    let res=null,err="";
+    try{
+      const r=await fetch(`/api/stage/${encodeURIComponent(name)}/${beat}/undo`,
+        {method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:"{}"});
+      if(!r.ok) err=(await r.text())||("the server said "+r.status); else res=await r.json();
+    }catch(e){ err="the server did not answer"; }
+    undoBtn.disabled=false;
+    if(err||(res&&res.error)){msg.textContent="could not undo: "+(err||res.error); return;}
+    S=res.stage; base=JSON.stringify(S);
+    dirty(true); draw(); undoShow();
+    msg.innerHTML=res.undone_beat===beat?`undid the last save &middot; plan.json is back as it was`
+      :`undid the last save, which changed beat ${res.undone_beat} &middot; open that beat to see it`;
   };
   // ---- the set under the grid: measured, measurable, or not available
   function geoNote(){

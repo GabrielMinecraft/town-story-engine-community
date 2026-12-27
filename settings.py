@@ -53,8 +53,10 @@ DEFAULTS = {
     "crowd_extras": [],
 }
 LEVELS = ("beginner", "advanced")
-# the dashboard's looks (tools/themes.css has one block per theme; the Settings page picks one)
-THEMES = ("studio_dark", "block_party", "clean_light")
+# the dashboard's looks (tools/themes.css has one block per theme; the Settings page picks one). "auto" isn't a
+# block of its own: the page wears clean_light or studio_dark, following the computer's light/dark setting (AUTO)
+THEMES = ("studio_dark", "block_party", "clean_light", "auto")
+AUTO = {"light": "clean_light", "dark": "studio_dark"}
 
 
 def theme():
