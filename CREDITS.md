@@ -59,6 +59,7 @@ Every fork below is MIT, like this repo. "Rewritten" means the idea came from th
 | [geromejose16-hub](https://github.com/geromejose16-hub/town-story-engine) | The `forest_camp` set and the `forest` look. | `5fffe4ce` |
 | [philmmmm-maker](https://github.com/philmmmm-maker/town-story-engine) | The `mansion` and `tiny_house` sets. Heart meter signs and shaking signs; the idea for swing seats that follow the swing's scale. The `rain_cloud`, `umbrella` and `window_broken` props. | `5fffe4ce`, `25fe20a5`, `e62f17c1`, `2ac7a49d` |
 | bencefullxx-ai (account since deleted) | The idea for a pacing report on our own finished videos (`make_video.py pacing`, rewritten from scratch; the remake skill it came with was left out). | `ce0f3ff`, `af83956` |
+| [limyuzhevic](https://github.com/limyuzhevic/Vic-engine) | Finishing every frame in one pass (grade, fades, `clean.mp4`, captions and the contact-sheet tile together, with the sound mix running alongside; rewritten for our fades, signs and hook from their `finish_frames`). | `3fe0d81` |
 
 The first round of fork reviews was finished on 2026-12-23. Some ideas we liked aren't built yet (they're
 noted in `bounce/STORY_PIPELINE.md`). A scan that day found about 35 more forks with new work, for a second
