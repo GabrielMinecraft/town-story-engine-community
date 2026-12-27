@@ -450,7 +450,7 @@ function startStudio(){
   // every unlock, earned or not, grouped by what it's for: locked ones dimmed with "3 of 5" and what's left.
   // progress.py ladder(); folded shut so the shelf and the wall stay on top.
   const SERIES={ship:'Videos out',streak:'The weekly streak',sets:'Different sets',cast:'Different characters cast',clean:'Plans that passed check the first time',
-    scripts:'Clean scripts',kits:'Kits tried',challenges:'Weekly challenges',retention:'Retention (day 7)',upkeep:'Numbers in on time',tidy:'Tidying up',start:'First steps'};
+    scripts:'Clean scripts',kits:'Kits tried',challenges:'Weekly challenges',retention:'Retention (day 7)',upkeep:'Numbers in on time',tidy:'Tidying up',start:'First steps',themes:'Dashboard themes'};
   function nextList(nx){
     const groups=[];(nx.all||[]).forEach(x=>{let g=groups.find(g=>g.k===x.series); if(!g) groups.push(g={k:x.series,items:[]}); g.items.push(x)});
     const row=x=>`<div class="stu-ul${x.earned?'':' locked'}" title="${esc(x.piece?'Becomes '+x.piece:'A celebration, no piece')}">${x.earned?'&#10003;':'&middot;'} ${esc(x.what)}${x.earned?'':
@@ -832,7 +832,7 @@ function startStudio(){
   // With the gamify switch off there are no pieces and no banner; unlocks wait, unseen, for it to come back on.
   // window.STUDIO_REWARDS (a preview, see studio_look.js) wins over the real ones.
   let REWARDS=null;const cheered=new Set();
-  const PIECE_OF=id=>!REWARDS?'':id.startsWith('start_')?'a certificate on your wall':id.startsWith('record_')?'the Records in Growth':(REWARDS.lanterns||[]).some(l=>l.ids.includes(id))?'a lantern':
+  const PIECE_OF=id=>!REWARDS?'':id.startsWith('theme_')?'a theme in Settings':id.startsWith('start_')?'a certificate on your wall':id.startsWith('record_')?'the Records in Growth':(REWARDS.lanterns||[]).some(l=>l.ids.includes(id))?'a lantern':
     REWARDS.plaque&&REWARDS.plaque.ids.includes(id)?'the plaque':(REWARDS.trophies||[]).some(t=>t.ids.includes(id))?'a trophy':'';
   function applyRewards(pg){
     if(!gameOn()){REWARDS=null;if(!window.STUDIO_REWARDS) LOOK.setRewards(null);return;}
@@ -853,11 +853,13 @@ function startStudio(){
     say(`${fresh.length} new Golden Lantern reward${fresh.length===1?'':'s'}!`);
     const SHOW=8,list=fresh.slice(0,SHOW).map(u=>{const p=PIECE_OF(u.id);return `<li>${esc(u.what)}${p?` <small>&rarr; ${p}</small>`:''}</li>`;}).join('');
     const back=document.activeElement;
+    const theme=fresh.filter(u=>u.id.startsWith('theme_')).pop();   // the newest earned theme gets a Try it button
     box.innerHTML=`<div class="card"><div class="lamp" aria-hidden="true"></div><div>
       <b id="stuCheerHead" role="status">Golden Lantern: ${fresh.length} new reward${fresh.length===1?'':'s'}!</b>
       <ul>${list}${fresh.length>SHOW?`<li><small>and ${fresh.length-SHOW} more</small></li>`:''}</ul>
       <p>The sparkling pieces are new: trophies on your office shelf, certificates on its wall, lanterns by the doors, the plaque in Growth. Hover one to see what it was for.</p>
-      <div class="row"><button class="sm" id="stuCheerOk" aria-describedby="stuCheerHead">Nice!</button><button class="ghost sm" id="stuCheerShow">Show my shelf</button></div></div></div>`;
+      ${theme?`<p>New dashboard theme: <b>${esc(theme.what.replace(/^the | dashboard theme$/g,''))}</b>. It's in Settings &gt; Appearance whenever you want it.</p>`:''}
+      <div class="row"><button class="sm" id="stuCheerOk" aria-describedby="stuCheerHead">Nice!</button>${theme?`<button class="ghost sm" id="stuCheerTry">Try it</button>`:''}<button class="ghost sm" id="stuCheerShow">Show my shelf</button></div></div></div>`;
     box.hidden=false;
     if(chimeOn()){ensureAudio();[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>blip(f,.18,.035,'sine',true),i*110));}
     const esc_=e=>{
@@ -872,6 +874,13 @@ function startStudio(){
     };
     document.addEventListener('keydown',esc_,true);           // capture: before the canvas's own Esc (zoom out)
     $('#stuCheerOk').onclick=done;
+    if(theme) $('#stuCheerTry').onclick=async()=>{                // wear it now and save it, like Settings > Appearance
+      const t=theme.id.slice(6),was=[document.body.dataset.pref,document.body.dataset.look];
+      document.body.dataset.pref=t;document.body.dataset.look=t;
+      let r;try{r=await (await fetch('/api/settings',{method:'POST',headers:{'X-Dashboard':'1','Content-Type':'application/json'},
+        body:JSON.stringify({theme:t})})).json();}catch(e){r={error:'the dashboard server didn\'t answer'};}
+      if(r&&r.error){[document.body.dataset.pref,document.body.dataset.look]=was;say(r.error);return;}
+      done();};
     $('#stuCheerOk').focus({preventScroll:true});
     $('#stuCheerShow').onclick=()=>{done();const r=RM.ceo;if(r){closeActions();sel=null;selRoom=r;showRoom(r);zoomTo(r);if(paused)draw();}};
   }

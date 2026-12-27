@@ -50,6 +50,12 @@ Rules: reward quality, not speed or volume.
 - What's next (ladder()): every unlock there is, earned or not, with have / need, what's left in words and the
   piece it becomes; compute()["next"]["closest"] = the three nearest (Home's This week card, the command line),
   ["all"] = the Studio's full list.
+- Dashboard themes (THEME_UNLOCKS): Golden Lantern at a gold trophy (any kind), Neon Circuit at a 4-week streak
+  (the longest counts), Silver Screen at 10 videos out, Copper Wire at 10 plans that passed check the first
+  time. Each is a theme_<name> unlock in the ladder, so it's in
+  "what's next", celebrated once (with a "Try it" button in the Studio) and picked in Settings > Appearance.
+  compute()["themes"] = {theme: dict(earned, what, left)}. With the gamify switch off every theme is open
+  (dashboard.py theme_locks()).
 
 Everything takes root= (the repo folder), so a small sample folder can test each reward without touching real data.
 """
@@ -683,7 +689,7 @@ def ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, ste
 SERIES = dict(ship="Videos out", streak="The weekly streak", sets="Different sets", cast="Different characters cast",
               clean="Plans that passed check the first time", scripts="Clean scripts", kits="Kits tried",
               challenges="Weekly challenges", retention="Retention (day 7)", upkeep="Numbers in on time",
-              tidy="Tidying up", start="First steps")
+              tidy="Tidying up", start="First steps", themes="Dashboard themes")
 ROOM_NAMES = dict(copy="Upload desk", prod="Render floor", gm="Control room", rvv="Staging", rndv="Sets lab",
                   rvc="Cast room", rndc="Character lab", arch="Archive", grow="Growth desk", script="Script room")
 
@@ -717,6 +723,37 @@ def _pieces(items):
             out.append("a certificate on your office wall")
         x["piece"] = " and ".join(out)
     return items
+
+
+THEME_UNLOCKS = (       # (theme in settings.py THEMES, its name, what earns it)
+    ("golden_lantern", "Golden Lantern", "gold"),
+    ("neon_circuit", "Neon Circuit", "streak_4"),
+    ("silver_screen", "Silver Screen", "ship_10"),
+    ("copper_wire", "Copper Wire", "clean_10"),
+)
+
+
+def theme_items(items, kits_tried=0):
+    """The earned dashboard themes as ladder items (series "themes"), from the ladder that's already built."""
+    by = {x["id"]: x for x in items}
+    best = 0                                    # the best trophy metal so far: milestones of one kind, up to 3
+    for kind, _w, pre in TROPHIES:
+        tier = (sum(kits_tried >= m for m in KIT_TIERS) if kind == "kits" else
+                sum(1 for x in items if x["earned"] and x["id"].startswith(pre)))
+        best = max(best, min(tier, 3))
+    out = []
+    for theme, name, need in THEME_UNLOCKS:
+        if need == "gold":
+            x = dict(have=best, need=3, earned=best >= 3,
+                     left="a gold trophy (3 milestones of one kind: you're at %d)" % best)
+        else:
+            src = by[need]
+            x = dict(have=src["have"], need=src["need"], earned=src["earned"], left=src["left"])
+        x.update(id="theme_" + theme, what="the %s dashboard theme" % name, series="themes", theme=theme,
+                 piece="the %s theme in Settings > Appearance" % name)
+        x["have"] = min(x["have"], x["need"])
+        out.append(x)
+    return out
 
 
 def closest(items, n=3):
@@ -825,6 +862,7 @@ def compute(root=ROOT, today=None):
     chl, _chal, _recent = _challenge(root, today, ship, pl, feats, stats, ret7, st)
     steps = first_steps(root, ship, logs)
     lad = _pieces(ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, steps))   # what's next to earn
+    lad += theme_items(lad, len(tried_kits))                                                         # earned themes
     recs = record_list(records)
     unlocks = [(x["id"], x["what"]) for x in lad if x["earned"]] + [(r["id"], r["what"]) for r in recs if r["counts"]]
     seen = set(st["seen"])
@@ -862,6 +900,8 @@ def compute(root=ROOT, today=None):
                             challenge=chl["current"]),
         challenges=chl,
         next=dict(closest=closest(lad), all=lad, earned=sum(x["earned"] for x in lad), total=len(lad)),   # what's next to earn
+        themes={x["theme"]: dict(earned=x["earned"], what=x["what"], left=x["left"], new=x["new"])
+                for x in lad if x["series"] == "themes"},
         scripts=dict(scores={n: v for n, v in scores.items() if v is not None}, write_at=SC.WRITE_AT),
     )
 

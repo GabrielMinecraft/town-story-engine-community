@@ -6,7 +6,11 @@
 
    A theme is one [data-look=...] block of the variables below. To add one: copy a block, give it a new name, add
    the name to THEMES in settings.py and a card to THEMES in tools/dash/settings.js (Settings > Appearance).
-   Anything with data-look wears that theme, which is how the small preview cards on the Settings page work. */
+   Anything with data-look wears that theme, which is how the small preview cards on the Settings page work.
+   An earned theme also goes in progress.py THEME_UNLOCKS (what earns it); Studio Dark, Clean Light, Auto and High
+   Contrast are never locked, and with the Golden Lantern switch off none is.
+   Contrast: text, dim and faint at 4.5:1 or more on every surface (High Contrast: 7:1), checked with
+   tools/theme_contrast.py. */
 @font-face{font-family:Fredoka;src:url(/fonts/Fredoka-var.ttf) format("truetype");font-weight:300 700;font-display:swap}
 
 [data-look]{--mono:ui-monospace,"Cascadia Code",Consolas,monospace;--rail-w:232px}
@@ -30,7 +34,7 @@
   --sunk:#140c36;--field:#1a1142;--text:#fff8e7;--dim:#c9bfef;--faint:#b3a8e3;
   --accent:#ffd23f;--accent2:#ffe07a;--accent-ink:#2a1a00;--accent-soft:rgba(255,210,63,.16);
   --ok:#4be08a;--ok-soft:rgba(75,224,138,.18);--warn:#ff9f1c;--warn-soft:rgba(255,159,28,.18);
-  --bad:#ff6b81;--bad-soft:rgba(255,107,129,.2);--info:#5cd2ff;--info-soft:rgba(92,210,255,.18);--note-ink:#ffb86b;
+  --bad:#ff7d90;--bad-soft:rgba(255,125,144,.16);--info:#5cd2ff;--info-soft:rgba(92,210,255,.18);--note-ink:#ffb86b;
   --r:18px;--r2:12px;--bw:3px;--shadow:0 6px 0 #0d0726;--card-shadow:0 6px 0 #0d0726;--press:0 4px 0 #0d0726;
   --hero:var(--info);--hero-ink:#06283a;--hero-dim:#0b3d57;
   --dots:radial-gradient(rgba(255,255,255,.045) 2.5px,transparent 3px) 0 0/26px 26px}
@@ -42,10 +46,106 @@
   --bg:#f5f6f8;--rail:#fff;--surface:#fff;--surface2:#f3f4f7;--surface3:#e8eaef;--border:#e2e5ea;--border2:#cfd4dc;
   --sunk:#f1f3f6;--field:#fff;--text:#141821;--dim:#5b6475;--faint:#616a7b;
   --accent:#c2410c;--accent2:#9a3412;--accent-ink:#fff;--accent-soft:rgba(194,65,12,.09);
-  --ok:#12805c;--ok-soft:rgba(18,128,92,.1);--warn:#9a5b00;--warn-soft:rgba(154,91,0,.1);
+  --ok:#0f7653;--ok-soft:rgba(15,118,83,.09);--warn:#9a5b00;--warn-soft:rgba(154,91,0,.1);
   --bad:#d1293d;--bad-soft:rgba(209,41,61,.08);--info:#2563eb;--info-soft:rgba(37,99,235,.08);--note-ink:#b45309;
   --r:12px;--r2:8px;--bw:1px;--shadow:0 10px 30px rgba(16,24,40,.12);--card-shadow:0 1px 2px rgba(16,24,40,.06);--press:none;
   --hero:linear-gradient(100deg,#fff 40%,#fff3e8)}
 
 /* Clean Light: the stage editor's warning was drawn for a dark page */
 [data-look=clean_light] .stage-warn{color:var(--bad)}
+
+/* ---- High Contrast: for low vision (#25). Black, white text at 7:1 or more everywhere (dim and faint too), solid
+   panels (no see-through colours), strong borders and thick focus rings. Never locked. */
+[data-look=high_contrast]{color-scheme:dark;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;--hw:750;--hs:-.01em;
+  --bg:#000;--rail:#000;--surface:#000;--surface2:#0e0e0e;--surface3:#1f1f1f;--border:#9a9a9a;--border2:#fff;
+  --sunk:#000;--field:#000;--text:#fff;--dim:#f0f0f0;--faint:#e0e0e0;
+  --accent:#ffe14d;--accent2:#fff07a;--accent-ink:#000;--accent-soft:#2b2600;
+  --ok:#62f5a0;--ok-soft:#00240f;--warn:#ffc233;--warn-soft:#2b1e00;
+  --bad:#ff9d94;--bad-soft:#2e0b07;--info:#8ccbff;--info-soft:#06213a;--note-ink:#ffc98a;
+  --r:10px;--r2:7px;--bw:2px;--shadow:0 0 0 2px #fff;--card-shadow:none;--press:none;
+  --hero:var(--surface)}
+[data-look=high_contrast] a:focus-visible,[data-look=high_contrast] button:focus-visible,[data-look=high_contrast] summary:focus-visible,
+[data-look=high_contrast] [tabindex]:focus-visible,[data-look=high_contrast] input:focus-visible,[data-look=high_contrast] select:focus-visible,
+[data-look=high_contrast] textarea:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+[data-look=high_contrast] a{text-decoration-thickness:2px}
+[data-look=high_contrast] button{border-color:var(--border2)}
+[data-look=high_contrast] input,[data-look=high_contrast] select,[data-look=high_contrast] textarea{border-color:var(--border2)}
+[data-look=high_contrast] .stage-warn{color:var(--bad)}
+
+/* ---- Storyboard Paper: cream paper and pencil-grey ink, a hand-drawn feel; a warmer light theme than Clean Light */
+[data-look=storyboard_paper]{color-scheme:light;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Segoe Print","Bradley Hand","Comic Sans MS",Fredoka,cursive;--hw:700;--hs:0;
+  --bg:#f3ecdc;--rail:#ece3cd;--surface:#fbf7ec;--surface2:#f4eedd;--surface3:#e9e0c9;--border:#d6c9a8;--border2:#b9a982;
+  --sunk:#ede5d0;--field:#fffdf6;--text:#2a2925;--dim:#55524a;--faint:#5a564c;
+  --accent:#a8361f;--accent2:#8a2b17;--accent-ink:#fff;--accent-soft:rgba(168,54,31,.09);
+  --ok:#24693f;--ok-soft:rgba(36,105,63,.1);--warn:#7f5200;--warn-soft:rgba(127,82,0,.1);
+  --bad:#a8231b;--bad-soft:rgba(168,35,27,.08);--info:#24529a;--info-soft:rgba(36,82,154,.09);--note-ink:#8a4407;
+  --r:6px;--r2:5px;--bw:1.5px;--shadow:3px 4px 0 rgba(42,41,37,.18);--card-shadow:2px 3px 0 rgba(42,41,37,.1);--press:none;
+  --hero:repeating-linear-gradient(0deg,transparent 0 27px,rgba(36,82,154,.08) 27px 28px),var(--surface)}
+[data-look=storyboard_paper] a:focus-visible,[data-look=storyboard_paper] button:focus-visible,[data-look=storyboard_paper] summary:focus-visible,
+[data-look=storyboard_paper] [tabindex]:focus-visible{outline-color:var(--accent2)}
+[data-look=storyboard_paper] .stage-warn{color:var(--bad)}
+
+/* ---- The unlockable ones (progress.py THEME_UNLOCKS; open to everyone with the Golden Lantern switch off) */
+
+/* Golden Lantern: deep brown and warm gold, lantern glow on the cards. Earned with a gold trophy */
+[data-look=golden_lantern]{color-scheme:dark;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:Georgia,"Palatino Linotype","Book Antiqua",serif;--hw:700;--hs:0;
+  --bg:#140e07;--rail:#1a120a;--surface:#20160c;--surface2:#291d10;--surface3:#362715;--border:#3b2b17;--border2:#5a4222;
+  --sunk:#0e0904;--field:#110b05;--text:#f7ecd8;--dim:#d2bd98;--faint:#c4ad86;
+  --accent:#f2b544;--accent2:#ffcd6b;--accent-ink:#241500;--accent-soft:rgba(242,181,68,.13);
+  --ok:#86d18f;--ok-soft:rgba(134,209,143,.13);--warn:#f4a640;--warn-soft:rgba(244,166,64,.14);
+  --bad:#ff917c;--bad-soft:rgba(255,145,124,.14);--info:#93b9ff;--info-soft:rgba(147,185,255,.13);--note-ink:#ffbf70;
+  --r:14px;--r2:9px;--bw:1px;--shadow:0 12px 32px rgba(0,0,0,.5);
+  --card-shadow:0 0 0 1px rgba(242,181,68,.06),0 6px 22px rgba(242,181,68,.07);--press:none;
+  --hero:radial-gradient(90% 140% at 92% 0,rgba(255,196,84,.24),rgba(242,181,68,.06) 45%,transparent 70%),var(--surface)}
+
+/* Neon Circuit: a nod to 1.1. Near-black with cyan and magenta, glowing borders. Earned with a 4-week streak */
+[data-look=neon_circuit]{color-scheme:dark;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Cascadia Code","Segoe UI",ui-monospace,monospace;--hw:700;--hs:-.01em;
+  --bg:#06060c;--rail:#090913;--surface:#0d0d19;--surface2:#141426;--surface3:#1d1d37;--border:#24244c;--border2:#3d3172;
+  --sunk:#040408;--field:#08080f;--text:#eef3ff;--dim:#aab4d8;--faint:#9aa4cb;
+  --accent:#27e6ff;--accent2:#ff5ad9;--accent-ink:#001a20;--accent-soft:rgba(39,230,255,.12);
+  --ok:#3dffa8;--ok-soft:rgba(61,255,168,.12);--warn:#ffd24a;--warn-soft:rgba(255,210,74,.12);
+  --bad:#ff6b96;--bad-soft:rgba(255,107,150,.14);--info:#8aa8ff;--info-soft:rgba(138,168,255,.13);--note-ink:#ff9be9;
+  --r:10px;--r2:7px;--bw:1px;--shadow:0 0 0 1px rgba(39,230,255,.25),0 12px 32px rgba(0,0,0,.6);
+  --card-shadow:0 0 0 1px rgba(39,230,255,.14),0 0 18px rgba(255,90,217,.07);--press:0 0 12px rgba(39,230,255,.35);
+  --hero:linear-gradient(120deg,rgba(39,230,255,.14),transparent 40%,transparent 60%,rgba(255,90,217,.14)),var(--surface)}
+
+/* Silver Screen: a nod to 1.3. Black and silver like an old cinema, with a film strip down the side rail.
+   Earned with 10 videos out */
+[data-look=silver_screen]{color-scheme:dark;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:Georgia,"Times New Roman",serif;--hw:700;--hs:.01em;
+  --bg:#09090a;--surface:#131314;--surface2:#1b1b1d;--surface3:#262628;--border:#2a2a2d;--border2:#46464b;
+  --sunk:#050506;--field:#0c0c0d;--text:#f2f2f2;--dim:#bdbdc2;--faint:#aaaab0;
+  --accent:#d3d8df;--accent2:#ffffff;--accent-ink:#111214;--accent-soft:rgba(211,216,223,.12);
+  --ok:#93d3a2;--ok-soft:rgba(147,211,162,.13);--warn:#e3b65e;--warn-soft:rgba(227,182,94,.13);
+  --bad:#ff8f86;--bad-soft:rgba(255,143,134,.14);--info:#a3c3ff;--info-soft:rgba(163,195,255,.13);--note-ink:#f0c27a;
+  --r:6px;--r2:5px;--bw:1px;--shadow:0 12px 32px rgba(0,0,0,.6);--card-shadow:none;--press:none;
+  --rail:repeating-linear-gradient(180deg,#3a3a3e 0 7px,transparent 7px 17px) right 4px top 6px/6px 100% no-repeat,
+    linear-gradient(90deg,#101011 calc(100% - 14px),#030303 0);
+  --hero:radial-gradient(70% 120% at 50% -10%,rgba(255,255,255,.12),transparent 60%),var(--surface)}
+[data-look=silver_screen] .rail{padding-right:24px}
+
+/* Copper Wire: a nod to 1.4. Dark charcoal with bright copper, verdigris green and circuit traces in the hero.
+   Earned with 10 plans that passed check the first time (clean wiring) */
+[data-look=copper_wire]{color-scheme:dark;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --display:"Bahnschrift","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;--hw:700;--hs:0;
+  --bg:#0f0d0c;--rail:#141110;--surface:#1a1614;--surface2:#221d1a;--surface3:#2e2622;--border:#33291f;--border2:#5a4130;
+  --sunk:#0a0908;--field:#0d0b0a;--text:#f5ece6;--dim:#c9b6a8;--faint:#b8a394;
+  --accent:#e8894a;--accent2:#ffa86b;--accent-ink:#1f0e02;--accent-soft:rgba(232,137,74,.13);
+  --ok:#5fd0b0;--ok-soft:rgba(95,208,176,.13);--warn:#f0b24a;--warn-soft:rgba(240,178,74,.13);
+  --bad:#ff8a7a;--bad-soft:rgba(255,138,122,.14);--info:#8fb6ff;--info-soft:rgba(143,182,255,.13);--note-ink:#ffb27a;
+  --r:8px;--r2:6px;--bw:1px;--shadow:0 12px 32px rgba(0,0,0,.55);
+  --card-shadow:inset 0 1px 0 rgba(232,137,74,.12);--press:none;
+  --hero:linear-gradient(90deg,transparent 0 62%,rgba(232,137,74,.22) 62% calc(62% + 2px),transparent 0) 0 0/100% 100%,
+    linear-gradient(0deg,transparent 0 38%,rgba(95,208,176,.18) 38% calc(38% + 2px),transparent 0) 100% 0/38% 100% no-repeat,
+    radial-gradient(circle at 62% 38%,rgba(255,168,107,.55) 0 4px,transparent 5px),
+    radial-gradient(110% 160% at 100% 0,rgba(232,137,74,.16),transparent 55%),var(--surface)}

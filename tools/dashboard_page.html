@@ -752,6 +752,8 @@ button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
 .theme .nm{display:flex;align-items:center;gap:7px;font-weight:650;font-size:15px;margin-top:10px}
 .theme .nm .tag{margin-left:auto}
 .theme:not(.on) .tick{display:none}.theme .tick{color:var(--accent)}
+.theme.locked .tick{display:inline-flex;color:var(--dim)}.theme.locked .tmini{filter:grayscale(.85) brightness(.75)}
+button.theme.locked{cursor:default}.theme.locked small b{color:var(--text)}
 .theme small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
 /* ---- studio: see tools/studio.css (linked after this style block) */
 </style>

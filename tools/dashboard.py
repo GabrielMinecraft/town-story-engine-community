@@ -2275,6 +2275,20 @@ def crowd_payload(cfg):
     return chars, ",".join(sorted({n for n in mine if n in ok}))
 
 
+def theme_locks():
+    """{theme: what's still needed} for the earned themes not earned yet (progress.py THEME_UNLOCKS). Empty with the
+    Golden Lantern switch off: then every theme is open. The theme you're wearing stays yours even if it locks again
+    (a ledger row edited back, say)."""
+    if not ST.flag("gamify"):
+        return {}
+    try:
+        import progress as PG
+        themes = PG.compute()["themes"]
+    except Exception:                            # noqa: BLE001  (a broken notes file mustn't lock the Settings page)
+        return {}
+    return {k: v["left"] for k, v in themes.items() if not v["earned"]}
+
+
 def settings_payload():
     cfg, mv = ST.load(), _make_voice()
     crowd_chars, crowd_mine = crowd_payload(cfg)
@@ -2291,6 +2305,7 @@ def settings_payload():
                 loudness=str(cfg.get("loudness") or "standard"), crowd_extras=crowd_mine,
                 upload=dict(UP.clean_defaults({}), **(cfg.get("upload") if isinstance(cfg.get("upload"), dict) else {})))
     return dict(values=vals, providers=list(mv.PROVIDERS), levels=list(ST.LEVELS), themes=list(ST.THEMES),
+                theme_locks=theme_locks(),
                 caption_modes=list(CAPTION_MODES), gpu_backends=list(GPU_BACKENDS),
                 music_tracks=music_tracks(), crowd=crowd_chars,
                 cpus=os.cpu_count() or 4,
@@ -2404,6 +2419,9 @@ def save_settings(body):
     if "theme" in body:
         if body["theme"] not in ST.THEMES:
             raise ValueError("unknown theme")
+        locked = theme_locks() if body["theme"] != ST.theme() else {}
+        if body["theme"] in locked:
+            raise ValueError("that theme isn't earned yet: " + locked[body["theme"]])
         top["theme"] = body["theme"]
     for k in ("gamify", "unlock_sound", "getting_started", "numbers_reminder"):   # switch, chime, first steps
         if k in body:

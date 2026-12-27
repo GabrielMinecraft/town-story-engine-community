@@ -8,7 +8,14 @@ import {renderList} from "./list.js";
 // the server accepts (its first one is the default).
 const THEMES=[["studio_dark","Studio Dark","Dark and amber, calm and roomy."],["block_party","Block Party","Chunky, colourful and game-like."],
   ["clean_light","Clean Light","Bright and simple."],
-  ["auto","Auto","Clean Light or Studio Dark, following your computer's light or dark mode."]];
+  ["auto","Auto","Clean Light or Studio Dark, following your computer's light or dark mode."],
+  ["high_contrast","High Contrast","For low vision: white on black, strong borders and thick focus rings."],
+  ["storyboard_paper","Storyboard Paper","Cream paper and pencil ink: a warmer light theme."],
+  // earned ones (progress.py THEME_UNLOCKS); the server sends what each still needs in theme_locks
+  ["golden_lantern","Golden Lantern","Deep brown and warm gold, with a lantern glow."],
+  ["neon_circuit","Neon Circuit","Near-black with cyan and magenta, glowing edges."],
+  ["silver_screen","Silver Screen","Black and silver like an old cinema, with a film strip."],
+  ["copper_wire","Copper Wire","Charcoal, bright copper and verdigris, with circuit traces."]];
 // "auto" has no block of its own: <body data-pref="auto"> and the script after <body> pick the look (window.autoLook)
 const lookOf=t=>t==="auto"?(window.autoLook?window.autoLook():"studio_dark"):t;
 const MINI=k=>`<div class="tmini" data-look="${k}"><div class="r"><i class="on"></i><i></i><i></i><i></i></div>
@@ -43,10 +50,13 @@ async function showSettings(tab){
     <div class="slay"><nav class="snav" role="tablist">${SECS.map(([k,n,i])=>`<a href="#@settings/${k.slice(2)}" data-to="${k}" role="tab">${ic(i,16)}<span>${n}</span><i class="tdot" title="unsaved changes"></i></a>`).join("")}</nav><div class="smain">
     <section id="s-theme">${sh("s-theme")}<p class="note">How the dashboard looks. It changes straight away and is saved in
       <code>settings.json</code>, so every browser on this computer gets it.</p>
-      <div class="themes">${THEMES.filter(([k])=>s.themes.includes(k)).map(([k,n,d])=>`<button class="theme ${k===v.theme?"on":""}" data-theme="${k}">
+      <div class="themes">${THEMES.filter(([k])=>s.themes.includes(k)).map(([k,n,d])=>{const lk=(s.theme_locks||{})[k]&&k!==v.theme;
+        return `<button class="theme ${k===v.theme?"on":""} ${lk?"locked":""}" data-theme="${k}" ${lk?`aria-disabled="true" data-left="${esc(s.theme_locks[k])}"`:""}>
         ${k==="auto"?`<div class="tsplit">${MINI("studio_dark")}${MINI("clean_light")}</div>`:MINI(k)}
-        <span class="nm"><span class="tick">${ic("check",15)}</span>${esc(n)}${k===s.themes[0]?`<span class="tag">default</span>`:""}</span>
-        <small>${esc(d)}</small></button>`).join("")}</div>
+        <span class="nm"><span class="tick">${ic(lk?"lock":"check",15)}</span>${esc(n)}${k===s.themes[0]?`<span class="tag">default</span>`:""}</span>
+        <small>${lk?`<b>Earn it:</b> ${esc(s.theme_locks[k])}`:esc(d)}</small></button>`}).join("")}</div>
+      ${Object.keys(s.theme_locks||{}).length?`<p class="note" style="margin:10px 0 0">Golden Lantern, Neon Circuit, Silver Screen and Copper Wire are earned
+        (Settings &gt; Streaks &amp; rewards). With that switch off, every theme is open.</p>`:""}
       <p class="note" id="thmsg" role="status" style="margin:10px 0 0"></p></section>
     <section id="s-channel">${sh("s-channel")}<div class="sg">
       <label class="sl"><span>Where you post <select id="s_platforms" style="width:auto;margin-left:6px">${[["youtube","YouTube"],["tiktok","TikTok"],
@@ -217,6 +227,7 @@ async function showSettings(tab){
   $("#sreset").onclick=()=>showSettings(sTab);
   document.querySelectorAll("[data-theme]").forEach(b=>b.onclick=async()=>{
     const t=b.dataset.theme, was=document.body.dataset.pref||document.body.dataset.look, msg=$("#thmsg");
+    if(b.dataset.left){msg.innerHTML=`${ic("lock",13)} Not earned yet: ${esc(b.dataset.left)}.`; return}
     const wear=k=>{document.body.dataset.pref=k; document.body.dataset.look=lookOf(k);};
     wear(t); document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("on",x===b));
     let r; try{r=await (await fetch("/api/settings",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
