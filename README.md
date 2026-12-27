@@ -91,7 +91,10 @@ straight to any video.
   your weekly streak. The **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
   smoking if it's missing. The brass plates along the top corridor are the wall of fame: one for every fork in
-  [CREDITS.md](CREDITS.md) that gave the engine a piece.
+  [CREDITS.md](CREDITS.md) that gave the engine a piece. Marking a video uploaded drops confetti in the Archive and
+  the team cheers; a finished render rings the bell on the Render floor (with sound if the Studio's Sound is on).
+  From about 9 pm the team goes home and comes back in the morning; anyone with something waiting on you stays.
+  The office's floors and walls follow your dashboard theme.
 
 **Each video's page**
 

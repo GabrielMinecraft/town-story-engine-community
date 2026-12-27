@@ -50,6 +50,9 @@ async function showStudio(){
               <li><b>The brass plates</b> along the top corridor are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
               <li><b>The Machine room</b> is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
+              <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
+              <li><b>The night shift:</b> from about 9 pm the team goes home one by one and comes back between 7 and 8:30 in the morning. Anyone with something waiting on you stays (or comes back in), and so does a busy agent. Point at an empty desk to see whose it is and when they're back.</li>
+              <li><b>Colours:</b> the floors and walls follow your dashboard theme (Settings &gt; Appearance). The lamps and the lantern gold never change.</li>
               <li><b>Red light turning in the Study:</b> the Health page's picture check found a new problem in a finished video. Click the Study, then open Health.</li>
               <li><b>Grey shirts</b> are our real agents (<code>.claude/agents/</code>): the scriptwriter, reviewer, stager and the rest, at the desks where they do their work. Hover one for its model and job.</li>
               <li${gameOn()?'':' hidden'}><b>Golden Lantern rewards:</b> a lantern hangs on a room's brass hook once its work earns one, your office shelf gets a trophy for each kind of milestone (bronze, silver, then gold; click your office for <b>everything still to earn</b> and how close you are), the frames on your office wall fill with a certificate for each first step (first voice, first upload and the rest), the Ideas room's whiteboard has this week's challenge pinned up (green once done), the Growth plaque names your best-retention video, and Growth keeps your <b>records</b> (quickest idea to upload, cleanest first check, best script score). A first clean script (scriptcheck passed before the voice, scorecard 15+) lights the Script room. New ones sparkle once. Hover a piece to see what it was for.</li>
@@ -1123,6 +1126,8 @@ function startStudio(){
         logComm(`${q.name} → team leads: new idea shared (from ${m.name})`);
         say(why); setMode('leads'); endAt=null; callAt=T;
       }
+    }else if(mode==='work'&&T>=nextAuto&&(homeCount()>0||offHours())){
+      nextAuto=T+30;                                 // the night shift: no meetings until the team is back
     }else if(mode==='work'&&T>=nextAuto){
       const a=AUTO[autoK++%AUTO.length];
       if(a[0]==='idea'){
@@ -1149,6 +1154,53 @@ function startStudio(){
       say(mode==='meeting'?'Meeting over! Back to your desks.':mode==='leads'?'Leads meeting over! Pass the result to your team.':'Study over! Share what you learned.');
       setMode('work'); endAt=null; nextAuto=T+45+rnd()*40;
     }
+  }
+  /* ---------------- the night shift (#21) ---------------- */
+  // From about 9 pm on the office's clock (LOOK.phase().hour, so window.STUDIO_HOUR previews it) people go home one
+  // by one: out through their room's door and off the left end of the middle corridor. They come back between 7 and
+  // 8:30 am. Staying: you, anyone holding real work (the yellow !) or a busy agent (the blue spinner), so nothing
+  // waiting on you is hidden; if something comes up at night, its person comes back in. A desk whose person is home
+  // is dark, and clicking it says who sits there and when they're back. Opening the Studio at night starts with them
+  // already gone; meetings wait for the morning.
+  const EXIT={x:-10,y:CORS[1]};
+  const leaveAt=p=>21+(hashStr(p.name||'')%48)/60,backAt=p=>7+(hashStr((p.name||'')+'am')%90)/60;
+  const atNight=(p,h)=>h>=leaveAt(p)||h<backAt(p);
+  const staysLate=p=>p.room==='ceo'||!!p.real||!!p.busy;
+  const hhmm=h=>{const m=Math.round(h*60);return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;};
+  function exitPts(r,from){                        // from a spot in room r to outside, through the hall
+    const ci=corridorFor(r,r.row),pts=[{x:r.dx,y:from.y},...doorOut(r,ci),{x:HALL_X,y:CORS[ci]}];
+    if(ci!==1) pts.push({x:HALL_X,y:CORS[1]});
+    pts.push({...EXIT});
+    return pts;
+  }
+  let shiftClock=0,shiftFirst=true,nightSaid=false;
+  const homeCount=()=>staff.filter(p=>p.home||p.after==='home').length;
+  const offHours=()=>{const h=LOOK.phase().hour;return h>=21||h<8.5;};   // from the first to leave to the last back
+  function nightShift(dt){
+    shiftClock-=dt; if(shiftClock>0) return; shiftClock=1;
+    if(!prevSnap) return;                            // not before the first load says who holds real work (applyReal)
+    const h=LOOK.phase().hour,first=shiftFirst; shiftFirst=false;
+    staff.forEach(p=>{
+      const night=atNight(p,h)&&!staysLate(p);
+      if(night&&!p.home&&p.after!=='home'){
+        if(first){goneHome(p);Object.assign(p,{x:EXIT.x,y:EXIT.y});nightSaid=true;return;}
+        if(mode!=='work'||p.state==='walk'||p.state==='talk'||p.state==='stay') return;   // after what they're doing
+        p.path=exitPts(RM[p.where]||RM[p.room],{x:p.x,y:p.y}); p.state='walk'; p.after='home';
+        p.doing='heading home for the night';
+        if(!nightSaid){nightSaid=true;logComm('Office: the team is heading home for the night. Anyone with something waiting on you stays.');}
+      }else if(!night&&p.home){
+        p.home=false; Object.assign(p,{x:EXIT.x,y:EXIT.y}); p.where=p.room;
+        p.path=[...exitPts(RM[p.room],p.seat).reverse().slice(1),{...p.seat}]; p.state='walk'; p.after='work';
+        p.doing=p.real?'called in: something is waiting on you':'coming in for the day';
+        if(p.real) logComm(`${p.name}: on my way in. Something is waiting on you.`);
+        else if(nightSaid&&h<12){nightSaid=false;logComm('Office: good morning! The team is coming in.');}
+      }
+    });
+  }
+  function goneHome(p){
+    p.home=true;p.state='home';p.where=p.room;p.path=[];p.after=null;
+    p.doing=`Gone home for the night, back about ${hhmm(backAt(p))}`;
+    if(sel===p){sel=null;}
   }
   function go(p,roomId,spot,doing,after){
     p.path=route({x:p.x,y:p.y},p.where,roomId,spot);
@@ -1242,8 +1294,12 @@ function startStudio(){
       else if(st&&!w) said('Render lead',`${n} stopped making frames. Can someone look?`);
       else if(!st&&w) said('Render lead',`${n} is moving again.`);
     });
-    was.renders.forEach((st,n)=>{if(!now.renders.has(n))said('Render lead',`${n} is off the belt.`);});
-    now.ups.forEach(n=>{if(!was.ups.has(n))said('Archivist',`Filed ${n} in the Archive. Nice one!`);});
+    was.renders.forEach((st,n)=>{if(now.renders.has(n))return;
+      said('Render lead',`${n} is off the belt.`);
+      if(!st){LOOK.celebrate('prod','bell',T);ding([1319,1047],.5);}});   // a stalled one that went away isn't a win
+    const up=[...now.ups].filter(n=>!was.ups.has(n));
+    up.forEach(n=>said('Archivist',`Filed ${n} in the Archive. Nice one!`));
+    if(up.length) cheer();
     if(now.ideas>was.ideas){const d=now.ideas-was.ideas;said((staff.find(p=>p.room==='plan'&&p.crew&&p.crew.name==='Pitch writer')||{}).name||'Pitch writer',`${d} new idea${d===1?'':'s'} on the wall.`);}
     now.rooms.forEach((rid,n)=>{
       const w=was.rooms.get(n);
@@ -1251,6 +1307,19 @@ function startStudio(){
       const lead=staff.find(p=>p.room===rid&&p.lead);
       if(lead) said(lead.name,`${n} just came over from ${RM[w].n}. Welcome!`);
     });
+  }
+  // A video marked uploaded (#21): confetti in the Archive, and everyone not walking or talking hops for a moment.
+  // Reduced motion: no confetti and no hopping, just the Office chatter line.
+  const CHEER_FOR=2.6;
+  function cheer(){
+    LOOK.celebrate('arch','confetti',T);
+    staff.forEach(p=>{if(p.state!=='walk'&&p.state!=='talk')p.cheer=T+CHEER_FOR;});
+    ding([523,659,784,1047],.2);
+  }
+  // a few notes, only with the Studio's Sound on
+  function ding(notes,gap){
+    if(!soundOn||!actx) return;
+    notes.forEach((f,i)=>setTimeout(()=>blip(f,.35,.03,'sine'),i*gap*1000));
   }
   function collab(p){
     const opts=(COLLAB[p.room]||[]).map(([rid,topic])=>[rid,topic,
@@ -1267,7 +1336,7 @@ function startStudio(){
     if(q){q.talk=null;q.state='work';q.wait=3+rnd()*6;q.doing=jobOf(q);}
   }
   function think(p){
-    if(mode!=='work')return;
+    if(mode!=='work'||p.home||p.after==='home')return;
     if(p.name==='Director'){
       const t=directorTarget(),rid=t?t.room:'gm';
       if(p.where!==rid){
@@ -1294,21 +1363,24 @@ function startStudio(){
   function setMode(m){
     mode=m;
     staff.forEach(p=>{if(p.state==='talk'){p.state='work';p.wait=1+rnd()*2;}p.talk=null;p.meet=null;});
-    if(m==='work'){staff.forEach(p=>{if(p.state!=='walk'){p.state='visit';p.wait=rnd()*2;}else p.after='visit';});return;}
+    if(m==='work'){staff.forEach(p=>{if(p.home||p.after==='home')return;if(p.state!=='walk'){p.state='visit';p.wait=rnd()*2;}else p.after='visit';});return;}
     const roomId=m==='study'?'study':'meet';
     const director=staff.find(p=>p.role==='Director');
-    let who=m==='meeting'?staff.filter(p=>p.room!=='ceo'):staff.filter(p=>p.lead&&(m==='leads'||p.role!=='Director'));
+    const inToday=p=>!p.home&&p.after!=='home';       // the night shift: whoever went home misses it
+    let who=(m==='meeting'?staff.filter(p=>p.room!=='ceo'):staff.filter(p=>p.lead&&(m==='leads'||p.role!=='Director'))).filter(inToday);
     let k=0;
-    if(m!=='study') who=[director,...who.filter(p=>p!==director)];
-    const inGroup=new Set(who); if(m==='study') inGroup.add(director);
+    if(m!=='study'&&inToday(director)) who=[director,...who.filter(p=>p!==director)];
+    const inGroup=new Set(who); if(m==='study'&&inToday(director)) inGroup.add(director);
     staff.forEach(p=>{
+      if(!inToday(p)) return;
       if(!inGroup.has(p)&&p.where!==p.room) go(p,p.room,{...p.seat},'heading back to my desk','work');
       else if(!inGroup.has(p)&&p.state==='stay'){p.state='work';p.doing=jobOf(p);}
     });
-    if(m==='study') go(director,'study',{x:RM.study.dx,y:RM.study.y+36},'heading to the study session','stay');
+    if(m==='study'&&inToday(director)) go(director,'study',{x:RM.study.dx,y:RM.study.y+36},'heading to the study session','stay');
     who.forEach(p=>go(p,roomId,spotIn(RM[roomId],k++),m==='meeting'?'heading to the all-hands':m==='leads'?'heading to the leads meeting':'heading to the study session','stay'));
   }
   function arrive(p){
+    if(p.after==='home'){goneHome(p);return;}
     if(p.after==='director'){
       p.state='work';p.face='down';p.wait=5+rnd()*6;
       const t=directorTarget();
@@ -1348,7 +1420,9 @@ function startStudio(){
       if(d>.01)p.face=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
       p.step+=dt*8;
     });
+    nightShift(dt);
     staff.forEach(p=>{
+      if(p.home) return;
       if(p.state==='walk'){
         const t=p.path[0];
         if(!t){arrive(p);return;}
@@ -1844,7 +1918,7 @@ function startStudio(){
       P(cx+4,cy+1,1,6,'#23262d');
     }
   }
-  let T=0,sel=null,selRoom=null,tipHit=null,ideaRects=[],kbIdx=-1,kbHit=null;
+  let T=0,sel=null,selRoom=null,tipHit=null,tipDesk=null,ideaRects=[],kbIdx=-1,kbHit=null;
   function hairDraw(x,hy,p,dir){
     const hair=p.hair,style=p.style||'short',back=dir==='up',profile=dir==='right';
     if(style==='short'){
@@ -1966,10 +2040,12 @@ function startStudio(){
   const PSZ=.95;
   function person(p){
     const x=Math.round(p.x),y=Math.round(p.y),walk=p.state==='walk';
-    const f=walk?Math.floor(p.step)%2:0,sit=(p.state==='work'||(p.state==='talk'&&!p.host))&&p.desk&&p.where===p.room;
+    const cheering=!REDUCED&&!walk&&p.cheer&&T<p.cheer;              // a video was just uploaded: up on their feet
+    const f=walk?Math.floor(p.step)%2:0,sit=!cheering&&(p.state==='work'||(p.state==='talk'&&!p.host))&&p.desk&&p.where===p.room;
     const idleBob=!REDUCED&&sit&&Math.floor(T*3+p.seat.x)%4===0?1:0;
     const frame=walk?(f===0?1:2):0,stepBob=frame===1?1:0;
-    const yy=y-idleBob-stepBob;
+    const hop=cheering?Math.round(Math.abs(Math.sin((T+(p.seat?p.seat.x:0)*.13)*9))*3):0;
+    const yy=y-idleBob-stepBob-hop;
     g.save();g.translate(x,y);g.scale(PSZ,PSZ);g.translate(-x,-y);
     const {by,hy}=drawWorker(x,y,yy,p,frame,p.face,sit);
     if(p.isClip){
@@ -2101,7 +2177,9 @@ function startStudio(){
     LOOK.front(T);
     if(!OFFLINE) statusLights(lit);
     if(selRoom||(kbHit&&kbHit.kind==='room')){const r=(kbHit&&kbHit.kind==='room')?kbHit.r:selRoom;g.strokeStyle='#ffcf5a';g.lineWidth=1.5;g.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);}
-    [...staff,...clips].sort((a,b)=>a.y-b.y).forEach(person);
+    [...staff.filter(p=>!p.home),...clips].sort((a,b)=>a.y-b.y).forEach(person);
+    const dk=[kbHit,tipDesk].find(h=>h&&h.kind==='desk');           // an empty desk you're pointing at (night shift)
+    if(dk){const d=dk.p.desk;g.strokeStyle='#ffcf5a';g.lineWidth=1;g.strokeRect(d.x-1.5,d.y-9.5,d.w+3,24);}
     ROOMS.forEach(label);
     // the Archive is tight, so only name the one you're pointing at or have picked; everyone else just shows on hover
     clips.forEach(p=>{if(p.room!=='arch'||p===tipHit||p===sel)nameTag(p);});
@@ -2134,8 +2212,9 @@ function startStudio(){
     let best=null,bd=11;
     clips.forEach(p=>{const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'clip',p};}});
     if(best) return best;
-    staff.forEach(p=>{const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'person',p};}});
+    staff.forEach(p=>{if(p.home)return;const d=Math.hypot(p.x-x,p.y-8-y);if(d<bd){bd=d;best={kind:'person',p};}});
     if(best) return best;
+    for(const p of staff) if(p.home&&p.desk&&x>=p.desk.x-2&&x<p.desk.x+p.desk.w+2&&y>=p.desk.y-10&&y<p.desk.y+16) return {kind:'desk',p};
     for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
     for(const w of LOOK.rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
     const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};
@@ -2147,12 +2226,14 @@ function startStudio(){
     if(h.kind==='idea'){const i=h.i;return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}
     if(h.kind==='person'){const p=h.p,t=(!p.isClip&&p.real)?staffTarget(p):null;
       return `<b>${esc(p.name)}</b>${p.agent?`<span>${esc(agentLine(p))}</span>`:''}<span>${esc(p.real||p.doing||p.role)}</span><span class="hint">${t?'Click to deal with what is waiting on you':'Click for their job'}</span>`;}
+    if(h.kind==='desk') return `<b>${esc(h.p.name)}'s desk</b><span>${esc(deskLine(h.p))}</span><span class="hint">Night shift</span>`;
     if(h.kind==='reward') return `<b>${esc(rewardTitle(h.w))}</b><span>${esc(h.w.piece.what||'')}</span><span class="hint">Golden Lantern${h.w.piece.new?' &middot; new!':''} &middot; click to see it in Office chatter</span>`;
     if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
     if(h.kind==='credit') return `<b>${esc(h.c.name)}</b><span>${esc(h.c.what)}</span><span class="hint">Wall of fame &middot; click for everyone in CREDITS.md</span>`;
     return '';
   }
-  function hideTip(){tipKey='';tipHit=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
+  const deskLine=p=>`${p.agent?'Agent':p.crew&&p.crew.role||p.role} in ${RM[p.room].title}. Gone home for the night, back about ${hhmm(backAt(p))}.`;
+  function hideTip(){tipKey='';tipHit=null;tipDesk=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
   function showTip(h,e){
     if(!tip) return;
     const key=h?h.kind+':'+(h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
@@ -2167,7 +2248,7 @@ function startStudio(){
   }
   function onMove(e){
     const [x,y]=evPos(e),h=OFFLINE?null:hitTest(x,y);
-    tipHit=h&&h.p?h.p:null; showTip(h,e);
+    tipHit=h&&h.p&&h.kind!=='desk'?h.p:null; tipDesk=h&&h.kind==='desk'?h:null; showTip(h,e);
     const hc=h&&h.kind==='credit'?h.c:null; if(hc!==hoverCredit){hoverCredit=hc;if(paused)draw();}
   }
   function onCanvasClick(e){
@@ -2180,6 +2261,7 @@ function startStudio(){
       openActions(h.p.name);return;
     }
     if(h.kind==='idea'){S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
+    if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
     if(h.kind==='credit'){closeActions();sel=null;selRoom=null;showCredits();if(paused)draw();return;}
     if(h.kind==='person'){
@@ -2198,7 +2280,7 @@ function startStudio(){
   }
   const kbList=()=>[
     ...ROOMS.map(r=>({kind:'room',r})),
-    ...staff.map(p=>({kind:'person',p})),
+    ...staff.map(p=>p.home?(p.desk?{kind:'desk',p}:null):{kind:'person',p}).filter(Boolean),
     ...clips.map(p=>({kind:'clip',p}))
   ];
   function kbMark(){
@@ -2221,6 +2303,7 @@ function startStudio(){
       if(p.real){const t=staffTarget(p); if(t){closeActions();openActions(t.name,t.go);return;}}
       closeActions();sel=p;selRoom=null;lastWho='';showWho(p);if(paused)draw();return;
     }
+    if(h.kind==='desk'){if(notice)notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`;return;}
     if(h.kind==='room'){closeActions();sel=null;selRoom=h.r;showRoom(h.r);zoomTo(h.r);if(paused)draw();}
   }
   function onKey(e){
@@ -2324,7 +2407,7 @@ function startStudio(){
       stepCam(elapsed);
       const dt=elapsed*speed; T+=dt;
       schedule(); ambient(); update(dt);
-      LOOK.update(dt,[...staff,...clips],style=>{if(style==='glass')blip(1250,.05,.005,'sine');else blip(150,.07,.012,'triangle');});
+      LOOK.update(dt,[...staff.filter(p=>!p.home),...clips],style=>{if(style==='glass')blip(1250,.05,.005,'sine');else blip(150,.07,.012,'triangle');});
       foley(elapsed); draw();
       if(sel) showWho(sel);
     }

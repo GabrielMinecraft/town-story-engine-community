@@ -10,7 +10,10 @@
  *   a tree in Ideas), party hats and a countdown on New Year's Eve, fireworks for the first half hour of the year.
  * - setEnv: a power cut (the server isn't answering) turns every light off but the exit signs and emergency lamps,
  *   and they flicker back on; the Health alarm turns a red light in the Study.
- * - To preview, set these in the browser console: window.STUDIO_HOUR (0-24), window.STUDIO_DATE
+ * - The floors, corridors and walls follow the dashboard theme (<body data-look>, LOOK_SHIFT); the floors are
+ *   repainted when it changes.
+ * - To preview, set these in the browser console: window.STUDIO_HOUR (0-24; studio.js's night shift follows it too),
+ *   window.STUDIO_LOOK ('clean_light', 'block_party', ...), window.STUDIO_DATE
  *   ('2027-01-01T00:05' for the fireworks), and window.STUDIO_REWARDS = {lanterns:['rvv'], trophies:3, plaque:true}
  *   for the Golden Lantern pieces (studio.js fills them in from /api/progress-summary's rewards with setRewards).
  */
@@ -61,6 +64,42 @@ function mixHex(a,b,t){const A=hexRgb(a),B=hexRgb(b);
 const rgba=(c,a)=>{const [r,g,b]=hexRgb(c);return `rgba(${r},${g},${b},${Math.max(0,Math.min(1,a)).toFixed(3)})`;};
 const lerp=(a,b,t)=>a+(b-a)*t;
 
+// The dashboard theme (#21): <body data-look>, set by Settings > Appearance (tools/themes.css). Each one shifts the
+// floors, corridors and walls: sat multiplies the saturation, lit moves the lightness (+ towards white, - towards
+// black), tint/tintA blends in a colour. frame is the dark gap around the rooms. Status lamps, lanterns, the Golden
+// Lantern gold, people and furniture keep their colours in every theme. window.STUDIO_LOOK previews one.
+const LOOK_SHIFT={
+  studio_dark:null,
+  clean_light:        {floor:{sat:.9,lit:.14},wall:{sat:.85,lit:.16},frame:'#c9ced8'},
+  block_party:        {floor:{sat:1.35,lit:.02},wall:{sat:1.7,lit:.04,tint:'#5c2bd6',tintA:.12},frame:'#1c1245'},
+  high_contrast:      {floor:{sat:.8,lit:-.06},wall:{sat:1.1,lit:-.2},frame:'#000000'},
+  high_contrast_light:{floor:{sat:.8,lit:.2},wall:{sat:1.1,lit:-.22},frame:'#ffffff'},
+  storyboard_paper:   {floor:{sat:.45,lit:.08,tint:'#f3ecdc',tintA:.28},wall:{sat:.5,tint:'#b9a982',tintA:.3},frame:'#d6c9a8'},
+  golden_lantern:     {floor:{sat:.9,tint:'#f2b544',tintA:.12},wall:{sat:.9,lit:-.08,tint:'#5a4222',tintA:.3},frame:'#140e07'},
+  neon_circuit:       {floor:{sat:.7,lit:-.08,tint:'#27e6ff',tintA:.07},wall:{sat:1.2,lit:-.05,tint:'#3d3172',tintA:.4},frame:'#06060c'},
+  silver_screen:      {floor:{sat:.15},wall:{sat:.15,lit:-.04},frame:'#09090a'},
+  copper_wire:        {floor:{sat:.85,tint:'#e8894a',tintA:.08},wall:{sat:.9,lit:-.05,tint:'#e8894a',tintA:.24},frame:'#0f0d0c'},
+};
+function lookNow(){
+  const o=window.STUDIO_LOOK;
+  return typeof o==='string'&&o in LOOK_SHIFT?o:(document.body&&document.body.dataset.look)||'studio_dark';
+}
+// one colour through a theme's shift: [r,g,b] in and out, 0-255
+function shiftRgb([r,g,b],s){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,sa=0,l=(mx+mn)/2;
+  if(mx!==mn){const d=mx-mn;sa=l>.5?d/(2-mx-mn):d/(mx+mn);
+    h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h/=6;}
+  sa=Math.min(1,sa*(s.sat??1));
+  const lt=s.lit||0;l=lt>0?l+(1-l)*lt:l*(1+lt);
+  const q=l<.5?l*(1+sa):l+sa-l*sa,p=2*l-q;
+  const hue=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p;};
+  let out=sa?[hue(h+1/3),hue(h),hue(h-1/3)]:[l,l,l];
+  if(s.tint){const T=hexRgb(s.tint).map(v=>v/255),a=s.tintA||0;out=out.map((v,i)=>v+(T[i]-v)*a);}
+  return out.map(v=>Math.round(Math.max(0,Math.min(1,v))*255));
+}
+const shiftHex=(c,s)=>s?'#'+shiftRgb(hexRgb(c),s).map(v=>v.toString(16).padStart(2,'0')).join(''):c;
+
 function phaseAt(hour){
   let i=0; while(i<PHASE_KEYS.length-2&&hour>=PHASE_KEYS[i+1][0]) i++;
   const [h0,n0]=PHASE_KEYS[i],[h1,n1]=PHASE_KEYS[i+1],t=h1>h0?Math.min(1,Math.max(0,(hour-h0)/(h1-h0))):0;
@@ -94,13 +133,18 @@ export function makeLook(o){
   }
   let now0=clockNow(),ph=phaseAt(clockHour(now0)),season=seasonAt(now0,ph.hour),phClock=Date.now();
 
-  /* ---------------- floors and corridors: painted once ---------------- */
-  let floorCv=null;
+  /* ---------------- floors and corridors: painted once (again when the dashboard theme changes) ---------------- */
+  let floorCv=null,look=lookNow(),shift=LOOK_SHIFT[look]||null,wallMemo=new Map();
+  const wallCol=c=>{if(!shift)return c;let o=wallMemo.get(c);if(!o){o=shiftHex(c,shift.wall);wallMemo.set(c,o);}return o;};
+  function followTheme(){
+    const l=lookNow(); if(l===look) return;
+    look=l; shift=LOOK_SHIFT[l]||null; wallMemo=new Map(); floorCv=null;
+  }
   function paintFloors(){
     const cv=mk(),c=cv.getContext('2d');
     const F=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
     let s=1;const R=()=>(s=(s*16807)%2147483647)/2147483647;
-    F(0,0,W,H,'#2a2420');
+    if(!shift) F(0,0,W,H,'#2a2420');               // with a theme the frame goes in last, under everything (below)
     // corridors: warm tiles, a little worn, with a darker edge where they meet the walls
     const hall=(x,y,w,h)=>{
       F(x,y,w,h,'#cfc2a8');
@@ -173,6 +217,17 @@ export function makeLook(o){
       }
       c.restore();
     });
+    if(shift){                                        // the theme: every floor pixel through its shift, once
+      const im=c.getImageData(0,0,W,H),d=im.data,memo=new Map();
+      for(let i=0;i<d.length;i+=4){
+        if(!d[i+3]) continue;
+        const k=(d[i]<<16)|(d[i+1]<<8)|d[i+2];
+        let o=memo.get(k); if(!o){o=shiftRgb([d[i],d[i+1],d[i+2]],shift.floor);memo.set(k,o);}
+        d[i]=o[0];d[i+1]=o[1];d[i+2]=o[2];
+      }
+      c.putImageData(im,0,0);
+      c.globalCompositeOperation='destination-over';F(0,0,W,H,shift.frame);c.globalCompositeOperation='source-over';
+    }
     floorCv=cv;
   }
   function background(){
@@ -254,7 +309,7 @@ export function makeLook(o){
     return [r.x+44,r.x+70];
   }
   function walls(r){
-    const {x,y,w,h}=r,wall=r.wall,cap='#3a2f28';
+    const {x,y,w,h}=r,wall=wallCol(r.wall),cap=wallCol('#3a2f28');
     // the face of the far wall (6 px), with panel seams, foam in the voice booth
     P(x,y+2,w,6,wall);P(x,y+2,w,1,light(wall,.16));
     if(r.id==='sound') for(let i=0;i<w;i+=3)for(let j=0;j<6;j+=2)P(x+i+(j%4?1:0),y+2+j,1,1,dark(wall,.25));
@@ -612,6 +667,7 @@ export function makeLook(o){
   function overhead(T){                              // above everyone: the New Year banner and the fireworks
     if(season.party) banner();
     if(season.fireworks) fireworks(T);
+    celebrations(T);
   }
   function banner(){
     const d=clockNow(),midnight=new Date(season.year,0,1),left=Math.ceil((midnight-d)/60000);
@@ -662,13 +718,51 @@ export function makeLook(o){
     P(x-3,hy-3,7,1,light(c,.35));
   }
 
+  /* ---------------- little celebrations (#21) ---------------- */
+  // celebrate(room, kind, T): 'confetti' falls inside a room for a few seconds (a video marked uploaded, in the
+  // Archive); 'bell' rings over a room's sign (a render finished, on the Render floor). studio.js says the line in
+  // Office chatter and plays the sound. With reduced motion there's no confetti and the bell hangs still.
+  const CONF_LIFE=6,BELL_LIFE=3.2,CONF_COLS=['#ff5a5a','#ffd23f','#6ee36e','#7fd0ff','#d8a7ff','#ff9a76'];
+  let parties=[];
+  function celebrate(rid,kind,T){
+    if(!RM[rid]||(kind==='confetti'&&REDUCED)) return;
+    parties=parties.filter(c=>!(c.rid===rid&&c.kind===kind));
+    parties.push({rid,kind,t0:T});
+  }
+  function celebrations(T){
+    parties=parties.filter(c=>T-c.t0<(c.kind==='bell'?BELL_LIFE:CONF_LIFE)&&T>=c.t0);
+    parties.forEach(c=>{const r=RM[c.rid],t=T-c.t0;if(c.kind==='confetti')confetti(r,t,c.t0);else bell(r,t);});
+  }
+  function confetti(r,t,seed){
+    g.save();g.beginPath();g.rect(r.x+2,r.y+2,r.w-4,r.h-4);g.clip();
+    const fade=Math.min(1,(CONF_LIFE-t)/1.2);
+    for(let i=0;i<70;i++){
+      const h=(((i+1)*2654435761+Math.floor(seed*97))>>>0)/4294967296,h2=((i*40503+17)%997)/997;
+      const start=h2*1.6;if(t<start) continue;
+      const tt=t-start,fall=tt*(26+h*22),y=r.y-4+fall;if(y>r.y+r.h) continue;
+      const x=r.x+4+h*(r.w-8)+Math.sin(tt*(3+h2*3)+i)*4,flip=Math.floor(tt*8+i)%2;
+      P(x,y,flip?3:2,flip?2:3,rgba(CONF_COLS[i%CONF_COLS.length],fade));
+    }
+    g.restore();
+  }
+  function bell(r,t){
+    const swing=REDUCED?0:Math.round(Math.sin(t*14)*2*Math.max(0,1-t/BELL_LIFE)),bx=r.x+r.w-16,by=r.y+5;
+    P(bx+3,by-2,1,2,'#6b5a3a');                                         // the bracket it hangs from
+    P(bx+swing,by,7,2,'#e0b43c');P(bx-1+swing,by+2,9,3,'#e0b43c');P(bx-2+swing,by+5,11,1,'#b8902a');
+    P(bx+1+swing,by,2,3,'#fff0a8');P(bx+3-swing,by+6,2,2,'#7a5e1c');    // a shine, and the clapper
+    if(REDUCED?t<1.5:Math.floor(t*6)%2===0){                            // the ring lines either side
+      P(bx-5,by+1,1,3,'#fff3b0');P(bx-7,by,1,5,'rgba(255,243,176,.6)');
+      P(bx+11,by+1,1,3,'#fff3b0');P(bx+13,by,1,5,'rgba(255,243,176,.6)');
+    }
+  }
+
   /* ---------------- each frame ---------------- */
   function update(dt,people,onOpen){
     const now=Date.now();
-    if(now-phClock>1000){phClock=now;const d=clockNow();ph=phaseAt(clockHour(d));season=seasonAt(d,ph.hour);}
+    if(now-phClock>1000){phClock=now;const d=clockNow();ph=phaseAt(clockHour(d));season=seasonAt(d,ph.hour);followTheme();}
     updateDoors(dt,people,onOpen);
   }
 
   return {background,walls,mats,chair,mug,plantSway,shadow,identity,lanterns,ambientBack,motes,lighting,update,
-    setRewards,sparkleFor,rewardHits,setEnv,front,overhead,partyHat,phase:()=>ph,season:()=>season};
+    setRewards,sparkleFor,rewardHits,setEnv,front,overhead,partyHat,celebrate,phase:()=>ph,season:()=>season};
 }
