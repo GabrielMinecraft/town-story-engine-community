@@ -231,12 +231,12 @@ speed, pitch, voice names, render_jobs, Blender path, level, `"loudness"` standa
 for a video with no saved upload text) through `settings.update()`, which writes only the
 changed fields; it shows `keys.env` keys as set / not set only. **Appearance** there picks the dashboard's theme
 (`"theme"`: `studio_dark`, the default, `block_party`, `clean_light`, `auto`, which wears Clean Light or Studio
-Dark to follow the computer's light/dark mode, `high_contrast` (7:1 text, solid panels, thick focus rings),
+Dark to follow the computer's light/dark mode, `high_contrast` (7:1 text, solid panels, thick focus rings) and `high_contrast_light` (the same, black on white),
 `storyboard_paper`, and four earned ones: `golden_lantern` at a gold trophy, `neon_circuit` at a 4-week streak,
 `silver_screen` at 10 videos out, `copper_wire` at 10 plans that passed check the first time (`progress.py` THEME_UNLOCKS: `theme_<name>` ladder items, so they're in "what's
 next", celebrated once in the Studio with a **Try it** button; `dashboard.py` `theme_locks()` refuses a locked
 one, and with `"gamify"` off every theme is open); it applies straight away. `python tools/theme_contrast.py`
-checks every theme's contrast (4.5:1, High Contrast 7:1) from `themes.css`. **Where you post**
+checks every theme's contrast (4.5:1, both High Contrasts 7:1) from `themes.css`. **Where you post**
 has `"platforms"`. **Crowd** ticks your own characters into the background crowd (`"crowd_extras"`, added to
 `SHARED` in `bounce/moves/crowd.py`; private characters never need committing). **Streaks & rewards** has the Golden Lantern switch (`"gamify"`, default on; off hides This week, the year banner and the Studio's rewards and
 celebrations, but progress is still counted and `make_video.py progress` works either way) and the reward chime

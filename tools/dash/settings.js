@@ -10,6 +10,7 @@ const THEMES=[["studio_dark","Studio Dark","Dark and amber, calm and roomy."],["
   ["clean_light","Clean Light","Bright and simple."],
   ["auto","Auto","Clean Light or Studio Dark, following your computer's light or dark mode."],
   ["high_contrast","High Contrast","For low vision: white on black, strong borders and thick focus rings."],
+  ["high_contrast_light","High Contrast Light","The same, black on white."],
   ["storyboard_paper","Storyboard Paper","Cream paper and pencil ink: a warmer light theme."],
   // earned ones (progress.py THEME_UNLOCKS); the server sends what each still needs in theme_locks
   ["golden_lantern","Golden Lantern","Deep brown and warm gold, with a lantern glow."],
