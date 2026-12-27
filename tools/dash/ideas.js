@@ -9,11 +9,45 @@ import {slug, newVideoHtml, wireNewVideo} from "./manage.js";
 // "All" groups them by status (up next first; dropped folded away); a status chip shows just that one.
 // List view (the default): one compact row per idea, a click opens its full card under the row. Cards: the old grid.
 let ideaQ="", ideaForm=false, ideaDropOpen=false, ideaData=null;
-let ideaView=store.get("ideaView")||"list", ideaSort=store.get("ideaSort")||"new";
-const ideaOpen=new Set();
+let ideaView=store.get("ideaView")||"list", ideaSort=store.get("ideaSort")||"new", ideaCF=store.get("ideaCF")||"";
+const ideaOpen=new Set(), cardOpen=new Set();
+// the pitch card (#42; tools/ideas.py card()): a complete card sorts by its total, a partly scored one after them
+const cscore=i=>{const c=i.card||{}; return c.complete?c.total:c.answered?-1:-2};
 const ISORT={new:["Newest",(a,b)=>b.id-a.id],old:["Oldest",(a,b)=>a.id-b.id],
   az:["Title A-Z",(a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:"base"})],
-  rep:["Repeats first",(a,b)=>(b.similar||[]).length-(a.similar||[]).length||b.id-a.id]};
+  rep:["Repeats first",(a,b)=>(b.similar||[]).length-(a.similar||[]).length||b.id-a.id],
+  score:["Best score",(a,b)=>cscore(b)-cscore(a)||b.id-a.id]};
+const ICF={"":["Every idea",()=>true],none:["Not scored yet",i=>!(i.card||{}).answered],
+  failed:["Failed a gate",i=>((i.card||{}).failed||[]).length>0],guess:["Guesses to check",i=>(i.card||{}).guess],
+  open:["Gates to check",i=>((i.card||{}).open||[]).length>0]};
+// the score badge on a row: total/8 once all four are answered (a dashed ring while any of it is a guess)
+function cardBadge(i){
+  const c=i.card; if(!c) return "";
+  if(c.failed.length&&i.status!=="used"&&i.status!=="dropped") return `<span class="pbadge bad" title="Fails a gate: ${esc(c.failed.join(", "))}. Fix it or drop it">${ic("x",11)} gate</span>`;
+  if(!c.answered) return "";
+  const col=!c.complete?"part":c.total>=6?"good":c.total>=4?"mid":"low";
+  return `<span class="pbadge ${col}${c.guess?" guess":""}" title="Pitch card: ${c.complete?c.total+" of "+c.max:c.answered+" of 4 questions answered"}${c.guess?" (the assistant's guess: check it)":""}">${c.complete?c.total:c.total+"+"}<small>/${c.max}</small></span>`;
+}
+const GMARK={pass:["check","ok","Passes"],fail:["x","bad","Fails"],check:["alert","dim","Not checked yet"]};
+function pitchCard(i){
+  const D=ideaData.card, c=i.card; if(!D||!c) return "";
+  const who=by=>by==="agent"?`<span class="pguess">guess</span>`:by==="auto"?`<span class="pauto">worked out</span>`:"";
+  const head=c.failed.length?`<span class="pbadge bad">fails a gate</span>`:c.complete?`<b>${c.total}</b><small>/${c.max}</small>`
+    :`<span class="pdim">${c.answered} of ${D.questions.length} answered</span>`;
+  return `<details class="pcard" data-pcard="${i.id}" ${cardOpen.has(i.id)?"open":""}><summary>${ic("check",13)} Pitch card ${head}${c.guess?` <span class="pguess">has guesses</span>`:""}</summary>
+    <p class="note">Three gates first (a failed one means fix it or drop it), then four questions, 0/1/2 each.
+      A <span class="pguess">guess</span> is the assistant's; your answer always wins.</p>
+    <div class="pgates">${D.gates.map(g=>{const x=c.gates[g.key], m=GMARK[x.v];
+      return `<div class="pgate ${m[1]}"><span class="pgi" title="${m[2]}">${ic(m[0],13)}</span>
+        <span class="sqq">${esc(g.q)}${x.why||x.by!=="user"?`<small>${esc(x.why||"")} ${x.by==="auto"&&g.how!=="auto"?"":who(x.by)}</small>`:""}</span>
+        <span class="sb">${["pass","fail"].map(v=>`<button class="sm ${x.v===v&&x.by!=="auto"?"on "+(v==="pass"?"s2":"s0")+(x.by==="agent"?" guess":""):"ghost"}" data-pg="${i.id}" data-gate="${g.key}" data-gv="${v}">${v==="pass"?"Passes":"Fails"}</button>`).join("")}
+          ${x.by!=="auto"&&g.how==="auto"?`<button class="sm ghost" data-pg="${i.id}" data-gate="${g.key}" data-gv="" title="Back to the worked-out answer">Reset</button>`:""}</span></div>`}).join("")}</div>
+    <div class="sc">${D.questions.map(q=>{const x=c.score[q.n];
+      return `<div class="sq"><span class="sn">${q.n}</span><span class="sqq">${esc(q.q)}${x&&(x.note||x.by==="agent")?`<small>${esc(x.note||"")} ${who(x.by)}</small>`:""}</span>
+        <span class="sb">${q.opts.map((o,k)=>`<button class="sm ${x&&x.v===k?"on s"+k+(x.by==="agent"?" guess":""):"ghost"}" data-pq="${i.id}" data-q="${q.n}" data-qv="${k}" title="${k}: ${esc(o)}">${k} &middot; ${esc(o)}</button>`).join("")}</span></div>`}).join("")}</div>
+    ${c.guess?`<span class="trow"><button class="sm" data-pconfirm="${i.id}">${ic("check",13)} The guesses are right</button><span class="note" style="margin:0">or click the answer you'd give instead</span></span>`:""}
+  </details>`;
+}
 const IST=["next","maybe","new","used","dropped"], ISTL={next:"Up next",maybe:"Maybe",new:"New",used:"Used",dropped:"Dropped"};
 async function ideaPost(body,full){
   const r=await fetch("/api/ideas",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -34,6 +68,7 @@ async function showIdeas(data){
       <textarea id="in" rows="3" placeholder="Notes: loophole, hook, who's in danger, ending..."></textarea>
       <span class="trow" style="margin:0"><button id="iadd">Add idea</button><button id="icancel" class="ghost">Cancel</button></span></div></section>
     <div class="tbar"><div class="seg" id="itabs"></div><span class="grow"></span>
+      <select id="icf" class="isort" title="Pitch card: show only...">${Object.entries(ICF).map(([k,v])=>`<option value="${k}" ${k===ideaCF?"selected":""}>${v[0]}</option>`).join("")}</select>
       <select id="isort" class="isort" title="Order inside each group">${Object.entries(ISORT).map(([k,v])=>`<option value="${k}" ${k===ideaSort?"selected":""}>${v[0]}</option>`).join("")}</select>
       <div class="seg iview-seg" id="iviews">${[["list","list","List: one row each"],["cards","grid","Cards: everything shown"]].map(([k,icn,t])=>
         `<a href="#" data-v="${k}" class="${k===ideaView?"on":""}" title="${t}">${ic(icn,15)}</a>`).join("")}</div>
@@ -45,6 +80,7 @@ async function showIdeas(data){
     ideaPost({action:"add",title:t,rule:$("#ir").value,notes:$("#in").value},true)};
   $("#iq").oninput=e=>{ideaQ=e.target.value; renderIdeas()};
   $("#isort").onchange=e=>{ideaSort=e.target.value; store.set("ideaSort",ideaSort); renderIdeas()};
+  $("#icf").onchange=e=>{ideaCF=e.target.value; store.set("ideaCF",ideaCF); renderIdeas()};
   $("#iviews").querySelectorAll("[data-v]").forEach(a=>a.onclick=e=>{e.preventDefault(); ideaView=a.dataset.v; store.set("ideaView",ideaView);
     $("#iviews").querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===a)); renderIdeas()});
   renderIdeas();
@@ -66,7 +102,7 @@ function ideaRow(i,statuses){
     <div class="irow" data-row="${i.id}" tabindex="0" role="button" aria-expanded="${open}">
       <i class="sdot st-${i.status}"></i><span class="iid">#${i.id}</span>
       <span class="it" title="${esc(i.rule||i.title)}"><b>${esc(i.title)}</b>${i.rule?`<span>${esc(i.rule)}</span>`:""}</span>
-      <span class="iflags">${sim?`<span class="rep" title="Might repeat ${sim} other${sim===1?"":"s"}">${ic("alert",12)} ${sim}</span>`:""}
+      <span class="iflags">${cardBadge(i)}${sim?`<span class="rep" title="Might repeat ${sim} other${sim===1?"":"s"}">${ic("alert",12)} ${sim}</span>`:""}
         ${refs?`<span title="${refs} look-alike${refs===1?"":"s"} online">${ic("ext",12)} ${refs}</span>`:""}
         ${i.video?`<span class="made" title="Made as ${esc(i.video)}">${ic("film",12)}</span>`:""}</span>
       <span class="idate">${esc(i.created||"")}</span>
@@ -92,6 +128,7 @@ function ideaCard(i,statuses,inRow){
       ?`<a href="#${esc(s.name)}" title="both mention: ${esc(s.shared.join(", "))}">the video ${esc(s.name)}</a>`
       :`<a href="#" data-goto="${s.id}" title="both mention: ${esc(s.shared.join(", "))}">${esc(s.name)}</a>${s.status==="dropped"?" (dropped)":""}`).join(", ")}</span></div>`:""}
     ${(i.refs||[]).length?`<div class="refs"><span>Look-alikes online:</span>${i.refs.map(r=>`<span class="ref"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title||r.url)}</a><button class="x" data-unref="${i.id}" data-url="${esc(r.url)}" title="Remove">${ic("x",11)}</button></span>`).join("")}</div>`:""}
+    ${pitchCard(i)}
     ${!i.video&&i.status!=="dropped"?`<details class="istart" data-istart="${i.id}"><summary>${ic("film",13)} Start a video</summary>${newVideoHtml("i"+i.id,i.id,slug(i.title))}</details>`:""}
     <div class="ifoot"><span>${esc(i.created)} &middot; ${i.source==="you"?"your idea":"pitched by the assistant"}${i.video?` &middot; made as <a href="#${esc(i.video)}">${esc(i.video)}</a>`:""}</span>
       <span class="grow"></span>
@@ -104,17 +141,18 @@ function ideaCard(i,statuses,inRow){
 function renderIdeas(){
   const data=ideaData, box=$("#ilist"); if(!data||!box) return;
   const sts=IST.filter(s=>data.statuses.includes(s)).concat(data.statuses.filter(s=>!IST.includes(s)));
-  const q=ideaQ.toLowerCase().trim(), pool=data.ideas.filter(i=>!q||["#"+i.id,i.title,i.rule,i.notes,i.video].join(" ").toLowerCase().includes(q));
+  const cf=(ICF[ideaCF]||ICF[""])[1];
+  const q=ideaQ.toLowerCase().trim(), pool=data.ideas.filter(i=>cf(i)&&(!q||["#"+i.id,i.title,i.rule,i.notes,i.video].join(" ").toLowerCase().includes(q)));
   $("#itabs").innerHTML=["",...sts].map(s=>`<a href="#@ideas/${s||"all"}" data-f="${s}" class="${s===S.ideaF?"on":""}">${s?`<i class="sdot st-${s}"></i>`:""}${s?ISTL[s]||s:"All"}
     <span class="n">${(s?pool.filter(i=>i.status===s):pool).length}</span></a>`).join("");
   const grid=L=>{L=[...L].sort((ISORT[ideaSort]||ISORT.new)[1]);
     return ideaView==="list"?`<div class="ilist">${L.map(i=>ideaRow(i,data.statuses)).join("")}</div>`
       :`<div class="igrid">${L.map(i=>ideaCard(i,data.statuses)).join("")}</div>`};
-  const none=`<p class="note">${q?"No idea matches the search.":"No ideas here yet. Add one, or ask the assistant for pitches; it saves them here."}</p>`;
+  const none=`<p class="note">${q||ideaCF?"No idea matches the search"+(ideaCF?" and the \u201c"+ICF[ideaCF][0].toLowerCase()+"\u201d filter":"")+".":"No ideas here yet. Add one, or ask the assistant for pitches; it saves them here."}</p>`;
   box.innerHTML=S.ideaF?(pool.some(i=>i.status===S.ideaF)?grid(pool.filter(i=>i.status===S.ideaF)):none)
     :sts.map(s=>{const L=pool.filter(i=>i.status===s); if(!L.length) return "";
       const head=`<i class="sdot st-${s}"></i>${ISTL[s]||s} <span class="n">${L.length}</span>`;
-      return s==="dropped"&&!q?`<details class="igroup" id="idrop" ${ideaDropOpen?"open":""}><summary class="h2">${head}</summary>${grid(L)}</details>`
+      return s==="dropped"&&!q&&!ideaCF?`<details class="igroup" id="idrop" ${ideaDropOpen?"open":""}><summary class="h2">${head}</summary>${grid(L)}</details>`
         :`<div class="igroup"><div class="h2">${head}</div>${grid(L)}</div>`}).join("")||none;
   // ---- wiring
   const clamp=()=>requestAnimationFrame(()=>box.querySelectorAll(".inotes").forEach(n=>{const m=n.nextElementSibling;
@@ -145,6 +183,13 @@ function renderIdeas(){
   box.querySelectorAll("[data-istart]").forEach(d=>{const id=+d.dataset.istart;
     d.ontoggle=()=>{if(d.open) $("#i"+id+"nvname").focus()};
     wireNewVideo("i"+id,id,()=>{d.open=false})});
+  box.querySelectorAll("[data-pcard]").forEach(d=>d.ontoggle=()=>{const id=+d.dataset.pcard; d.open?cardOpen.add(id):cardOpen.delete(id)});
+  const cardOf=id=>(data.ideas.find(x=>x.id===id)||{}).card||{score:{},gates:{}};
+  box.querySelectorAll("[data-pq]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pq, n=+b.dataset.q, k=+b.dataset.qv, x=cardOf(id).score[n];
+    cardOpen.add(id); ideaPost({action:"score",id,q:n,v:x&&x.v===k&&x.by==="user"?null:k})});   // your answer clicked again = clear it
+  box.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pg, g=b.dataset.gate, v=b.dataset.gv||null, x=cardOf(id).gates[g];
+    cardOpen.add(id); ideaPost({action:"gate",id,gate:g,v:v&&x&&x.v===v&&x.by==="user"?null:v})});
+  box.querySelectorAll("[data-pconfirm]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pconfirm; cardOpen.add(id); ideaPost({action:"confirm",id})});
   box.querySelectorAll("[data-unref]").forEach(b=>b.onclick=()=>ideaPost({action:"unref",id:+b.dataset.unref,url:b.dataset.url}));
   box.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{e.preventDefault(); const id="idea-"+a.dataset.goto;
     if(!document.getElementById(id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}

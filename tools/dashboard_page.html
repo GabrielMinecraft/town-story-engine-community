@@ -651,6 +651,24 @@ button.ib{padding:5px 7px}
 .irow .it b{font-weight:650}.irow .it span{color:var(--dim);margin-left:8px;font-size:13.5px}
 .irow .iflags{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--faint);white-space:nowrap}
 .irow .iflags .rep{color:var(--note-ink)}.irow .iflags .made{color:var(--ok)}
+/* ---- the pitch card (#42) */
+.pbadge{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:999px;font-weight:700;font-size:12px;border:1.5px solid transparent;line-height:1.5}
+.pbadge small{font-weight:500;opacity:.75}
+.pbadge.good{background:var(--ok-soft);color:var(--ok)}.pbadge.mid{background:var(--warn-soft);color:var(--warn)}
+.pbadge.low,.pbadge.bad{background:var(--bad-soft);color:var(--bad)}.pbadge.part{background:var(--surface3);color:var(--dim)}
+.pbadge.guess{border-style:dashed;border-color:currentColor;background:transparent}
+.pcard{margin:10px 0;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--surface2)}
+.pcard>summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600}
+.pcard>summary b{font-size:16px}.pcard>summary small{color:var(--dim)}.pdim{color:var(--dim);font-weight:500}
+.pcard .sq,.pgate{background:var(--surface)}
+.pgates{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.pgate{display:grid;grid-template-columns:26px minmax(200px,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:8px}
+.pgate .pgi{display:flex}.pgate.ok .pgi{color:var(--ok)}.pgate.bad .pgi{color:var(--bad)}.pgate.dim .pgi{color:var(--faint)}
+.pgate.bad{box-shadow:inset 3px 0 0 var(--bad)}
+.pguess{font-size:11px;font-weight:600;color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:0 5px}
+.pauto{font-size:11px;color:var(--faint)}
+.sb button.on.guess{outline:2px dashed rgba(255,255,255,.75);outline-offset:-4px;opacity:.85}
+@media (max-width:700px){.pgate{grid-template-columns:22px minmax(0,1fr);gap:6px 8px}.pgate .sb{grid-column:1/-1}}
 .irow .idate{font-size:12.5px;color:var(--faint);white-space:nowrap}
 .irow .stsel{width:100%}
 .irow .chev{color:var(--faint);transition:transform .12s}.irw.open .chev{transform:rotate(90deg)}

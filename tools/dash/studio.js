@@ -626,7 +626,7 @@ function startStudio(){
     }else if(r.id==='garden'){
       const G=DATA.garden,n=s=>G?G.plants.filter(p=>p.stage===s).length:0;
       extra=G?`<div class="doing"><b>The beds</b><div style="margin-top:6px">A plant for every idea you keep, and it grows as the idea moves along:
-        ${n('seed')} seed${n('seed')===1?'':'s'} (new), ${n('pot')} in pots (maybe), ${n('sprout')} sprout${n('sprout')===1?'':'s'} (next) and ${n('bloom')} bloom${n('bloom')===1?'':'s'} (used for a video; they stay).
+        ${n('seed')} seed${n('seed')===1?'':'s'} (new), ${n('bud')?`${n('bud')} bud${n('bud')===1?'':'s'} (new and through its pitch card), `:''}${n('pot')} in pots (maybe), ${n('sprout')} sprout${n('sprout')===1?'':'s'} (next) and ${n('bloom')} bloom${n('bloom')===1?'':'s'} (used for a video; they stay).
         ${G.more?`${G.more} older one${G.more===1?' is':'s are'} on the "+${G.more}" sign. `:''}The compost heap holds the ${G.compost} dropped idea${G.compost===1?'':'s'}.
         Hover a plant for its idea; click it to open it. <a href="#@ideas/all">Open the ideas page</a>.</div></div>`
         :'<p class="role" style="margin:10px 0 0">No ideas yet. <a href="#@ideas/all">Open the ideas page</a>.</p>';
@@ -1927,6 +1927,10 @@ function startStudio(){
     if(p.stage==='pot'){P(x-4,y-6,9,1,'#cf7c4c');P(x-3,y-5,7,5,'#b5653a');P(x-2,y-5,5,1,soil);P(x,y-6,1,1,'#8a6a3a');return;}
     P(x-4,y-2,9,2,soil);P(x-3,y-3,7,1,'#7d5836');
     if(p.stage==='seed'){P(x,y-4,1,1,'#c9a36a');return;}
+    if(p.stage==='bud'){                                              // a new idea scored on its pitch card (#42):
+      const hb=3+Math.round((p.score||0)/2),c=BLOOMS[p.id%BLOOMS.length];   // taller the better it scored
+      P(x+sw,y-2-hb,1,hb,dk);P(x-2+sw,y-4,2,1,leaf);
+      P(x-1+sw,y-4-hb,3,2,'#4f9a50');P(x+sw,y-5-hb,1,1,c);return;}
     const h=p.stage==='sprout'?5:9;
     P(x+sw,y-2-h,1,h,dk);
     P(x-2+sw,y-5,2,1,leaf);P(x+1+sw,y-6,2,1,leaf);
@@ -2546,7 +2550,8 @@ function startStudio(){
     if(h.kind==='plant'){const i=h.i,G=DATA.garden||{};
       if(i.heap) return `<b>The compost heap</b><span>${G.compost||0} dropped idea${G.compost===1?'':'s'}, kept so they aren't pitched again</span><span class="hint">Click to open the Ideas page</span>`;
       if(i.more) return `<b>${i.more} more idea${i.more===1?'':'s'}</b><span>Older ones that don't fit in the beds</span><span class="hint">Click to open the Ideas page</span>`;
-      return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(PLANT_WORD[i.stage]||i.stage)}</span><span class="hint">Click to open it on the Ideas page</span>`;}
+      const sc=i.failed?'Its pitch card fails a gate':i.score!=null?`Pitch card: ${i.score} of 8`:'';
+      return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(PLANT_WORD[i.stage]||i.stage)}</span>${sc?`<span>${esc(sc)}</span>`:''}<span class="hint">Click to open it on the Ideas page</span>`;}
     if(h.kind==='idea'){const i=h.i;return `${h.pitch?'<span>The newest pitch'+(i.created?' &middot; saved '+esc(i.created):'')+'</span>':''}<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}
     if(h.kind==='person'){const p=h.p,t=(!p.isClip&&p.real)?staffTarget(p):null;
       return `<b>${esc(p.name)}</b>${p.agent?`<span>${esc(agentLine(p))}</span>`:''}<span>${esc(p.real||p.doing||p.role)}</span><span class="hint">${t?'Click to deal with what is waiting on you':'Click for their job'}</span>`;}
@@ -2558,7 +2563,7 @@ function startStudio(){
       return `<b>The lift: ${up?'up':'down'}</b><span>${esc(floorLine(h.to))}</span><span class="hint">Click to go ${up?'':'down '}${esc(to)} (Page ${up?'Up':'Down'})${VIEW>0&&VIEW<FLOORS.length-1?`. Its top half goes up, its bottom half down`:''}</span>`;}
     return '';
   }
-  const PLANT_WORD={seed:'A seed: a new idea',pot:'A seed in a pot: maybe, not picked yet',sprout:'A sprout: up next',bloom:'In bloom: made into a video'};
+  const PLANT_WORD={seed:'A seed: a new idea',bud:'A bud: a new idea that passed its pitch card',pot:'A seed in a pot: maybe, not picked yet',sprout:'A sprout: up next',bloom:'In bloom: made into a video'};
   const deskLine=p=>`${p.agent?'Agent':p.crew&&p.crew.role||p.role} in ${RM[p.room].title}. Gone home for the night, back about ${hhmm(backAt(p))}.`;
   function hideTip(){tipKey='';tipHit=null;tipDesk=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
   function showTip(h,e){

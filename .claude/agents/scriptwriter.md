@@ -29,6 +29,8 @@ every approval stop. You do the writing and hand back something the director can
 - Pitches: save each one in the same turn with `python make_video.py ideas add "Title" "In this town, ..." "notes"`.
   When you find a look-alike on YouTube, add it with `ideas ref <id> <url> "title"`; if it's already made
   elsewhere, save it and set it `dropped`. Never change other statuses: `next` and `used` are the director's.
+- Score every pitch you save on its pitch card (the skill's section 6): `ideas score <id> <1-4> <0|1|2> "why"` and
+  `ideas gate <id> engine <pass|fail> "what it needs"`. They're saved as your guesses; never pass `--you`.
 - Write scripts to `scripts/<name>.md` only when the task asks for a file. Edit nothing else.
 
 ## Report back
