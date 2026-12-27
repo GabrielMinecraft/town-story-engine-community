@@ -59,6 +59,7 @@ import channel as CH  # noqa: E402
 import moves as MV  # noqa: E402
 import kits as KT  # noqa: E402
 import video_admin as VA  # noqa: E402
+import one_shot as OS  # noqa: E402
 sys.path.insert(0, ROOT)
 import settings as ST  # noqa: E402
 
@@ -368,10 +369,12 @@ def detail(name, ledger):
     d["sets_sheet"] = url_for(ss) if ss else None
     d["preprod"] = [dict(name=os.path.basename(p), text=read_text(p)) for p in find_all(name, "preprod/*.md")]
     d["sheets"] = [url_for(p) for p in find_all(name, "sheet_*.jpg")]
+    st = find(name, "stills.jpg")                       # Quick stills (tools/one_shot.py), shown in the Tools box
+    d["stills"] = url_for(st) if st else None
     out = find(name, "out.mp4")
     d["video"] = dict(url=url_for(out), kind=out_kind(name), mb=round(os.path.getsize(out) / 1e6, 1)) if out else None
     d["logs"] = [dict(name=n, text=tail(p)) for n in ("preview_log.txt", "final_log.txt", "draft_log.txt",
-                                                      "post_log.txt", "voice_log.txt", "dub_log.txt")
+                                                      "post_log.txt", "voice_log.txt", "dub_log.txt", "tools_log.txt")
                  for p in [find(name, n)] if p]
     d["folders"] = [os.path.relpath(os.path.join(b, name), ROOT) for b in BASES if os.path.isdir(os.path.join(b, name))]
     vd = video_dir(name)
@@ -895,6 +898,34 @@ def agents():
             if len(job) >= 40:
                 break
         out.append(dict(name=name, model=meta.get("model", ""), job=job))
+    return out
+
+
+def _md_plain(s):
+    """Markdown to plain words for a tooltip: links to their text, no ** or backticks."""
+    s = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", s)
+    return re.sub(r"\s+", " ", s.replace("**", "").replace("`", "")).strip()
+
+
+def credits():
+    """The Studio's wall of fame, read from CREDITS.md so it stays current: [dict(name, url, what, original)]. The
+    project this repo is a fork of first ("Where this project comes from"), then every row of the forks table."""
+    out, section = [], ""
+    for line in read_text(os.path.join(ROOT, "CREDITS.md")).splitlines():
+        if line.startswith("## "):
+            section = line[3:].strip().lower()
+            continue
+        m = re.match(r"^- \*\*\[([^\]]+)\]\(([^)]+)\)\*\*:?\s*(.*)$", line)
+        if m and section.startswith("where"):
+            out.append(dict(name=m.group(1), url=m.group(2), what="The original project this one is a fork of",
+                            original=True))
+            continue
+        m = re.match(r"^\|\s*\[([^\]]+)\]\(([^)]+)\)\s*\|(.*?)\|", line)
+        if m:
+            what = _md_plain(m.group(3))
+            first = re.split(r"(?<=[.;])\s+", what)[0].rstrip(";.")
+            out.append(dict(name=m.group(1), url=m.group(2), what=first if len(first) <= 160 else first[:157] + "...",
+                            original=False))
     return out
 
 
@@ -2221,6 +2252,11 @@ BUILD_STEPS = dict(
     voice_fit=("New voice (keep the staging)", "voice", ["voice", "--fit"]),
 )
 BUILD_STEPS["dub"] = ("Dub", "dub", ["dub"])
+# The one-shot tools (#26, tools/one_shot.py: each keeps a backup and can be undone): kind -> one_shot tool. Tape
+# voice and the music change the sound, so the captions and mix are made again after them when the frames are kept.
+ONE_SHOT = dict(tool_camfeel="camfeel", tool_tape="tape", tool_music="music", tool_stills="stills")
+ONE_SHOT_POST = ("tape", "music")
+ONE_SHOT_UNDO = dict(undo_camfeel="camfeel", undo_tape="tape", undo_music="music")
 VOICE_KINDS = ("voice_redo", "voice_fit")
 NO_STORY_KINDS = VOICE_KINDS + ("dub",)          # these may start before the video has a plan of its own
 FINAL_KINDS = ("final", "final_fast")
@@ -2243,7 +2279,8 @@ def build_steps_info(name):
     return dict(render=has_plan, post=post_ok, post_why=post_why, jobs=int(ST.load().get("render_jobs", 3) or 3),
                 voice=bool(d and os.path.exists(os.path.join(d, "script.txt"))), has_voice=bool(tp),
                 fit=bool(tp and find(name, "audio/vo.wav")), staged=staged(name), seconds=secs,
-                prev_voice=bool(d and os.path.isdir(os.path.join(d, VOICE_PREV))))
+                prev_voice=bool(d and os.path.isdir(os.path.join(d, VOICE_PREV))),
+                tools=OS.status(name) if d and os.path.dirname(d) == OS.CLIPS else None)
 
 
 VOICE_PREV = "voice_prev"        # <video>/voice_prev/: the voice files from before the dashboard's last voice redo
@@ -2412,7 +2449,29 @@ def start_render(name, kind, beat=None, words=None, target=None):
         p = progress(name)
         if p.get("active") and not p.get("stalled"):
             return dict(error="This video is already rendering (started outside the dashboard).")
-        if kind in BUILD_STEPS:
+        if kind in ONE_SHOT or kind in ONE_SHOT_UNDO:
+            tool = ONE_SHOT.get(kind) or ONE_SHOT_UNDO[kind]
+            if os.path.dirname(d or "") != OS.CLIPS:
+                return dict(error="the tools work on videos in bounce/clips/")
+            if kind in ONE_SHOT:
+                ok, why = OS.ready(tool, d)
+                if not ok:
+                    return dict(error="%s can't run: %s" % (OS.TOOLS[tool]["label"], why))
+                label = OS.TOOLS[tool]["label"]
+            else:
+                t = OS.status(name)[tool]
+                if not t.get("undo"):
+                    return dict(error=t.get("undo_why") or "there's nothing to undo")
+                label = "Undo " + OS.TOOLS[tool]["label"].lower()
+            steps = [[sys.executable, "-u", os.path.join(ROOT, "tools", "one_shot.py"),
+                      "run" if kind in ONE_SHOT else "undo", tool, name]]
+            if tool in ONE_SHOT_POST and frames_kept(name)[0]:   # the new sound goes into the video, no redraw
+                steps.append([sys.executable, "-u", os.path.join(ROOT, "make_video.py"), "post", name])
+                out = os.path.join(d, "out.mp4")
+                if os.path.exists(out):
+                    shutil.copy2(out, os.path.join(d, "out_prev.mp4"))
+            logname, quality = "tools", None
+        elif kind in BUILD_STEPS:
             label, quality, args = BUILD_STEPS[kind]
             args = list(args)
             info = build_steps_info(name)
@@ -2884,6 +2943,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(ideas_payload())
         if path == "/api/agents":                       # the real team, for the Studio's workers
             return self._json(dict(agents=agents()))
+        if path == "/api/credits":                      # the Studio's wall of fame, from CREDITS.md
+            return self._json(dict(credits=credits()))
         if path == "/api/agent-work":                   # which agents' files just changed: busy in the Studio
             return self._json(dict(work=agent_work(), busy_for=BUSY_FOR))
         if path == "/api/home":
@@ -3127,9 +3188,10 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             kind = body.get("kind")
-            if kind != "beat" and kind not in BUILD_STEPS:
+            tool = kind in ONE_SHOT or kind in ONE_SHOT_UNDO      # these check what they need themselves
+            if kind != "beat" and kind not in BUILD_STEPS and not tool:
                 return self._send(400, "bad request")
-            if kind not in NO_STORY_KINDS and not find(m.group(1), "story.py"):
+            if kind not in NO_STORY_KINDS and not tool and not find(m.group(1), "story.py"):
                 return self._send(404, "no such video")
             beat, words, target = body.get("beat"), body.get("words"), body.get("target")
             words = [str(w) for w in words] if isinstance(words, list) else None

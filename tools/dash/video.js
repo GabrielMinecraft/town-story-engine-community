@@ -112,6 +112,7 @@ async function show(name,keep,to){
       <button id="checkbtn">Run check</button><pre id="checkout" style="margin-top:10px;display:none"></pre></section>`;
   }
   pane.beats+=compareHtml(v);
+  pane.beats+=toolsHtml(v);
   // ---- Script & voice, Pictures, Upload, Planning, Logs
   if(v.script) pane.script+=`<section id="s-script"><div class="sh"><h3>Script</h3>${t&&!t.error?`<span class="note" style="margin:0">${t.words} words &middot; ${t.seconds} s &middot; ${t.wpm} words/min</span>`:""}</div>
     <div class="script">${esc(v.script)}</div></section>`;
@@ -404,7 +405,7 @@ async function pollProgress(name){
   if(j&&j.running){
     const pct=p.active&&p.expected?Math.round(100*p.done/p.expected):0, beat=j.kind==="beat"&&p.active;
     const bdone=beat?p.per_beat[j.beat]||0:0, bexp=beat&&V&&V.beats&&V.beats.beats?V.beats.beats[j.beat].frames:0;
-    const noFrames=/^voice|^post$|^dub$/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
+    const noFrames=/^voice|^post$|^dub$|^tool_|^undo_/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
     h=`<div class="prog"><b>${esc(j.label)}</b> (${j.quality?esc(j.quality)+" quality, ":""}started here ${dur(j.seconds)} ago)
       ${p.active&&!noFrames?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:noFrames?" &middot; working (no frames to count; see the last lines below)...":" &middot; getting ready..."}
       ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}
@@ -466,6 +467,27 @@ function voiceRedoHtml(v){
     <p class="vrow"><label for="vrtarget">Length</label> <input type="number" id="vrtarget" min="10" max="300" step="1" value="${Math.round(b.seconds||89)}" style="width:5em"> s
       <button class="sm ${b.has_voice?"ghost":""}" data-build="voice_redo" data-rbtn>${ic("mic",13)} ${b.has_voice?"Start over":"Make the voice"}</button></p></div>`;
 }
+// The one-shot tools (#26, tools/one_shot.py): each keeps a backup of what it changes and has an Undo while those
+// files are still as it left them. They run in the progress box like a render; the sound ones then make the captions
+// and mix again when the frames are kept.
+const TOOL_INFO={
+  stills:["image","See every shot as a few small stills on one sheet, without a full render: a quick look before a long one (a few minutes; bounce/tools/stills.py)."],
+  camfeel:["film","Fewer quick cuts and a calmer mix of slow glides, still shots and gentle push-ins instead of a push-in on every shot. Changes plan.json; make a preview after to see it (bounce/tools/plan_camfeel.py)."],
+  tape:["mic","A deep voice played back faster, like a tape, on the same word times, so nothing on screen moves. Uses the Kokoro voice (audio_tools/tape_voice.py)."],
+  music:["music","An upbeat instrumental made to the video's length, used instead of the shared music. Each run is a new tune (audio_tools/music_gen.py)."]};
+function toolsHtml(v){
+  const T=v.build&&v.build.tools; if(!T) return "";
+  const after=k=>k==="tape"||k==="music"?(v.build.post?" Then the captions and mix are made again.":" Make a preview after to hear it."):"";
+  const row=k=>{const t=T[k],[icon,what]=TOOL_INFO[k];
+    return `<div class="toolrow"><div><b>${esc(t.label)}</b>${t.done&&t.at?` <span class="tag">last run ${esc(new Date(t.at*1000).toLocaleString())}</span>`:""}
+      <p class="note" style="margin:2px 0 0">${esc(what)}${esc(after(k))}${t.ok?"":` <b style="color:var(--warn)">Can't run here: ${esc(t.why)}.</b>`}</p></div>
+      <div class="acts"><button class="sm ghost" data-build="tool_${k}" data-rbtn ${t.ok?"":"disabled"}>${ic(icon,13)} ${t.done&&k!=="stills"?(k==="music"?"Another tune":"Run again"):"Run"}</button>
+      ${t.done&&k!=="stills"?`<button class="sm ghost" data-build="undo_${k}" data-rbtn ${t.undo?"":"disabled"} title="${esc(t.undo?"Put back what was there before it first ran":t.undo_why||"")}">${ic("redo",13)} Undo</button>`:""}</div></div>`;};
+  return `<section id="s-tools"><details ${T.stills.sheet||Object.values(T).some(t=>t.done)?"open":""}><summary><b>Tools</b> <span class="note" style="margin:0">quick stills, a calmer camera, a tape voice, upbeat music</span></summary>
+    <p class="note">One-shot tools from the community forks. Each keeps a backup of what it changes, and Undo puts it back as long as nothing has changed it since.</p>
+    ${["stills","camfeel","tape","music"].map(row).join("")}
+    ${v.stills?`<img class="big" data-single="${v.stills}" src="${v.stills}" alt="quick stills of every shot" style="margin-top:8px">`:""}</details></section>`;
+}
 // A dub (bounce/tools/dub.py): its own video folder, <source>_<lang>, with one translated line per source beat.
 // On a video that can be dubbed the box starts closed; on a dub it's open with its lines to edit.
 function dubHtml(v){
@@ -522,7 +544,14 @@ function wireBuild(v,name,B){
       return [{words:w},`Make a new voice for "${name}" fitted to its word times${w.length?`, only the sentences with: ${w.join(", ")}`:""}?\n\nNothing on screen moves.${b.post?" Then the captions and mix are made again (no redraw).":" Make a preview after to hear it in the video."}\n\nThe assistant can't hear audio: listen to it yourself.`]},
     voice_redo:()=>{const t=+$("#vrtarget").value;
       return [{target:t},b.has_voice?`Start the voice of "${name}" over, about ${t} s long?\n\nThe word timings and captions change, so the staging may stop lining up with the words: run check and make a preview after.\n\nThe current voice files (including your own recording, if vo_raw is one) are copied to voice_prev/ first.`
-        :`Make the voice of "${name}", about ${t} s long?`]}};
+        :`Make the voice of "${name}", about ${t} s long?`]},
+    tool_stills:()=>[{},`Make quick stills of "${name}"?\n\nA few small stills from every shot on one sheet (stills.jpg), drawn with Blender at a small size: a few minutes, no full render. Nothing in the video changes.`],
+    tool_camfeel:()=>[{},`Give "${name}" a calmer camera?\n\nIt drops cuts that come too quickly and gives the shots a mix of slow glides, still shots and gentle push-ins. It changes plan.json (a backup is kept, and Undo puts it back). Run check and make a preview after to see it.`],
+    tool_tape:()=>[{},`Make a tape voice for "${name}"?\n\nA deep Kokoro voice played back faster, placed on the same word times so nothing on screen moves. The current voice is kept as a backup, and Undo puts it back.${b.post?" Then the captions and mix are made again (no redraw).":" Make a preview after to hear it in the video."}\n\nThe assistant can't hear audio: listen to it yourself.`],
+    tool_music:()=>[{},`Make ${b.tools&&b.tools.music.done?"another upbeat tune":"upbeat music"} for "${name}"?\n\nAn instrumental the length of the video, used instead of the shared music. ${b.tools&&b.tools.music.done?"The track from before the first tune is still kept":"Its own music track, if it has one, is kept as a backup"}, and Undo puts it back.${b.post?" Then the captions and mix are made again (no redraw).":" Make a preview after to hear it in the video."}`],
+    undo_camfeel:()=>[{},`Undo the calmer camera on "${name}"?\n\nplan.json goes back to how it was before. Make a preview after to see it.`],
+    undo_tape:()=>[{},`Undo the tape voice on "${name}"?\n\nThe voice and its word timings go back to how they were.${b.post?" Then the captions and mix are made again.":""}`],
+    undo_music:()=>[{},`Undo the upbeat music on "${name}"?\n\nIt goes back to the music it had before.${b.post?" Then the captions and mix are made again.":""}`]};
   document.querySelectorAll("[data-build]").forEach(el=>el.onclick=()=>{
     const k=el.dataset.build, [body,q]=Q[k](); startRender(name,Object.assign({kind:k},body),q)});
 }

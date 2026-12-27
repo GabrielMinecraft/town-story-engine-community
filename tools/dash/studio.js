@@ -47,6 +47,7 @@ async function showStudio(){
               <li><b>Lamps over rooms:</b> <span class="stu-lamp g"></span> working, <span class="stu-lamp a"></span> busy, <span class="stu-lamp r"></span> waiting on you, <span class="stu-lamp o"></span> quiet.</li>
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
+              <li><b>The brass plates</b> along the top corridor are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
               <li><b>The Machine room</b> is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Red light turning in the Study:</b> the Health page's picture check found a new problem in a finished video. Click the Study, then open Health.</li>
@@ -248,6 +249,46 @@ function startStudio(){
     if(selRoom&&selRoom.id==='gm') showRoom(selRoom);                       // the team list says who is busy
   }
   const busyRooms=()=>new Set(staff.filter(p=>p.busy).map(p=>p.room));
+  // The wall of fame (#26): a brass name plate for every fork in CREDITS.md (GET /api/credits, read once, so it
+  // stays current), along the top corridor's wall under the top rooms, between their doors and lanterns. The
+  // original project gets a wider gold plate first. Hover one for who and what came over; click for the full list.
+  let CREDITS=[],creditSpots=[];
+  async function loadCredits(){
+    try{const r=await fetch('/api/credits');if(!r.ok)return;const d=await r.json();
+      CREDITS=Array.isArray(d.credits)?d.credits:[];}catch(e){return;}
+    const y=CORS[0]-9,keep=ROOMS.filter(r=>r.row===0).map(r=>[r.dx-9,r.dx+18]);   // a door and its lantern
+    const free=(x,w)=>x>=18&&x+w<=W-30&&!keep.some(([a,b])=>x+w>a&&x<b);         // W-30: the water cooler
+    creditSpots=[];let x=18;
+    CREDITS.forEach(c=>{
+      const w=c.original?9:5;
+      while(x<W&&!free(x,w)) x++;
+      if(x+w>W-30) return;                                                          // full: the panel lists the rest
+      creditSpots.push({x,y,w,c}); x+=w+2;
+    });
+  }
+  function creditWall(){
+    creditSpots.forEach(({x,y,w,c},i)=>{
+      const lit=hoverCredit===c;
+      P(x,y+4,w,1,'rgba(0,0,0,.18)');                                               // its shadow on the tiles
+      P(x,y,w,4,c.original?'#d9a520':'#a8823a');P(x,y,w,1,c.original?'#ffe08a':'#d9b66a');
+      P(x+1,y+2,w-2,1,c.original?'#7a5a10':'#6b4f1f');                              // the engraved name
+      if(lit) P(x-1,y-1,w+2,1,'rgba(255,243,176,.8)');
+      if(c.original||i%9===4) P(x+Math.floor(w/2),y-1,1,1,'#8b95a5');              // a screw now and then
+    });
+  }
+  let hoverCredit=null;
+  function creditAt(x,y){return creditSpots.find(s=>x>=s.x-1&&x<s.x+s.w+1&&y>=s.y-2&&y<s.y+7)||null;}
+  function showCredits(){
+    if(!whoEl) return;
+    lastWho='';
+    const shown=creditSpots.length,more=CREDITS.length-shown;
+    whoEl.innerHTML=`<h3>Wall of fame</h3><div class="role">The top corridor &middot; from <code>CREDITS.md</code></div>
+      <p class="role" style="margin:8px 0 0">Every plate is someone whose fork of the engine gave us a piece we brought over: read, tested and
+      usually rewritten. ${shown} plate${shown===1?'':'s'} on the wall${more>0?`, and ${more} more than the wall has room for`:''}. The gold one is the project this one is a fork of.</p>
+      <div class="doing" style="max-height:320px;overflow:auto">${CREDITS.map(c=>`<div style="margin:4px 0"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(c.name)}</b></a>
+        <span style="color:var(--dim)">${esc(c.what)}</span></div>`).join('')}</div>
+      <p class="role" style="margin:8px 0 0">Thank you, everyone. The details, with each commit, are in <code>CREDITS.md</code>.</p>`;
+  }
 
   /* ---------------- our real data ---------------- */
   let DATA={videos:[],home:{videos:[],ideas:[],idea_counts:{},ideas_total:0},ideas:[]};
@@ -2049,6 +2090,7 @@ function startStudio(){
     ROOMS.forEach(LOOK.walls);
     CORS.forEach(cy=>plant(W-8,cy+6));
     LOOK.ambientBack(T);
+    creditWall();
     cart();
     ideaBoard(RM.meet);
     LOOK.lanterns(T);
@@ -2096,6 +2138,7 @@ function startStudio(){
     if(best) return best;
     for(const n of ideaRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i};
     for(const w of LOOK.rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
+    const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};
     const r=ROOMS.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
     return r?{kind:'room',r}:null;
   }
@@ -2106,12 +2149,13 @@ function startStudio(){
       return `<b>${esc(p.name)}</b>${p.agent?`<span>${esc(agentLine(p))}</span>`:''}<span>${esc(p.real||p.doing||p.role)}</span><span class="hint">${t?'Click to deal with what is waiting on you':'Click for their job'}</span>`;}
     if(h.kind==='reward') return `<b>${esc(rewardTitle(h.w))}</b><span>${esc(h.w.piece.what||'')}</span><span class="hint">Golden Lantern${h.w.piece.new?' &middot; new!':''} &middot; click to see it in Office chatter</span>`;
     if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
+    if(h.kind==='credit') return `<b>${esc(h.c.name)}</b><span>${esc(h.c.what)}</span><span class="hint">Wall of fame &middot; click for everyone in CREDITS.md</span>`;
     return '';
   }
   function hideTip(){tipKey='';tipHit=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
   function showTip(h,e){
     if(!tip) return;
-    const key=h?h.kind+':'+(h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
+    const key=h?h.kind+':'+(h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
     if(key!==tipKey){tipKey=key;tip.innerHTML=h?tipHtml(h):'';}
     if(!h||!key){tip.style.display='none';cv.style.cursor='default';return;}
     tip.style.display='block';cv.style.cursor='pointer';
@@ -2124,6 +2168,7 @@ function startStudio(){
   function onMove(e){
     const [x,y]=evPos(e),h=OFFLINE?null:hitTest(x,y);
     tipHit=h&&h.p?h.p:null; showTip(h,e);
+    const hc=h&&h.kind==='credit'?h.c:null; if(hc!==hoverCredit){hoverCredit=hc;if(paused)draw();}
   }
   function onCanvasClick(e){
     if(OFFLINE) return;
@@ -2136,6 +2181,7 @@ function startStudio(){
     }
     if(h.kind==='idea'){S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
+    if(h.kind==='credit'){closeActions();sel=null;selRoom=null;showCredits();if(paused)draw();return;}
     if(h.kind==='person'){
       const p=h.p;
       if(p.real&&p.page){location.hash=p.page;return;}
@@ -2286,7 +2332,7 @@ function startStudio(){
   }
 
   sel=staff.find(p=>p.name==='Director'); if(sel) showWho(sel);
-  loadAgents();
+  loadAgents();loadCredits();
   load();
   stuTimer=setInterval(load,8000);
   requestAnimationFrame(loop);
