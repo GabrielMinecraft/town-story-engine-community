@@ -359,6 +359,11 @@ a.addb:hover{color:var(--text);background:var(--surface3);text-decoration:none}
 .sq{display:grid;grid-template-columns:26px minmax(200px,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;background:var(--surface2)}
 .sn{color:var(--faint);font-weight:700}.sqq small{display:block;color:var(--dim);font-size:12px}
 .sb{display:flex;gap:4px;flex-wrap:wrap}.sb button{font-weight:500}
+@media (max-width:700px){   /* phones: the question gets the whole row, the 0/1/2 buttons share the row under it */
+  .sq{grid-template-columns:22px minmax(0,1fr);gap:6px 8px;padding:8px 10px}
+  .sb{grid-column:1/-1;flex-wrap:nowrap;gap:6px}
+  .sb button{flex:1 1 0;min-width:0;min-height:36px;padding:6px 6px;white-space:normal;line-height:1.25;text-align:center}
+}
 .sb button.on.s0{background:#7a3030;color:#fff}.sb button.on.s1{background:#8a6a18;color:#fff}.sb button.on.s2{background:#1f7a52;color:#fff}
 .ntext{width:100%;min-height:60vh;font-family:var(--mono);font-size:13px;line-height:1.5;margin:6px 0 10px}  /* Notes Edit */
 .uf{display:flex;flex-direction:column;gap:4px;max-width:760px}

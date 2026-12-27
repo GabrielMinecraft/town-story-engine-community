@@ -7,11 +7,14 @@
 //
 // Keys (on the strip): left / right move the word 50 ms (Shift 10 ms), Ctrl+left / right move its end (shorter or
 // longer), [ and ] pick the word before or after, G the next guessed one, Space plays the word, Enter from a second
-// before it. Changes stay on the page until Save; Discard drops them.
+// before it, + and - zoom in and out. Ctrl+wheel (a trackpad pinch) or two fingers zoom where you point, Shift+wheel
+// or a sideways swipe scrolls. Close up, the waveform is drawn from the voice itself instead of its 10 ms peaks.
+// Changes stay on the page until Save; Discard drops them.
 
 import {$, esc, ic} from "./core.js";
 
-const VIEW=[3,6,12];                                   // seconds shown across the strip
+const VIEW=[0.5,1,3,6,12];                             // seconds shown across the strip (the zoom buttons)
+const VMIN=0.25, VMAX=12;                              // the closest and the widest zoom
 const MIN=0.03, EDGE=6;                                // shortest word (s), how close to an edge grabs it (px)
 let C=null;                                            // the open editor: {name, d, times, edits, sel, view, t0, ...}
 let reopen=null;                                       // {name, i}: open again at this word after the page reloads
@@ -66,11 +69,12 @@ async function load(name,box){
       ${d.guessed.length?`<button class="sm ghost" id="cpguess" title="The next word placed by guess (G)">Next guessed</button>`:""}
       <button class="sm ghost" id="cpplay" title="Play just this word (Space)">${ic("play",13)} Word</button>
       <button class="sm ghost" id="cparound" title="Play from a second before it (Enter)">${ic("play",13)} Around it</button>
-      <span class="captzoom">${VIEW.map(s=>`<button class="sm ghost${s===C.view?" on":""}" data-cz="${s}">${s} s</button>`).join("")}</span></div>
+      <span class="captzoom" title="Zoom: Ctrl+wheel or pinch on the strip, or + and -">${VIEW.map(s=>`<button class="sm ghost${s===C.view?" on":""}" data-cz="${s}">${s} s</button>`).join("")}</span></div>
     <canvas id="cpwave" class="captwave" tabindex="0" aria-label="The voice's waveform with the caption words. Arrow keys move the picked word."></canvas>
     <canvas id="cpall" class="captall" aria-label="The whole voice: click to look somewhere else"></canvas>
     <p class="note captkeys">Drag a word to move it, or its edge to stretch it. On the strip: &larr; &rarr; move it 50 ms (Shift: 10 ms),
-      Ctrl+&larr; &rarr; move its end, [ ] the word before or after, Space plays it. Staging cued to a word (<code>w3</code>)
+      Ctrl+&larr; &rarr; move its end, [ ] the word before or after, Space plays it. Zoom in for fine work: + and &minus;,
+      Ctrl+wheel or a pinch zoom where you point, Shift+wheel scrolls. Staging cued to a word (<code>w3</code>)
       moves with it at the next render, and moving a beat's first word changes where that beat starts.</p>
     <div class="captacts"><button class="sm" id="cpsave" disabled>Save</button>
       <button class="sm ghost" id="cpdrop" disabled>Discard</button>
@@ -97,6 +101,7 @@ function peaks(buf){                                   // the loudest point in e
     out[k]=m; }
   let top=0; for(const x of out) if(x>top) top=x;
   if(top>0) for(let k=0;k<n;k++) out[k]/=top;
+  out.top=top||1; out.ch=ch;                           // for drawing close up straight from the samples
   return out;
 }
 
@@ -117,11 +122,17 @@ function move(i,dt,how){                               // how: "all" (the whole 
   draw(); status();
 }
 
+function zoom(v,at,frac){                              // at: the time to keep under the same spot (frac of the strip)
+  v=Math.max(VMIN,Math.min(VMAX,v));
+  if(at==null){ C.view=v; pick(C.sel,true); }
+  else{ C.view=v; C.t0=Math.max(0,Math.min(Math.max(0,dur()-v),at-frac*v)); draw(); }
+  C.body.querySelectorAll("[data-cz]").forEach(x=>x.classList.toggle("on",Math.abs(+x.dataset.cz-C.view)<1e-6));
+}
 function pick(i,center){
   if(!C||!C.d) return;
   C.sel=Math.max(0,Math.min(C.times.length-1,i));
   const [a,b]=T(C.sel);
-  if(center||a<C.t0||b>C.t0+C.view) C.t0=Math.max(0,Math.min(dur()-C.view,(a+b)/2-C.view/2));
+  if(center||a<C.t0||b>C.t0+C.view) C.t0=Math.max(0,Math.min(Math.max(0,dur()-C.view),(a+b)/2-C.view/2));
   draw(); status();
 }
 
@@ -146,13 +157,20 @@ function draw(){
   g.clearRect(0,0,w,h);
   g.fillStyle=css("--sunk"); g.fillRect(0,0,w,h);
   const [sa,sb]=T(C.sel); g.fillStyle=css("--accent-soft"); g.fillRect(X(sa,w),lane,X(sb,w)-X(sa,w),h-lane);
-  if(C.peaks){ g.fillStyle=dim; const P=C.peaks;
-    for(let x=0;x<w;x++){ const k0=Math.floor((C.t0+x/w*C.view)*100), k1=Math.max(k0+1,Math.floor((C.t0+(x+1)/w*C.view)*100));
-      let m=0; for(let k=k0;k<k1&&k<P.length;k++) if(k>=0&&P[k]>m) m=P[k];
-      const y=Math.max(.5,m*amp); g.fillRect(x,mid-y,1,y*2); } }
+  if(C.peaks){ g.fillStyle=dim; const P=C.peaks, close=C.buf&&C.view/w<.01;   // a 10 ms peak would be wider than a pixel
+    const sr=close?C.buf.sampleRate:0;
+    for(let x=0;x<w;x++){ let m=0;
+      if(close){ const s0=Math.max(0,Math.floor((C.t0+x/w*C.view)*sr)), s1=Math.max(s0+1,Math.floor((C.t0+(x+1)/w*C.view)*sr));
+        for(const d of P.ch) for(let s=s0;s<s1&&s<d.length;s++){ const v=Math.abs(d[s]); if(v>m) m=v; }
+        m/=P.top; }
+      else{ const k0=Math.floor((C.t0+x/w*C.view)*100), k1=Math.max(k0+1,Math.floor((C.t0+(x+1)/w*C.view)*100));
+        for(let k=k0;k<k1&&k<P.length;k++) if(k>=0&&P[k]>m) m=P[k]; }
+      const y=Math.max(.5,Math.min(1,m)*amp); g.fillRect(x,mid-y,1,y*2); } }
   g.strokeStyle=bd; g.beginPath(); g.moveTo(0,lane+.5); g.lineTo(w,lane+.5); g.stroke();
   g.font="12px "+css("--font"); g.textBaseline="middle";
-  for(let s=Math.ceil(C.t0);s<=C.t0+C.view;s++){ const x=X(s,w); g.fillStyle=bd; g.fillRect(x,h-6,1,6); g.fillStyle=dim; g.fillText(s+" s",x+3,h-9); }
+  const step=C.view<=1.2?.1:C.view<=3.5?.5:1;            // a time mark every 0.1, 0.5 or 1 s, by the zoom
+  for(let n=Math.ceil(C.t0/step-1e-6);n*step<=C.t0+C.view;n++){ const s=n*step, x=X(s,w), whole=Math.abs(s-Math.round(s))<1e-6;
+    g.fillStyle=bd; g.fillRect(x,h-(whole?6:4),1,whole?6:4); g.fillStyle=dim; g.fillText((step<1?s.toFixed(1):s)+" s",x+3,h-9); }
   for(let i=0;i<C.times.length;i++){ const [a,b]=T(i); if(b<C.t0||a>C.t0+C.view) continue;
     const x0=X(a,w), x1=X(b,w), on=i===C.sel, gs=C.guessed.has(i)&&!C.edits.has(i), ed=C.edits.has(i);
     g.fillStyle=on?acc:ed?ok:css("--surface3"); g.globalAlpha=on?1:.9; g.fillRect(x0,3,Math.max(2,x1-x0),lane-6); g.globalAlpha=1;
@@ -195,8 +213,7 @@ function wire(){
   $("#cpprev").onclick=()=>pick(C.sel-1); $("#cpnext").onclick=()=>pick(C.sel+1);
   if($("#cpguess")) $("#cpguess").onclick=nextGuessed;
   $("#cpplay").onclick=playWord; $("#cparound").onclick=playAround;
-  C.body.querySelectorAll("[data-cz]").forEach(b=>b.onclick=()=>{ C.view=+b.dataset.cz;
-    C.body.querySelectorAll("[data-cz]").forEach(x=>x.classList.toggle("on",x===b)); pick(C.sel,true); });
+  C.body.querySelectorAll("[data-cz]").forEach(b=>b.onclick=()=>zoom(+b.dataset.cz));
   $("#cpdrop").onclick=()=>{ C.edits.clear(); draw(); status(); msg(""); };
   $("#cpsave").onclick=save;
   if($("#cpundo")) $("#cpundo").onclick=undoAll;
@@ -208,15 +225,33 @@ function wire(){
       if(x>=x0-EDGE&&x<=x1+EDGE){ const how=Math.abs(x-x0)<=EDGE&&x1-x0>EDGE*2.5?"start":Math.abs(x-x1)<=EDGE&&x1-x0>EDGE*2.5?"end":x>=x0&&x<=x1?"all":null;
         if(how&&(!best||i===C.sel)) best={i,how}; } }
     return best||{i:null,t}; };
-  cv.onpointerdown=e=>{ const p=at(e), h=hit(p.x,p.w); cv.focus();
+  const fingers=new Map(); let pinch=null;
+  const spread=()=>{ const [a,b]=[...fingers.values()]; return {d:Math.max(10,Math.abs(a.x-b.x)),x:(a.x+b.x)/2}; };
+  cv.onpointerdown=e=>{ const p=at(e);
+    if(e.pointerType==="touch"){ fingers.set(e.pointerId,p);
+      if(fingers.size===2){ if(drag){ setWord(drag.i,drag.orig[0],drag.orig[1]); drag=null; draw(); status(); }
+        const s=spread(); pinch={d:s.d,view:C.view,at:C.t0+s.x/p.w*C.view,frac:s.x/p.w}; return; }
+      if(fingers.size>2) return; }
+    const h=hit(p.x,p.w); cv.focus();
     if(h.i==null){ let n=0; for(let i=0;i<C.times.length;i++) if(T(i)[0]<=h.t) n=i; pick(n); return; }
     if(h.i!==C.sel) pick(h.i);
     drag={i:h.i,how:h.how,x:p.x,w:p.w,orig:T(h.i).slice()}; try{cv.setPointerCapture(e.pointerId)}catch(x){} };
   cv.onpointermove=e=>{ const p=at(e);
+    if(fingers.has(e.pointerId)) fingers.set(e.pointerId,p);
+    if(pinch){ if(fingers.size===2){ const s=spread(); zoom(pinch.view*pinch.d/s.d,pinch.at,pinch.frac); } return; }
     if(!drag){ const h=hit(p.x,p.w); cv.style.cursor=h.how==="start"||h.how==="end"?"ew-resize":h.how==="all"?"grab":"default"; return; }
     const dt=(p.x-drag.x)/drag.w*C.view;
     setWord(drag.i,drag.orig[0],drag.orig[1]); move(drag.i,dt,drag.how); };
-  cv.onpointerup=cv.onpointercancel=()=>{ if(drag){ drag=null; playWord(); } };
+  cv.onpointerup=cv.onpointercancel=e=>{ fingers.delete(e.pointerId);
+    if(pinch){ if(!fingers.size) pinch=null; return; }
+    if(drag){ drag=null; playWord(); } };
+  cv.addEventListener("wheel",e=>{                      // Ctrl+wheel / a trackpad pinch zooms where you point; Shift or sideways scrolls
+    const p=at(e), sideways=Math.abs(e.deltaX)>Math.abs(e.deltaY);
+    if(e.ctrlKey||e.metaKey){ e.preventDefault(); const f=Math.exp(Math.max(-1,Math.min(1,e.deltaY/(e.deltaMode?3:100)))*.35);
+      zoom(C.view*f,C.t0+p.x/p.w*C.view,p.x/p.w); }
+    else if(e.shiftKey||sideways){ e.preventDefault(); const dx=sideways?e.deltaX:e.deltaY;
+      C.t0=Math.max(0,Math.min(Math.max(0,dur()-C.view),C.t0+dx/(e.deltaMode?.03:1)/p.w*C.view)); draw(); }
+  },{passive:false});
   cv.onkeydown=e=>{
     const k=e.key, step=e.shiftKey?.01:.05;
     if(k==="ArrowLeft"||k==="ArrowRight"){ e.preventDefault(); move(C.sel,k==="ArrowLeft"?-step:step,e.ctrlKey||e.metaKey?"end":"all"); }
@@ -225,6 +260,8 @@ function wire(){
     else if(k==="g"||k==="G"){ e.preventDefault(); nextGuessed(); }
     else if(k===" "){ e.preventDefault(); playWord(); }
     else if(k==="Enter"){ e.preventDefault(); playAround(); }
+    else if(k==="+"||k==="="||k==="-"||k==="_"){ e.preventDefault(); const [a,b]=T(C.sel),m=(a+b)/2;   // zoom on the picked word
+      zoom(C.view*(k==="-"||k==="_"?1.6:1/1.6),m,Math.max(0,Math.min(1,(m-C.t0)/C.view))); }
     else if(k==="Escape"&&C.src){ e.preventDefault(); stop(); draw(); }
   };
   let allDrag=false;
