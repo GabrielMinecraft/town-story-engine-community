@@ -167,6 +167,32 @@ Pitch the top 3 with the quick test: (a) first sentence, (b) first picture, (c) 
 for every look-alike the YouTube search turned up, and save the ideas you dropped as already-made too (add + refs +
 `ideas set <id> dropped`). Tell the user they're on the dashboard's Ideas page.
 
+**Pitch scorecard** (#42): score every pitch you save on its own card, not the script scorecard below (every saved
+script passes that one). Your answers are saved as guesses; the user confirms or changes them on the Ideas page, and
+theirs always win. Two gates first, pass or fail, no points; a failed gate means fix it or drop it:
+
+| gate | how it's checked |
+|---|---|
+| `new`: not already made | worked out: no look-alike in its refs, no similar rule in the backlog or ledger; judge it when it asks |
+| `short`: the rule and its consequence in one sentence of 12 words or fewer, after "In this town," | worked out from the `rule` |
+
+**To build** (information, never a gate: building never fails an idea): what the engine would need, e.g. "a dragon,
+its nest", or "" when everything exists.
+
+Then four questions, 0/1/2 each, **8 max** (no "worth it at N+" bar yet: wait until a few dozen are scored):
+
+| # | question | 0 | 1 | 2 |
+|---|---|---|---|---|
+| 1 | One clear picture? | needs a paragraph | a stretch | one picture |
+| 2 | A loved one on screen by sentence 2-3, and in trouble? | no | on screen, safe | on screen and in trouble |
+| 3 | I'm on the losing end, in first person? | no | mildly | exactly |
+| 4 | One rule that pays off at the climax, said once? | none | a second rule or said twice | one rule, pays off |
+
+Save them right after `ideas add`: `python make_video.py ideas score <id> <1-4> <0|1|2> "why"` for each question,
+`ideas needs <id> "what to build"` (`""` = nothing), and `ideas gate <id> new <pass|fail> "why"` when the worked-out
+answer is still "check"; `ideas card <id>` shows the
+card. The gates and questions live in `tools/scorecard.py` (`IDEA_GATES`, `IDEA_QUESTIONS`): change both together.
+
 **Scorecard** (0/1/2 each, 22 max; write at 15+). Save the per-question scores in the script file (section 8);
 the dashboard shows them on the video's page, where the user can re-score. The same 11 questions live in
 `tools/scorecard.py`: change both together.

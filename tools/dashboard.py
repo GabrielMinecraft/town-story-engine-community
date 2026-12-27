@@ -622,9 +622,14 @@ def model_sets():
 
 def ideas_payload():
     ideas, rows = ID.load(), ID.ledger_rows()
+    cards = {}
     for i in ideas:
         i["similar"] = ID.similar(i, ideas, rows)
-    return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, garden=ID.garden(ideas))
+        i["card"] = cards[i["id"]] = ID.card(i, sim=i["similar"])      # the pitch card (#42)
+    card_def = dict(max=ID.IDEA_MAX, gates=[dict(key=k, q=q, how=h) for k, q, h in ID.IDEA_GATES],
+                    questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
+    return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
+                garden=ID.garden(ideas, cards=cards))
 
 
 _hist_cache = {}
@@ -3495,6 +3500,21 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, str(e))
             elif act == "unref" and isinstance(iid, int):
                 ID.remove_ref(iid, str(body.get("url", "")))
+            elif act in ("score", "gate", "needs", "confirm") and isinstance(iid, int):   # the pitch card (#42): always
+                try:                                                             # the user's own answer
+                    if act == "score":
+                        v = body.get("v")
+                        ID.set_score(iid, body.get("q"), v if isinstance(v, int) and not isinstance(v, bool)
+                                     else None if v is None else -1, str(body.get("note") or ""), by="user")
+                    elif act == "gate":
+                        ID.set_gate(iid, str(body.get("gate", "")), body.get("v"), str(body.get("note") or ""),
+                                    by="user")
+                    elif act == "needs":
+                        ID.set_needs(iid, body.get("text"), by="user")
+                    else:
+                        ID.confirm(iid)
+                except (TypeError, ValueError) as e:
+                    return self._send(400, str(e))
             else:
                 return self._send(400, "bad request")
             return self._json(ideas_payload())

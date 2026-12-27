@@ -80,8 +80,10 @@ straight to any video.
 - **Videos** shows all your videos as covers, with how far along each one is. Filter them by **All**, **In progress**
   or **Uploaded**. **New video** starts one: a name and, if you have it, the script.
 - **Ideas** is your list of future videos, shown as a compact list (click a row to open it) or as cards. Each idea is
-  checked against your other ideas and videos so you don't make the same one twice. **Start a video** on an idea
-  makes the video and marks the idea used.
+  checked against your other ideas and videos so you don't make the same one twice. Each one has a **pitch card**:
+  two gates (not already made, the rule in 12 words), four questions scored 0, 1 or 2, out of 8, and what it would
+  need built (just so you know: building never fails an idea). The assistant's scores show as guesses until you confirm or change them; sort by score, or show only the
+  ideas not scored yet or failing a gate. **Start a video** on an idea makes the video and marks the idea used.
 - **Script lab** is where you write or paste a script and watch the script check follow as you type, before anything
   is voiced: the word budget for the length you pick, what's heard in the first 3 seconds, a timeline of the sentences
   (too long ones in amber and red, the danger deadline, the reveal window) and the scorecard. A draft stays in your
@@ -100,7 +102,7 @@ straight to any video.
   Up and Page Down, or a click on the lift at the end of the hall) switch floors, each with its rooms' lamps and how
   many are waiting on you, and the team takes the lift. The **Idea garden**, after Upload, grows a plant for every
   idea you keep: a seed when it's new, a pot for maybe, a sprout when it's next and a bloom once it's made into a video
-  (blooms stay). Dropped ideas go on the compost heap. Hover a plant for its idea, click to open it. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
+  (blooms stay); a new idea that passed its pitch card is a bud, taller the better it scored. Dropped ideas go on the compost heap. Hover a plant for its idea, click to open it. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
   smoking if it's missing. The brass plates along the corridor upstairs are the wall of fame: one for every fork in
   [CREDITS.md](CREDITS.md) that gave the engine a piece. Marking a video uploaded drops confetti in the Archive and

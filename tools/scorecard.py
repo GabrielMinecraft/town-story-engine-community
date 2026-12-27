@@ -30,6 +30,23 @@ QUESTIONS = [
     ("Ending?", ("moral", "an image", "callback to the start")),
     ("Can the engine show it today?", ("no", "one new thing", "yes")),
 ]
+# ---- the pitch scorecard (#42): for an idea before any script exists, stored on the idea in my-notes/ideas.json
+# by tools/ideas.py. Gates are pass or fail, no points ("fix it or drop it"); the four questions are 0/1/2, 8 max.
+# Built on my-notes/research/shorts-retention-2026-12-23.md, not on the script questions above (which every saved
+# script passes). Same card as .claude/skills/town-story-scripts/SKILL.md section 6: change both together.
+IDEA_MAX = 8
+IDEA_GATES = [   # key, gate, how it's checked: "auto" = worked out by tools/ideas.py (a judgement still wins)
+    ("new", "Not already made", "auto"),
+    ("short", "The rule and its consequence fit in one sentence of 12 words or fewer, after \"In this town,\"", "auto"),
+]
+# What the engine would need built ("a dragon, its nest") is on the card too, as information: building never fails an
+# idea (the user, 2026-12-27; it was a third gate, "the engine can show it today, or it needs one new thing").
+IDEA_QUESTIONS = [
+    ("One clear picture?", ("needs a paragraph", "a stretch", "one picture")),
+    ("A loved one on screen by sentence 2-3, and in trouble?", ("no", "on screen, safe", "on screen and in trouble")),
+    ("I'm on the losing end, in first person?", ("no", "mildly", "exactly")),
+    ("One rule that pays off at the climax, said once?", ("none", "a second rule or said twice", "one rule, pays off")),
+]
 _lock = threading.Lock()
 SCORE_LINE = re.compile(r"^score:\s*(\d+)\s*/\s*(\d+)\s*$", re.M | re.I)
 SECTION = re.compile(r"^## Scorecard\s*\n(?:.*\n?)*?(?=^## |\Z)", re.M)
