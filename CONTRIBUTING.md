@@ -30,7 +30,8 @@ There's no unit-test suite. Before you open a pull request:
    [`my-notes/staging-issues.md`](my-notes/staging-issues.md) first. If you find a new trap, log it there.
 5. Changed `picture_words.json`? Run `python make_video.py checkall` and say what moved.
 
-CI (`.github/workflows/ci.yml`) checks that every Python file compiles, runs `moves.py --check`, and stops private
+CI (`.github/workflows/ci.yml`) checks that every Python file compiles, runs `moves.py --check` and `tools/ideas.py
+--check` (the Studio's idea garden rules), and stops private
 files from being committed. It doesn't render, so step 3 is up to you.
 
 ## What not to commit

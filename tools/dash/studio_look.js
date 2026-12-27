@@ -50,6 +50,7 @@ const ROOM_FLOOR={
   prod: {kind:'concrete',c:['#b9bcc0','#b1b4b9']},
   copy: {kind:'tile',   c:['#f1f4f8','#e6ebf2'], grout:'#d3dbe5', size:6},
   grow: {kind:'turf',   c:['#9cc47a','#93bc70']},
+  garden:{kind:'turf',  c:['#7fae5c','#77a654']},
   mach: {kind:'tile',   c:['#4a525c','#454d57'], grout:'#363c45', size:8},     // a raised server-room floor
 };
 

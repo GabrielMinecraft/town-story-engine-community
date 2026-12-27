@@ -98,7 +98,9 @@ straight to any video.
   your weekly streak. The office has three floors: production on the ground floor (where it opens), the offices
   upstairs (yours, Control, Review, the Study, the Archive and Growth) and the basement. The buttons over it (or Page
   Up and Page Down, or a click on the lift at the end of the hall) switch floors, each with its rooms' lamps and how
-  many are waiting on you, and the team takes the lift. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
+  many are waiting on you, and the team takes the lift. The **Idea garden**, after Upload, grows a plant for every
+  idea you keep: a seed when it's new, a pot for maybe, a sprout when it's next and a bloom once it's made into a video
+  (blooms stay). Dropped ideas go on the compost heap. Hover a plant for its idea, click to open it. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
   smoking if it's missing. The brass plates along the corridor upstairs are the wall of fame: one for every fork in
   [CREDITS.md](CREDITS.md) that gave the engine a piece. Marking a video uploaded drops confetti in the Archive and

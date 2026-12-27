@@ -624,7 +624,7 @@ def ideas_payload():
     ideas, rows = ID.load(), ID.ledger_rows()
     for i in ideas:
         i["similar"] = ID.similar(i, ideas, rows)
-    return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES)
+    return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, garden=ID.garden(ideas))
 
 
 _hist_cache = {}
