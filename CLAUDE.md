@@ -63,7 +63,10 @@ decided. Pass their results on at the user's level. No subagent commits or pushe
 The Studio office shows this team: each agent works at a desk in the rooms where it does its work, in a grey
 shirt (only agents wear grey), named and described from its `.claude/agents/<name>.md` (`GET /api/agents`). A new
 or renamed agent needs a desk in `STAFF_DEF` in `tools/dash/studio.js`; until then the Control room lists it under
-"No desk yet".
+"No desk yet". An agent shows busy (a blue spinner, its room's lamp amber, a line in Office chatter) for 10 minutes
+after one of the files it writes changes: `AGENT_WORK` in `tools/dashboard.py` lists them per agent
+(`GET /api/agent-work`; files git rewrote on a pull or a branch switch don't count). When an agent's job changes what
+it writes, change its `AGENT_WORK` line too, and `WORK_DESK` in `studio.js` for its home desk.
 
 The approval stops stay with you: show the scriptwriter's script, the cast sheet, the asset-builder's pictures, the
 storyboard and the publisher's picks to the user yourself, and wait for their OK before the next stage.

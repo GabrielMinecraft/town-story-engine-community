@@ -43,6 +43,7 @@ async function showStudio(){
               <li><b>The little people</b> are the team (a cartoon). Click one for their job.</li>
               <li><b>Video characters</b> are your real videos. Click one to approve a stop, run <code>check</code> or start a preview without leaving the office.</li>
               <li><b>Yellow !</b> means real work is waiting on you. Click it to deal with it here.</li>
+              <li><b>Grey shirts</b> are the assistant's real helpers (its agents). A blue spinner over one means it saved its work in the last 10 minutes: a review round, a <code>plan.json</code>, a cast sheet, a set. Click it to see which file.</li>
               <li><b>Lamps over rooms:</b> <span class="stu-lamp g"></span> working, <span class="stu-lamp a"></span> busy, <span class="stu-lamp r"></span> waiting on you, <span class="stu-lamp o"></span> quiet.</li>
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
@@ -193,7 +194,7 @@ function startStudio(){
         face:'down',step:0,doing:'',real:null});
     });
   });
-  const jobOf=p=>p.real||(p.sub?'Working on their part: ':'')+pick(RM[p.room].job);
+  const jobOf=p=>p.real||(p.busy?busyText(p.busy):(p.sub?'Working on their part: ':'')+pick(RM[p.room].job));
   staff.forEach(p=>p.doing=jobOf(p));
   // The real team, read once from .claude/agents/ (GET /api/agents): names, models and jobs for the agent workers.
   // AGENTS.extra = agents with no desk yet, listed in the Control room so the office keeps up with the team.
@@ -214,6 +215,39 @@ function startStudio(){
     AGENTS={list,extra:list.filter(a=>!seated.has(a.name))};
   }
   const agentLine=p=>p.agent?`${p.model?p.model+' agent':'Agent'}${p.job?': '+p.job:''}`:'';
+  // Busy agents (GET /api/agent-work, every load): an agent whose files changed in the last 10 minutes (a review
+  // round, a plan.json save, a cast sheet, a set; AGENT_WORK in dashboard.py) is busy at one of its desks: the one in
+  // the room its video is in now, else its home desk below. Busy workers stay at the desk with a blue spinner, their
+  // room's lamp goes amber, and Office chatter says what they saved. p.busy={what,file,video,at}.
+  const WORK_DESK={scriptwriter:'script',reviewer:'legal',stager:'rvv','character-builder':'rndc','asset-builder':'rndv',publisher:'copy','engine-dev':'prod'};
+  let WORK=null,BUSY_FOR=600,workSeen=null;
+  const busyText=b=>`Just saved ${b.what}${b.video?` for ${b.video}`:''} (${agoWords(Date.now()/1000-b.at)})`;
+  async function loadWork(){
+    try{const r=await fetch('/api/agent-work');if(!r.ok)return;const d=await r.json();
+      WORK=d&&d.work&&typeof d.work==='object'?d.work:{};BUSY_FOR=+d.busy_for||600;}catch(e){return;}
+    applyWork();
+  }
+  function applyWork(){
+    if(!WORK) return;
+    const now=Date.now()/1000,first=workSeen===null,seen=new Map();
+    staff.forEach(p=>{if(p.agent)p.busy=null;});
+    Object.entries(WORK).forEach(([a,w])=>{
+      const desks=staff.filter(p=>p.agent===a); if(!desks.length||!w) return;
+      const v=w.video&&(DATA.videos||[]).find(x=>x.name===w.video),vr=v?roomOf(v):null;
+      const p=desks.find(d=>d.room===vr)||desks.find(d=>d.room===WORK_DESK[a])||desks[0];
+      const at=now-(+w.ago||0); if(now-at>=BUSY_FOR) return;
+      p.busy={what:w.what||'its work',file:w.file||'',video:w.video||null,at};
+      seen.set(a,w.file);
+      if(!first&&workSeen.get(a)!==w.file){                                 // newly busy, or a different file
+        said(p,`${busyText(p.busy).replace(/ \(.*\)$/,'')}: ${w.file}.`);
+        if(p.state!=='walk'&&p.where!==p.room) p.wait=Math.min(p.wait,.3);   // back to the desk
+      }
+      if(p.state==='work') p.doing=jobOf(p);
+    });
+    workSeen=seen;
+    if(selRoom&&selRoom.id==='gm') showRoom(selRoom);                       // the team list says who is busy
+  }
+  const busyRooms=()=>new Set(staff.filter(p=>p.busy).map(p=>p.room));
 
   /* ---------------- our real data ---------------- */
   let DATA={videos:[],home:{videos:[],ideas:[],idea_counts:{},ideas_total:0},ideas:[]};
@@ -379,7 +413,7 @@ function startStudio(){
   function statusMap(lit){
     lit=lit||litRooms();
     const needs=DATA.home.videos||[],m={};
-    const stalled=Object.values(RENDER).some(p=>p&&p.stalled);
+    const stalled=Object.values(RENDER).some(p=>p&&p.stalled),busy=busyRooms();
     ROOMS.forEach(r=>{
       if(r.id==='prod'&&stalled) m[r.id]='red';
       else if((r.id==='ceo'||r.id==='legal')&&needs.length) m[r.id]='red';
@@ -390,6 +424,7 @@ function startStudio(){
       else if(r.id==='mach'&&machAlarm()) m[r.id]='red';                     // disk nearly full, or a setup line missing
       else if(r.id==='prod'&&Object.keys(RENDER).length) m[r.id]='amber';
       else if(r.id==='mach'&&machWarn()) m[r.id]='amber';
+      else if(busy.has(r.id)) m[r.id]='amber';                               // an agent just saved its work here
       else m[r.id]=lit.has(r.id)?'green':'off';
     });
     return m;
@@ -405,7 +440,7 @@ function startStudio(){
     if(machAlarm()||machWarn())s.add('mach');
     if(healthAlarm()||studyFresh())s.add('study');
     if(readingsDue().length||readingFresh())s.add('grow');
-    staff.forEach(p=>{if(p.real)s.add(p.room);});
+    staff.forEach(p=>{if(p.real||p.busy)s.add(p.room);});
     return s;
   }
 
@@ -451,7 +486,10 @@ function startStudio(){
     if(!whoEl)return;
     const r=RM[p.room],where=RM[p.where],target=!p.isClip&&p.real?staffTarget(p):null;
     const also=p.agent?agentRooms(p.agent).filter(t=>t!==r.title):[];
-    const agentHtml=p.agent?`<p class="role" style="margin:6px 0 0">A real agent (<code>.claude/agents/${esc(p.agent)}.md</code>)${p.model?`, runs on <b>${esc(p.model)}</b>`:''}. ${esc(p.job)}${also.length?` Also has a desk in: ${esc(also.join(', '))}.`:''}</p>`:'';
+    const agentHtml=p.agent?`<p class="role" style="margin:6px 0 0">A real agent (<code>.claude/agents/${esc(p.agent)}.md</code>)${p.model?`, runs on <b>${esc(p.model)}</b>`:''}. ${esc(p.job)}${also.length?` Also has a desk in: ${esc(also.join(', '))}.`:''}</p>`+
+      (p.busy?`<p class="role" style="margin:6px 0 0"><b style="color:var(--accent)">Busy:</b> <code>${esc(p.busy.file)}</code> changed ${esc(agoWords(Date.now()/1000-p.busy.at))}. The spinner stays for ${Math.round(BUSY_FOR/60)} minutes after its last save.</p>`
+        :WORK_DESK[p.agent]?`<p class="role" style="margin:6px 0 0;color:var(--dim)">Not busy: none of its files changed in the last ${Math.round(BUSY_FOR/60)} minutes.</p>`
+        :`<p class="role" style="margin:6px 0 0;color:var(--dim)">It only reads and reports, so it never shows busy.</p>`):'';
     const html=`<h3>${esc(p.name)}</h3><div class="role">${esc(r.title)} &middot; ${esc(p.role)}${p.real?' &middot; <span class="tag" style="margin-left:0;background:var(--accent-soft);color:var(--accent)">real work</span>':''}</div>
      <div class="doing">${esc(p.doing)}${p.where!==p.room&&p.state!=='walk'?` <span style="color:var(--dim)">(now in ${esc(where.title)})</span>`:''}</div>
      ${agentHtml}
@@ -501,7 +539,7 @@ function startStudio(){
           ${n('out')} with a video out (green), ${n('break')} planned break${n('break')===1?'':'s'} (the beach umbrella), ${n('free')} kept by the month's free week (yellow)${n('missed')?`, ${n('missed')} that ended a streak (red)`:''}.
           This week is circled${sk.shipped_this_week?' and already has a video out':': nothing out yet'}. Streak now <b>${sk.current}</b> week${sk.current===1?'':'s'}, longest ${sk.longest}.
           Plan a break on <a href="#">Home</a>.</div></div>`;}
-      if(team) extra+=`<div class="doing"><b>The team</b><div style="margin-top:6px">${team.length} real agent${team.length===1?'':'s'} in <code>.claude/agents/</code>, in grey shirts: ${team.map(a=>`${esc(a.name)} <span style="color:var(--dim)">(${esc(a.model||'?')}; ${esc(agentRooms(a.name).join(', ')||'no desk yet')})</span>`).join(', ')}.${AGENTS.extra.length?` <b style="color:var(--warn)">No desk yet:</b> ${esc(AGENTS.extra.map(a=>a.name).join(', '))}; give them one in <code>STAFF_DEF</code> in <code>tools/dash/studio.js</code>.`:''}</div></div>`;
+      if(team) extra+=`<div class="doing"><b>The team</b><div style="margin-top:6px">${team.length} real agent${team.length===1?'':'s'} in <code>.claude/agents/</code>, in grey shirts: ${team.map(a=>{const b=staff.find(p=>p.agent===a.name&&p.busy);return `${b?'<b>':''}${esc(a.name)}${b?'</b>':''} <span style="color:var(--dim)">(${esc(a.model||'?')}; ${esc(agentRooms(a.name).join(', ')||'no desk yet')}${b?`; <span style="color:var(--accent)">busy: ${esc(b.busy.what)}${b.busy.video?' for '+esc(b.busy.video):''}</span>`:''})</span>`;}).join(', ')}.${AGENTS.extra.length?` <b style="color:var(--warn)">No desk yet:</b> ${esc(AGENTS.extra.map(a=>a.name).join(', '))}; give them one in <code>STAFF_DEF</code> in <code>tools/dash/studio.js</code>.`:''}</div></div>`;
     }else if(r.id==='meet'){
       const ideas=wallIdeas(),c=DATA.home.idea_counts||{};
       rows=ideas.map(i=>`<a class="stu-vrow" href="#@ideas/all" data-stu-idea="${i.id}"><span class="ph">IDEA</span><div><b>#${i.id} ${esc(i.title)}</b><small>${esc(i.rule||ISTL[i.status]||i.status)}</small></div></a>`).join('');
@@ -979,7 +1017,7 @@ function startStudio(){
       return;
     }
     OFFLINE=false;
-    loadHealth();loadWalls();
+    loadHealth();loadWalls();loadWork();
     if(pw) pw.hidden=true;
     if(prevOffline){const notice=$('#stuNotice'); if(notice) notice.textContent='Director: power is back. Back to work!';}
     applyReal(); renderPanels();
@@ -1107,10 +1145,10 @@ function startStudio(){
     li.append(b,s,tm); commsEl.prepend(li);
     while(commsEl.children.length>COMMS_CAP) commsEl.lastChild.remove();
   }
-  function said(name,line){
-    const p=staff.find(x=>x.name===name);
+  function said(who,line){                      // a name, or the worker itself (an agent with two desks)
+    const p=typeof who==='string'?staff.find(x=>x.name===who):who;
     if(p) p.say=T+SAY_FOR;
-    logComm(`${name}: ${line}`);
+    logComm(`${p?p.name:who}: ${line}`);
   }
   // desk chatter, one pool per room. A function makes a line from the real data, or returns null to skip.
   const HERE=p=>{const c=clips.find(c=>c.room===p.room&&c.state!=='walk');return c?`Looking over ${c.name} now.`:null;};
@@ -1201,7 +1239,7 @@ function startStudio(){
       return;
     }
     if(p.where!==p.room){go(p,p.room,{...p.seat},'heading back to my desk','work');return;}
-    if(p.room==='ceo'||rnd()<(p.real ? .6 : .4)){p.state='work';p.wait=6+rnd()*9;p.doing=jobOf(p);return;}
+    if(p.room==='ceo'||rnd()<(p.busy ? .9 : p.real ? .6 : .4)){p.state='work';p.wait=6+rnd()*9;p.doing=jobOf(p);return;}
     if(rnd()<.6&&collab(p))return;
     const u=rnd();
     let target,doing;
@@ -1907,6 +1945,9 @@ function startStudio(){
     if(p.real&&mode==='work'&&p.state!=='walk'&&p.state!=='talk'){
       const ty=hy-10+(Math.floor(T*3)%2);
       P(x-3,ty,7,8,'#ffcf5a');P(x-1,ty+1,2,4,'#3a2a00');P(x-1,ty+6,2,1,'#3a2a00');
+    }else if(p.busy&&p.state!=='walk'&&p.state!=='talk'){   // a busy agent: a blue spinner (the "!" wins)
+      const cy=hy-7,k=REDUCED?0:Math.floor(T*6)%4;
+      [[0,-3],[3,0],[0,3],[-3,0]].forEach(([dx,dy],i)=>P(x+dx-1,cy+dy-1,2,2,i===k?'#e8f6ff':'#3f8efc'));
     }
     const saying=p.say&&T<p.say&&p.state!=='walk';   // a desk line or a reaction (see said)
     if(saying||p.state==='talk'&&(REDUCED?!!p.host:(Math.floor(T*1.1)%2===0)===!!p.host)){

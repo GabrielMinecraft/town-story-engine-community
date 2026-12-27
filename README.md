@@ -82,7 +82,8 @@ straight to any video.
 - **Ideas** is your list of future videos, shown as a compact list (click a row to open it) or as cards. Each idea is
   checked against your other ideas and videos so you don't make the same one twice. **Start a video** on an idea
   makes the video and marks the idea used.
-- **Studio** is a cartoon office that shows your videos being made. The assistant's real helpers sit at the desks,
+- **Studio** is a cartoon office that shows your videos being made. The assistant's real helpers sit at the desks
+  (a blue spinner over one means it just saved its work: a review, a plan, a cast sheet, a set),
   the walls show your real numbers and notes, and the yellow **!** marks stand for work that's waiting. Your Golden
   Lantern rewards live here too: trophies, lanterns by the doors, the Growth plaque and a certificate wall. New ones
   sparkle once. The office's panel lists "Everything to earn", and the Growth desk lists your clean scripts and

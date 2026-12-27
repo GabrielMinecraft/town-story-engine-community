@@ -898,6 +898,57 @@ def agents():
     return out
 
 
+# What each agent leaves on disk (its .claude/agents/ file says what it may edit), for the Studio's busy workers:
+# agent -> [(glob under ROOT, what it is)]. "<v>" in a pattern is a video folder (bounce/clips/<v>/); a file that
+# changed in the last BUSY_FOR seconds makes its agent busy. change-reviewer writes nothing, so it never shows busy.
+AGENT_WORK = {
+    "scriptwriter": [("bounce/clips/<v>/script.txt", "the script"), ("scripts/*.md", "a script draft")],
+    "reviewer": [("bounce/clips/<v>/reviewer.md", "a review round"), ("my-notes/reviewer-log.md", "the reviewer log")],
+    "stager": [("bounce/clips/<v>/plan.json", "plan.json")],
+    "character-builder": [("bounce/clips/<v>/cast_sheet.jpg", "the cast sheet"), ("avatars_classic/*.json", "a character")],
+    "asset-builder": [("bounce/render/setlib/*.json", "a set"), ("bounce/render/setlib/*.py", "a set"),
+                      ("assets/models/*/model.json", "a model")],
+    "publisher": [("bounce/clips/<v>/upload.json", "the upload details"), ("bounce/clips/<v>/thumbnail.jpg", "the thumbnail")],
+    "engine-dev": [("bounce/core/*.py", "the engine"), ("bounce/render/*.py", "the engine"), ("bounce/moves/*.py", "the engine")],
+}
+BUSY_FOR = 600
+_agent_work_cache = dict(at=0.0, val=None)
+
+
+def agent_work():
+    """{agent: dict(ago, file, what, video)}: each agent's newest file in AGENT_WORK if it changed in the last
+    BUSY_FOR seconds (ago = seconds since; video = the video folder it's in, or None). Kept 5 s (the Studio asks
+    every 8 s)."""
+    now = time.time()
+    if _agent_work_cache["val"] is not None and now - _agent_work_cache["at"] < 5:
+        return _agent_work_cache["val"]
+    out = {}
+    try:   # a pull or a branch switch rewrites files as it moves HEAD: that's git, not an agent
+        head = os.path.getmtime(os.path.join(ROOT, ".git", "logs", "HEAD"))
+    except OSError:
+        head = None
+    for agent, pats in AGENT_WORK.items():
+        best = None
+        for pat, what in pats:
+            for p in glob.glob(os.path.join(ROOT, *pat.replace("<v>", "*").split("/"))):   # glob skips .bin
+                if os.path.basename(p) == "README.md":
+                    continue
+                try:
+                    m = os.path.getmtime(p)
+                except OSError:
+                    continue
+                if head is not None and head - 30 <= m <= head + 2:
+                    continue
+                if now - m < BUSY_FOR and (best is None or m > best[0]):
+                    rel = os.path.relpath(p, ROOT).replace(os.sep, "/")
+                    video = rel.split("/")[2] if "<v>" in pat else None
+                    best = (m, rel, what, video)
+        if best:
+            out[agent] = dict(ago=int(now - best[0]), file=best[1], what=best[2], video=best[3])
+    _agent_work_cache.update(at=now, val=out)
+    return out
+
+
 SET_ASIDE = "set_aside.txt"   # in a video's folder (bounce/clips/<name>/ or Project/<name>/): one line on why
 
 
@@ -2833,6 +2884,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(ideas_payload())
         if path == "/api/agents":                       # the real team, for the Studio's workers
             return self._json(dict(agents=agents()))
+        if path == "/api/agent-work":                   # which agents' files just changed: busy in the Studio
+            return self._json(dict(work=agent_work(), busy_for=BUSY_FOR))
         if path == "/api/home":
             return self._json(home())
         if path == "/api/health":
