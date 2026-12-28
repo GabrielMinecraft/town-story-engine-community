@@ -81,6 +81,12 @@
                                                                 audio/vo_raw.* or the voice in settings.json; reuses the
                                                                 source staging + music; then check + final as usual
 
+    Any command + --no-log                                      writes nothing to the video's work log (worklog.jsonl,
+                                                                which progress and the streak read): for tests and
+                                                                agents checking a real clip. TSE_NO_LOG=1 in the
+                                                                environment does the same; clips named zz_* are
+                                                                never logged (tools/worklog.py)
+
 Files in bounce/clips/<name>/: script.txt, plan.json (staging, see bounce/tools/plan_story.py), story.py (generated
 stub; a hand-written story.py also works), audio/vo_raw.*, audio/music.wav (instrumental), timings.json, out.mp4.
 Full rules: bounce/STORY_PIPELINE.md.
@@ -344,8 +350,18 @@ def _plan_hash(clip):
     return hashlib.sha1(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("utf8")).hexdigest()[:12]
 
 
+def no_log_switch(argv):
+    """--no-log, on any command: sets TSE_NO_LOG=1 (read by tools/worklog.py record(), so this process and every
+    command it starts, renders and scriptcheck included, leave the work log alone) and returns argv without it."""
+    if "--no-log" not in argv:
+        return list(argv)
+    os.environ["TSE_NO_LOG"] = "1"
+    return [x for x in argv if x != "--no-log"]
+
+
 def _log(clip, event, **fields):
-    """One line in the clip's work log (tools/worklog.py: clean-work facts for progress.py). Never fails."""
+    """One line in the clip's work log (tools/worklog.py: clean-work facts for progress.py). Never fails. Writes
+    nothing with --no-log / TSE_NO_LOG, or for a zz_ clip (worklog.enabled())."""
     try:
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import worklog
@@ -445,6 +461,7 @@ def cmd_cast():
 
 
 def main():
+    sys.argv = no_log_switch(sys.argv)                     # --no-log works on every command (#83)
     sys.path.insert(0, ROOT)
     import settings
     settings.seed_notes()                                  # blank ledger, channel stats... when missing (gitignored)
@@ -517,6 +534,8 @@ def main():
     ap.add_argument("--faces", action="store_true", help="punchup: a stronger face (+ a pose) on new close-ups")
     ap.add_argument("--apply", action="store_true", help="punchup: write plan.json (else it only shows what it "
                                                          "would add; the old plan is kept as plan.prev.json)")
+    ap.add_argument("--no-log", action="store_true", help="any command: don't write the video's work log "
+                    "(worklog.jsonl, read by progress and the streak); for tests and agents. Same as TSE_NO_LOG=1")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()

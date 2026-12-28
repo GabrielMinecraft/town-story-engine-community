@@ -13,8 +13,13 @@ Every line also has "t" (local time, ISO) and "event". Nothing is ever rewritten
 fresh. Videos made before the log existed have none: summary() says logged=False, so progress.py can tell
 "no data" from "a clean run".
 
+Test runs stay out of it (#83): `make_video.py <command> --no-log` (or TSE_NO_LOG=1 in the environment, inherited by
+every command it starts) writes nothing, and a clip whose folder name starts with zz_ is never logged. The
+dashboard's buttons log as usual (they're the user's own actions) unless the dashboard was started with TSE_NO_LOG.
+
     python tools/worklog.py <name>      the summary for one video
     python tools/worklog.py             one line per video that has a log
+    python tools/worklog.py --check     tests the no-log switch and zz_ clips in a temp folder (CI)
 """
 import glob
 import json
@@ -25,16 +30,29 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLIPS = os.path.join(ROOT, "bounce", "clips")
 NAME = "worklog.jsonl"
+NO_LOG_ENV = "TSE_NO_LOG"       # set (to anything but 0) = nothing is logged: tests, agents, scripts
+THROWAWAY = "zz_"               # clips named zz_<anything> are never logged, whatever the switch
 
 
 def path(clip):
     return os.path.join(clip, NAME)
 
 
+def enabled(clip=None):
+    """Is the log written? Not when TSE_NO_LOG is set (make_video.py --no-log sets it, for this process and every
+    command it starts), and never for a throwaway clip whose folder name starts with zz_ (test runs, #83)."""
+    if os.environ.get(NO_LOG_ENV, "").strip() not in ("", "0"):
+        return False
+    if clip is not None and os.path.basename(os.path.normpath(clip)).startswith(THROWAWAY):
+        return False
+    return True
+
+
 def record(clip, event, **fields):
-    """Add one event to the clip's log. Never raises: a log that can't be written must not stop a render."""
+    """Add one event to the clip's log. Never raises: a log that can't be written must not stop a render.
+    Writes nothing when enabled(clip) is False (TSE_NO_LOG / --no-log, or a zz_ clip)."""
     try:
-        if not os.path.isdir(clip):
+        if not os.path.isdir(clip) or not enabled(clip):
             return
         row = dict(t=time.strftime("%Y-%m-%dT%H:%M:%S"), event=event, **fields)
         with open(path(clip), "a", encoding="utf8") as f:
@@ -137,7 +155,89 @@ def all_summaries():
             for p in sorted(glob.glob(os.path.join(CLIPS, "*", NAME)))}
 
 
+def check():
+    """CI test (#83), in a temp folder (never the user's clips): a normal record writes; TSE_NO_LOG, make_video.py
+    --no-log (also in a command it starts) and a zz_ clip leave worklog.jsonl unchanged. Returns 0 when all pass."""
+    import hashlib
+    import shutil
+    import subprocess
+    import tempfile
+
+    def digest(clip):
+        try:
+            with open(path(clip), "rb") as f:
+                return hashlib.sha1(f.read()).hexdigest()
+        except OSError:
+            return None
+
+    fails = []
+
+    def expect(what, ok):
+        print("  %s  %s" % ("ok  " if ok else "FAIL", what))
+        if not ok:
+            fails.append(what)
+
+    saved = os.environ.get(NO_LOG_ENV)
+    tmp = tempfile.mkdtemp(prefix="worklog_check_")
+    try:
+        os.environ.pop(NO_LOG_ENV, None)
+        clip = os.path.join(tmp, "my_video")
+        zz = os.path.join(tmp, "zz_test")
+        os.makedirs(clip)
+        os.makedirs(zz)
+
+        record(clip, "check", problems=0)
+        expect("a normal record writes one line", len(read(clip)) == 1)
+        before = digest(clip)
+
+        os.environ[NO_LOG_ENV] = "1"
+        record(clip, "check", problems=1)
+        expect("TSE_NO_LOG=1: worklog.jsonl unchanged", digest(clip) == before)
+        r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import worklog; "
+                            "worklog.record(sys.argv[2], 'check', problems=2)", os.path.dirname(os.path.abspath(
+                                __file__)), clip], env=dict(os.environ))
+        expect("TSE_NO_LOG=1: a command it starts doesn't log either", r.returncode == 0 and digest(clip) == before)
+
+        os.environ[NO_LOG_ENV] = "0"
+        record(clip, "check", problems=0)
+        expect("TSE_NO_LOG=0 logs as usual", len(read(clip)) == 2)
+        before = digest(clip)
+
+        os.environ.pop(NO_LOG_ENV, None)
+        sys.path.insert(0, ROOT)
+        try:
+            import make_video
+        finally:
+            sys.path.remove(ROOT)
+        argv = make_video.no_log_switch(["make_video.py", "check", "my_video", "--no-log"])
+        expect("--no-log is taken off the command line and sets TSE_NO_LOG",
+               argv == ["make_video.py", "check", "my_video"] and os.environ.get(NO_LOG_ENV) == "1")
+        make_video._log(clip, "check", problems=3, by="you")
+        expect("make_video.py --no-log: worklog.jsonl unchanged", digest(clip) == before)
+
+        os.environ.pop(NO_LOG_ENV, None)
+        expect("no --no-log: TSE_NO_LOG stays unset",
+               make_video.no_log_switch(["make_video.py", "check", "x"]) == ["make_video.py", "check", "x"]
+               and NO_LOG_ENV not in os.environ)
+        make_video._log(clip, "verify", problems=0)
+        expect("make_video.py without --no-log still logs", len(read(clip)) == 3)
+
+        record(zz, "check", problems=0)
+        make_video._log(zz + os.sep, "verify", problems=0)
+        expect("a zz_ clip is never logged", digest(zz) is None)
+    finally:
+        if saved is None:
+            os.environ.pop(NO_LOG_ENV, None)
+        else:
+            os.environ[NO_LOG_ENV] = saved
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("worklog check: %s" % ("all passed" if not fails else "%d failed" % len(fails)))
+    return 1 if fails else 0
+
+
 def main(argv):
+    if argv and argv[0] == "--check":
+        return check()
     if argv:
         d = argv[0] if os.path.isdir(argv[0]) else os.path.join(CLIPS, argv[0])
         s = summary(d)

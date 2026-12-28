@@ -25,6 +25,7 @@ There's no unit-test suite. Before you open a pull request:
 2. `python tools/moves.py --check` passes. Added a verb or a `plan.json` key? Describe it in `tools/moves.py`.
 3. On `examples/demo` (`python make_video.py demo`) or a clip your change touches:
    `python make_video.py check <name>` reports 0 problems, and `python make_video.py preview <name>` looks right.
+   On one of your own videos, add `--no-log` so test runs stay out of its work log and streak.
    Attach a contact sheet (`bounce/clips/<name>/sheet_*.jpg`) to the PR for anything visual.
 4. Changed staging, sets, props, creatures or verbs? Read the `plan_story.py` docstring and
    [`my-notes/staging-issues.md`](my-notes/staging-issues.md) first. If you find a new trap, log it there.
