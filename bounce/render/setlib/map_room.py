@@ -25,26 +25,35 @@ def _lib(name, x, y, z=0.0, yaw=0.0, scale=1.0):
 
 
 def _maps_on(B, rng, axis, c, lo, hi, z0, z1, face, paper, inks, n):
-    """Pin n paper maps on a wall plane (axis 'y': wall at y=c facing +-y; 'x': wall at x=c)."""
+    """Pin n paper maps on a wall plane (axis 'y': wall at y=c facing +-y; 'x': wall at x=c).
+
+    No two flat faces share a depth (they'd z-fight): a map goes one layer (LAYER) in front of every map it overlaps,
+    and its ink lines each sit a step (INK) further out, all under the next layer's paper. The rng calls keep their
+    old order, so the maps stay where they were."""
+    LAYER, INK = 0.12, 0.015
+    pin = mat("mr_pin", "#dc2626", 0.4)
+
+    def at(mm, u, d, z, su, sd, sz):             # wall coords (along, out from the wall, up) -> a box
+        if axis == "y":
+            B.box((u, c + face * d, z), (su, sd, sz), mm)
+        else:
+            B.box((c + face * d, u, z), (sd, su, sz), mm)
+
+    placed = []
     for _ in range(n):
         u, z = rng.uniform(lo + 1.2, hi - 1.2), rng.uniform(z0, z1)
         w, h = rng.uniform(1.6, 2.6), rng.uniform(1.3, 2.0)
-        if axis == "y":
-            B.box((u, c + face * 0.08, z), (w, 0.06, h), rng.choice(paper))
-            for k in range(4):
-                horiz = rng.random() < 0.5
-                L = rng.uniform(0.4, 0.9) * (w if horiz else h)
-                B.box((u + rng.uniform(-w / 3, w / 3), c + face * 0.13, z + rng.uniform(-h / 3, h / 3)),
-                      (L if horiz else 0.07, 0.03, 0.07 if horiz else L), inks)
-            B.box((u, c + face * 0.14, z + h / 2 - 0.15), (0.2, 0.05, 0.2), mat("mr_pin", "#dc2626", 0.4))
-        else:
-            B.box((c + face * 0.08, u, z), (0.06, w, h), rng.choice(paper))
-            for k in range(4):
-                horiz = rng.random() < 0.5
-                L = rng.uniform(0.4, 0.9) * (w if horiz else h)
-                B.box((c + face * 0.13, u + rng.uniform(-w / 3, w / 3), z + rng.uniform(-h / 3, h / 3)),
-                      (0.03, L if horiz else 0.07, 0.07 if horiz else L), inks)
-            B.box((c + face * 0.14, u, z + h / 2 - 0.15), (0.05, 0.2, 0.2), mat("mr_pin", "#dc2626", 0.4))
+        layer = 1 + max([l for (pu, pz, pw, ph, l) in placed
+                         if abs(u - pu) < (w + pw) / 2 and abs(z - pz) < (h + ph) / 2], default=-1)
+        placed.append((u, z, w, h, layer))
+        base = 0.05 + LAYER * layer               # the paper's back face, out from the wall
+        at(rng.choice(paper), u, base + 0.015, z, w, 0.03, h)
+        for k in range(4):
+            horiz = rng.random() < 0.5
+            L = rng.uniform(0.4, 0.9) * (w if horiz else h)
+            at(inks, u + rng.uniform(-w / 3, w / 3), base + 0.03 + INK * (k + 0.5), z + rng.uniform(-h / 3, h / 3),
+               L if horiz else 0.07, 0.01, 0.07 if horiz else L)
+        at(pin, u, base + 0.03 + INK * 4 + 0.03, z + h / 2 - 0.15, 0.2, 0.05, 0.2)
 
 
 def build(rng, lk):
