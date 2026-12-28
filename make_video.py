@@ -47,6 +47,15 @@
                                                                 --faces: stronger faces on new close-ups. Shows what it
                                                                 would add; --apply writes plan.json (old one ->
                                                                 plan.prev.json). bounce/tools/plan_punchup.py
+    python make_video.py fewercuts <name> [--target 1.4] [--max 2.8] [--two-shots] [--apply] [--json]
+                                                                the opposite: merges a shot into the one before it
+                                                                (same beat, same subject, similar size, a punch moves
+                                                                onto it), shortest pairs first, until a shot holds
+                                                                --target s on average; each tried with check's camera
+                                                                rules, never in the hook's first 3 s. --two-shots: a
+                                                                speaker + reactor pair may become one shot of both.
+                                                                --apply writes plan.json (old one -> plan.prev.json).
+                                                                bounce/tools/plan_fewercuts.py (#79)
     python make_video.py progress [--year 2026] [--break|--unbreak 2026-W52] [--seen] [--reroll]
                                                                 Golden Lantern: weekly streak, milestones, clean
                                                                 work, variety, records; --year = "Year in the Studio";
@@ -515,12 +524,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
                                     "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
-                                    "verify", "scriptcheck", "pacing", "punchup", "srt"])
+                                    "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "srt"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
     ap.add_argument("--target", type=float, default=None,
-                    help="voice length to speed up to (s); default 89 for a new voice, the same speed for an old one")
+                    help="voice length to speed up to (s); default 89 for a new voice, the same speed for an old one. "
+                         "fewercuts: the average shot to aim for (s, default 1.4)")
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--fit", action="store_true", help="voice: a new voice for a staged / drawn video, every sentence "
@@ -574,10 +584,13 @@ def main():
     ap.add_argument("--sheet", action="store_true", help="thumbnail: make a sheet of candidate frames instead")
     ap.add_argument("--no-sheet", action="store_true", help="pacing: numbers only, no pacing.jpg")
     ap.add_argument("--max", type=float, default=None, help="punchup: split shots holding longer than this (s, "
-                                                            "default 2.0)")
+                                                            "default 2.0); fewercuts: the longest merged shot (2.8)")
     ap.add_argument("--faces", action="store_true", help="punchup: a stronger face (+ a pose) on new close-ups")
-    ap.add_argument("--apply", action="store_true", help="punchup: write plan.json (else it only shows what it "
-                                                         "would add; the old plan is kept as plan.prev.json)")
+    ap.add_argument("--apply", action="store_true", help="punchup / fewercuts: write plan.json (else it only shows "
+                                                         "what it would do; the old plan is kept as plan.prev.json)")
+    ap.add_argument("--two-shots", action="store_true", help="fewercuts: a speaker + reactor pair may become one shot "
+                                                             "of both")
+    ap.add_argument("--json", action="store_true", help="fewercuts: print the report as JSON (the dashboard)")
     ap.add_argument("--no-log", action="store_true", help="any command: don't write the video's work log "
                     "(worklog.jsonl, read by progress and the streak); for tests and agents. Same as TSE_NO_LOG=1")
     a = ap.parse_args()
@@ -645,6 +658,18 @@ def main():
             sys.exit("no plan.json in %s yet: stage the video first" % d)
         try:
             plan_punchup.run(d, a.max if a.max is not None else plan_punchup.MAX_HOLD, a.faces, a.apply)
+        except FileNotFoundError as e:
+            sys.exit(str(e))
+        return
+    if a.cmd == "fewercuts":
+        sys.path.insert(0, os.path.join(B, "tools"))
+        import plan_fewercuts
+        d = clip_dir(a.name)
+        if not os.path.exists(os.path.join(d, "plan.json")):
+            sys.exit("no plan.json in %s yet: stage the video first" % d)
+        try:
+            plan_fewercuts.run(d, a.target if a.target is not None else plan_fewercuts.TARGET,
+                               a.max if a.max is not None else plan_fewercuts.MAX_HOLD, a.apply, a.json, a.two_shots)
         except FileNotFoundError as e:
             sys.exit(str(e))
         return

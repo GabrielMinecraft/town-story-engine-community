@@ -93,6 +93,10 @@ Fix **every** problem it lists in plan.json, then run it again. What the tags me
 STORY_PIPELINE section 5 (PICTURE, BACK, BLOCK, INSIDE, EDGE, TINY, CLIP, HOOK). Typical fixes: turn people to face
 the camera, move them apart, give a shot a different `az` or size, fewer extras (`life`).
 
+If check's last lines warn about the pace (`~ pace: ... cuts a minute`), the video cuts too fast. Run
+`python make_video.py fewercuts <name> --two-shots` to see which shots it would merge, then add `--apply`
+and run check again. Look at the two-shots in the preview.
+
 ## 6. Preview and look
 
 Tell the user: "Making a quick preview so I can check how it looks (a minute or two)."
