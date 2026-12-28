@@ -138,8 +138,10 @@ function renderRequests(){
         <button class="sm ghost" data-preqx="${r.id}" title="Cancel this request">Take it back</button></div>`
     :`<div class="preq done">${ic("check",15)}<span><b>Your pitches are in:</b> ${esc(r.text)}<br>${links(r)||"<small>(none saved)</small>"}</span>
         <button class="sm ghost" data-preqok="${r.id}" title="Hide this">Got it</button></div>`).join("");
-  box.querySelectorAll("[data-preqx]").forEach(b=>b.onclick=()=>{if(confirm("Take back this pitch request?")) ideaPost({action:"pitch_cancel",id:+b.dataset.preqx},true)});
-  box.querySelectorAll("[data-preqok]").forEach(b=>b.onclick=()=>ideaPost({action:"pitch_seen",id:+b.dataset.preqok},true));
+  // hide the banner at once; the save (which rebuilds the whole ideas list) follows
+  const gone=(b,body)=>{b.closest(".preq").remove(); ideaData.requests=(ideaData.requests||[]).filter(r=>r.id!==body.id); ideaPost(body)};
+  box.querySelectorAll("[data-preqx]").forEach(b=>b.onclick=()=>{if(confirm("Take back this pitch request?")) gone(b,{action:"pitch_cancel",id:+b.dataset.preqx})});
+  box.querySelectorAll("[data-preqok]").forEach(b=>b.onclick=()=>gone(b,{action:"pitch_seen",id:+b.dataset.preqok}));
   box.querySelectorAll("[data-pgoto]").forEach(a=>a.onclick=e=>{e.preventDefault(); const id=a.dataset.pgoto;
     if(!document.getElementById("idea-"+id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}
     ideaShow(id)});

@@ -32,6 +32,7 @@ saves a request (how many, a theme, an idea to riff on) and the assistant picks 
 exists, the dashboard can call a model itself.
 """
 import datetime
+import functools
 import json
 import os
 import re
@@ -129,17 +130,20 @@ def _stem(w):
     return w
 
 
+@functools.lru_cache(maxsize=8192)                   # the repeat check compares every pair: same rules, over and over
 def concepts(text):
-    """The key words of a text as concepts: everyday words out, stems and synonyms folded ("sundown" = "dusk")."""
+    """The key words of a text as concepts: everyday words out, stems and synonyms folded ("sundown" = "dusk").
+    A frozenset (cached, so it can't be changed)."""
     out = set()
     for w in words(text):
         w = w.strip("'")
         c = SYN.get(w) or SYN.get(_stem(w)) or _stem(w)
         if w not in GENERIC and c not in GENERIC:
             out.add(c)
-    return out
+    return frozenset(out)
 
 
+@functools.lru_cache(maxsize=8192)
 def rule_parts(rule):
     """(trigger, consequence) of a rule's first sentence; both the whole sentence when it doesn't split."""
     s = re.sub(r"^\s*in this (town|world)\b[,:]?\s*", "", first_sentence(rule), flags=re.I)
