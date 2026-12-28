@@ -28,7 +28,7 @@ files, git state or settings.
    - a new command or flag: `CLAUDE.md`, `.github/copilot-instructions.md` and, if users would run it, `README.md`.
 5. **Core:** changes to `bounce/core/anim.py` or `bounce/core/ease.py` affect every video. Flag them.
 6. **Tested:** if the task or the director's notes say how it was tested, check it fits the change (`make_video.py
-   demo`, or `check` / `preview` on a video it affects; `checkall` after a `check` or `picture_words.json` change). If nothing says, report
+   demo`, or `check` / `preview` on a video it affects, with `--no-log` on a real clip; `checkall` after a `check` or `picture_words.json` change). If nothing says, report
    "not stated".
 7. **Credits:** code brought over from someone's fork is listed in `CREDITS.md`.
 

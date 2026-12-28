@@ -21,11 +21,13 @@ python make_video.py verify <name>                 out.mp4 file check (runs afte
 python make_video.py pacing <name>                 pacing report (shots, cuts vs words, hook, sound, captions)
 python make_video.py srt <name>                    captions.srt for YouTube Studio > Subtitles (also after final)
 python make_video.py punchup <name> [--apply]      split long holds into fresh angles (dry run without --apply)
+python make_video.py <command> ... --no-log        no line in the video's work log (TSE_NO_LOG=1 does the same)
 python new_character.py <name> --like <x> ...      new character (see CHARACTERS.md)
 ```
 
 There is no unit-test suite. Validate changes with `python setup_check.py`, then `check` / `preview` on
-`examples/demo` (`python make_video.py demo`) or on a clip you touched.
+`examples/demo` (`python make_video.py demo`) or on a clip you touched. Testing on a real clip, add `--no-log` to every
+`make_video.py` command so it stays out of the user's work log and streak (clips named `zz_*` are never logged).
 
 ## Rules
 
@@ -59,7 +61,8 @@ There is no unit-test suite. Validate changes with `python setup_check.py`, then
   `Closes #N` / `Fixes #N` / `Refs #N` for GitHub issues it resolves or touches (never invent issue numbers).
   Pairs: `feat` :sparkles:, `fix` :bug:, `docs` :memo:, `refactor` :recycle:, `perf` :zap:, `style` :lipstick:,
   `chore` :wrench: (config) / :card_file_box: (ledger, notes, data), `feat(assets)` :bento: (music, models, characters),
-  `revert` :rewind:, removals :fire:. Example: `fix(sets): :bug: stop school_front doors z-fighting with their frame`.
+  `revert` :rewind:, removals :fire:, :boom: when a breaking change is the point of the commit (a feature or fix
+  that breaks something on the way keeps its usual gitmoji; the `!` and the footer are always there). Example: `fix(sets): :bug: stop school_front doors z-fighting with their frame`.
   Reword a commit into this style only while it is unpushed; never rewrite pushed history without the user's OK.
 - Only commit when the user says so: finishing a task is not permission. Leave the changes uncommitted and say
   they're ready. Never push unless asked.

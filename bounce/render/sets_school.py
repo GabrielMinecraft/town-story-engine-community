@@ -241,9 +241,14 @@ def school_hall(rng, lk):
             elif kind == "board":
                 B.box((mid, y + f * 0.1, 5.2), (g1 - g0 - 0.6, 0.2, 4.4), trim)
                 B.box((mid, y + f * 0.2, 5.2), (g1 - g0 - 1.0, 0.12, 4.0), cork)
-                for k in range(9):
-                    B.box((mid + rng.uniform(-2.4, 2.4), y + f * 0.3, 5.2 + rng.uniform(-1.4, 1.4)),
-                          (rng.uniform(0.7, 1.2), 0.04, rng.uniform(0.8, 1.3)), rng.choice(paper))
+                notes = []                      # overlapping notes at one depth z-fight: a note goes one layer
+                for k in range(9):              # (0.05) in front of every note it overlaps (same rng order as before)
+                    nx, nz = mid + rng.uniform(-2.4, 2.4), 5.2 + rng.uniform(-1.4, 1.4)
+                    nw, nh, pm = rng.uniform(0.7, 1.2), rng.uniform(0.8, 1.3), rng.choice(paper)
+                    layer = 1 + max([l for (ox, oz, ow, oh, l) in notes
+                                     if abs(nx - ox) < (nw + ow) / 2 and abs(nz - oz) < (nh + oh) / 2], default=-1)
+                    notes.append((nx, nz, nw, nh, layer))
+                    B.box((nx, y + f * (0.29 + 0.05 * layer), nz), (nw, 0.02, nh), pm)
                 posters(B, rng, g0, g1, y, 8.2, 11.4, f, pcols, every=(4, 5))
             elif kind == "fountain":
                 B.box((mid, y + f * 0.7, 3.0), (2.6, 1.4, 0.8), metal)
