@@ -3,8 +3,11 @@
     python make_video.py ideas                                       list (newest first, with possible repeats)
     python make_video.py ideas add "Title" "In this town, ... (the rule)" ["notes / loophole / hook"]
         [--first "the script's first sentence"] [--frame "what's on screen at 0 s"] [--danger "who's in danger by 15 s"]
-        [--why "one line: why it could work"]
+        [--why "one line: why it could work"] [--for "thanksgiving"]
     python make_video.py ideas edit <id> <title|rule|notes|first|frame|danger|why> "text"   change one field
+    python make_video.py ideas edit <id> for "thanksgiving"|"thanksgiving 2027"|"2027-11-25"|""   saved for a date (#80)
+    python make_video.py ideas edit <id> lead 30                     start it this many days before (default 21)
+    python make_video.py ideas dates                                  the ideas saved for a date, soonest first
     python make_video.py ideas set <id> <new|maybe|next|used|dropped> [video_name]
     python make_video.py ideas ref <id> <url> ["title / what it does"]   a look-alike found online (cross-reference)
     python make_video.py ideas card <id>                              its pitch card (gates and score out of 8)
@@ -25,6 +28,13 @@ first sentence, the first frame, who's in danger by 15 s, and why it could work.
 video ledger (my-notes/video-ledger.md) and the other ideas, dropped ones included (repeat()): the same idea, or the
 same rule in a new setting. Ideas found already made online can be saved as "dropped" with their refs, so they aren't pitched again.
 The dashboard's Ideas page shows and edits the same file.
+
+Saved for a date (#80): an idea's "for" is a date (2027-11-25: that day only) or a season (SEASONS: thanksgiving,
+christmas, new-year, halloween, valentines, back-to-school, summer), every year, or one year ("thanksgiving 2027").
+when() works out the next date and its state: "due" from LEAD_DAYS (21: the time to write, stage and render) or the
+idea's own "lead" before it, "later" before that, "past" once a one-off date has gone by. Home shows the due ones,
+the Ideas page tags and sorts them, the Studio garden puts a calendar tag on their plants. Used and dropped ideas are
+never due.
 
 Pitch requests (#42, my-notes/pitch-requests.json): the Ideas page's "Pitch me ideas" button can't call Claude, so it
 saves a request (how many, a theme, an idea to riff on) and the assistant picks it up: the SessionStart hook in
@@ -93,6 +103,117 @@ PITCH_FIELDS = (   # the pitch's own lines (#42), next to title / rule / notes; 
 )
 FIELD_KEYS = [f[0] for f in PITCH_FIELDS]
 FIELD_MAX = 400
+
+
+# ------------------------------------------------------------------ saved for a date (#80)
+def _nth_weekday(year, month, weekday, n):
+    """The n-th weekday (0 = Monday) of a month."""
+    d = datetime.date(year, month, 1)
+    return d + datetime.timedelta(days=(weekday - d.weekday()) % 7 + 7 * (n - 1))
+
+
+SEASONS = {        # key: (label, the date in a given year). US dates: the channel's biggest audience
+    "new-year": ("New Year", lambda y: datetime.date(y, 1, 1)),
+    "valentines": ("Valentine's Day", lambda y: datetime.date(y, 2, 14)),
+    "summer": ("Summer", lambda y: datetime.date(y, 6, 1)),                  # the start of the summer holidays
+    "back-to-school": ("Back to school", lambda y: datetime.date(y, 8, 15)),  # most US schools start mid-August
+    "halloween": ("Halloween", lambda y: datetime.date(y, 10, 31)),
+    "thanksgiving": ("Thanksgiving", lambda y: _nth_weekday(y, 11, 3, 4)),  # the fourth Thursday of November
+    "christmas": ("Christmas", lambda y: datetime.date(y, 12, 25)),
+}
+SEASON_ALIASES = {"newyear": "new-year", "new year": "new-year", "new years": "new-year", "new year's": "new-year",
+                  "nye": "new-year", "valentine": "valentines", "valentine's": "valentines",
+                  "valentines day": "valentines", "valentine's day": "valentines", "xmas": "christmas",
+                  "christmas day": "christmas", "back to school": "back-to-school", "school": "back-to-school",
+                  "summer holidays": "summer", "summer break": "summer", "thanksgiving day": "thanksgiving"}
+LEAD_DAYS = 21     # days before the date an idea is due: the time to write, stage and render one
+FOR_MAX_YEARS = 5  # a date or season year at most this far ahead
+
+
+def parse_for(text, today=None):
+    """A "for" value as stored: "" (none), "2027-11-25", "thanksgiving" or "thanksgiving 2027". ValueError when it's
+    none of these (names: SEASONS and SEASON_ALIASES, any case, apostrophes and spaces allowed)."""
+    s = re.sub(r"\s+", " ", (text or "").strip().lower())
+    if not s:
+        return ""
+    today = today or datetime.date.today()
+    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)
+    if m:
+        try:
+            d = datetime.date(*map(int, m.groups()))
+        except ValueError:
+            raise ValueError("%s isn't a real date" % text.strip())
+        if d.year > today.year + FOR_MAX_YEARS:
+            raise ValueError("%s is too far ahead" % text.strip())
+        return d.isoformat()
+    m = re.fullmatch(r"(.+?)(?: (\d{4}))?", s)
+    name, year = m.group(1).strip(), m.group(2)
+    key = name.replace(" ", "-") if name.replace(" ", "-") in SEASONS else SEASON_ALIASES.get(name)
+    if key is None:
+        raise ValueError('"%s" isn\'t a date (2027-11-25) or a season (%s)' % (text.strip(), ", ".join(SEASONS)))
+    if year and not today.year - 1 <= int(year) <= today.year + FOR_MAX_YEARS:
+        raise ValueError("%s is too far off" % year)
+    return key + (" " + year if year else "")
+
+
+def when(idea, today=None):
+    """When a dated idea is for -> None, or dict(raw, label, date (ISO), days (from today), lead, state): "due" (within
+    its lead time, or the day itself), "later", or "past" (a one-off date gone by). A season without a year is its next
+    date (today counts), so it comes round again every year."""
+    raw = idea.get("for")
+    if not raw:
+        return None
+    today = today or datetime.date.today()
+    try:
+        raw = parse_for(raw, today)
+    except ValueError:
+        return None
+    lead = idea.get("lead") if isinstance(idea.get("lead"), int) and 0 < idea.get("lead") <= 365 else LEAD_DAYS
+    if raw[:1].isdigit():
+        d = datetime.date.fromisoformat(raw)
+        label = "%s %d, %d" % (d.strftime("%b"), d.day, d.year)
+    else:
+        key, _, year = raw.partition(" ")
+        name, f = SEASONS[key]
+        if year:
+            d, label = f(int(year)), "%s %s" % (name, year)
+        else:
+            d = f(today.year)
+            if d < today:
+                d = f(today.year + 1)
+            label = name
+    days = (d - today).days
+    state = "past" if days < 0 else "due" if days <= lead else "later"
+    return dict(raw=raw, label=label, date=d.isoformat(), days=days, lead=lead, state=state)
+
+
+def when_text(w):
+    """'in 3 weeks (Nov 25, 2027)', 'today', '2 days ago'... for a when() result."""
+    d = datetime.date.fromisoformat(w["date"])
+    on = "" if w["raw"][:1].isdigit() else " (%s %d, %d)" % (d.strftime("%b"), d.day, d.year)   # a date's label is it
+    n = w["days"]
+    span = ("today" if n == 0 else "yesterday" if n == -1 else "%d days ago" % -n if n < 0 else "tomorrow" if n == 1
+            else "in %d days" % n if n < 14 else "in %d weeks" % round(n / 7) if n < 60 else "in %d months" % round(n / 30.4))
+    return span + on
+
+
+def due_line(idea, w):
+    """Home's line for a due idea: 'Cold TURKEY is for Thanksgiving, in 3 weeks: start it now.'"""
+    late = w["days"] < 7
+    return "%s is for %s, %s: %s" % (idea.get("title", "idea #%s" % idea.get("id")), w["label"], when_text(w),
+                                    "a quick one could still make it" if late else "start it now")
+
+
+def due(ideas, today=None):
+    """The ideas due now (when() "due", not used or dropped), soonest first: [(idea, when)]."""
+    out = []
+    for i in ideas:
+        if i.get("status") in ("used", "dropped"):
+            continue
+        w = when(i, today)
+        if w and w["state"] == "due":
+            out.append((i, w))
+    return sorted(out, key=lambda x: (x[1]["days"], x[0]["id"]))
 
 
 def ledger_rows():
@@ -210,8 +331,9 @@ def add_ref(nid, url, title=""):
 
 
 def add(title, rule="", notes="", source="assistant", request=None, **fields):
-    """A new idea; fields: the pitch lines (PITCH_FIELDS: first, frame, danger, why). request: the pitch request
-    (its number) this idea answers; it's counted towards that request."""
+    """A new idea; fields: the pitch lines (PITCH_FIELDS: first, frame, danger, why) and "for" (saved for a date,
+    parse_for). request: the pitch request (its number) this idea answers; it's counted towards that request."""
+    parse_for(fields.get("for", ""))                 # ValueError before anything is saved
     if request is not None and not any(r["id"] == request for r in load_requests()):
         raise ValueError("no pitch request #%s" % request)
     with _lock:
@@ -220,6 +342,8 @@ def add(title, rule="", notes="", source="assistant", request=None, **fields):
         idea = dict(id=nid, title=title.strip()[:200], rule=rule.strip()[:600], notes=notes.strip()[:3000],
                     status="new", source=source, created=_now())
         idea.update({k: str(v).strip()[:FIELD_MAX] for k, v in fields.items() if k in FIELD_KEYS and str(v).strip()})
+        if parse_for(fields.get("for", "")):
+            idea["for"] = parse_for(fields["for"])
         if request is not None:
             idea["request"] = request
         ideas.append(idea)
@@ -230,6 +354,12 @@ def add(title, rule="", notes="", source="assistant", request=None, **fields):
 
 
 def update(nid, **fields):
+    """Change an idea's fields; ValueError (nothing saved) when "for" or "lead" isn't valid."""
+    if "for" in fields:
+        parse_for(fields["for"])
+    if fields.get("lead") not in (None, ""):
+        if not str(fields["lead"]).strip().isdigit() or not 0 < int(fields["lead"]) <= 365:
+            raise ValueError("the lead time is 1 to 365 days")
     with _lock:
         ideas = load()
         for i in ideas:
@@ -239,6 +369,20 @@ def update(nid, **fields):
                         continue
                     if k in ("title", "rule", "notes", "status", "video"):
                         i[k] = (v or "").strip()[:3000]
+                    elif k == "for":                         # saved for a date (#80); empty removes it
+                        v = parse_for(v)
+                        if v:
+                            i["for"] = v
+                        else:
+                            i.pop("for", None)
+                    elif k == "lead":                        # days before the date it's due; empty = LEAD_DAYS
+                        if v in (None, ""):
+                            i.pop("lead", None)
+                        else:
+                            n = int(v)
+                            if not 0 < n <= 365:
+                                raise ValueError("the lead time is 1 to 365 days")
+                            i["lead"] = n
                     elif k in FIELD_KEYS:                    # a pitch line; empty removes it
                         v = (v or "").strip()[:FIELD_MAX]
                         if v:
@@ -564,13 +708,14 @@ GARDEN_STAGE = {"new": "seed", "maybe": "pot", "next": "sprout", "used": "bloom"
 COMPOST_CAP = 40                     # the heap stops growing here, so the garden still looks like a garden
 
 
-def garden(ideas, slots=GARDEN_SLOTS, cards=None):
+def garden(ideas, slots=GARDEN_SLOTS, cards=None, today=None):
     """The idea garden in the Studio (#58): one plant per idea that isn't dropped, by status (a seed for new, a seed
     in a pot for maybe, a sprout for next, a bloom for used; blooms stay for good), and one compost heap for the
     dropped ones. Each plant's bed spot comes from its id, and ideas are placed oldest first, so a new idea never moves
     an older one. Past `slots` plants, the newest are planted and the rest are counted in `more`.
     cards ({id: card()}): a new idea scored with every gate passed is a bud instead of a seed; a plant whose idea
-    is scored carries `score` (its total, or None) and `failed` (a gate failed: it stays a seed)."""
+    is scored carries `score` (its total, or None) and `failed` (a gate failed: it stays a seed). A plant whose idea
+    is saved for a date (#80) carries `when` (label, text, state; a bloom never does: it's made)."""
     live = sorted((i for i in ideas if i.get("status") in GARDEN_STAGE and isinstance(i.get("id"), int)),
                   key=lambda i: i["id"])
     shown = live[-slots:] if slots > 0 else []
@@ -584,8 +729,10 @@ def garden(ideas, slots=GARDEN_SLOTS, cards=None):
         stage = GARDEN_STAGE[i["status"]]
         if stage == "seed" and c and c["complete"] and c["passed"]:
             stage = "bud"
+        w = when(i, today) if i["status"] != "used" else None
         plants.append(dict(id=i["id"], title=i.get("title", ""), status=i["status"], stage=stage, slot=s,
-                           score=c["total"] if c and c["complete"] else None, failed=bool(c and c["failed"])))
+                           score=c["total"] if c and c["complete"] else None, failed=bool(c and c["failed"]),
+                           when=dict(label=w["label"], text=when_text(w), state=w["state"]) if w else None))
     dropped = sum(1 for i in ideas if i.get("status") == "dropped")
     return dict(slots=slots, plants=plants, more=len(live) - len(shown), compost=dropped,
                 heap=min(dropped, COMPOST_CAP))
@@ -609,7 +756,59 @@ def check_garden():
     assert min(p["id"] for p in g3["plants"]) == 30 - GARDEN_SLOTS + 1, "the newest ideas are the ones planted"
     assert g3["heap"] == COMPOST_CAP and g3["compost"] == 50
     assert garden([])["plants"] == [] and garden([], 0)["plants"] == []
+    g4 = garden([dict(id=1, status="new", **{"for": "christmas"}), dict(id=2, status="used", **{"for": "christmas"})],
+                today=datetime.date(2026, 12, 10))
+    w4 = {p["id"]: p["when"] for p in g4["plants"]}
+    assert w4[1]["state"] == "due" and w4[1]["label"] == "Christmas" and w4[2] is None, w4
     print("ideas garden: ok")
+
+
+def check_dates():
+    """python tools/ideas.py --check: the seasons' dates, the lead time and past dates (#80)."""
+    D = datetime.date
+    tg = SEASONS["thanksgiving"][1]
+    assert [tg(y) for y in (2024, 2025, 2026, 2027, 2028)] == [D(2024, 11, 28), D(2025, 11, 27), D(2026, 11, 26),
+                                                              D(2027, 11, 25), D(2028, 11, 23)]
+    for y in range(2024, 2040):
+        d = tg(y)
+        assert d.weekday() == 3 and 22 <= d.day <= 28, d
+    today = D(2026, 12, 27)
+    assert parse_for("Thanksgiving 2027", today) == "thanksgiving 2027"
+    assert parse_for("  Valentine's Day ", today) == "valentines" and parse_for("XMAS", today) == "christmas"
+    assert parse_for("back to school", today) == "back-to-school" and parse_for("New Year", today) == "new-year"
+    assert parse_for("2027-2-5", today) == "2027-02-05" and parse_for("", today) == ""
+    for bad in ("easterish", "2027-02-30", "2040-01-01", "christmas 1999"):
+        try:
+            parse_for(bad, today)
+            raise AssertionError("%s should not parse" % bad)
+        except ValueError:
+            pass
+    w = lambda f, t, **k: when(dict(id=1, **{"for": f}, **k), t)
+    # Christmas just went by: the next one is a year off, not due again
+    x = w("christmas", today)
+    assert x["date"] == "2027-12-25" and x["state"] == "later", x
+    assert w("christmas", D(2026, 12, 4))["state"] == "due" and w("christmas", D(2026, 12, 3))["state"] == "later"
+    assert w("christmas", D(2026, 12, 25))["days"] == 0 and w("christmas", D(2026, 12, 25))["state"] == "due"
+    # a lead of its own
+    assert w("christmas", D(2026, 11, 25), lead=30)["state"] == "due"
+    # one year only, and a one-off date: past once gone by, never due again
+    assert w("thanksgiving 2027", today)["state"] == "later" and w("thanksgiving 2027", D(2027, 11, 5))["state"] == "due"
+    assert w("thanksgiving 2027", D(2027, 11, 26))["state"] == "past"
+    assert w("thanksgiving 2026", today)["state"] == "past" and w("2026-11-26", today)["state"] == "past"
+    assert w("2027-01-10", today)["state"] == "due" and w("2027-01-10", today)["days"] == 14
+    assert when(dict(id=1), today) is None and when(dict(id=1, **{"for": "nonsense"}), today) is None
+    # due(): soonest first, never a used or dropped idea
+    ideas = [dict(id=1, title="A", status="new", **{"for": "2027-01-10"}),
+             dict(id=2, title="B", status="next", **{"for": "new-year"}),
+             dict(id=3, title="C", status="used", **{"for": "new-year"}),
+             dict(id=4, title="D", status="dropped", **{"for": "new-year"}),
+             dict(id=5, title="E", status="maybe", **{"for": "halloween"})]
+    assert [i["id"] for i, _ in due(ideas, today)] == [2, 1]
+    assert due_line(ideas[1], when(ideas[1], today)) == "B is for New Year, in 5 days (Jan 1, 2027): a quick one could still make it"
+    assert when_text(when(ideas[0], today)) == "in 2 weeks" and when(ideas[0], today)["label"] == "Jan 10, 2027"
+    assert when_text(when(ideas[1], D(2027, 1, 1))) == "today (Jan 1, 2027)"
+    assert when_text(when(dict(id=1, **{"for": "2026-12-20"}), today)) == "7 days ago"
+    print("ideas dates: ok")
 
 
 def check_card():
@@ -843,6 +1042,7 @@ def check_requests():
 def main(argv):
     if argv and argv[0] == "--check":
         check_garden()
+        check_dates()
         check_card()
         check_pitch()
         check_requests()
@@ -896,7 +1096,7 @@ def main(argv):
                     raise SystemExit("--request takes the request's number (ideas requests)")
                 req = int(argv[k + 1])
                 k += 2
-            elif argv[k].startswith("--") and argv[k][2:] in FIELD_KEYS and k + 1 < len(argv):
+            elif argv[k].startswith("--") and argv[k][2:] in FIELD_KEYS + ["for"] and k + 1 < len(argv):
                 fields[argv[k][2:]] = argv[k + 1]
                 k += 2
             else:
@@ -911,6 +1111,9 @@ def main(argv):
             raise SystemExit(str(e))
         i = ideas[-1]
         print("added idea #%d %s" % (i["id"], i["title"]))
+        w = when(i)
+        if w:
+            print("  for %s, %s" % (w["label"], when_text(w)))
         if req is not None:
             r = next(x for x in load_requests() if x["id"] == req)
             print("  pitch request #%d: %d of %d saved%s" % (req, len(r["ideas"]), r["count"],
@@ -962,8 +1165,21 @@ def main(argv):
             for n in r["ideas"]:
                 print("    #%d %s" % (n, names.get(n, "(deleted)")))
         return
+    if argv and argv[0] == "dates":                  # saved for a date (#80), soonest first
+        ideas, rows = load(), []
+        for i in ideas:
+            w = when(i)
+            if w:
+                rows.append((w["state"] == "past", w["days"], i, w))
+        if not rows:
+            print('no ideas saved for a date (ideas edit <id> for "thanksgiving")')
+        for _past, _d, i, w in sorted(rows, key=lambda r: (r[0], r[1])):
+            print("#%d [%s] %s: for %s, %s%s" % (i["id"], i["status"], i["title"], w["label"], when_text(w),
+                                                  "" if i["status"] in ("used", "dropped") else
+                                                  {"due": ": DUE, start it now", "past": ": gone by"}.get(w["state"], "")))
+        return
     if argv and argv[0] == "edit":
-        keys = ("title", "rule", "notes") + tuple(FIELD_KEYS)
+        keys = ("title", "rule", "notes", "for", "lead") + tuple(FIELD_KEYS)
         if len(argv) < 4 or argv[2] not in keys or not argv[1].isdigit():
             raise SystemExit('usage: make_video.py ideas edit <id> <%s> "text" ("" clears a pitch line)' % "|".join(keys))
         nid = int(argv[1])
@@ -971,8 +1187,15 @@ def main(argv):
             raise SystemExit("no idea #%d" % nid)
         if argv[2] == "title" and not argv[3].strip():
             raise SystemExit("the title can't be empty")
-        update(nid, **{argv[2]: argv[3]})
+        try:
+            ideas = update(nid, **{argv[2]: argv[3]})
+        except ValueError as e:
+            raise SystemExit(str(e))
         print("idea #%d: %s saved" % (nid, argv[2]))
+        if argv[2] in ("for", "lead"):
+            w = when(next(i for i in ideas if i["id"] == nid))
+            if w:
+                print("  for %s, %s; due %d days before" % (w["label"], when_text(w), w["lead"]))
         return
     if argv and argv[0] == "set":
         if len(argv) < 3 or argv[2] not in STATUSES:
@@ -997,6 +1220,10 @@ def main(argv):
         print("#%d [%s] %s: %s" % (i["id"], i["status"], i["title"], i.get("rule", "")))
         if i.get("score") or i.get("gates"):
             print("    card: " + card_text(i, card(i, ideas, rows)))
+        w = when(i)
+        if w:
+            print("    for: %s, %s%s" % (w["label"], when_text(w), ", DUE: start it now"
+                                       if w["state"] == "due" and i["status"] not in ("used", "dropped") else ""))
         for f, label, _ in PITCH_FIELDS:
             if i.get(f):
                 print("    %s: %s" % (label, i[f]))

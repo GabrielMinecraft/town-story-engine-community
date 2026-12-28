@@ -89,6 +89,10 @@ straight to any video.
   **Pitch me ideas** asks the assistant for a batch (3, 5 or 10, with a theme or an idea to riff on if you like):
   the next time you start the assistant in this folder it offers to write them (or tell it "pitch"), and they show up
   on the page with their pitch lines and a guessed pitch card.
+  An idea that only works at one time of year can be **saved for a date**: a season (Thanksgiving, Christmas,
+  New Year, Halloween, Valentine's Day, back to school, summer) that comes round every year, a season in one year
+  ("thanksgiving 2027") or a plain date. It gets a calendar tag (sort by "Soonest date", or show only "Saved for a
+  date"), and three weeks before the date, the time it takes to make a video, Home tells you to start it.
 - **Script lab** is where you write or paste a script and watch the script check follow as you type, before anything
   is voiced: the word budget for the length you pick, what's heard in the first 3 seconds, a timeline of the sentences
   (too long ones in amber and red, the danger deadline, the reveal window) and the scorecard. A draft stays in your

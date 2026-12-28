@@ -62,10 +62,13 @@ async function showHome(){
       <div class="h2" style="margin-top:32px">Recent videos <a href="#@videos/all">All videos ${ic("arrow",14)}</a></div>
       <div class="vgridc recent">${S.VIDS.slice(0,10).map(vcard).join("")}</div>
     </div>
-    <div>${startCard(pg)||weekCard(pg)}${numbersCard(pg)}<div class="h2">Up next <a href="#@ideas/next">All ideas ${ic("arrow",14)}</a></div>
+    <div>${startCard(pg)||weekCard(pg)}${numbersCard(pg)}${(h.dated||[]).length?`<div class="h2">Saved for a date</div>
+      ${h.dated.map(d=>`<a class="nx nxdue" href="#@ideas/all" data-hidea="${d.id}" title="Open idea #${d.id}"><b>${ic("cal",14)} ${esc(d.text)}</b></a>`).join("")}`:""}
+      <div class="h2">Up next <a href="#@ideas/next">All ideas ${ic("arrow",14)}</a></div>
       ${h.ideas.map(i=>`<a class="nx" href="#@ideas/next"><b><span class="iid">#${i.id}</span>${esc(i.title)}</b>${i.rule?`<span class="rl">${esc(i.rule)}</span>`:""}</a>`).join("")
         ||`<p class="note">No ideas marked "next". Pick some on the <a href="#@ideas/all">Ideas</a> page.</p>`}</div>
     </div></div>`;
+  box.querySelectorAll("[data-hidea]").forEach(a=>a.onclick=()=>{S.ideaJump=+a.dataset.hidea});   // opens that idea
   healthBanner();
   clearTimeout(homeT);
   if(h.videos.some(v=>v.items.some(i=>i.kind==="render"))) homeT=setTimeout(()=>{if(!location.hash.replace("#","")) showHome()},10000);
