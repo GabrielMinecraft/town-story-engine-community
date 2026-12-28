@@ -282,6 +282,13 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   Inner parts count too: fogg_room's bookshelf flickered twice (a dark "inside" panel flush with the case front, then
   the back panel's ends flush with the side boards and its top flush with the top board). Inset inner parts by a few
   hundredths, or shorten them.
+  Randomly scattered flat things count too: school_hall's (and school_hall_night's, the same builder) bulletin-board
+  notes all sat at one depth, so the ones that
+  landed on top of each other flickered. Now each note goes one 0.05 layer in front of any note it overlaps (keep the
+  rng calls in the same order so the rest of the set doesn't move). map_room had it twice over: overlapping maps at
+  one depth, and each map's ink lines at one depth (a lower map's lines showed through the map on top). Now maps
+  layer the same way (0.12 a layer) and each line sits 0.015 further out, all under the next layer's paper.
+  [demo review note, 2026-12-27]
 - **Haze at giant scale:** a 130-stud giant and a town 85 below sit 100-250 studs from the camera. The `night` haze
   (start 30) swallows them; the dawn haze made the Old Year look faint. `night_sky` starts at 45 with scale 120.
 - **fogg_house:** the hole lamp at 900 W blew the hole out to white in a medium shot from the yard; 80 reads as lamp
