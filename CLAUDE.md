@@ -91,7 +91,7 @@ That is how the reviewer learns what it misses.
 Write every commit as Conventional Commits + gitmoji: `<type>(<scope>)[!]: :<gitmoji>: <imperative summary>`
 (≤ 72 chars, no full stop), then an optional longer body when the subject isn't enough (what changed, why, what
 the user will notice), then footers
-when they apply: `BREAKING CHANGE: ...` (plus `!` after the type) and `Closes #N` / `Fixes #N` for real GitHub
+when they apply: `BREAKING CHANGE: ...` (plus `!` after the type; `:boom:` when the break is the point) and `Closes #N` / `Fixes #N` for real GitHub
 issues. Layout, pairs and rules: `.github/copilot-instructions.md` ("Commit messages"). **Only commit when the
 user says so** (finishing a task is not permission; leave the changes uncommitted and say they're ready). Reword
 commits into this style whenever they're still unpushed (check `git status -sb` right before: another session may

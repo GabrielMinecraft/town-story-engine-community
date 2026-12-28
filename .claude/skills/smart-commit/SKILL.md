@@ -89,9 +89,18 @@ Closes #<issue>
 | `chore` | `:card_file_box:` | shared notes and data files |
 | `revert` | `:rewind:` | undoing a commit |
 | any | `:fire:` | removing something |
+| any, with `!` | `:boom:` | a breaking change is the point of the commit |
 
 Removal beats the type: dropping a doc is `docs(<scope>): :fire: ...`, dropping assets is
 `chore(assets): :fire: ...`. Pick the gitmoji for *what the change does*, not for the file's folder.
+
+A breaking change **always** gets the `!` and the `BREAKING CHANGE:` footer. The gitmoji depends on what the commit
+is mostly about:
+
+- The break is the point (a command, setting or plan.json key renamed, removed or made to mean something else):
+  `:boom:`, e.g. `refactor(staging)!: :boom: rename the shot key "zoom" to "push"`.
+- A new feature or fix that breaks one small thing on the way: keep its usual gitmoji, and the `!` and the footer
+  mark the break, e.g. `feat(render)!: :sparkles: measured camera by default for new videos`.
 
 ### Scope: the area, as this repo names it
 

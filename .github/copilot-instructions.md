@@ -61,7 +61,8 @@ There is no unit-test suite. Validate changes with `python setup_check.py`, then
   `Closes #N` / `Fixes #N` / `Refs #N` for GitHub issues it resolves or touches (never invent issue numbers).
   Pairs: `feat` :sparkles:, `fix` :bug:, `docs` :memo:, `refactor` :recycle:, `perf` :zap:, `style` :lipstick:,
   `chore` :wrench: (config) / :card_file_box: (ledger, notes, data), `feat(assets)` :bento: (music, models, characters),
-  `revert` :rewind:, removals :fire:. Example: `fix(sets): :bug: stop school_front doors z-fighting with their frame`.
+  `revert` :rewind:, removals :fire:, :boom: when a breaking change is the point of the commit (a feature or fix
+  that breaks something on the way keeps its usual gitmoji; the `!` and the footer are always there). Example: `fix(sets): :bug: stop school_front doors z-fighting with their frame`.
   Reword a commit into this style only while it is unpushed; never rewrite pushed history without the user's OK.
 - Only commit when the user says so: finishing a task is not permission. Leave the changes uncommitted and say
   they're ready. Never push unless asked.
