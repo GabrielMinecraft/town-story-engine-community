@@ -51,6 +51,7 @@ const ROOM_FLOOR={
   copy: {kind:'tile',   c:['#f1f4f8','#e6ebf2'], grout:'#d3dbe5', size:6},
   grow: {kind:'turf',   c:['#9cc47a','#93bc70']},
   garden:{kind:'turf',  c:['#7fae5c','#77a654']},
+  screen:{kind:'carpet',c:['#5a2433','#622839']},                              // the Screening room's red cinema carpet
   mach: {kind:'tile',   c:['#4a525c','#454d57'], grout:'#363c45', size:8},     // a raised server-room floor
 };
 

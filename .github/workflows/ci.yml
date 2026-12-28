@@ -54,6 +54,9 @@ jobs:
       - name: Which shots Fewer cuts may merge (bounce/tools/plan_fewercuts.py --check)
         run: python bounce/tools/plan_fewercuts.py --check
 
+      - name: Compare two looks, its rules and numbers (bounce/tools/compare_looks.py --check)
+        run: python bounce/tools/compare_looks.py --check
+
       - name: Starter notes are copied in (settings.seed_notes)
         run: |
           python -c "import settings, sys; made = settings.seed_notes(); print('seeded:', made); sys.exit(0 if 'video-ledger.md' in made else 1)"

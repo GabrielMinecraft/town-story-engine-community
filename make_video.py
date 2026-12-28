@@ -56,6 +56,13 @@
                                                                 speaker + reactor pair may become one shot of both.
                                                                 --apply writes plan.json (old one -> plan.prev.json).
                                                                 bounce/tools/plan_fewercuts.py (#79)
+    python make_video.py compare <name> --beats 0-5 [--a '{}'] [--b '{"camera": "measured"}'] [--keep]
+                                                                the same beats rendered twice with two sets of
+                                                                plan.json changes, side by side with a label each and
+                                                                the voice under them, plus the camera numbers (push,
+                                                                roll, lens) -> <video>/compare/*.mp4. Works on
+                                                                throwaway copies (zz_cmp_*); the video is never
+                                                                touched. bounce/tools/compare_looks.py (#81)
     python make_video.py progress [--year 2026] [--break|--unbreak 2026-W52] [--seen] [--reroll]
                                                                 Golden Lantern: weekly streak, milestones, clean
                                                                 work, variety, records; --year = "Year in the Studio";
@@ -524,7 +531,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
                                     "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
-                                    "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "srt"])
+                                    "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "compare", "srt"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -591,6 +598,10 @@ def main():
     ap.add_argument("--two-shots", action="store_true", help="fewercuts: a speaker + reactor pair may become one shot "
                                                              "of both")
     ap.add_argument("--json", action="store_true", help="fewercuts: print the report as JSON (the dashboard)")
+    ap.add_argument("--beats", default=None, help="compare: one beat (3) or a run of them (0-5)")
+    ap.add_argument("--a", default="{}", help="compare: side A's plan.json changes as JSON ({} = as it is)")
+    ap.add_argument("--b", default='{"camera": "measured"}', help="compare: side B's plan.json changes as JSON")
+    ap.add_argument("--keep", action="store_true", help="compare: keep the two throwaway copies")
     ap.add_argument("--no-log", action="store_true", help="any command: don't write the video's work log "
                     "(worklog.jsonl, read by progress and the streak); for tests and agents. Same as TSE_NO_LOG=1")
     a = ap.parse_args()
@@ -614,6 +625,16 @@ def main():
         sys.path.insert(0, ROOT)
         import settings
         a.jobs = str(settings.load().get("render_jobs", 3))
+    if a.cmd == "compare":
+        sys.path.insert(0, os.path.join(B, "tools"))
+        import compare_looks
+        if not a.beats:
+            sys.exit("compare needs --beats: one beat (3) or a run of them (0-5)")
+        try:
+            compare_looks.run(clip_dir(a.name), a.beats, a.a, a.b, jobs=int(a.jobs), keep=a.keep)
+        except (ValueError, FileNotFoundError, RuntimeError) as e:
+            sys.exit(str(e))
+        return
     if a.cmd == "demo":
         return cmd_demo(a)
     if a.cmd == "cleanup" and a.all and not a.name:

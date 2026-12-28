@@ -116,6 +116,7 @@ async function show(name,keep,to){
   }
   pane.beats+=compareHtml(v);
   pane.beats+=toolsHtml(v);
+  pane.beats+=looksHtml(v);
   pane.beats+=vsettingsHtml(v);
   // ---- Script & voice, Pictures, Upload, Planning, Logs
   if(v.script) pane.script+=`<section id="s-script"><div class="sh"><h3>Script</h3>${t&&!t.error?`<span class="note" style="margin:0">${t.words} words &middot; ${t.seconds} s &middot; ${t.wpm} words/min</span>`:""}</div>
@@ -228,6 +229,7 @@ async function show(name,keep,to){
   document.querySelectorAll("img[data-single]").forEach(img=>img.onclick=()=>{S.gallery=[img.dataset.single];openLb(0)});
   if($("#pacebtn")) $("#pacebtn").onclick=()=>runPacing(name);
   if($("#fcbtn")) $("#fcbtn").onclick=()=>runFewerCuts(name,false);
+  wireLooks(name,v);
   document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>runTool(name,b.dataset.tool));
   document.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();
     const [tab,id]=STAGE_GO[a.dataset.go]||[], el=document.getElementById(B.beats||a.dataset.go!=="plan"?id:"s-plan");
@@ -313,6 +315,9 @@ async function show(name,keep,to){
       if(!el){tab="notes"; el=document.querySelector("#s-review .appr")}}
     else if(to==="notes"){tab="notes"; el=document.querySelector("#s-review .notes")||document.getElementById("s-review");}
     else if(to==="timing"){tab="script"; el=document.querySelector("#s-voice .guessed")||document.getElementById("s-voice");}
+    else if(/^looks/.test(to)){tab="beats";                // the Studio's Screening room (#92): looks:<id> = that comparison
+      const id=to.slice(6), box=document.querySelector("#s-looks details"); if(box) box.open=true;
+      el=(id&&[...document.querySelectorAll(".lkres")].find(x=>x.dataset.lkid===id))||document.getElementById("s-looks");}
     else {tab="notes"; el=document.getElementById("s-review");}
     if(tab) setTab(tab,false);
     if(el) requestAnimationFrame(()=>flash(el,"start"));
@@ -469,7 +474,7 @@ async function pollProgress(name){
   if(j&&j.running){
     const pct=p.active&&p.expected?Math.round(100*p.done/p.expected):0, beat=j.kind==="beat"&&p.active;
     const bdone=beat?p.per_beat[j.beat]||0:0, bexp=beat&&V&&V.beats&&V.beats.beats?V.beats.beats[j.beat].frames:0;
-    const noFrames=/^voice|^post$|^dub$|^tool_|^undo_/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
+    const noFrames=/^voice|^post$|^dub$|^tool_|^undo_|^compare$/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
     h=`<div class="prog"><b>${esc(j.label)}</b> (${j.quality?esc(j.quality)+" quality, ":""}started here ${dur(j.seconds)} ago)
       ${p.active&&!noFrames?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:noFrames?" &middot; working (no frames to count; see the last lines below)...":" &middot; getting ready..."}
       ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}
@@ -477,7 +482,8 @@ async function pollProgress(name){
       ${noFrames?"":bar(p.active&&p.phase.startsWith("joining")?100:beat&&bexp?Math.round(100*bdone/bexp):pct,j.label)}
       <details ${logOpen||noFrames?"open":""}><summary>what it's doing (last lines)</summary><pre>${esc(j.log)}</pre></details></div>`;
   } else if(j&&j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
-    h=`<div class="prog"><b>${esc(j.label)} stopped.</b> The video is as it was before; the half-drawn frames stay until the next render.
+    h=`<div class="prog"><b>${esc(j.label)} stopped.</b> ${j.kind==="compare"?"Your video is as it was; the comparison's copies were deleted."
+      :"The video is as it was before; the half-drawn frames stay until the next render."}
       <button class="sm ghost" id="rdismiss" style="margin-left:8px">OK</button></div>`;
   } else if(p.active&&!(j&&j.stopped)){
     const pct=p.expected?Math.round(100*p.done/p.expected):0;
@@ -551,6 +557,52 @@ function toolsHtml(v){
     <p class="note">One-shot tools from the community forks. Each keeps a backup of what it changes, and Undo puts it back as long as nothing has changed it since.</p>
     ${["stills","camfeel","tape","music"].map(row).join("")}
     ${v.stills?`<img class="big" data-single="${v.stills}" src="${v.stills}" alt="quick stills of every shot" style="margin-top:8px">`:""}</details></section>`;
+}
+// ---- Compare two looks (#81, bounce/tools/compare_looks.py): the same beats rendered twice with two sets of plan.json
+// changes, side by side with the voice under them, and the camera numbers. It runs in the progress box like a render,
+// on throwaway copies: the video itself is never touched.
+const lkSide=(id,C,pick)=>`<select id="${id}" class="lksel">${C.presets.map((p,k)=>`<option value="${k}" ${k===pick?"selected":""}>${esc(p.label)}</option>`).join("")}
+  <option value="custom">Something else (plan.json keys)...</option></select>
+  <input id="${id}c" class="lkcustom" hidden placeholder='{"camera": "measured", "grade": "rich"}' spellcheck="false">`;
+function looksHtml(v){
+  const C=v.compare, n=(v.beats&&v.beats.beats||[]).length; if(!C||!n) return "";
+  const fmtN=(f,x)=>x==null?"-":f.replace("%+.1f",(x>0?"+":"")+x.toFixed(1)).replace("%.2f",x.toFixed(2)).replace("%d",String(x)).replace("%%","%");
+  const row=m=>`<div class="lkres" data-lkid="${esc(m.id)}"><video controls preload="metadata" src="${m.url}"${m.still_url?` poster="${m.still_url}"`:""}></video>
+    <div><b>A</b> ${esc(m.a.label)} <span class="note" style="margin:0">vs</span> <b>B</b> ${esc(m.b.label)}
+      <div class="note" style="margin:2px 0 6px">${m.beats.length===1?"beat "+m.beats[0]:"beats "+m.beats[0]+"-"+m.beats[m.beats.length-1]} &middot; ${m.seconds} s &middot; ${esc(m.render)} &middot; made ${esc(m.made)}</div>
+      <table class="lktab"><tr><th></th><th>A</th><th>B</th></tr>${C.numbers.map(x=>`<tr><td>${esc(x.label)}</td><td>${fmtN(x.fmt,m.a.numbers[x.key])}</td><td>${fmtN(x.fmt,m.b.numbers[x.key])}</td></tr>`).join("")}</table>
+      <button class="sm ghost" data-lkdel="${esc(m.id)}" style="margin-top:6px">${ic("trash",13)} Delete</button></div></div>`;
+  return `<section id="s-looks"><details ${C.made.length?"open":""}><summary><b>Compare two looks</b> <span class="note" style="margin:0">the same beats rendered twice, side by side</span></summary>
+    <p class="note">Renders the beats you pick twice, once each way, and puts them next to each other with the voice under them,
+      plus the camera numbers, so you can judge a camera, an animation style or a grade before you change the video.
+      It works on copies: your video stays as it is. A few beats take a minute or two.</p>
+    ${C.can?`<div class="lkform">
+      <label><span>Beats</span><span class="trow" style="margin:0"><input id="lkfrom" type="number" min="0" max="${n-1}" value="0"> to <input id="lkto" type="number" min="0" max="${n-1}" value="${Math.min(2,n-1)}"></span></label>
+      <label><span>A</span>${lkSide("lka",C,0)}</label>
+      <label><span>B</span>${lkSide("lkb",C,1)}</label>
+      <span class="trow" style="margin:0"><button id="lkgo" data-rbtn>${ic("film",13)} Compare</button><span id="lkout" class="note" role="status"></span></span></div>`
+      :`<p class="note">It needs a plan, a voice and word timings first.</p>`}
+    ${C.made.map(row).join("")}</details></section>`;
+}
+function wireLooks(name,v){
+  const C=v.compare; if(!C) return;
+  ["lka","lkb"].forEach(id=>{const s=$("#"+id); if(s) s.onchange=()=>{$("#"+id+"c").hidden=s.value!=="custom"; if(s.value==="custom") $("#"+id+"c").focus()}});
+  const side=id=>{const s=$("#"+id); if(s.value!=="custom") return C.presets[+s.value].over;
+    const t=$("#"+id+"c").value.trim()||"{}"; try{const o=JSON.parse(t); if(o&&typeof o==="object"&&!Array.isArray(o)) return o}catch(e){}
+    throw new Error(`${id==="lka"?"A":"B"} isn't a JSON object, like {"camera": "measured"}`)};
+  if($("#lkgo")) $("#lkgo").onclick=()=>{
+    const out=$("#lkout"); out.textContent="";
+    let a,b; try{a=side("lka"); b=side("lkb")}catch(e){out.textContent=e.message; return}
+    if(JSON.stringify(a)===JSON.stringify(b)){out.textContent="A and B are the same: change something on one side."; return}
+    let f=+$("#lkfrom").value, t=+$("#lkto").value; if(t<f) [f,t]=[t,f];
+    if(t-f+1>C.max_beats){out.textContent=`At most ${C.max_beats} beats at a time.`; return}
+    const run=f===t?String(f):f+"-"+t;
+    startRender(name,{kind:"compare",beats:run,a,b},`Render ${f===t?"beat "+f:"beats "+run} twice and put them side by side? (A few minutes; your video stays as it is.)`)};
+  document.querySelectorAll("[data-lkdel]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Delete this comparison?")) return;
+    const r=await fetch("/api/compare/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify({action:"delete",id:b.dataset.lkdel})});
+    if(!r.ok) return alert("Could not delete: "+await r.text());
+    show(name,true)});
 }
 // A dub (bounce/tools/dub.py): its own video folder, <source>_<lang>, with one translated line per source beat.
 // On a video that can be dubbed the box starts closed; on a dub it's open with its lines to edit.

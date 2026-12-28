@@ -123,8 +123,8 @@ def video_names():
     for b in BASES:
         if os.path.isdir(b):
             for n in os.listdir(b):
-                if NAME_RE.match(n) and os.path.isdir(os.path.join(b, n)):
-                    names.add(n)
+                if NAME_RE.match(n) and os.path.isdir(os.path.join(b, n)) and not n.startswith("zz_cmp_"):
+                    names.add(n)                 # (zz_cmp_*: a comparison's throwaway copies, #81)
     return names
 
 
@@ -419,7 +419,100 @@ def detail(name, ledger):
     d["build"] = build_steps_info(name)
     d["vsettings"] = video_settings(name)
     d["dub"] = dub_info(name)
+    d["compare"] = compare_info(name)
     return d
+
+
+# ---------------------------------------------------------------- Compare two looks (#81, bounce/tools/compare_looks.py)
+COMPARE_PRESETS = [("As it is", {}), ("Measured camera", {"camera": "measured"}), ("Classic camera", {"camera": "classic"}),
+                   ("Smooth animation", {"anim_style": "smooth"}), ("Big walks", {"walk_style": "big"})]
+
+
+def _compare_mod():
+    sys.path.insert(0, os.path.join(ROOT, "bounce", "tools"))
+    import compare_looks
+    return compare_looks
+
+
+def compare_info(name):
+    """The Compare box: whether it can run (a plan, a voice, word timings), the picks for each side (the presets and
+    a grade each), how many beats, and the comparisons made so far, newest first."""
+    d = video_dir(name)
+    can = bool(d) and all(os.path.exists(os.path.join(d, f)) for f in ("plan.json", "timings.json",
+                                                                       os.path.join("audio", "vo.wav")))
+    presets = [dict(label=l, over=o) for l, o in COMPARE_PRESETS]
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "bounce", "tools"))
+        import grade
+        presets += [dict(label="Grade: " + g, over={"grade": g}) for g in list(grade.PRESETS) + ["none"]]
+    except Exception:                                # noqa: BLE001  (the box still works without the grades)
+        pass
+    made = []
+    for j in sorted(glob.glob(os.path.join(d, "compare", "*.json")) if d else [], key=os.path.getmtime, reverse=True):
+        try:
+            r = json.load(open(j, encoding="utf8"))
+        except (OSError, ValueError):
+            continue
+        mp4, still = os.path.join(d, "compare", r.get("mp4", "")), os.path.join(d, "compare", r.get("still", ""))
+        if not os.path.isfile(mp4):
+            continue
+        made.append(dict(r, id=os.path.splitext(os.path.basename(j))[0], url=url_for(mp4),
+                         still_url=url_for(still) if os.path.isfile(still) else None))
+    cm = _compare_mod()
+    return dict(can=can, presets=presets, made=made, max_beats=cm.MAX_BEATS,
+                numbers=[dict(key=k, label=lbl, fmt=f) for k, lbl, f in cm.NUMBERS])
+
+
+def screening(limit=6):
+    """The Studio's Screening room (#92): the comparisons of every video, newest first (the first one plays on the two
+    screens), the comparison being rendered now, and with none made, the newest video's poster for the screens."""
+    made = []
+    for name in video_names():
+        d = video_dir(name)
+        for j in glob.glob(os.path.join(d, "compare", "*.json")) if d else []:
+            try:
+                r = json.load(open(j, encoding="utf8"))
+            except (OSError, ValueError):
+                continue
+            still = os.path.join(d, "compare", r.get("still", ""))
+            if not os.path.isfile(os.path.join(d, "compare", r.get("mp4", ""))):
+                continue
+            cid = os.path.splitext(os.path.basename(j))[0]
+            made.append(dict(name=name, id=cid, beats=r.get("beats") or [], seconds=r.get("seconds"),
+                             made=r.get("made"), res=r.get("res"), at=int(os.path.getmtime(j)),
+                             a=(r.get("a") or {}).get("label", "A"), b=(r.get("b") or {}).get("label", "B"),
+                             url=url_for(os.path.join(d, "compare", r["mp4"])),
+                             still_url=url_for(still) if os.path.isfile(still) else None))
+    made.sort(key=lambda m: m["at"], reverse=True)
+    job = _render["job"]
+    running = dict(name=job["name"], label=job["label"]) if job and job["kind"] == "compare" and "ended" not in job \
+        else None
+    poster = None
+    if not made:                                      # the latest preview's poster (else the newest video's)
+        def out_m(n):
+            p = os.path.join(video_dir(n) or "", "out.mp4")
+            return os.path.getmtime(p) if os.path.isfile(p) else 0
+        names = sorted(video_names(), key=lambda n: (out_m(n), last_changed(n) or 0), reverse=True)
+        for n in names:
+            poster = poster_url(n)
+            if poster:
+                poster = dict(name=n, url=poster)
+                break
+    return dict(made=made[:limit], total=len(made), running=running, poster=poster)
+
+
+def delete_compare(name, cid):
+    """Delete one comparison (its .mp4, .json and .png)."""
+    d = video_dir(name)
+    if not d or not re.match(r"^[A-Za-z0-9_\-]+$", str(cid or "")):
+        raise ValueError("no such comparison")
+    files = [os.path.join(d, "compare", cid + ext) for ext in (".json", ".mp4", ".png")]
+    if not os.path.isfile(files[0]):
+        raise ValueError("no such comparison")
+    for f in files:
+        if os.path.isfile(f):
+            os.remove(f)
+    return compare_info(name)
 
 
 def pacing_info(name):
@@ -2278,6 +2371,10 @@ def _run_render(job, steps):
         rc = -1
     log.close()
     job["rc"] = rc
+    if job["kind"] == "compare":                     # a stopped comparison never got to delete its copies (#81)
+        for p in glob.glob(os.path.join(BASES[0], "zz_cmp_%s_*" % job["name"])) + glob.glob(
+                os.path.join(video_dir(job["name"]) or "", "compare", "*.frames")):
+            shutil.rmtree(p, ignore_errors=True)
     if job["kind"] in FINAL_KINDS and not job.get("stopped"):
         _final_verify(job)
     job["ended"] = time.time()
@@ -2530,7 +2627,7 @@ def _final_verify(job):
         job["rc"] = 0                            # the video was made; the Verify box shows what's wrong with it
 
 
-def start_render(name, kind, beat=None, words=None, target=None):
+def start_render(name, kind, beat=None, words=None, target=None, compare=None):
     """kind "beat" = re-render one beat at the size its neighbours were drawn at, then re-join, re-caption and re-mix
     (story_render.py --segs); every other kind is a BUILD_STEPS entry run through make_video.py, like the command
     line. voice_fit takes `words` (only those sentences); voice_redo takes `target` seconds."""
@@ -2542,7 +2639,26 @@ def start_render(name, kind, beat=None, words=None, target=None):
         p = progress(name)
         if p.get("active") and not p.get("stalled"):
             return dict(error="This video is already rendering (started outside the dashboard).")
-        if kind in ONE_SHOT or kind in ONE_SHOT_UNDO:
+        if kind == "compare":                        # Compare two looks (#81): throwaway copies, the video untouched
+            cm, c = _compare_mod(), compare or {}
+            if not compare_info(name)["can"]:
+                return dict(error="this video needs a plan, a voice and word timings before it can be compared")
+            try:
+                import plan_story
+                beats = cm.parse_beats(c.get("beats"), len(plan_story.load_clip(d).SEGMENTS))
+                over_a, over_b = cm.parse_side(json.dumps(c.get("a") or {})), cm.parse_side(json.dumps(c.get("b") or {}))
+            except (ValueError, TypeError) as e:
+                return dict(error=str(e))
+            if over_a == over_b:
+                return dict(error="A and B are the same: change something on one side")
+            run = "%d" % beats[0] if len(beats) == 1 else "%d-%d" % (beats[0], beats[-1])
+            jobs = str(ST.load().get("render_jobs", 3))
+            steps = [[sys.executable, "-u", os.path.join(ROOT, "make_video.py"), "compare", name, "--beats", run,
+                      "--a", json.dumps(over_a), "--b", json.dumps(over_b), "--jobs", jobs]]
+            label = "Compare %s: %s vs %s" % ("beat " + run if len(beats) == 1 else "beats " + run, cm.label(over_a),
+                                              cm.label(over_b))
+            logname, quality = "compare", None
+        elif kind in ONE_SHOT or kind in ONE_SHOT_UNDO:
             tool = ONE_SHOT.get(kind) or ONE_SHOT_UNDO[kind]
             if os.path.dirname(d or "") != OS.CLIPS:
                 return dict(error="the tools work on videos in bounce/clips/")
@@ -2634,7 +2750,7 @@ def stop_render():
         if job.get("proc"):
             _kill_tree(job["proc"])
         d = video_dir(job["name"])
-        if d:
+        if d and job["kind"] != "compare":           # a comparison draws no frames in the video itself
             with open(os.path.join(d, STOP_MARK), "w", encoding="utf8") as f:
                 f.write("A render was stopped from the dashboard at %s; frames older than this file are leftovers.\n"
                         % time.strftime("%Y-%m-%d %H:%M:%S"))
@@ -3260,6 +3376,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(history())
         if path == "/api/machine":                      # the Studio's Machine room: disk, folder sizes, setup
             return self._json(machine())
+        if path == "/api/screening":                    # the Studio's Screening room: every video's comparisons (#92)
+            return self._json(screening())
         if path == "/api/bin":                          # History's bin: deleted videos, to restore or empty
             return self._json(dict(items=VA.bin_list(ROOT)))
         if path == "/api/newname":                      # the New video form: is this name free? (+ an idea's slug)
@@ -3533,6 +3651,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(save_dub(m.group(1), body))
             except (ValueError, OSError) as e:
                 return self._json(dict(error=str(e)))
+        m = re.match(r"^/api/compare/([A-Za-z0-9_\-]+)$", path)
+        if m:                                            # delete a comparison (#81); making one goes through /api/render
+            if m.group(1) not in video_names() or not video_dir(m.group(1)):
+                return self._send(404, "no such video")
+            body = self._body()
+            if body is None:
+                return
+            if body.get("action") != "delete":
+                return self._send(400, "bad request")
+            try:
+                return self._json(delete_compare(m.group(1), body.get("id")))
+            except ValueError as e:
+                return self._send(400, str(e))
         m = re.match(r"^/api/render/([A-Za-z0-9_\-]+)$", path)
         if m:
             if m.group(1) not in video_names() or not video_dir(m.group(1)):
@@ -3541,6 +3672,8 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             kind = body.get("kind")
+            if kind == "compare":                        # Compare two looks (#81): checks what it needs itself
+                return self._json(start_render(m.group(1), "compare", compare=body))
             tool = kind in ONE_SHOT or kind in ONE_SHOT_UNDO      # these check what they need themselves
             if kind != "beat" and kind not in BUILD_STEPS and not tool:
                 return self._send(400, "bad request")
