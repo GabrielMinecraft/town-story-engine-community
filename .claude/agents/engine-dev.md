@@ -28,7 +28,8 @@ You make one focused change to the Town Story Engine's code, test it, and keep t
 
 There is no unit-test suite. Run `python setup_check.py`, then `python make_video.py demo` (it copies
 `examples/demo` into `bounce/clips/demo`, voices it, checks it and makes a quick render), or `check` and `preview`
-on a video the change affects. If you changed
+on a video the change affects, always with `--no-log` (a test must not land in the user's work log and streak; a
+`zz_<name>` clip is never logged). If you changed
 `check` or `picture_words.json`, also run `python make_video.py checkall`. Look at the preview's sheets. Don't run
 `final` unless the task says to.
 
