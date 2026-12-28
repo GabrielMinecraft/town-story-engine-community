@@ -2314,15 +2314,25 @@ VOICE_PREV = "voice_prev"        # <video>/voice_prev/: the voice files from bef
 
 # ---------------------------------------------------------------- dubs (#33): bounce/tools/dub.py from the page
 # A dub is its own video folder, <source>_<lang>, holding beats_<lang>.json (one translated line per source beat and
-# the signs' new words). `make_video.py dub` makes its voice with the voice in Settings (it has to speak the
-# language), lines the words up with faster-whisper and stretches the source's staging onto them; then it's
-# previewed and finished like any video.
+# the signs' new words, and the voice picked in the Dub box). `make_video.py dub` makes its voice with that voice
+# (settings.json is not changed), lines the words up with faster-whisper and stretches the source's staging onto
+# them; then it's previewed and finished like any video. Set up once with  python setup_check.py --dub.
 DUB_LANG = re.compile(r"^[a-z]{2,3}$")
+DUB_VOICE = re.compile(r"^[A-Za-z0-9_\-]{2,80}$")
+DUB_SETUP = "dubbing isn't set up yet (faster-whisper lines up the words): run  python setup_check.py --dub"
 
 
 def _whisper_ready():
     import importlib.util
     return importlib.util.find_spec("faster_whisper") is not None
+
+
+def _dub_voices(mv, cfg):
+    """What the Dub box needs to pick and check a voice: a suggested (provider, voice) per language, the Kokoro
+    voices' language letters and the languages Kokoro can read (audio_tools/make_voice.py)."""
+    langs = sorted(set(mv.DUB_VOICES["edge"]) | set(mv.DUB_VOICES["kokoro"]))
+    return dict(suggest={l: list(mv.suggest_voice(l, cfg)) for l in langs}, kokoro_prefix=mv.KOKORO_PREFIX,
+                kokoro_langs=sorted(mv.KOKORO_LANG))
 
 
 def _dub_file(name):
@@ -2359,12 +2369,17 @@ def dub_info(name):
     that can be dubbed: its lines and signs, and the dubs it already has. None for neither."""
     voice = ST.load().get("voice") or {}
     prov = voice.get("provider") or "edge"
-    common = dict(ready=_whisper_ready(), provider=prov, voice=str(voice.get(prov + "_voice") or ""))
+    mv = _make_voice()
+    common = dict(ready=_whisper_ready(), provider=prov,
+                  voice=str(voice.get(prov + "_voice") or mv.DEFAULT_VOICE.get(prov, "")).split(" ")[0],
+                  voices=_dub_voices(mv, voice))
     path, cfg = _dub_file(name)
     if path:
         cfg = cfg or {}
         src = str(cfg.get("source") or "")
+        dv = cfg.get("voice") if isinstance(cfg.get("voice"), dict) else {}
         return dict(common, is_dub=True, source=src, lang=str(cfg.get("lang") or ""), lines=cfg.get("beats") or [],
+                    dub_voice=dict(provider=str(dv.get("provider") or ""), voice=str(dv.get("voice") or "")),
                     signs=cfg.get("signs") or {}, src=_source_lines(src) if src in video_names() else None,
                     made=bool(find(name, "timings.json") and find(name, "story.py")))
     src = _source_lines(name)
@@ -2380,8 +2395,10 @@ def dub_info(name):
 
 
 def save_dub(src, body):
-    """Write <src>_<lang>/beats_<lang>.json from the page's form, then start `make_video.py dub` on it. Changed
-    lines need a new voice: the old one is copied to voice_prev/ and set aside, so dub makes a fresh one."""
+    """Write <src>_<lang>/beats_<lang>.json from the page's form, then start `make_video.py dub` on it. "voice" is
+    the voice id that reads it (saved in the file as {"provider", "voice"}; none sent: the one it was made with, or
+    make_voice.suggest_voice() for the language). Changed lines or a new voice need a new take: the old one is
+    copied to voice_prev/ and set aside, so dub makes a fresh one."""
     info = _source_lines(src)
     if not info or _dub_file(src)[0]:
         raise ValueError("this video can't be dubbed (it needs a plan and word timings, and can't be a dub itself)")
@@ -2397,7 +2414,18 @@ def save_dub(src, body):
     signs = body.get("signs") if isinstance(body.get("signs"), dict) else {}
     signs = {k: str(v).strip()[:80] for k, v in signs.items() if k in info["signs"] and str(v).strip()}
     if not _whisper_ready():
-        raise ValueError("dubbing needs faster-whisper to line up the words: pip install faster-whisper")
+        raise ValueError(DUB_SETUP)
+    mv = _make_voice()
+    want = re.sub(r"\s+\([^()]*\)$", "", str(body.get("voice") or "").strip())   # "id (what it is)" -> "id"
+    if want and not DUB_VOICE.match(want):
+        raise ValueError("the voice is a voice id, like es-MX-JorgeNeural (letters, digits, - and _)")
+    prov = str(body.get("provider") or "").strip() or (mv.guess_provider(want) if want else "")
+    if prov and prov not in mv.PROVIDERS:
+        raise ValueError("the provider is one of: " + ", ".join(mv.PROVIDERS))
+    voice = dict(provider=prov, voice=want) if want else None
+    if voice and prov == "kokoro" and not mv.kokoro_lang(lang):
+        raise ValueError("the Kokoro voice can't speak '%s': pick an edge voice (like %s)"
+                         % (lang, mv.DUB_VOICES["edge"].get(lang, "one from python -m edge_tts --list-voices")))
     dst = "%s_%s" % (src, lang)
     if not NAME_RE.match(dst):
         raise ValueError("can't make a video folder called %s" % dst)
@@ -2406,17 +2434,23 @@ def save_dub(src, body):
         _p, old = _dub_file(dst)
         if not old or old.get("source") != src:
             raise ValueError("%s already exists and isn't a dub of %s" % (dst, src))
-        if old.get("beats") != lines and glob.glob(os.path.join(d, "audio", "vo_raw.*")):
-            _keep_voice(d)                       # new words: dub makes a new voice only when there's none
+        old_voice = old.get("voice") if isinstance(old.get("voice"), dict) else None
+        voice = voice or old_voice               # no voice sent: keep the one it was made with
+        if (old.get("beats") != lines or (voice and voice != old_voice)) and \
+                glob.glob(os.path.join(d, "audio", "vo_raw.*")):
+            _keep_voice(d)                       # new words or voice: dub makes a new voice only when there's none
             for f in glob.glob(os.path.join(d, "audio", "vo_raw.*")):
                 os.remove(f)
+    if not voice and not glob.glob(os.path.join(d, "audio", "vo_raw.*")):   # a voice to make, none picked: one
+        voice = dict(zip(("provider", "voice"), mv.suggest_voice(lang, ST.load().get("voice") or {})))  # for the lang
     os.makedirs(d, exist_ok=True)
     for f in glob.glob(os.path.join(d, "beats_*.json")):
         if os.path.basename(f) != "beats_%s.json" % lang:
             os.remove(f)
     p = os.path.join(d, "beats_%s.json" % lang)
     with open(p + ".tmp", "w", encoding="utf8") as f:
-        json.dump(dict(source=src, lang=lang, signs=signs, beats=lines), f, ensure_ascii=False, indent=1)
+        json.dump(dict(source=src, lang=lang, signs=signs, beats=lines, **({"voice": voice} if voice else {})), f,
+                  ensure_ascii=False, indent=1)
     os.replace(p + ".tmp", p)
     r = start_render(dst, "dub")
     r["dub"] = dst
@@ -2518,7 +2552,7 @@ def start_render(name, kind, beat=None, words=None, target=None):
                 if not _dub_file(name)[1]:
                     return dict(error="this video isn't a dub (no readable beats_<lang>.json)")
                 if not _whisper_ready():
-                    return dict(error="dubbing needs faster-whisper to line up the words: pip install faster-whisper")
+                    return dict(error=DUB_SETUP)
             elif kind not in VOICE_KINDS and not info["render"]:
                 return dict(error="this video needs a plan, a voice and word timings before it can render")
             if kind == "post" and not info["post"]:
@@ -3456,7 +3490,7 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as e:
                 return self._json(dict(error=str(e)))
         m = re.match(r"^/api/dub/([A-Za-z0-9_\-]+)$", path)
-        if m:                                        # {lang, beats: [...], signs: {...}}: save the dub, then make it
+        if m:                                        # {lang, beats, signs, voice}: save the dub, then make it
             if m.group(1) not in video_names():
                 return self._send(404, "no such video")
             body = self._body(262144)

@@ -3,6 +3,8 @@
     python setup_check.py           look only, change nothing
     python setup_check.py --fix     also install what is missing (Python packages, FFmpeg, Blender)
     python setup_check.py --kokoro  also set up the free offline voice (Kokoro, ~340 MB download)
+    python setup_check.py --dub     also set up dubbing into other languages (faster-whisper + its "small" model,
+                                    a few hundred MB, downloaded once)
 
 Every line says OK, or what is wrong and exactly what to do about it.
 """
@@ -41,8 +43,10 @@ def bad(msg, fix):
     problems.append(msg)
 
 
-def note(msg):
+def note(msg, fix=None):
     print("  [OPTIONAL]  " + msg)
+    if fix:
+        print("              -> " + fix)
 
 
 def run(cmd, **kw):
@@ -174,6 +178,53 @@ def check_voice(kokoro):
                 "Use the free Microsoft voice instead (the default), or install Python 3.12.")
 
 
+WHISPER_MODEL = "small"          # the model bounce/tools/dub.py lines the dub's words up with
+
+
+def _whisper_model_ready():
+    try:
+        from faster_whisper import download_model
+        download_model(WHISPER_MODEL, local_files_only=True)   # only looks in the cache: no download
+        return True
+    except Exception:  # noqa: BLE001  (not downloaded yet, or faster-whisper missing)
+        return False
+
+
+def check_dub(dub):
+    """Dubbing (make_video.py dub, the dashboard's Dub box) needs faster-whisper and its "small" model. Optional, so
+    not in requirements.txt: --dub installs it and downloads the model once, so the first dub doesn't stall."""
+    if dub:
+        if not _importable("faster_whisper"):
+            run([sys.executable, "-m", "pip", "install", "faster-whisper"])
+            importlib.invalidate_caches()
+        if not _importable("faster_whisper"):
+            return bad("Dubbing (faster-whisper) would not install on this Python",
+                       "Try:  python -m pip install faster-whisper   and read the error it shows.")
+        if not _whisper_model_ready():
+            print("  downloading the whisper '%s' model for dubbing (a few hundred MB, one time only)..." % WHISPER_MODEL)
+            print("  (a Hugging Face warning about \"HF_TOKEN\" or unauthenticated requests is harmless: the model is "
+                  "public and no account is needed)")
+            try:
+                from huggingface_hub.utils import logging as hf_logging
+                hf_logging.set_verbosity_error()
+            except Exception:  # noqa: BLE001
+                pass
+            try:
+                from faster_whisper import download_model
+                download_model(WHISPER_MODEL)
+            except Exception as e:  # noqa: BLE001
+                return bad("Dubbing: the whisper model would not download (%s)" % e,
+                           "Check your internet, then run  python setup_check.py --dub  again.")
+    if _importable("faster_whisper") and _whisper_model_ready():
+        ok("dubbing: ready")
+    elif _importable("faster_whisper"):
+        note("dubbing: faster-whisper is installed; its model downloads on the first dub",
+             "Run:  python setup_check.py --dub   (downloads it now, a few hundred MB)")
+    else:
+        note("dubbing: not set up (only needed to dub a video into another language)",
+             "Run:  python setup_check.py --dub")
+
+
 def check_extras():
     import settings
     if settings.key("ROBLOX_API_KEY"):
@@ -202,6 +253,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fix", action="store_true")
     ap.add_argument("--kokoro", action="store_true")
+    ap.add_argument("--dub", action="store_true", help="also set up dubbing (faster-whisper + its model)")
     a = ap.parse_args()
     print("\nChecking your computer for the Town Story Engine...\n")
     make_personal_files()
@@ -211,6 +263,7 @@ def main():
     check_blender(a.fix)
     if not any("package" in p for p in problems):
         check_voice(a.kokoro)
+        check_dub(a.dub)
     check_extras()
     print()
     if problems:

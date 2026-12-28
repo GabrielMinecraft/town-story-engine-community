@@ -522,16 +522,23 @@ function dubHtml(v){
   const D=v.dub; if(!D||!D.src) return D&&D.is_dub?`<section id="s-dub"><h3>Dub</h3><p class="note">A ${esc(D.lang)} dub of
     <b>${esc(D.source)}</b>, but that video's plan or word timings aren't on disk any more, so it can't be made again here.</p></section>`:"";
   const lines=D.is_dub?D.lines:[], signs=D.is_dub?D.signs:{};
-  const voice=`${esc(D.provider)}${D.voice?` (<code>${esc(D.voice)}</code>)`:""}`;
+  // a dub made before the picker (no voice saved): leave it empty, so its voice is kept unless one is typed
+  const keepOld=D.is_dub&&D.made&&!(D.dub_voice&&D.dub_voice.voice);
+  const dv=D.is_dub&&D.dub_voice&&D.dub_voice.voice?D.dub_voice.voice:keepOld?"":dubSuggest(D,D.is_dub?D.lang:"")[1];
   const body=`<p class="note">A copy of <b>${esc(D.source)}</b> in another language, staged the same way: one translated line per beat,
-      and the words on its signs. It makes the narration with the voice in Settings &gt; Voice, now ${voice}: pick one that
-      speaks the language first. Then it lines the words up and the new video is previewed and finished like any other.</p>
-    ${D.ready?"":`<p class="note" style="color:var(--warn)">${ic("alert",13)} Dubbing needs <b>faster-whisper</b> to line up the words, and it isn't
-      installed: <code>pip install faster-whisper</code>, then restart the dashboard.</p>`}
+      and the words on its signs. It makes the narration with the voice below (Settings &gt; Voice stays as it is), then lines
+      the words up, and the new video is previewed and finished like any other.</p>
+    ${D.ready?"":`<p class="note" style="color:var(--warn)">${ic("alert",13)} Dubbing isn't set up yet: it needs <b>faster-whisper</b> to line up the words.
+      Run <code>python setup_check.py --dub</code> once (a few hundred MB), then restart the dashboard.</p>`}
     ${!D.is_dub&&D.dubs.length?`<p class="note">Dubs so far: ${D.dubs.map(x=>`<a href="#${esc(x.name)}">${esc(x.lang)} (${esc(x.name)})</a>`).join(", ")}.
       To change one, open it.</p>`:""}
     <p class="vrow"><label for="dublang">Language</label> <input id="dublang" value="${esc(D.is_dub?D.lang:"")}" placeholder="es" maxlength="3" style="width:4.5em"
       ${D.is_dub?"readonly":""} aria-describedby="dublangh"> <small id="dublangh" class="note" style="margin:0">a 2-3 letter code: es, fr, pt, de...${D.is_dub?"":` The new video is called <b>${esc(D.source)}_&lt;code&gt;</b>.`}</small></p>
+    <p class="vrow"><label for="dubvoice">Voice</label> <input id="dubvoice" value="${esc(dv)}" placeholder="${keepOld?"(keep the voice it has)":"es-MX-JorgeNeural"}" maxlength="80" spellcheck="false"
+      style="flex:1;min-width:12em;max-width:22em" aria-describedby="dubvoiceh"> <small id="dubvoiceh" class="note" style="margin:0">a voice id that speaks the
+      language: edge (free, online) like <code>es-MX-JorgeNeural</code>, Kokoro (offline) like <code>em_alex</code>, or an ElevenLabs id.
+      Settings voice: ${esc(D.provider)}${D.voice?` <code>${esc(D.voice)}</code>`:""}.</small></p>
+    <p class="note" id="dubvwarn" role="status" style="color:var(--warn)"></p>
     <ol class="dublines">${D.src.beats.map((t,i)=>`<li><label for="dub${i}"><small>${esc(t)}</small></label>
       <textarea id="dub${i}" rows="1" data-dubline>${esc(lines[i]||"")}</textarea></li>`).join("")}</ol>
     ${D.src.signs.length?`<div class="subh">Signs</div><div class="dubsigns">${D.src.signs.map((s,i)=>`<label>${esc(s)}
@@ -541,20 +548,50 @@ function dubHtml(v){
   return D.is_dub?`<section id="s-dub"><h3>Dub: ${esc(D.lang)}</h3>${body}</section>`
     :`<section id="s-dub"><details><summary><b>Dub into another language</b></summary>${body}</details></section>`;
 }
+// The dub's voice (audio_tools/make_voice.py guess_provider / voice_lang, the same rules): whose it is and the
+// language it speaks ("*" = many, null = can't tell).
+function dubVoiceInfo(D,id){
+  id=(id||"").trim().split(" ")[0];
+  if(/^[a-z]{2,3}-[A-Za-z]{2,4}(-[A-Za-z]+)*-\w+Neural$/.test(id)) return {provider:"edge",lang:/Multilingual/.test(id)?"*":id.split("-")[0].toLowerCase()};
+  if(/^[a-z][a-z]_[a-z]+$/.test(id)) return {provider:"kokoro",lang:(D.voices&&D.voices.kokoro_prefix[id[0]])||null};
+  if(id) return {provider:"elevenlabs",lang:"*"};
+  return {provider:D.provider,lang:D.voice?dubVoiceInfo(D,D.voice).lang:null};
+}
+function dubSuggest(D,lang){
+  const s=D.voices&&D.voices.suggest[lang];
+  return s||[D.provider,D.voice];
+}
+function dubVoiceWarn(D){
+  const w=$("#dubvwarn"), vi=$("#dubvoice"); if(!w||!vi) return "";
+  const lang=$("#dublang").value.trim().toLowerCase(), id=vi.value.trim()||D.voice, x=dubVoiceInfo(D,vi.value);
+  let t="";
+  if(!vi.value.trim()&&D.is_dub&&D.made){w.innerHTML=""; return ""}       // keeps the voice it was made with
+  if(lang&&x.provider==="kokoro"&&D.voices&&!D.voices.kokoro_langs.includes(lang)) t=`Kokoro can't speak "${lang}": pick an edge voice${dubSuggest(D,lang)[0]==="edge"?` like ${dubSuggest(D,lang)[1]}`:""}.`;
+  else if(lang&&x.lang&&x.lang!=="*"&&x.lang!==lang) t=`${id} speaks "${x.lang}", but this dub is "${lang}": it would read the translation with the wrong accent.${dubSuggest(D,lang)[1]!==id?` Try ${dubSuggest(D,lang)[1]}.`:""}`;
+  w.innerHTML=t?`${ic("alert",13)} ${esc(t)}`:"";
+  return t;
+}
 function wireDub(v){
   const D=v.dub, b=$("#dubgo"); if(!D||!b) return;
+  const vi=$("#dubvoice"), li=$("#dublang");
+  let picked=D.is_dub&&D.dub_voice&&!!D.dub_voice.voice;    // typed by hand: the language box doesn't change it
+  if(vi){vi.oninput=()=>{picked=true; dubVoiceWarn(D)};
+    li.addEventListener("input",()=>{const l=li.value.trim().toLowerCase(); if(!picked) vi.value=dubSuggest(D,l)[1]||""; dubVoiceWarn(D)});
+    dubVoiceWarn(D)}
   b.onclick=async()=>{
     const msg=$("#dubmsg"), lang=$("#dublang").value.trim().toLowerCase();
+    const voice=vi?vi.value.trim():"", vx=dubVoiceInfo(D,voice), vname=voice||D.voice, warn=dubVoiceWarn(D);
     const beats=[...document.querySelectorAll("[data-dubline]")].map(t=>t.value.trim()), signs={};
     document.querySelectorAll("[data-dubsign]").forEach(i=>{if(i.value.trim()) signs[i.dataset.dubsign]=i.value.trim()});
     const empty=beats.findIndex(x=>!x);
     if(!/^[a-z]{2,3}$/.test(lang)){msg.innerHTML=`<b style="color:var(--bad)">The language is a 2-3 letter code, like es.</b>`; return}
     if(empty>=0){msg.innerHTML=`<b style="color:var(--bad)">Beat ${empty} has no translated line yet.</b>`; $("#dub"+empty).focus(); return}
     const dst=`${D.source}_${lang}`;
-    if(!confirm(`Make the ${lang} dub "${dst}"?\n\nIt makes a new voice with ${D.provider}${D.voice?" ("+D.voice+")":""} from Settings > Voice: it has to speak this language. Then it lines the words up and copies the staging from ${D.source}. A few minutes; no pictures are drawn yet.${D.is_dub&&D.made?"\n\nChanged lines get a new voice; the old one is copied to voice_prev/ first.":""}\n\nThe assistant can't hear audio: listen to it yourself.`)) return;
+    if(voice&&!/^[A-Za-z0-9_\-]{2,80}$/.test(voice)){msg.innerHTML=`<b style="color:var(--bad)">The voice is a voice id, like es-MX-JorgeNeural.</b>`; vi.focus(); return}
+    if(!confirm(`Make the ${lang} dub "${dst}"?\n\n${!voice&&D.is_dub&&D.made?"It keeps its voice unless the lines changed (then: "+dubSuggest(D,lang).join(" ")+").":`It makes a new voice with ${vx.provider} (${vname})${voice?"":" from Settings > Voice"}${D.is_dub&&D.made?" if the lines or the voice changed":""}.`}${warn?"\n\nCareful: "+warn:""}${vx.provider==="edge"?"\n\nAn edge voice sends the translated script to Microsoft to read it.":""}\n\nThen it lines the words up and copies the staging from ${D.source}. A few minutes; no pictures are drawn yet.${D.is_dub&&D.made?"\n\nChanged lines or a new voice get a new voice; the old one is copied to voice_prev/ first.":""}\n\nThe assistant can't hear audio: listen to it yourself.`)) return;
     b.disabled=true; msg.textContent="Starting...";
     let r; try{r=await (await fetch("/api/dub/"+encodeURIComponent(D.source),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
-      body:JSON.stringify({lang,beats,signs})})).json()}catch(e){r={error:String(e)}}
+      body:JSON.stringify({lang,beats,signs,voice})})).json()}catch(e){r={error:String(e)}}
     if(r.error){b.disabled=false; msg.innerHTML=`<b style="color:var(--bad)">${esc(r.error)}</b>`; return}
     if(r.dub&&r.dub!==v.name) location.hash="#"+r.dub;        // its progress shows on the dub's own page
     else{wasActive=true; $("#main").scrollTo({top:0,behavior:smooth()}); pollProgress(v.name)}

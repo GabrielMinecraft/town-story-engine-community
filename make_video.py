@@ -76,10 +76,13 @@
                                                                 read the story (also written after final; tools/srt.py)
     python make_video.py demo [--final]                         make the built-in test video (checks everything works)
     python make_video.py post <name>                            redo grade / captions / sound mix only
-    python make_video.py dub <name>_es                          translated copy of a finished clip: needs
+    python make_video.py dub <name>_es [--voice <id>]           translated copy of a finished clip: needs
                                                                 beats_es.json (one line per source beat); voice from
-                                                                audio/vo_raw.* or the voice in settings.json; reuses the
-                                                                source staging + music; then check + final as usual
+                                                                audio/vo_raw.*, else made with --voice (e.g.
+                                                                es-MX-JorgeNeural; settings.json is not changed) or the
+                                                                voice in settings.json; needs  python setup_check.py
+                                                                --dub  once; reuses the source staging + music; then
+                                                                check + final as usual
 
     Any command + --no-log                                      writes nothing to the video's work log (worklog.jsonl,
                                                                 which progress and the streak read): for tests and
@@ -146,10 +149,10 @@ def cmd_new(a):
           "   (or put your own recording at audio/vo_raw.mp3 first)")
 
 
-def make_voice(d):
+def make_voice(d, provider=None, voice=None, lang=None):
     sys.path.insert(0, os.path.join(ROOT, "audio_tools"))
     import make_voice as MV
-    MV.make(d)
+    MV.make(d, provider, voice, lang=lang)
     return True
 
 
@@ -187,8 +190,44 @@ def cmd_dub(a):
     c = json.load(open(cfg[0], encoding="utf8"))
     open(os.path.join(d, "script.txt"), "w", encoding="utf8").write(" ".join(c["beats"]))
     os.makedirs(os.path.join(d, "audio"), exist_ok=True)
-    if not glob.glob(os.path.join(d, "audio", "vo_raw.*")):
-        make_voice(d)   # tip: pick a voice that speaks the language in settings.json first
+    sys.path.insert(0, os.path.join(ROOT, "audio_tools"))
+    import make_voice as MV
+    lang = str(c.get("lang") or "")
+    # the dub's voice: --voice, else the one saved in beats_<lang>.json (the dashboard's Dub box), else Settings
+    old = c.get("voice") if isinstance(c.get("voice"), dict) else {}
+    if a.voice:
+        want = dict(provider=a.provider or MV.guess_provider(a.voice), voice=a.voice.split(" ")[0])
+    elif a.provider:
+        sys.exit("dub --provider goes with --voice <id> (e.g. --voice es-MX-JorgeNeural)")
+    else:
+        want = old
+    have = glob.glob(os.path.join(d, "audio", "vo_raw.*"))
+    if have and want and want != old:            # a new voice picked: the old take goes to voice_prev/ first
+        import shutil
+        keep = os.path.join(d, "voice_prev")
+        os.makedirs(keep, exist_ok=True)
+        for f in have + [os.path.join(d, "audio", "vo.wav"), os.path.join(d, "timings.json")]:
+            if os.path.exists(f):
+                shutil.copy2(f, os.path.join(keep, os.path.basename(f)))
+        for f in have:
+            os.remove(f)
+        print("new voice %s (%s): the old one is copied to voice_prev/" % (want["voice"], want["provider"]))
+        have = []
+    if want != old:
+        c["voice"] = want
+        with open(cfg[0] + ".tmp", "w", encoding="utf8") as f:
+            json.dump(c, f, ensure_ascii=False, indent=1)
+        os.replace(cfg[0] + ".tmp", cfg[0])
+    if not have:
+        if not want:
+            vc = MV.settings.load()["voice"]
+            p = vc.get("provider", "edge")
+            v = str(vc.get(p + "_voice") or MV.DEFAULT_VOICE.get(p)).split(" ")[0]
+            if MV.voice_lang(p, v) not in (lang, "*", None):
+                print("note: the Settings voice %s speaks '%s', not '%s': pick one with  --voice <id>  (e.g. %s)"
+                      % (v, MV.voice_lang(p, v), lang, MV.DUB_VOICES["edge"].get(lang, "python -m edge_tts "
+                                                                                     "--list-voices")))
+        make_voice(d, want.get("provider"), want.get("voice"), lang=lang)
     subprocess.run([sys.executable, os.path.join(B, "tools", "dub.py"), d], check=True)
 
 
@@ -488,6 +527,11 @@ def main():
                     "fitted to the old word times so nothing on screen moves (audio_tools/fit_voice.py); then post")
     ap.add_argument("--words", nargs="+", default=(), metavar="WORD",
                     help="voice --fit: only the sentences with these words (a name said wrong, one flat line)")
+    ap.add_argument("--voice", help="dub: the voice that reads the dub (a voice id that speaks its language, e.g. "
+                                    "es-MX-JorgeNeural); kept in beats_<lang>.json. Default: the one saved there, "
+                                    "else the Settings voice")
+    ap.add_argument("--provider", choices=("edge", "kokoro", "elevenlabs"),
+                    help="dub --voice: whose voice it is (guessed from the id when left out)")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
     ap.add_argument("--fresh", action="store_true", help="preview / final: re-render every beat, even the ones that "
                     "did not change since the last render")

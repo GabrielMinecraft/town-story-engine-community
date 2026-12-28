@@ -138,8 +138,9 @@ straight to any video.
   final checks the file when it's done and makes the YouTube captions file. On the Script & voice tab, **Make the
   voice again** keeps the staging (only the words you list, if you like) or starts over. Starting over keeps a copy
   of the old voice. **Dub into another language** there makes a translated copy of a finished video from one
-  translated line per beat (it needs `pip install faster-whisper` once, and a voice in Settings that speaks the
-  language). The **Tools** box under the beats has one-shot extras: **Quick stills** (every shot as small pictures
+  translated line per beat, read by the voice you pick in its **Voice** box (it suggests one that speaks the
+  language and warns when the voice doesn't; Settings stay as they are). Set dubbing up once with
+  `python setup_check.py --dub`. The **Tools** box under the beats has one-shot extras: **Quick stills** (every shot as small pictures
   on one sheet, in seconds to minutes, before a long render), **Calmer camera**, **Tape voice** and **Upbeat music**.
   Each keeps a backup, and **Undo** puts it back. **Video settings** there sets this video's own captions, caption
   colour, watermark, music, music level, loudness, gold and red words and outfits (each shows the default from
@@ -231,7 +232,8 @@ python make_video.py srt my_video                   captions file for YouTube se
 python make_video.py punchup my_video               cut long holds into fresh angles (--apply to write it)
 python make_video.py post my_video                  redo only the colour, captions and sound mix
 python make_video.py thumbnail my_video --auto      thumbnail.jpg from the best frame
-python make_video.py dub my_video_es                translated copy (needs beats_es.json)
+python make_video.py dub my_video_es                translated copy (needs beats_es.json and setup_check.py
+                                                    --dub once; --voice es-MX-JorgeNeural picks who reads it)
 python make_video.py review my_video                your approvals and notes from the dashboard
 python make_video.py cleanup my_video               free the disk space a finished video uses
 python make_video.py cleanup --all                  the same for every finished video (add --yes to delete)
