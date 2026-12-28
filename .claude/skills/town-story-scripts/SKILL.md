@@ -172,7 +172,9 @@ fields, not inside the notes: `ideas add "Title" "In this town, ..." "notes" --f
 every video and idea: `REPEAT? same idea` = already made or saved (drop it or rework it); `same rule` = the same
 trigger and consequence in a new setting (keep it only if the twist is new, and say so).
 
-**Pitch requests** (the Ideas page's Pitch me ideas button): `python make_video.py ideas requests` lists them. Write
+**Pitch requests come first** (the Ideas page's Pitch me ideas button): whenever you're asked to pitch, run
+`python make_video.py ideas requests` before anything else and answer a waiting one; only with none waiting, pitch
+your own. Write
 the count it asks for, on its theme (a setting, a season, a mood) or riffing on its idea (the same kind of rule or
 twist, not the same rule), with the batch rules above, and save each with `--request <n>` on `ideas add`.
 

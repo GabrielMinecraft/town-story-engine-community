@@ -46,8 +46,9 @@ the start of a session. It prints nothing when nothing is due, when it already s
 **Pitch requests.** The Ideas page's **Pitch me ideas** button saves a request (how many, a theme, an idea to riff on)
 in `my-notes/pitch-requests.json`, because the dashboard can't call you. The same SessionStart hook runs
 `python make_video.py ideas requests --for-assistant`, which puts the waiting ones in your context: tell the user once,
-briefly, and offer to write them. Other assistants: run it yourself at the start of a session. When the user says
-"pitch", run `python make_video.py ideas requests` and write any waiting one. Save each pitch with
+briefly, and offer to write them. Other assistants: run it yourself at the start of a session. **Whenever the user
+asks you to pitch, check `python make_video.py ideas requests` first and answer a waiting request before anything
+else**; only when none is waiting, pitch your own. Save each pitch with
 `ideas add ... --request <n>`: the request is done once it has its count, and the page shows the new ideas.
 
 ## The team (subagents in `.claude/agents/`)
