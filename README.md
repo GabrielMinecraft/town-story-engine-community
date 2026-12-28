@@ -149,7 +149,10 @@ straight to any video.
   language and warns when the voice doesn't; Settings stay as they are). Set dubbing up once with
   `python setup_check.py --dub`. The **Tools** box under the beats has one-shot extras: **Quick stills** (every shot as small pictures
   on one sheet, in seconds to minutes, before a long render), **Calmer camera**, **Tape voice** and **Upbeat music**.
-  Each keeps a backup, and **Undo** puts it back. **Video settings** there sets this video's own captions, caption
+  Each keeps a backup, and **Undo** puts it back. **Compare two looks** renders a few beats twice, once each way (as
+  it is, the measured camera, smooth animation, another grade, or any plan.json setting), and plays them side by side
+  with the voice under them and the camera numbers next to them (shots, push, roll, lens), so you can judge a change
+  before you make it. It works on copies, so your video stays as it is. **Video settings** there sets this video's own captions, caption
   colour, watermark, music, music level, loudness, gold and red words and outfits (each shows the default from
   Settings it falls back to), and on Script & voice you can **edit the script**: Save runs the script check, and it
   tells you when the voice or the staging still has the old words. None of these buttons approves anything.

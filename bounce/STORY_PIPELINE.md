@@ -1268,6 +1268,14 @@ A camera that travels with something that moves, and people whose eyes follow it
   wasn't there (one fixed and another made is still refused). Dry run until `--apply` (old plan -> plan.prev.json).
   Most of our videos stage a cut to the one reacting, so same-subject merges alone take only a few cuts out; with
   two-shots achoo went 85 -> 77 a minute. Then `check`, `pacing` and a preview: look at the two-shots.
+- **Compare two looks (#81):** `python make_video.py compare <name> --beats 2-4 --a '{}' --b '{"camera":
+  "measured"}'`, or the Compare two looks box under the beats. Before changing a whole video's camera, animation
+  style or grade, render a few beats both ways: each side is a throwaway copy with those plan.json top-level keys
+  changed, the beats are drawn at the preview's size (a side that changes nothing reuses the frames already drawn),
+  each half gets its own grade, and the two play side by side with the voice under them in `<video>/compare/`. The
+  numbers next to it come from the built cameras: on achoo's beats 2-3 the measured camera pushed +11 %/s with a 62
+  deg lens against +4 %/s and 51 deg. The sound keys (music, music_db, loudness) aren't compared: only the voice
+  plays. Fades, captions and on-screen signs are left out.
 - **Captions:** `"captions": "caps_top"` (one CAPS word at a time above the heads, Montserrat; clashes with a
   "title" caption) or `"lower_mid"` (small lowercase words a little lower, thin outline), in plan.json or
   settings.json. Highlights still work in both.
