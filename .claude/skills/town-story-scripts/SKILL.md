@@ -172,6 +172,12 @@ fields, not inside the notes: `ideas add "Title" "In this town, ..." "notes" --f
 every video and idea: `REPEAT? same idea` = already made or saved (drop it or rework it); `same rule` = the same
 trigger and consequence in a new setting (keep it only if the twist is new, and say so).
 
+**Pitch requests come first** (the Ideas page's Pitch me ideas button): whenever you're asked to pitch, run
+`python make_video.py ideas requests` before anything else and answer a waiting one; only with none waiting, pitch
+your own. Write
+the count it asks for, on its theme (a setting, a season, a mood) or riffing on its idea (the same kind of rule or
+twist, not the same rule), with the batch rules above, and save each with `--request <n>` on `ideas add`.
+
 **Pitch scorecard** (#42): score every pitch you save on its own card, not the script scorecard below (every saved
 script passes that one). Your answers are saved as guesses; the user confirms or changes them on the Ideas page, and
 theirs always win. Two gates first, pass or fail, no points; a failed gate means fix it or drop it:

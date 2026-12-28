@@ -8,7 +8,7 @@ import {slug, newVideoHtml, wireNewVideo} from "./manage.js";
 // ------------------------------------------------ ideas
 // "All" groups them by status (up next first; dropped folded away); a status chip shows just that one.
 // List view (the default): one compact row per idea, a click opens its full card under the row. Cards: the old grid.
-let ideaQ="", ideaForm=false, ideaDropOpen=false, ideaData=null;
+let ideaQ="", ideaForm=false, ideaDropOpen=false, ideaData=null, pitchForm=false, pitchN=3;
 let ideaView=store.get("ideaView")||"list", ideaSort=store.get("ideaSort")||"new", ideaCF=store.get("ideaCF")||"";
 const ideaOpen=new Set(), cardOpen=new Set();
 // the pitch card (#42; tools/ideas.py card()): a complete card sorts by its total, a partly scored one after them
@@ -63,7 +63,7 @@ const IST=["next","maybe","new","used","dropped"], ISTL={next:"Up next",maybe:"M
 async function ideaPost(body,full){
   const r=await fetch("/api/ideas",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok) return alert("Could not save: "+await r.text());
-  ideaData=await r.json(); if(full) showIdeas(ideaData); else renderIdeas();
+  ideaData=await r.json(); if(full) showIdeas(ideaData); else {renderIdeas(); renderRequests()}
 }
 async function showIdeas(data){
   S.current=null; setNav("ideas"); if(!data) loadList();
@@ -73,7 +73,8 @@ async function showIdeas(data){
   $("#main").innerHTML=`<div class="page"><div class="phead"><div><h1>Ideas</h1>
       <p class="sub"><b>${data.ideas.length}</b> idea${data.ideas.length===1?"":"s"}, <b>${nNext}</b> up next. Each is checked against your
       videos and the other ideas, so repeats stand out.</p></div><div class="grow"></div>
-      <div class="pacts"><button id="inew">${ic("plus",15)} New idea</button></div></div>
+      <div class="pacts"><button id="ipitch" class="ghost" title="Ask the assistant for a batch of new pitches">${ic("chat",15)} Pitch me ideas</button><button id="inew">${ic("plus",15)} New idea</button></div></div>
+    ${pitchFormHtml(data)}<div id="preq"></div>
     <section id="iform" class="iform" ${ideaForm||!data.ideas.length?"":"hidden"}><h3 class="wic"><span class="sic">${ic("bulb",16)}</span>New idea</h3><div class="idea-form">
       <input id="it" placeholder="Title, e.g. Lost Socks"><input id="ir" placeholder="The rule: In this town, ...">
       ${pitchInputs("n",{})}
@@ -88,6 +89,7 @@ async function showIdeas(data){
     <div id="ilist"></div></div>`;
   const form=on=>{ideaForm=on; $("#iform").hidden=!on; if(on) $("#it").focus()};
   $("#inew").onclick=()=>form(true); $("#icancel").onclick=()=>form(false);
+  wirePitchForm();
   $("#iadd").onclick=()=>{const t=$("#it").value.trim(); if(!t) return $("#it").focus(); ideaForm=false;
     ideaPost({action:"add",title:t,rule:$("#ir").value,notes:$("#in").value,...pitchValues("n")},true)};
   $("#iq").oninput=e=>{ideaQ=e.target.value; renderIdeas()};
@@ -95,11 +97,54 @@ async function showIdeas(data){
   $("#icf").onchange=e=>{ideaCF=e.target.value; store.set("ideaCF",ideaCF); renderIdeas()};
   $("#iviews").querySelectorAll("[data-v]").forEach(a=>a.onclick=e=>{e.preventDefault(); ideaView=a.dataset.v; store.set("ideaView",ideaView);
     $("#iviews").querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===a)); renderIdeas()});
-  renderIdeas();
+  renderIdeas(); renderRequests();
   if(S.ideaJump){
     const id=S.ideaJump; S.ideaJump=null;
     requestAnimationFrame(()=>ideaShow(id));
   }
+}
+// ---- Pitch me ideas (#42 step 3): the dashboard can't call Claude, so it saves a request (ideas.request_pitch) that
+// the assistant picks up at its next session start (the SessionStart hook runs `ideas requests --for-assistant`) or
+// when told "pitch"; each pitch it saves with --request counts towards it, and the request is done at its count.
+function pitchFormHtml(data){
+  const order={next:0,maybe:1,new:2,used:3}, live=data.ideas.filter(i=>i.status in order)
+    .sort((a,b)=>order[a.status]-order[b.status]||b.id-a.id);
+  return `<section id="pform" class="iform" ${pitchForm?"":"hidden"}><h3 class="wic"><span class="sic">${ic("chat",16)}</span>Pitch me ideas</h3>
+    <p class="note">The assistant writes them, checks each one for repeats and saves them here with their pitch lines and a
+      guessed pitch card. It picks this up the next time you start it in this folder, or when you tell it "pitch".</p>
+    <div class="pform-grid">
+      <label><span>How many</span><div class="seg" id="pcount">${(data.req_counts||[3,5,10]).map(n=>`<a href="#" data-n="${n}" class="${n===pitchN?"on":""}">${n}</a>`).join("")}</div></label>
+      <label><span>A theme or setting <small>(optional)</small></span><input id="ptheme" maxlength="200" placeholder="school, winter, a horror one..."></label>
+      <label><span>Riff on an idea <small>(optional)</small></span><select id="plike"><option value="">None</option>${live.map(i=>
+        `<option value="${i.id}">#${i.id} ${esc(i.title)}${i.status==="used"?" (made)":""}</option>`).join("")}</select></label>
+    </div>
+    <span class="trow"><button id="psend">${ic("chat",15)} Ask for ideas</button><button id="pcancel" class="ghost">Cancel</button></span></section>`;
+}
+function wirePitchForm(){
+  const f=$("#pform"), show=on=>{pitchForm=on; f.hidden=!on; if(on) $("#ptheme").focus()};
+  $("#ipitch").onclick=()=>show(f.hidden); $("#pcancel").onclick=()=>show(false);
+  f.querySelectorAll("[data-n]").forEach(a=>a.onclick=e=>{e.preventDefault(); pitchN=+a.dataset.n;
+    f.querySelectorAll("[data-n]").forEach(x=>x.classList.toggle("on",x===a))});
+  $("#psend").onclick=()=>{pitchForm=false; const like=$("#plike").value;
+    ideaPost({action:"pitch",count:pitchN,theme:$("#ptheme").value,like:like?+like:null},true)};
+}
+function renderRequests(){
+  const box=$("#preq"); if(!box) return;
+  const links=r=>r.made.map(m=>`<a href="#" data-pgoto="${m.id}">#${m.id} ${esc(m.title)}</a>`).join(", ");
+  box.innerHTML=(ideaData.requests||[]).map(r=>r.status==="waiting"
+    ?`<div class="preq wait">${ic("clock",15)}<span><b>Waiting for the assistant:</b> ${esc(r.text)}
+        <small>asked ${esc(r.created)}${r.made.length?`; ${r.made.length} of ${r.count} in so far: ${links(r)}`:""}</small><br>
+        <small>Start the assistant in this folder and it'll offer to write them, or tell it "pitch".</small></span>
+        <button class="sm ghost" data-preqx="${r.id}" title="Cancel this request">Take it back</button></div>`
+    :`<div class="preq done">${ic("check",15)}<span><b>Your pitches are in:</b> ${esc(r.text)}<br>${links(r)||"<small>(none saved)</small>"}</span>
+        <button class="sm ghost" data-preqok="${r.id}" title="Hide this">Got it</button></div>`).join("");
+  // hide the banner at once; the save (which rebuilds the whole ideas list) follows
+  const gone=(b,body)=>{b.closest(".preq").remove(); ideaData.requests=(ideaData.requests||[]).filter(r=>r.id!==body.id); ideaPost(body)};
+  box.querySelectorAll("[data-preqx]").forEach(b=>b.onclick=()=>{if(confirm("Take back this pitch request?")) gone(b,{action:"pitch_cancel",id:+b.dataset.preqx})});
+  box.querySelectorAll("[data-preqok]").forEach(b=>b.onclick=()=>gone(b,{action:"pitch_seen",id:+b.dataset.preqok}));
+  box.querySelectorAll("[data-pgoto]").forEach(a=>a.onclick=e=>{e.preventDefault(); const id=a.dataset.pgoto;
+    if(!document.getElementById("idea-"+id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}
+    ideaShow(id)});
 }
 // scroll to an idea and flash it: opens the dropped group and (list view) its row
 function ideaShow(id){

@@ -12,6 +12,9 @@
     python make_video.py ideas gate <id> <new|short> <pass|fail|-> ["note"] [--you]   judge a gate
     python make_video.py ideas needs <id> "a dragon, its nest" [--you]   what it needs built ("" = nothing, - clears)
     python make_video.py ideas confirm <id>                           the user agrees with every guess on its card
+    python make_video.py ideas pitch [3|5|10] [--theme "winter"] [--like <id>]   ask for a batch of pitches (a request)
+    python make_video.py ideas requests [--done <n>] [--cancel <n>] [--for-assistant]   the pitch requests
+    (ideas add ... --request <n> saves a pitch for request n; the request is done once it has its count)
 
 The pitch card (#42; IDEA_GATES / IDEA_QUESTIONS in tools/scorecard.py): two pass-or-fail gates, then four 0/1/2
 questions, 8 max, and what it needs built (information, never a gate). From the command line a score or gate is the assistant's guess (shown as a guess on the dashboard)
@@ -22,8 +25,14 @@ first sentence, the first frame, who's in danger by 15 s, and why it could work.
 video ledger (my-notes/video-ledger.md) and the other ideas, dropped ones included (repeat()): the same idea, or the
 same rule in a new setting. Ideas found already made online can be saved as "dropped" with their refs, so they aren't pitched again.
 The dashboard's Ideas page shows and edits the same file.
+
+Pitch requests (#42, my-notes/pitch-requests.json): the Ideas page's "Pitch me ideas" button can't call Claude, so it
+saves a request (how many, a theme, an idea to riff on) and the assistant picks it up: the SessionStart hook in
+.claude/settings.json runs `ideas requests --for-assistant`, or the user says "pitch". Once the 1.4 pipeline (#37)
+exists, the dashboard can call a model itself.
 """
 import datetime
+import functools
 import json
 import os
 import re
@@ -35,6 +44,7 @@ from scorecard import IDEA_GATES, IDEA_MAX, IDEA_QUESTIONS  # noqa: E402  the pi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, "my-notes", "ideas.json")
 LEDGER = os.path.join(ROOT, "my-notes", "video-ledger.md")
+REQUESTS = os.path.join(ROOT, "my-notes", "pitch-requests.json")
 STATUSES = ("new", "maybe", "next", "used", "dropped")
 _lock = threading.Lock()
 STOP = set("""a an the in this town world and or but of to for on at by with from into your you yours his her their
@@ -120,17 +130,20 @@ def _stem(w):
     return w
 
 
+@functools.lru_cache(maxsize=8192)                   # the repeat check compares every pair: same rules, over and over
 def concepts(text):
-    """The key words of a text as concepts: everyday words out, stems and synonyms folded ("sundown" = "dusk")."""
+    """The key words of a text as concepts: everyday words out, stems and synonyms folded ("sundown" = "dusk").
+    A frozenset (cached, so it can't be changed)."""
     out = set()
     for w in words(text):
         w = w.strip("'")
         c = SYN.get(w) or SYN.get(_stem(w)) or _stem(w)
         if w not in GENERIC and c not in GENERIC:
             out.add(c)
-    return out
+    return frozenset(out)
 
 
+@functools.lru_cache(maxsize=8192)
 def rule_parts(rule):
     """(trigger, consequence) of a rule's first sentence; both the whole sentence when it doesn't split."""
     s = re.sub(r"^\s*in this (town|world)\b[,:]?\s*", "", first_sentence(rule), flags=re.I)
@@ -196,17 +209,24 @@ def add_ref(nid, url, title=""):
         return ideas
 
 
-def add(title, rule="", notes="", source="assistant", **fields):
-    """A new idea; fields: the pitch lines (PITCH_FIELDS: first, frame, danger, why)."""
+def add(title, rule="", notes="", source="assistant", request=None, **fields):
+    """A new idea; fields: the pitch lines (PITCH_FIELDS: first, frame, danger, why). request: the pitch request
+    (its number) this idea answers; it's counted towards that request."""
+    if request is not None and not any(r["id"] == request for r in load_requests()):
+        raise ValueError("no pitch request #%s" % request)
     with _lock:
         ideas = load()
         nid = max([i["id"] for i in ideas] + [0]) + 1
         idea = dict(id=nid, title=title.strip()[:200], rule=rule.strip()[:600], notes=notes.strip()[:3000],
                     status="new", source=source, created=_now())
         idea.update({k: str(v).strip()[:FIELD_MAX] for k, v in fields.items() if k in FIELD_KEYS and str(v).strip()})
+        if request is not None:
+            idea["request"] = request
         ideas.append(idea)
         _save(ideas)
-        return ideas
+    if request is not None:
+        _link_request(request, nid)
+    return ideas
 
 
 def update(nid, **fields):
@@ -246,6 +266,112 @@ def remove_ref(nid, url):
                 i["updated"] = _now()
         _save(ideas)
         return ideas
+
+
+# ------------------------------------------------------------------ pitch requests (#42, step 3)
+# my-notes/pitch-requests.json: [{id, count, theme, like, status, created, ideas: [idea ids], done}]. status:
+# "waiting" (for the assistant), "done" (has its count, or marked done), "seen" (the user closed the banner),
+# "cancelled". The dashboard shows waiting and done ones; the session-start hook tells the assistant the waiting ones.
+REQ_COUNTS = (3, 5, 10)
+REQ_THEME_MAX = 200
+
+
+def _stamp():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+def load_requests():
+    if os.path.exists(REQUESTS):
+        try:
+            L = json.load(open(REQUESTS, encoding="utf8"))
+            return L if isinstance(L, list) else []
+        except ValueError:
+            pass
+    return []
+
+
+def _save_requests(L):
+    tmp = REQUESTS + ".tmp"
+    json.dump(L, open(tmp, "w", encoding="utf8"), indent=1, ensure_ascii=False)
+    os.replace(tmp, REQUESTS)
+
+
+def request_pitch(count=3, theme="", like=None):
+    """Save a pitch request: count (3, 5 or 10), a theme or setting ("winter", "a horror one"), like: an idea's id to
+    riff on. Returns the request."""
+    if count not in REQ_COUNTS:
+        raise ValueError("how many: %s" % " / ".join(map(str, REQ_COUNTS)))
+    if like is not None and not any(i["id"] == like for i in load()):
+        raise ValueError("no idea #%s to riff on" % like)
+    with _lock:
+        L = load_requests()
+        r = dict(id=max([x["id"] for x in L] + [0]) + 1, count=count, theme=(theme or "").strip()[:REQ_THEME_MAX],
+                 like=like, status="waiting", created=_stamp(), ideas=[])
+        L.append(r)
+        _save_requests(L)
+        return r
+
+
+def set_request(rid, status):
+    """done (the assistant finished it), seen (the user closed it), cancelled (the user took it back), or waiting."""
+    if status not in ("waiting", "done", "seen", "cancelled"):
+        raise ValueError("status: waiting / done / seen / cancelled")
+    with _lock:
+        L = load_requests()
+        r = next((x for x in L if x["id"] == rid), None)
+        if r is None:
+            raise ValueError("no pitch request #%s" % rid)
+        r["status"] = status
+        if status == "done":
+            r.setdefault("done", _stamp())
+        _save_requests(L)
+        return r
+
+
+def _link_request(rid, nid):
+    with _lock:
+        L = load_requests()
+        for r in L:
+            if r["id"] == rid:
+                if nid not in r["ideas"]:
+                    r["ideas"].append(nid)
+                if r["status"] == "waiting" and len(r["ideas"]) >= r["count"]:
+                    r["status"], r["done"] = "done", _stamp()
+        _save_requests(L)
+
+
+def request_text(r, ideas=None):
+    """'5 pitches about "winter", riffing on #70 Hold That THOUGHT'"""
+    ideas = load() if ideas is None else ideas
+    s = "%d pitches" % r["count"]
+    if r.get("theme"):
+        s += ' about "%s"' % r["theme"]
+    if r.get("like") is not None:
+        i = next((x for x in ideas if x["id"] == r["like"]), None)
+        s += ", riffing on #%d%s" % (r["like"], " " + i["title"] if i else "")
+    return s
+
+
+def remind_requests():
+    """The session-start hook's text (.claude/settings.json) for the waiting pitch requests, or "". Never raises:
+    a broken reminder must not get in the way of a session."""
+    try:
+        L = [r for r in load_requests() if r.get("status") == "waiting"]
+        if not L:
+            return ""
+        ideas = load()
+        what = "; ".join("request #%d: %s (asked %s%s)" % (
+            r["id"], request_text(r, ideas), r["created"],
+            ", %d of %d saved so far" % (len(r["ideas"]), r["count"]) if r["ideas"] else "") for r in L)
+        return ("Pitch request from the dashboard's Ideas page (`python make_video.py ideas requests`): %s. Tell the user "
+                "once, in one short line at a natural point early on (not in place of what they asked), and offer to "
+                "write them now. When they say yes, or say \"pitch\": write them as the town-story-scripts skill "
+                "section 6 says (the batch rules, the four pitch lines, the pitch-card guesses), keep to the theme, and "
+                "save each with `python make_video.py ideas add \"Title\" \"In this town, ...\" \"notes\" --first ... "
+                "--frame ... --danger ... --why ... --request <n>`; the request is done once it has its count (or "
+                "`ideas requests --done <n>`). Don't repeat this in the session." % what)
+    except Exception:                                # noqa: BLE001
+        return ""
 
 
 # ------------------------------------------------------------------ the pitch scorecard (#42)
@@ -661,11 +787,65 @@ def check_pitch():
     print("ideas repeats and pitch lines: ok")
 
 
+def check_requests():
+    """python tools/ideas.py --check: pitch requests on a temp folder (never the user's files)."""
+    import shutil
+    import tempfile
+    global PATH, LEDGER, REQUESTS
+    keep = PATH, LEDGER, REQUESTS
+    tmp = tempfile.mkdtemp(prefix="ideas_req_")
+    PATH, LEDGER, REQUESTS = (os.path.join(tmp, f) for f in ("ideas.json", "video-ledger.md", "pitch-requests.json"))
+    try:
+        assert remind_requests() == "" and load_requests() == []
+        add("Hold That THOUGHT", "In this town, say 'hold that thought' and they freeze.")
+        for bad in (dict(count=4), dict(count=3, like=99)):
+            try:
+                request_pitch(**bad)
+                raise AssertionError("should refuse %s" % bad)
+            except ValueError:
+                pass
+        r = request_pitch(3, "  winter  ", 1)
+        assert r == dict(id=1, count=3, theme="winter", like=1, status="waiting", created=r["created"], ideas=[]), r
+        assert request_text(r) == '3 pitches about "winter", riffing on #1 Hold That THOUGHT', request_text(r)
+        t = remind_requests()
+        assert "request #1: 3 pitches about \"winter\"" in t and "--request <n>" in t, t
+        try:
+            add("Nope", "In this town, x.", request=7)
+            raise AssertionError("an unknown request is refused")
+        except ValueError:
+            pass
+        assert len(load()) == 1, "a refused add saves nothing"
+        add("Snow Day", "In this town, a snow day lasts until someone builds a snowman.", request=1)
+        add("Ice Rink", "In this town, fall on the ice and you stay frozen.", request=1)
+        assert load_requests()[0]["status"] == "waiting" and "2 of 3 saved so far" in remind_requests()
+        ideas = add("Frost Bite", "In this town, Jack Frost bites anyone without a hat.", request=1)
+        r = load_requests()[0]
+        assert r["status"] == "done" and r["ideas"] == [2, 3, 4] and r.get("done"), r
+        assert ideas[-1]["request"] == 1 and remind_requests() == ""
+        set_request(1, "seen")
+        r2 = request_pitch(5)
+        assert r2["id"] == 2 and request_text(r2) == "5 pitches"
+        set_request(2, "cancelled")
+        assert remind_requests() == "" and [x["status"] for x in load_requests()] == ["seen", "cancelled"]
+        try:
+            set_request(9, "done")
+            raise AssertionError("an unknown request is refused")
+        except ValueError:
+            pass
+        open(REQUESTS, "w").write("{broken")
+        assert load_requests() == [] and remind_requests() == "", "a broken file never breaks a session"
+    finally:
+        PATH, LEDGER, REQUESTS = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("ideas pitch requests: ok")
+
+
 def main(argv):
     if argv and argv[0] == "--check":
         check_garden()
         check_card()
         check_pitch()
+        check_requests()
         return
     if argv and argv[0] in ("score", "gate", "card", "confirm", "needs"):
         you = "--you" in argv
@@ -709,9 +889,14 @@ def main(argv):
                                        if x else "-"))
         return
     if argv and argv[0] == "add":
-        pos, fields, k = [], {}, 1
-        while k < len(argv):                         # --first / --frame / --danger / --why "text"
-            if argv[k].startswith("--") and argv[k][2:] in FIELD_KEYS and k + 1 < len(argv):
+        pos, fields, k, req = [], {}, 1, None
+        while k < len(argv):                         # --first / --frame / --danger / --why "text", --request <n>
+            if argv[k] == "--request" and k + 1 < len(argv):
+                if not argv[k + 1].isdigit():
+                    raise SystemExit("--request takes the request's number (ideas requests)")
+                req = int(argv[k + 1])
+                k += 2
+            elif argv[k].startswith("--") and argv[k][2:] in FIELD_KEYS and k + 1 < len(argv):
                 fields[argv[k][2:]] = argv[k + 1]
                 k += 2
             else:
@@ -719,15 +904,63 @@ def main(argv):
                 k += 1
         if not pos:
             raise SystemExit('usage: make_video.py ideas add "Title" "In this town, ..." ["notes"] '
-                             + " ".join('[--%s "..."]' % f for f in FIELD_KEYS))
-        ideas = add(pos[0], pos[1] if len(pos) > 1 else "", pos[2] if len(pos) > 2 else "", **fields)
+                             + " ".join('[--%s "..."]' % f for f in FIELD_KEYS) + " [--request <n>]")
+        try:
+            ideas = add(pos[0], pos[1] if len(pos) > 1 else "", pos[2] if len(pos) > 2 else "", request=req, **fields)
+        except ValueError as e:
+            raise SystemExit(str(e))
         i = ideas[-1]
         print("added idea #%d %s" % (i["id"], i["title"]))
+        if req is not None:
+            r = next(x for x in load_requests() if x["id"] == req)
+            print("  pitch request #%d: %d of %d saved%s" % (req, len(r["ideas"]), r["count"],
+                                                            ", done" if r["status"] == "done" else ""))
         missing = [f for f in FIELD_KEYS if not i.get(f)]
         if missing:
             print("  pitch lines still to fill in: %s (ideas edit %d <field> \"text\")" % (", ".join(missing), i["id"]))
         for s in similar(i, ideas):
             print("  REPEAT? %s %s %s (both: %s)" % (s["how"], s["kind"], s["name"], ", ".join(s["shared"])))
+        return
+    if argv and argv[0] == "pitch":                  # a pitch request, like the dashboard's Pitch me ideas button
+        count, theme, like, k = 3, "", None, 1
+        try:
+            while k < len(argv):
+                if argv[k] == "--theme" and k + 1 < len(argv):
+                    theme, k = argv[k + 1], k + 2
+                elif argv[k] == "--like" and k + 1 < len(argv):
+                    like, k = int(argv[k + 1].lstrip("#")), k + 2
+                else:
+                    count, k = int(argv[k]), k + 1
+            r = request_pitch(count, theme, like)
+        except ValueError as e:
+            raise SystemExit(str(e) if str(e)[:1].isalpha() and "invalid" not in str(e) else
+                             'usage: make_video.py ideas pitch [3|5|10] [--theme "winter"] [--like <id>]')
+        print("pitch request #%d saved: %s" % (r["id"], request_text(r)))
+        return
+    if argv and argv[0] == "requests":
+        if "--for-assistant" in argv:                # the session-start hook (.claude/settings.json)
+            t = remind_requests()
+            if t:
+                print(t)
+            return
+        for flag, status in (("--done", "done"), ("--cancel", "cancelled"), ("--seen", "seen"), ("--reopen", "waiting")):
+            if flag in argv:
+                try:
+                    r = set_request(int(argv[argv.index(flag) + 1].lstrip("#")), status)
+                except (IndexError, ValueError) as e:
+                    raise SystemExit(str(e) if isinstance(e, ValueError) and str(e)[:1].isalpha() and "invalid" not in str(e)
+                                     else "usage: make_video.py ideas requests [--done|--cancel|--seen|--reopen <n>]")
+                print("pitch request #%d: %s" % (r["id"], status))
+                return
+        L, ideas = load_requests(), load()
+        if not L:
+            print("no pitch requests (the Ideas page's Pitch me ideas button, or ideas pitch)")
+        names = {i["id"]: i["title"] for i in ideas}
+        for r in sorted(L, key=lambda x: -x["id"]):
+            print("#%d [%s] %s, asked %s%s" % (r["id"], r["status"], request_text(r, ideas), r["created"],
+                                               ", done %s" % r["done"] if r.get("done") else ""))
+            for n in r["ideas"]:
+                print("    #%d %s" % (n, names.get(n, "(deleted)")))
         return
     if argv and argv[0] == "edit":
         keys = ("title", "rule", "notes") + tuple(FIELD_KEYS)

@@ -620,6 +620,15 @@ def model_sets():
     return idx
 
 
+def pitch_requests(ideas):
+    """The Pitch me ideas requests the Ideas page shows (#42): waiting and done ones, newest first, with what each asks
+    for in words and the ideas saved for it."""
+    names = {i["id"]: i["title"] for i in ideas}
+    return [dict(r, text=ID.request_text(r, ideas),
+                 made=[dict(id=n, title=names[n]) for n in r.get("ideas", []) if n in names])
+            for r in sorted(ID.load_requests(), key=lambda x: -x["id"]) if r.get("status") in ("waiting", "done")]
+
+
 def ideas_payload():
     ideas, rows = ID.load(), ID.ledger_rows()
     cards = {}
@@ -630,6 +639,7 @@ def ideas_payload():
                     questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
     return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
                 fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
+                requests=pitch_requests(ideas), req_counts=list(ID.REQ_COUNTS),
                 garden=ID.garden(ideas, cards=cards))
 
 
@@ -3530,6 +3540,19 @@ class Handler(BaseHTTPRequestHandler):
                                   if k in body})
             elif act == "delete" and isinstance(iid, int):
                 ID.delete(iid)
+            elif act == "pitch":                         # Pitch me ideas (#42): a request the assistant picks up
+                like = body.get("like")
+                try:
+                    ID.request_pitch(body.get("count") if isinstance(body.get("count"), int) else 0,
+                                     str(body.get("theme") or ""),
+                                     like if isinstance(like, int) and not isinstance(like, bool) else None)
+                except ValueError as e:
+                    return self._send(400, str(e))
+            elif act in ("pitch_cancel", "pitch_seen") and isinstance(iid, int):
+                try:
+                    ID.set_request(iid, "cancelled" if act == "pitch_cancel" else "seen")
+                except ValueError as e:
+                    return self._send(400, str(e))
             elif act == "ref" and isinstance(iid, int):
                 try:
                     ID.add_ref(iid, str(body.get("url", "")), str(body.get("title", "")))
