@@ -316,7 +316,8 @@ actor and the distance to the camera.
 
 1. Make `bounce/clips/<name>_<lang>/beats_<lang>.json`: a list with the translation of every plan.json beat, in the
    same order. Translate per beat. Keep it tight, because Spanish runs about 25 % longer when spoken.
-2. Record the translated narration (same narrator) to `audio/vo_raw.mp3`, or let `make_video.py dub` make it.
+2. Record the translated narration (same narrator) to `audio/vo_raw.mp3`, or let `make_video.py dub` make it
+   (`--voice <id>`, see section 7).
 3. Run `python bounce/tools/dub.py bounce/clips/<name> bounce/clips/<name>_<lang> --lang es --retime --target <s>`.
    This tightens pauses, applies a mild speed-up, times every word with faster-whisper, and re-stages the plan on
    the new words (every "wN" maps to the matching translated word).
@@ -604,10 +605,16 @@ inside a wall or counter). Then:
 
 A dub reuses the finished clip's staging and its music (never regenerate the music). Make `bounce/clips/<name>_es/`
 with `beats_es.json`: `{"source": "<name>", "lang": "es", "signs": {"3 DAYS": "3 DÍAS"}, "beats": [one translated line
-per source beat]}`. Put the same narrator's translated voice at `audio/vo_raw.mp3` (or pick a voice that speaks that language in
-settings.json, e.g. edge `es-MX-JorgeNeural`; dubs also need `pip install faster-whisper`), then:
+per source beat]}`. Put the same narrator's translated voice at `audio/vo_raw.mp3`, or let dub make it with a voice that speaks the
+language: `--voice es-MX-JorgeNeural` (provider guessed from the id, or `--provider`; saved in `beats_es.json` as
+`"voice"`, settings.json untouched; without one, the saved voice, else the Settings voice, with a note when it speaks
+another language). The dashboard's Dub box has the same **Voice** field, pre-filled for the language, with a warning
+on a mismatch. Kokoro reads es, fr, it, pt and hi (`em_alex`, `ff_siwis`, `im_nicola`, `pm_alex`, `hm_omega`) and
+refuses other languages rather than read them with English sounds. Set dubbing up once with
+`python setup_check.py --dub` (faster-whisper and its "small" model, a few hundred MB; a Hugging Face "HF_TOKEN"
+warning during the download is harmless). Then:
 
-    python make_video.py dub <name>_es      # tidy voice, align words (faster-whisper), stretch the staging per beat
+    python make_video.py dub <name>_es [--voice <id>]   # voice, align words (faster-whisper), stretch per beat
     python make_video.py check <name>_es    # stretched beats can break the 3 s shot limit or end a hug early: fix in
     python make_video.py final <name>_es    # <name>_es/plan.json (a copy; the source stays as it was)
 

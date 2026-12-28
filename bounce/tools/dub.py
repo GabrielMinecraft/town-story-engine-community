@@ -4,7 +4,9 @@
 
 <dst>/beats_<lang>.json = {"source": "<src clip name>", "lang": "es", "signs": {"3 DAYS": "3 DÍAS", ...},
                            "beats": ["one translated line per source beat", ...]}
-<dst>/audio/vo_raw.(mp3|wav) = the translated narration (same voice as the source).
+<dst>/audio/vo_raw.(mp3|wav) = the translated narration (`make_video.py dub` makes it with --voice, the "voice"
+                           saved in beats_<lang>.json, or the Settings voice). Needs faster-whisper and its
+                           "small" model:  python setup_check.py --dub
 
 Writes into <dst>:
   audio/vo.wav       tightened voice (same tidy/speed rules as vo_prep.py)
@@ -85,7 +87,12 @@ print("voice %.1fs raw-tidied -> %.1fs (speed %.3f)" % (d0, dur, speed))
 from faster_whisper import WhisperModel  # noqa: E402
 
 pcm = read(vo, 16000)
-model = WhisperModel("small", device="cpu", compute_type="int8")
+try:                                        # downloaded by  python setup_check.py --dub: no network needed
+    model = WhisperModel("small", device="cpu", compute_type="int8", local_files_only=True)
+except Exception:  # noqa: BLE001  (not downloaded yet)
+    print("downloading the whisper 'small' model once (a few hundred MB; next time: python setup_check.py --dub). "
+          "A Hugging Face \"HF_TOKEN\" warning is harmless: the model is public.")
+    model = WhisperModel("small", device="cpu", compute_type="int8")
 segs, _ = model.transcribe(pcm, language=lang, word_timestamps=True, beam_size=5,
                            initial_prompt=" ".join(cfg["beats"])[:800])
 heard = [(w.word.strip(), w.start, w.end) for s in segs for w in s.words]

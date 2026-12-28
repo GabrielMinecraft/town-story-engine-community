@@ -175,6 +175,7 @@ plan.json so we stop re-discovering the same traps.
 
 ```
 python setup_check.py [--fix]                        is everything installed? (--fix installs what's missing)
+python setup_check.py --dub                          set up dubbing: faster-whisper + its "small" model, once
 python make_video.py demo                            the built-in test video
 python make_video.py cast                            who can be in a video (picture: assets/cast_lineup.jpg)
 python make_video.py new <name> --text "script..."   start a video
@@ -235,8 +236,16 @@ deletes `vo_raw`, which may be the user's own recording). **Dub into another lan
 on a video that can be dubbed, open on a dub): a form of one translated line per beat plus the signs' words;
 `POST /api/dub/<source>` (`save_dub()`) writes `bounce/clips/<source>_<lang>/beats_<lang>.json` and runs
 `make_video.py dub` there (changed lines: the old voice goes to `voice_prev/` and is set aside, since dub only makes
-a voice when there's none). It uses the Settings voice, which must speak the language, and needs `faster-whisper`
-(not in requirements.txt: `pip install faster-whisper`; the button says so when it's missing). `dub.py` reuses the
+a voice when there's none). The box's **Voice** field picks who reads it (a voice id; pre-filled
+with one that speaks the language, `make_voice.suggest_voice()`: the Settings voice if it does, else Kokoro's when
+Kokoro is the Settings voice, else edge's from `DUB_VOICES`; it warns when the voice's language doesn't match). It's
+saved in `beats_<lang>.json` as `"voice": {"provider", "voice"}` and `make_video.py dub` makes `audio/vo_raw.*` with it
+(`dub --voice <id> [--provider p]` on the command line); settings.json is never changed, and a new voice sets the old
+take aside in `voice_prev/`. A dub made before the picker has no saved voice: its box is left empty and keeps its take.
+Kokoro reads the dub's language (`KOKORO_LANG`: en, es, fr, it, pt, hi) and refuses one it can't speak, as the backup
+voice too. It needs `faster-whisper` and its "small" model (not in requirements.txt: `python setup_check.py --dub`
+installs both; plain `setup_check.py` says "dubbing: ready" or "not set up", so the Health page shows it, and the
+button says so when it's missing). `dub.py` reuses the
 source's own `audio/music.*` if it has one; most have none and mix library music the same way the source does.
 Logs: `draft_log.txt`, `post_log.txt`, `voice_log.txt`, `dub_log.txt`. None of them approves anything.
 
@@ -334,7 +343,7 @@ pick on purpose with `python -m rbx.model <id>` (only the ones you actually use)
 | `START_HERE.md` | where to start: a path for making videos and one for changing the engine (keep its file table in step with this map) |
 | `.claude/agents/*.md` | the subagent team (see "The team"); `.claude/skills/` the skills |
 | `make_video.py` | the one command |
-| `setup_check.py` | checks and installs everything |
+| `setup_check.py` | checks and installs everything (`--kokoro` the offline voice, `--dub` dubbing) |
 | `tools/dashboard.py`, `tools/dashboard_page.html` | the local review web page (`make_video.py dashboard`): the server, and the page it serves (markup + CSS, read on every load) |
 | `tools/dash/*.js` | the page's code as native ES modules, served at `/dash/` and read on every load (no build step): `main.js` the router and start-up, `core.js` the shared helpers and the state object `S` (anything more than one module reassigns, since imports are read-only), then one module per page (`home`, `list`, `video`, `ideas`, `assets`, ...) |
 | `tools/themes.css` | the dashboard's themes: one block of colours, shapes and fonts each (`settings.py` THEMES lists the names; Settings > Appearance picks one; `auto` has no block: a script after `<body>` in `dashboard_page.html` switches between `settings.py` AUTO's two; earned ones also need a `progress.py` THEME_UNLOCKS row; check new colours with `tools/theme_contrast.py`) |
@@ -369,7 +378,8 @@ previews one), and the Golden Lantern pieces: trophies by metal, lanterns by the
 | `bounce/tools/prop_orbit.py` | look at a code-built prop or creature from all around: `python bounce/tools/prop_orbit.py prop:saucepan creature:giant:old_year ...` writes one labelled 8-view sheet each (front, sides, back, high, top; framed on the measured geometry, size in studs) to `bounce/out/orbit/` |
 | `settings.json` / `keys.env` | the user's choices (voice etc.) / their private keys (never print these) |
 | `my-notes/templates/` | blank starters for the user's own notes (ledger, channel stats, what-works, roadmap, reviewer log/rules, user-taste), copied into `my-notes/` when missing by `settings.seed_notes()` (run by `setup_check.py`, `make_video.py` and the dashboard). The copies, `scripts/*` and `assets/music/*` are gitignored: never commit them; change the template instead. `staging-issues.md` and `research/` are shared and committed |
-| `audio_tools/make_voice.py` | voices: edge (free, default), kokoro (free, offline), elevenlabs (key) |
+| `audio_tools/make_voice.py` | voices: edge (free, default), kokoro (free, offline), elevenlabs (key); for dubs `--lang`, `guess_provider()`, `voice_lang()`, `suggest_voice()`, `DUB_VOICES`, `KOKORO_LANG` |
+| `bounce/tools/dub.py` | a dub: tidies its voice, lines the words up with faster-whisper ("small", `local_files_only` once `setup_check.py --dub` has fetched it) and stretches the source staging per beat (run by `make_video.py dub`) |
 | `new_character.py`, `CHARACTERS.md` | making characters (also from the dashboard: Assets > Characters > New character, `make_character()` in `tools/dashboard.py`, `openNewChar()` in `tools/dash/assets.js`) |
 | `bounce/STORY_PIPELINE.md` | all staging rules, sets, verbs, props, checks |
 | `bounce/tools/plan_story.py` | plan.json format (docstring) -> animated segments |
