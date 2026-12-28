@@ -315,6 +315,9 @@ async function show(name,keep,to){
       if(!el){tab="notes"; el=document.querySelector("#s-review .appr")}}
     else if(to==="notes"){tab="notes"; el=document.querySelector("#s-review .notes")||document.getElementById("s-review");}
     else if(to==="timing"){tab="script"; el=document.querySelector("#s-voice .guessed")||document.getElementById("s-voice");}
+    else if(/^looks/.test(to)){tab="beats";                // the Studio's Screening room (#92): looks:<id> = that comparison
+      const id=to.slice(6), box=document.querySelector("#s-looks details"); if(box) box.open=true;
+      el=(id&&[...document.querySelectorAll(".lkres")].find(x=>x.dataset.lkid===id))||document.getElementById("s-looks");}
     else {tab="notes"; el=document.getElementById("s-review");}
     if(tab) setTab(tab,false);
     if(el) requestAnimationFrame(()=>flash(el,"start"));
@@ -564,7 +567,7 @@ const lkSide=(id,C,pick)=>`<select id="${id}" class="lksel">${C.presets.map((p,k
 function looksHtml(v){
   const C=v.compare, n=(v.beats&&v.beats.beats||[]).length; if(!C||!n) return "";
   const fmtN=(f,x)=>x==null?"-":f.replace("%+.1f",(x>0?"+":"")+x.toFixed(1)).replace("%.2f",x.toFixed(2)).replace("%d",String(x)).replace("%%","%");
-  const row=m=>`<div class="lkres"><video controls preload="metadata" src="${m.url}"${m.still_url?` poster="${m.still_url}"`:""}></video>
+  const row=m=>`<div class="lkres" data-lkid="${esc(m.id)}"><video controls preload="metadata" src="${m.url}"${m.still_url?` poster="${m.still_url}"`:""}></video>
     <div><b>A</b> ${esc(m.a.label)} <span class="note" style="margin:0">vs</span> <b>B</b> ${esc(m.b.label)}
       <div class="note" style="margin:2px 0 6px">${m.beats.length===1?"beat "+m.beats[0]:"beats "+m.beats[0]+"-"+m.beats[m.beats.length-1]} &middot; ${m.seconds} s &middot; ${esc(m.render)} &middot; made ${esc(m.made)}</div>
       <table class="lktab"><tr><th></th><th>A</th><th>B</th></tr>${C.numbers.map(x=>`<tr><td>${esc(x.label)}</td><td>${fmtN(x.fmt,m.a.numbers[x.key])}</td><td>${fmtN(x.fmt,m.b.numbers[x.key])}</td></tr>`).join("")}</table>

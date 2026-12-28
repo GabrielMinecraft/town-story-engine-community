@@ -111,7 +111,9 @@ straight to any video.
   Up and Page Down, or a click on the lift at the end of the hall) switch floors, each with its rooms' lamps and how
   many are waiting on you, and the team takes the lift. The **Idea garden**, after Upload, grows a plant for every
   idea you keep: a seed when it's new, a pot for maybe, a sprout when it's next and a bloom once it's made into a video
-  (blooms stay); a new idea that passed its pitch card is a bud, taller the better it scored. Dropped ideas go on the compost heap. Hover a plant for its idea, click to open it. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
+  (blooms stay); a new idea that passed its pitch card is a bud, taller the better it scored. Dropped ideas go on the compost heap. Hover a plant for its idea, click to open it. Upstairs, the **Screening room** has two screens that play
+  your newest **Compare two looks** side by side (A on the left, B on the right); hover a screen for which look it is,
+  click it to open the comparison, and the projector at the back runs while one renders. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
   smoking if it's missing. The brass plates along the corridor upstairs are the wall of fame: one for every fork in
   [CREDITS.md](CREDITS.md) that gave the engine a piece. Marking a video uploaded drops confetti in the Archive and

@@ -463,6 +463,44 @@ def compare_info(name):
                 numbers=[dict(key=k, label=lbl, fmt=f) for k, lbl, f in cm.NUMBERS])
 
 
+def screening(limit=6):
+    """The Studio's Screening room (#92): the comparisons of every video, newest first (the first one plays on the two
+    screens), the comparison being rendered now, and with none made, the newest video's poster for the screens."""
+    made = []
+    for name in video_names():
+        d = video_dir(name)
+        for j in glob.glob(os.path.join(d, "compare", "*.json")) if d else []:
+            try:
+                r = json.load(open(j, encoding="utf8"))
+            except (OSError, ValueError):
+                continue
+            still = os.path.join(d, "compare", r.get("still", ""))
+            if not os.path.isfile(os.path.join(d, "compare", r.get("mp4", ""))):
+                continue
+            cid = os.path.splitext(os.path.basename(j))[0]
+            made.append(dict(name=name, id=cid, beats=r.get("beats") or [], seconds=r.get("seconds"),
+                             made=r.get("made"), res=r.get("res"), at=int(os.path.getmtime(j)),
+                             a=(r.get("a") or {}).get("label", "A"), b=(r.get("b") or {}).get("label", "B"),
+                             url=url_for(os.path.join(d, "compare", r["mp4"])),
+                             still_url=url_for(still) if os.path.isfile(still) else None))
+    made.sort(key=lambda m: m["at"], reverse=True)
+    job = _render["job"]
+    running = dict(name=job["name"], label=job["label"]) if job and job["kind"] == "compare" and "ended" not in job \
+        else None
+    poster = None
+    if not made:                                      # the latest preview's poster (else the newest video's)
+        def out_m(n):
+            p = os.path.join(video_dir(n) or "", "out.mp4")
+            return os.path.getmtime(p) if os.path.isfile(p) else 0
+        names = sorted(video_names(), key=lambda n: (out_m(n), last_changed(n) or 0), reverse=True)
+        for n in names:
+            poster = poster_url(n)
+            if poster:
+                poster = dict(name=n, url=poster)
+                break
+    return dict(made=made[:limit], total=len(made), running=running, poster=poster)
+
+
 def delete_compare(name, cid):
     """Delete one comparison (its .mp4, .json and .png)."""
     d = video_dir(name)
@@ -3338,6 +3376,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(history())
         if path == "/api/machine":                      # the Studio's Machine room: disk, folder sizes, setup
             return self._json(machine())
+        if path == "/api/screening":                    # the Studio's Screening room: every video's comparisons (#92)
+            return self._json(screening())
         if path == "/api/bin":                          # History's bin: deleted videos, to restore or empty
             return self._json(dict(items=VA.bin_list(ROOT)))
         if path == "/api/newname":                      # the New video form: is this name free? (+ an idea's slug)

@@ -49,8 +49,9 @@ async function showStudio(){
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
               <li><b>The brass plates</b> along the corridor upstairs are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
-              <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive and Growth), and the Machine room is in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
+              <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive, Growth and the Screening room), and the Machine room is in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
               <li><b>The Idea garden</b>, after Upload, has a plant for every idea you keep: a seed when it's new, a seed in a pot for maybe, a sprout when it's up next and a bloom once it's made into a video (blooms stay). The compost heap holds the dropped ones. An idea saved for a date has a little calendar tag on a stake, red once it's time to start it. Hover a plant for its idea; click it to open it on the Ideas page.</li>
+              <li><b>The Screening room</b>, upstairs by Growth, has two screens: the newest <b>Compare two looks</b> from a video's Beats tab plays on them, look A on the left and B on the right. Hover a screen for which look it is; click it to open the comparison. The projector at the back runs while a comparison renders.</li>
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
@@ -128,6 +129,10 @@ function startStudio(){
     lead:'Gardener', job:['A plant for every idea you keep','Seeds grow as ideas go from new to next to used','Dropped ideas go on the compost heap'], out:['my-notes/ideas.json']},
    {id:'grow', n:'Growth',   title:'Growth desk', x:376,y:136,w:180,h:112,row:1,fl:0, floor:'check', wall:'#5f8f2e',
     lead:'Growth lead', job:['Titles that tell the truth','Watch what the numbers say','No clickbait'], out:['my-notes/video-ledger.md']},
+   // the Screening room (#92): two screens showing the newest of #81's side-by-side looks (GET /api/screening),
+   // rows of seats, and a projector at the back that runs while a comparison renders. On the upstairs plot by Growth.
+   {id:'screen',n:'Screening',title:'Screening room', x:376,y:268,w:180,h:208,row:2,fl:0, floor:'screen', wall:'#5a2a3a',
+    lead:'Projectionist', job:['Show two looks of the same beats side by side','Play the newest comparison on the two screens','Run the projector while a comparison renders'], out:['bounce/clips/<name>/compare/']},
    // this PC (GET /api/machine): the disk gauge, the server racks (faster lights while Blender renders) and one machine
    // per setup_check.py line, broken while it's missing. Downstairs in the basement (fl:2, #71).
    {id:'mach', n:'Machine',  title:'Machine room', x:16,y:110,w:180,h:112,row:1,fl:2, floor:'machine', wall:'#3d5a73',
@@ -142,7 +147,7 @@ function startStudio(){
   // on from the lift there (route()).
   const FLOORS=[
     {n:'Upstairs',k:'U',cors:[126,258],last:2,lc:0,lift:{x:HALL_X,y:106},   // last 2: the plots are its next row; the lift is in the wall by your office
-     plots:[{x:16,y:268,w:180,h:208},{x:196,y:268,w:180,h:208},{x:376,y:268,w:180,h:208}]},
+     plots:[{x:16,y:268,w:180,h:208},{x:196,y:268,w:180,h:208}]},          // the third is the Screening room (#92)
     {n:'Ground floor',k:'G',cors:CORS,last:2,lc:1,lift:{x:HALL_X,y:342},plots:[]},
     {n:'Basement',k:'B',cors:[100],last:1,lc:0,lift:{x:HALL_X,y:120},
      plots:[{x:196,y:110,w:180,h:112},{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}]},
@@ -158,7 +163,7 @@ function startStudio(){
   /* ---------------- staff ---------------- */
   const TC={ceo:'#e0b040',gm:'#e8604c',legal:'#8a63d2',plan:'#3f8efc',script:'#3f8efc',rndv:'#20b39a',rndc:'#20b39a',
             prod:'#f08a24',sound:'#f08a24',garden:'#58b85e',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57',
-            mach:'#4f86b8'};
+            mach:'#4f86b8',screen:'#c2455a'};
   const SUB='#c9c4b8';                                   // the agents' grey shirt: no team colour may match it
   // [name, role, agent]: a worker with an agent is one of our real subagents (.claude/agents/), named after it
   // and in the grey shirt; only real agents wear grey. If its file is gone (/api/agents doesn't list it), the
@@ -182,6 +187,7 @@ function startStudio(){
    grow:[['Growth lead','Team lead'],['Title writer','Crew','publisher']],
    mach:[['Machine keeper','Team lead']],
    garden:[['Gardener','Crew']],
+   screen:[['Projectionist','Crew']],
   };
   const HAIR=['#2b1d14','#4a2f1d','#1c1c22','#6b4423','#a0522d','#3b2a20','#d8b26a'];
   const SKIN=['#f4cfae','#eebf98','#d9a27a','#f7d9bd','#c98d64'];
@@ -204,6 +210,7 @@ function startStudio(){
     if(r.id==='gm') return [{x:r.dx,y:r.y+58,desk:{x:r.dx-11,y:r.y+38,w:22,big:1}},{x:r.x+r.w-18,y:r.y+60,desk:null}];
     if(r.id==='arch') return [{x:r.dx,y:r.y+32,desk:null}];
     if(r.id==='garden') return [{x:r.dx,y:r.y+126,desk:null}];           // on the path, by the compost
+    if(r.id==='screen') return [{x:r.dx+18,y:r.y+r.h-20,desk:null}];      // by the projector at the back
     if(r.id==='legal'){const cols=[r.x+24,r.dx,r.x+r.w-24];return cols.map(cx=>({x:cx,y:r.y+56,desk:{x:cx-9,y:r.y+38,w:18}}));}
     const s=[],wide=r.w>=160,pad=wide?32:28;
     const cols=[r.x+pad,r.x+r.w-pad],rows=r.h>=100?[r.y+50,r.y+88]:[r.y+54];
@@ -487,6 +494,8 @@ function startStudio(){
     if(r.id==='legal'){const n=(DATA.home.videos||[]).reduce((a,v)=>a+v.items.length,0);bits.push(n?`${n} waiting on you`:'nothing waiting on you');}
     if(r.id==='prod'){const js=Object.entries(RENDER);if(js.length)bits.push(js.map(([n,p])=>`rendering ${n}: ${p.stalled?'stalled':renderPct(p)+'%'}`).join(', '));}
     if(r.id==='garden'){const G=DATA.garden;bits.length=0;if(G)bits.push(`${G.plants.length+G.more} plant${G.plants.length+G.more===1?'':'s'}`,`${G.compost} on the compost`);}
+    if(r.id==='screen'){bits.length=0;const n=SCR?SCR.total:0;bits.push(n?`${n} comparison${n===1?'':'s'}`:'no comparisons yet');
+      if(SCR&&SCR.running)bits.push('the projector is running: '+SCR.running.label);}
     if(r.id==='mach'){const d=machDisk();bits.length=0;if(d)bits.push(`${gbText(d.free)} free on the disk`);if(machMissing().length)bits.push(machWords());}
     bits.push('room is '+STATUS_WORD[statusMap()[r.id]]);
     return bits.join(' · ');
@@ -506,6 +515,7 @@ function startStudio(){
       else if(r.id==='mach'&&machAlarm()) m[r.id]='red';                     // disk nearly full, or a setup line missing
       else if(r.id==='prod'&&Object.keys(RENDER).length) m[r.id]='amber';
       else if(r.id==='mach'&&machWarn()) m[r.id]='amber';
+      else if(r.id==='screen'&&SCR&&SCR.running) m[r.id]='amber';           // a comparison is rendering (#92)
       else if(busy.has(r.id)) m[r.id]='amber';                               // an agent just saved its work here
       else m[r.id]=lit.has(r.id)?'green':'off';
     });
@@ -519,6 +529,7 @@ function startStudio(){
     if(needs.some(v=>v.items.some(i=>i.kind==='upload')))s.add('copy');
     if(allIdeas().some(i=>['next','new','maybe'].includes(i.status)))s.add('meet');
     if(DATA.garden&&DATA.garden.plants.length)s.add('garden');
+    if(SCR&&(SCR.made.length||SCR.running))s.add('screen');
     if(Object.keys(RENDER).length||vs.some(v=>v.rendering)){s.add('prod');s.add('mach');}   // this PC is doing the work
     if(machAlarm()||machWarn())s.add('mach');
     if(healthAlarm()||studyFresh())s.add('study');
@@ -630,6 +641,12 @@ function startStudio(){
         ${G.more?`${G.more} older one${G.more===1?' is':'s are'} on the "+${G.more}" sign. `:''}<a href="#@ideas/dropped">The compost heap</a> holds the ${G.compost} dropped idea${G.compost===1?'':'s'}.
         Hover a plant for its idea; click it to open it. <a href="#@ideas/all">Open the ideas page</a>.</div></div>`
         :'<p class="role" style="margin:10px 0 0">No ideas yet. <a href="#@ideas/all">Open the ideas page</a>.</p>';
+    }else if(r.id==='screen'){
+      const C=SCR||{made:[],total:0};
+      rows=C.made.map((m,k)=>`<a class="stu-vrow" href="${esc(screenHref(m))}">${m.still_url?`<img src="${esc(m.still_url)}" alt="">`:'<span class="ph">A|B</span>'}<div><b>${esc(m.a)} vs ${esc(m.b)}</b><small>${esc(m.name)} &middot; ${esc(beatWords(m))}${m.seconds!=null?' &middot; '+esc(m.seconds)+' s':''}${m.made?' &middot; '+esc(m.made):''}${k?'':' &middot; on the screens'}</small></div></a>`).join('');
+      extra=(C.running?`<div class="doing"><b>The projector is running</b><div style="margin-top:6px">${esc(C.running.label)} for <a href="#${esc(C.running.name)}?go=render">${esc(C.running.name)}</a>. It shows up on the screens when it's done.</div></div>`:'')+
+        (C.total?`<p class="role" style="margin:10px 0 0">The newest comparison plays on the two screens: look A on the left, B on the right, the same beats with the voice under them on its video's page.${C.total>C.made.length?` ${C.total} in all; the ${C.made.length} newest are listed.`:''} Hover a screen for which look it is; click it to open the comparison.</p>`
+        :`<p class="role" style="margin:10px 0 0">No comparisons yet${C.poster?`, so the screens show ${esc(C.poster.name)}'s poster`:''}. To make one, open a video's <b>Beats</b> tab and use <b>Compare two looks</b> under Tools: pick a few beats and two looks (a camera, an animation style, a grade). Or ask the assistant for <code>python make_video.py compare &lt;name&gt; --beats 2-4</code>.</p>`);
     }else if(r.id==='meet'){
       const ideas=wallIdeas(),c=DATA.home.idea_counts||{};
       rows=ideas.map(i=>`<a class="stu-vrow" href="#@ideas/all" data-stu-idea="${i.id}"><span class="ph">IDEA</span><div><b>#${i.id} ${esc(i.title)}</b><small>${esc(i.rule||ISTL[i.status]||i.status)}</small></div></a>`).join('');
@@ -946,6 +963,23 @@ function startStudio(){
       if(selRoom&&selRoom.id==='study') showRoom(selRoom);
     }catch(e){}
   }
+  // The Screening room (#92): every video's comparisons from #81 (GET /api/screening, every load: it only lists
+  // <video>/compare/*.json), the one rendering now, and with none, the newest video's poster for the screens.
+  let SCR=null,scrSeen=null;
+  const beatWords=m=>{const b=m.beats||[];return b.length===1?'beat '+b[0]:b.length?`beats ${b[0]}-${b[b.length-1]}`:'';};
+  const screenHref=m=>`#${encodeURIComponent(m.name)}?go=${encodeURIComponent('looks:'+m.id)}`;
+  async function loadScreening(){
+    let s;try{const r=await fetch('/api/screening');if(!r.ok)return;s=await r.json();}catch(e){return;}
+    if(!s||!Array.isArray(s.made)) return;
+    const was=SCR;SCR=s;
+    const top=s.made[0],key=top?top.name+'/'+top.id:'';
+    if(was){                                        // Office chatter: the projector starting, a new one on the screens
+      if(s.running&&!was.running) said('Projectionist',`Projector on: ${s.running.label} for ${s.running.name}.`);
+      if(key&&key!==scrSeen) said('Projectionist',`New on the screens: ${top.a} vs ${top.b}, ${top.name} ${beatWords(top)}.`);
+    }
+    scrSeen=key;
+    if(selRoom&&selRoom.id==='screen') showRoom(selRoom);
+  }
   // Real numbers on the walls, read once a minute: the Study's binders are the sections of staging-issues.md (taller =
   // more traps), and the Growth TV plots how long viewers stayed in the last 8 videos with channel numbers. The
   // Archive's books (uploads) and the Review whiteboard (open notes) come from the video list every load.
@@ -1113,7 +1147,7 @@ function startStudio(){
       return;
     }
     OFFLINE=false;
-    loadHealth();loadWalls();loadWork();
+    loadHealth();loadWalls();loadWork();loadScreening();
     if(pw) pw.hidden=true;
     if(prevOffline){const notice=$('#stuNotice'); if(notice) notice.textContent='Director: power is back. Back to work!';}
     applyReal(); renderPanels();
@@ -1721,6 +1755,7 @@ function startStudio(){
     if(r.id==='prod') renderFloor(r);
     if(r.id==='mach') machineRoom(r);
     if(r.id==='garden') gardenRoom(r);
+    if(r.id==='screen') screeningRoom(r);
     if(r.id==='gm'&&gameOn()) streakCalendar(r);
     roomProps(r);
     LOOKS[r.fl].identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
@@ -1963,6 +1998,73 @@ function startStudio(){
       P(sx+9,sy+8,2,12,'#6b4320');P(sx,sy,20,9,'#c9975a');P(sx,sy,20,1,'#e3b878');
       P(sx+2,sy+4,3,1,'#3a2f28');P(sx+3,sy+3,1,3,'#3a2f28');digits(Math.min(99,G.more),sx+6,sy+2,'#3a2f28');
       gardenRects.push({x:sx,y:sy,w:20,h:20,i:{id:'more',more:G.more}});}
+  }
+  // The Screening room (#92): two tall 9:16 screens on the wall either side of the door, A on the left and B on the
+  // right, showing the newest comparison (SCR.made[0]): its video plays, muted and looping, each screen drawing its
+  // own half (with reduced motion, or until it loads, the still: its first frame). With none, the newest video's
+  // poster on both. Three rows of red seats with an aisle face them, and the projector at the back throws a
+  // flickering beam while a comparison renders. Screens and the projector are hit-tested from screenRects.
+  let screenRects=[],screenVid=null;
+  const SCR_LETTER={A:'010101111101101',B:'110101110101110'};
+  function screenVideo(m){                          // the newest comparison's mp4, playing muted, or null
+    if(REDUCED||!m||!m.url) return null;
+    if(!screenVid||screenVid.dataset.src!==m.url){
+      if(screenVid){screenVid.pause();screenVid.removeAttribute('src');screenVid.load();}
+      const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';
+      v.dataset.src=m.url;v.src=m.url;screenVid=v;
+    }
+    if(paused||VIEW!==OF){if(!screenVid.paused)screenVid.pause();}
+    else if(screenVid.paused) screenVid.play().catch(()=>{});
+    return screenVid.readyState>=2&&screenVid.videoWidth?screenVid:null;
+  }
+  function screenStop(){if(screenVid){screenVid.pause();screenVid.removeAttribute('src');screenVid.load();screenVid=null;}}
+  function screeningRoom(r){
+    const {x,y,w,h}=r,C=SCR,m=C&&C.made[0],sw=36,sh=64,sy=y+12,run=!!(C&&C.running);
+    screenRects=[];
+    const sides=[{k:'A',sx:x+22,col:'#7fb4ff'},{k:'B',sx:x+w-22-sw,col:'#ffb36b'}];
+    // the picture for both screens: the playing video, else the still, else a poster; each screen takes its half
+    const vid=screenVideo(m),im=vid||(m&&thumbImg(m.still_url))||(!m&&C&&C.poster&&thumbImg(C.poster.url))||null;
+    sides.forEach((s,i)=>{
+      P(s.sx-3,sy-2,sw+6,sh+5,'#1c1418');P(s.sx-2,sy-1,sw+4,sh+3,'#3a2a30');           // the frame
+      P(s.sx,sy,sw,sh,'#0c0a0e');
+      if(im){
+        const iw=vid?vid.videoWidth:im.naturalWidth,ih=vid?vid.videoHeight:im.naturalHeight;
+        g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+        if(m){const half=Math.floor((iw-6)/2);g.drawImage(im,i?iw-half:0,0,half,ih,s.sx,sy,sw,sh);}   // A's half, B's half
+        else g.drawImage(im,0,0,iw,ih,s.sx,sy,sw,sh);
+        g.restore();
+        if(!m) P(s.sx,sy,sw,sh,'rgba(12,10,14,.35)');                                    // only a poster: dimmed
+      }else for(let k=0;k<26;k++)P(s.sx+2+((k*13+(REDUCED?0:Math.floor(T*7)))%(sw-4)),sy+3+((k*29)%(sh-6)),1,1,'#2a2630');
+      P(s.sx,sy,sw,1,'rgba(255,255,255,.08)');
+      const lx=s.sx+sw/2-4,ly=sy+sh+5;                                                   // the A / B plate under it
+      P(lx-2,ly-1,11,7,'#2b2226');P(lx-1,ly,9,5,m?s.col:'#59616e');
+      const L=SCR_LETTER[s.k];for(let k=0;k<15;k++)if(L[k]==='1')P(lx+2+k%3,ly+Math.floor(k/3),1,1,'#1c1418');
+      screenRects.push({x:s.sx-3,y:sy-2,w:sw+6,h:sh+14,key:'scr'+s.k,side:s.k,m});
+    });
+    for(let k=0;k<3;k++)P(r.dx-10,sy+6+k*18,1,8,'#3a2a30');                            // curtain folds by the door
+    // three rows of seats either side of the aisle, facing the screens
+    for(let row=0;row<3;row++){const ry=y+104+row*24;
+      P(x+12,ry+9,w-24,2,'rgba(0,0,0,.18)');                                             // the step under the row
+      for(const [a,b] of [[x+14,r.dx-12],[r.dx+12,x+w-14]])
+        for(let sx=a;sx+8<=b;sx+=10){P(sx,ry,8,3,'#7a1f2e');P(sx,ry+3,8,5,'#b0303f');P(sx+1,ry+3,6,1,'#c9485a');P(sx,ry+8,1,2,'#3a2a30');P(sx+7,ry+8,1,2,'#3a2a30');}}
+    // the projector on its stand at the back, its lamp lit and the beam on while a comparison renders
+    const px=r.dx-7,py=y+h-30;
+    P(px-3,py+8,20,10,'#3a2f28');P(px-2,py+9,18,2,'#5c4632');P(px,py+18,2,4,'#2b2226');P(px+12,py+18,2,4,'#2b2226');
+    P(px,py,14,9,'#2b2f36');P(px+1,py+1,12,2,'#4b5563');P(px+2,py-4,5,5,'#59616e');P(px+8,py-4,5,5,'#59616e');   // two reels
+    P(px+4,py-2,1,1,'#2b2f36');P(px+10,py-2,1,1,'#2b2f36');
+    P(px+5,py-1,4,2,run?'#fff2c0':'#4b5563');                                           // the lens
+    if(run){
+      const fl=REDUCED?.1:.08+.04*Math.abs(Math.sin(T*23)+Math.sin(T*7.3));
+      g.save();g.fillStyle=`rgba(255,242,192,${fl.toFixed(3)})`;
+      sides.forEach(s=>{g.beginPath();g.moveTo(px+7,py-1);g.lineTo(s.sx,sy+sh);g.lineTo(s.sx+sw,sy+sh);g.closePath();g.fill();});
+      g.restore();
+      if(!REDUCED){const a=T*6;P(px+4+Math.round(Math.cos(a)*1.5),py-2+Math.round(Math.sin(a)*1.5),1,1,'#c9c4b8');
+        P(px+10+Math.round(Math.cos(a+1)*1.5),py-2+Math.round(Math.sin(a+1)*1.5),1,1,'#c9c4b8');}   // the reels turn
+    }
+    screenRects.push({x:px-3,y:py-5,w:20,h:27,key:'proj',proj:true});
+    // a popcorn stand in the corner by the door
+    const cx=x+w-20,cy=y+h-26;P(cx,cy,12,14,'#e8604c');P(cx,cy+4,12,2,'#f7f1e3');P(cx+1,cy-3,10,3,'#fff2c0');
+    for(let k=0;k<4;k++)P(cx+2+k*2,cy-4-(k%2),2,2,'#ffe9a8');
   }
   // The Ideas room's top wall, around the whiteboard, has three boards that all use real data.
   // On the left, "made it" photos of the latest uploads, with their real thumbnails.
@@ -2544,6 +2646,7 @@ function startStudio(){
     if(VIEW===GF&&pitchRect){const n=pitchRect;if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'idea',i:n.i,pitch:true};}
     if(VIEW===GF) for(const n of gardenRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'plant',i:n.i};
     if(VIEW===OF){const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};}
+    if(VIEW===OF) for(const s of screenRects) if(x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h) return {kind:'screen',s};
     for(const w of LOOKS[VIEW].rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
     const r=roomAt(x,y);
     return r?{kind:'room',r}:null;
@@ -2563,17 +2666,33 @@ function startStudio(){
     if(h.kind==='desk') return `<b>${esc(h.p.name)}'s desk</b><span>${esc(deskLine(h.p))}</span><span class="hint">Night shift</span>`;
     if(h.kind==='reward') return `<b>${esc(rewardTitle(h.w))}</b><span>${esc(h.w.piece.what||'')}</span><span class="hint">Golden Lantern${h.w.piece.new?' &middot; new!':''} &middot; click to see it in Office chatter</span>`;
     if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
+    if(h.kind==='screen') return screenTip(h.s);
     if(h.kind==='credit') return `<b>${esc(h.c.name)}</b><span>${esc(h.c.what)}</span><span class="hint">Wall of fame &middot; click for everyone in CREDITS.md</span>`;
     if(h.kind==='lift'){const o=FLOORS[h.to],up=h.to<VIEW,to=o.k==='U'?'upstairs':`to the ${o.n.toLowerCase()}`;
       return `<b>The lift: ${up?'up':'down'}</b><span>${esc(floorLine(h.to))}</span><span class="hint">Click to go ${up?'':'down '}${esc(to)} (Page ${up?'Up':'Down'})${VIEW>0&&VIEW<FLOORS.length-1?`. Its top half goes up, its bottom half down`:''}</span>`;}
     return '';
+  }
+  function screenTip(s){
+    const C=SCR||{},m=s.m;
+    if(s.proj) return C.running?`<b>The projector is running</b><span>${esc(C.running.label)} for ${esc(C.running.name)}</span><span class="hint">Click to see it rendering on the video's page</span>`
+      :`<b>The projector</b><span>Off: no comparison is rendering</span><span class="hint">Click for the Screening room</span>`;
+    if(m) return `<b>Screen ${s.side}: ${esc(s.side==='A'?m.a:m.b)}</b><span>${esc(m.name)} &middot; ${esc(beatWords(m))}${m.seconds!=null?' &middot; '+esc(m.seconds)+' s':''}</span><span>Against ${esc(s.side==='A'?m.b:m.a)} on screen ${s.side==='A'?'B':'A'}</span><span class="hint">Click to open this comparison on the video's page</span>`;
+    return `<b>Screen ${s.side}</b><span>No comparison yet${C.poster?`: ${esc(C.poster.name)}'s poster`:''}</span><span class="hint">${C.poster?"Click to make one on that video's Beats tab":'Click for how to make one'}</span>`;
+  }
+  // where a screen or the projector takes you: the comparison, the render, a video's Compare box, or the room
+  function screenGo(s){
+    const C=SCR||{};
+    if(s.proj&&C.running){location.hash=`#${encodeURIComponent(C.running.name)}?go=render`;return;}
+    if(!s.proj&&s.m){location.hash=screenHref(s.m);return;}
+    if(!s.proj&&C.poster){location.hash=`#${encodeURIComponent(C.poster.name)}?go=looks`;return;}
+    closeActions();sel=null;selRoom=RM.screen;lastWho='';showRoom(RM.screen);zoomTo(RM.screen);if(paused)draw();
   }
   const PLANT_WORD={seed:'A seed: a new idea',bud:'A bud: a new idea that passed its pitch card',pot:'A seed in a pot: maybe, not picked yet',sprout:'A sprout: up next',bloom:'In bloom: made into a video'};
   const deskLine=p=>`${p.agent?'Agent':p.crew&&p.crew.role||p.role} in ${RM[p.room].title}. Gone home for the night, back about ${hhmm(backAt(p))}.`;
   function hideTip(){tipKey='';tipHit=null;tipDesk=null;if(tip)tip.style.display='none';cv.style.cursor='default';}
   function showTip(h,e){
     if(!tip) return;
-    const key=h?h.kind+':'+(h.kind==='lift'?VIEW+'>'+h.to:h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
+    const key=h?h.kind+':'+(h.kind==='lift'?VIEW+'>'+h.to:h.p?h.p.name+'@'+h.p.room:h.r?h.r.id:h.c?h.c.name:h.s?h.s.key+(h.s.m?h.s.m.id:'')+(SCR&&SCR.running?'+':''):h.w?h.w.kind+(h.w.room?h.w.room.id:'')+(h.w.piece.what||''):h.i.id):'';
     if(key!==tipKey){tipKey=key;tip.innerHTML=h?tipHtml(h):'';}
     if(!h||!key){tip.style.display='none';cv.style.cursor='default';return;}
     tip.style.display='block';cv.style.cursor='pointer';
@@ -2609,6 +2728,7 @@ function startStudio(){
     if(h.kind==='plant'){if(h.i.heap){location.hash='#@ideas/dropped';return;}   // the compost heap: the Dropped tab
       if(typeof h.i.id==='number')S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
     if(h.kind==='lift'){setView(h.to);return;}
+    if(h.kind==='screen'){screenGo(h.s);return;}
     if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
     if(h.kind==='credit'){closeActions();sel=null;selRoom=null;showCredits();if(paused)draw();return;}
@@ -2630,7 +2750,8 @@ function startStudio(){
   const kbList=()=>[                                 // what's on the floor you're looking at
     ...ROOMS.filter(onView).map(r=>({kind:'room',r})),
     ...staff.map(p=>p.home?(p.desk&&RM[p.room].fl===VIEW?{kind:'desk',p}:null):onView(p)?{kind:'person',p}:null).filter(Boolean),
-    ...clips.filter(onView).map(p=>({kind:'clip',p}))
+    ...clips.filter(onView).map(p=>({kind:'clip',p})),
+    ...(VIEW===OF?screenRects.map(s=>({kind:'screen',s})):[])          // the Screening room's screens and projector
   ];
   function kbMark(){
     const list=kbList(); if(!list.length){kbHit=null;return;}
@@ -2639,13 +2760,16 @@ function startStudio(){
     const h=kbHit;
     closeActions();
     if(h.kind==='room'){sel=null;selRoom=h.r;showRoom(h.r);}
+    else if(h.kind==='screen'){sel=null;selRoom=RM.screen;showRoom(RM.screen);    // say what it is where the tip would be
+      if(notice) notice.textContent=screenTip(h.s).replace(/<\/(b|span)>/g,'. ').replace(/<[^>]+>/g,'').replace(/&middot;/g,'·').replace(/\.\s*\./g,'.').trim();}
     else{sel=null;selRoom=null;lastWho='';showWho(h.p);}
-    if(zoomed()){const r=h.kind==='room'?h.r:RM[h.p.where]||RM[h.p.room];if(r)zoomTo(r);}   // the camera follows
+    if(zoomed()){const r=h.kind==='room'||h.kind==='screen'?(h.r||RM.screen):RM[h.p.where]||RM[h.p.room];if(r)zoomTo(r);}   // the camera follows
     if(paused)draw();
   }
   function kbActivate(){
     const h=kbHit; if(!h)return;
     if(h.kind==='clip'){openActions(h.p.name);return;}
+    if(h.kind==='screen'){screenGo(h.s);return;}
     if(h.kind==='person'){
       const p=h.p;
       if(p.real&&p.page){location.hash=p.page;return;}
@@ -2748,6 +2872,7 @@ function startStudio(){
     cv.removeEventListener('mousemove',onMove); cv.removeEventListener('mouseleave',hideTip); cv.removeEventListener('click',onCanvasClick); cv.removeEventListener('keydown',onKey);
     if(tip) tip.style.display='none';
     if(actx){try{actx.close()}catch(e){} actx=null} soundOn=false;
+    screenStop();                                    // the Screening room's video
     if(S.studioStop===stop)S.studioStop=null;
   };
   S.studioStop=stop;
