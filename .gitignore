@@ -32,6 +32,8 @@ my-notes/picture_baseline.json
 # your ideas backlog (dashboard Ideas page)
 my-notes/ideas.json
 my-notes/ideas.json.tmp
+my-notes/pitch-requests.json
+my-notes/pitch-requests.json.tmp
 
 # Golden Lantern's local state (tools/progress.py: unlocks already celebrated, break weeks)
 my-notes/progress.json

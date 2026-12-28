@@ -651,6 +651,15 @@ button.ib{padding:5px 7px}
 .irow .it b{font-weight:650}.irow .it span{color:var(--dim);margin-left:8px;font-size:13.5px}
 .irow .iflags{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--faint);white-space:nowrap}
 .irow .iflags .rep{color:var(--note-ink)}.irow .iflags .made{color:var(--ok)}
+/* ---- Pitch me ideas (#42 step 3) */
+.pform-grid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px 12px;align-items:end;margin:8px 0}
+.pform-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.pform-grid label small{color:var(--faint)}.pform-grid input,.pform-grid select{width:100%}
+.preq{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 12px;border:var(--bw) solid var(--border);
+  border-radius:var(--r2);background:var(--surface);font-size:13.5px;line-height:1.5}
+.preq>.ic{margin-top:3px;flex:none}.preq>span{flex:1;min-width:0}.preq small{color:var(--dim)}
+.preq.wait{border-color:var(--accent)}.preq.wait>.ic{color:var(--accent)}.preq.done>.ic{color:var(--ok)}
+@media (max-width:700px){.pform-grid{grid-template-columns:minmax(0,1fr)}.preq{flex-wrap:wrap}}
 /* ---- the pitch lines (#42) */
 .ipitch{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:6px 0 8px;font-size:13.5px}
 .ipitch dt{color:var(--dim);font-weight:600}.ipitch dd{margin:0}

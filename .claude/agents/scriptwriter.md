@@ -15,6 +15,8 @@ every approval stop. You do the writing and hand back something the director can
 - Run `python make_video.py ideas` and read `my-notes/video-ledger.md`: don't repeat a rule or hook that's already
   made, saved or dropped. Offer ideas marked `next` before new ones when the task is "what should I make".
 - Read `my-notes/what-works.md` for what has worked on the channel.
+- **A pitch request** (`python make_video.py ideas requests`, from the Ideas page's Pitch me ideas button): write
+  its count, on its theme or riffing on its idea, and add `--request <n>` to each `ideas add`.
 - **Before a batch of pitches**, read every idea (`python make_video.py ideas`, dropped ones too), the ledger and
   `what-works.md`, then spread the batch: no two on the same set, no two with the same villain, at most one food
   rule, and different rule types (a word you say, a thing you do, a time of day, a place).

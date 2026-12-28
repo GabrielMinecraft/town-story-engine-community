@@ -86,6 +86,9 @@ straight to any video.
   two gates (not already made, the rule in 12 words), four questions scored 0, 1 or 2, out of 8, and what it would
   need built (just so you know: building never fails an idea). The assistant's scores show as guesses until you confirm or change them; sort by score, or show only the
   ideas not scored yet or failing a gate. **Start a video** on an idea makes the video and marks the idea used.
+  **Pitch me ideas** asks the assistant for a batch (3, 5 or 10, with a theme or an idea to riff on if you like):
+  the next time you start the assistant in this folder it offers to write them (or tell it "pitch"), and they show up
+  on the page with their pitch lines and a guessed pitch card.
 - **Script lab** is where you write or paste a script and watch the script check follow as you type, before anything
   is voiced: the word budget for the length you pick, what's heard in the first 3 seconds, a timeline of the sentences
   (too long ones in amber and red, the danger deadline, the reveal window) and the scorecard. A draft stays in your
