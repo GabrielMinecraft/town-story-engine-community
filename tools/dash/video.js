@@ -227,6 +227,7 @@ async function show(name,keep,to){
   document.querySelectorAll(".sheets img").forEach(img=>img.onclick=()=>{S.gallery=v.sheets;S.caps=[];openLb(+img.dataset.i)});
   document.querySelectorAll("img[data-single]").forEach(img=>img.onclick=()=>{S.gallery=[img.dataset.single];openLb(0)});
   if($("#pacebtn")) $("#pacebtn").onclick=()=>runPacing(name);
+  if($("#fcbtn")) $("#fcbtn").onclick=()=>runFewerCuts(name,false);
   document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>runTool(name,b.dataset.tool));
   document.querySelectorAll("[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();
     const [tab,id]=STAGE_GO[a.dataset.go]||[], el=document.getElementById(B.beats||a.dataset.go!=="plan"?id:"s-plan");
@@ -367,8 +368,43 @@ function pacingHtml(v){
     ${p.made?(fl.length?`<ul class="pflags">${fl.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`
       :`<p class="note" style="color:var(--ok)">${ic("check",13)} No flags: in the house style.</p>`):""}
     ${p.sheet?`<img class="big" data-single="${p.sheet}" src="${p.sheet}" alt="pacing sheet: a timeline of the shots, cuts, voice, captions and sound">`:""}
-    ${p.can?`<p><button class="sm ghost" id="pacebtn">${p.made?"Make it again":"Make the pacing report"}</button> <span id="paceout" role="status"></span></p>`:""}</section>`;
+    ${p.can?`<p><button class="sm ghost" id="pacebtn">${p.made?"Make it again":"Make the pacing report"}</button> <span id="paceout" role="status"></span></p>`:""}
+    ${p.can?fewerCutsHtml(p):""}</section>`;
 }
+// ---- Fewer cuts (#79, bounce/tools/plan_fewercuts.py): merge neighbouring shots of the same subject (a punch moves
+// onto the held shot), shortest first, each tried with check's camera rules; never the hook. A preview, then Apply.
+function fewerCutsHtml(p){
+  const fast=(p.flags||[]).some(f=>/shots a second|cuts a minute|shot every/i.test(f));
+  return `<div class="fcuts${fast?" hot":""}" id="fcuts"><h4>${ic("film",14)} Fewer cuts</h4>
+    <p class="note">${fast?"It cuts faster than the house style. ":""}Merges a shot into the one before it when both show
+      the same person at a similar size (its punch moves onto the held shot), shortest first, until a shot holds about
+      1.4 s, checked with check's camera rules. Never in the first 3 s. Shows what it would do first.</p>
+    <label class="trow" style="margin:0"><input type="checkbox" id="fctwo"> Two-shots too: a speaker and the one reacting may become one shot of both</label>
+    <p class="trow"><button class="sm ghost" id="fcbtn">See what it would merge</button> <span id="fcout" class="note" role="status"></span></p>
+    <div id="fcres"></div></div>`;
+}
+async function runFewerCuts(name,apply){
+  const b=$("#fcbtn"), o=$("#fcout"), box=$("#fcres"), two=$("#fctwo").checked; if(!b) return;
+  b.disabled=true; o.textContent=apply?"Applying...":"Trying each merge with check's rules (up to a minute)...";
+  if(apply) box.querySelectorAll("button").forEach(x=>x.disabled=true);
+  let r;
+  try{r=await (await fetch("/api/fewercuts/"+encodeURIComponent(name),{method:"POST",
+    headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify({apply,two_shots:two})})).json()}
+  catch(e){b.disabled=false; o.textContent="failed: "+e; return}
+  if(S.current!==name) return;
+  b.disabled=false; o.textContent="";
+  if(r.error&&!r.merges){box.innerHTML=`<pre>${esc(r.error)}</pre>`; return}
+  if(r.applied){await show(name,true); const s=$("#s-pacing"); if(s) s.scrollIntoView({behavior:smooth()});
+    flashOut(`Merged ${r.merges.length} shot${r.merges.length===1?"":"s"}: ${r.per_min_before} → ${r.per_min_after} cuts a minute. Check it, then make the pacing report and a preview.`); return}
+  const head=`<b>${r.per_min_before} → ${r.per_min_after}</b> cuts a minute, a shot every ${r.avg_before} → ${r.avg_after} s (${r.shots_before} → ${r.shots_after} shots)`;
+  box.innerHTML=!r.merges.length?`<p class="note">Nothing it can merge${two?"":": try Two-shots"}. ${r.refused.length?r.refused.length+" pair(s) failed check's rules.":""}</p>`
+    :`<p>${head}${r.reached?"":` <span class="note">(the 1.4 s target needs merges the rules don't allow)</span>`}</p>
+      <ul class="fclist">${r.merges.map(m=>`<li>${esc(m.text)}</li>`).join("")}</ul>
+      ${r.refused.length?`<details><summary class="note">${r.refused.length} kept: check's rules said no</summary><ul class="fclist">${r.refused.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`:""}
+      <p class="trow"><button class="sm" id="fcapply">${ic("check",13)} Apply: write plan.json</button><span class="note">The old plan is kept as plan.prev.json.</span></p>`;
+  const ap=$("#fcapply"); if(ap) ap.onclick=()=>runFewerCuts(name,true);
+}
+function flashOut(text){const o=$("#fcout"); if(o) o.textContent=text}
 async function runPacing(name){
   const b=$("#pacebtn"), o=$("#paceout"); if(!b) return;
   b.disabled=true; b.textContent="Measuring..."; o.textContent="";
