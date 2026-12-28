@@ -78,3 +78,7 @@ There is no unit-test suite. Validate changes with `python setup_check.py`, then
 - After `preview`/`final`, add a row to `my-notes/video-ledger.md`. Log new staging traps in `my-notes/staging-issues.md`.
 - Rendering is slow (final: 5-30+ min). Prefer `check` and `preview`; only run `final` when asked.
 - Windows-first project (PowerShell paths in notes), but the code runs on Linux. Use `os.path`, no hard-coded drive paths.
+- GitHub text (issues, comments, PRs) through `gh` on Windows: write it to a file as UTF-8 without a BOM
+  (`[IO.File]::WriteAllText($f, $text, (New-Object Text.UTF8Encoding $false))`) and pass `--body-file`, never
+  `--body "..."` or a pipe. Windows PowerShell 5 re-reads piped text as cp437, so `×`, `→` and IPA come out as `├ù`,
+  `ΓåÆ` and `╩â` (issues #9, #11, #13). Reading `gh` output back, let Python call `gh` and decode its bytes as UTF-8.
