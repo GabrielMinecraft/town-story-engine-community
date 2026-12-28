@@ -651,6 +651,12 @@ button.ib{padding:5px 7px}
 .irow .it b{font-weight:650}.irow .it span{color:var(--dim);margin-left:8px;font-size:13.5px}
 .irow .iflags{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--faint);white-space:nowrap}
 .irow .iflags .rep{color:var(--note-ink)}.irow .iflags .made{color:var(--ok)}
+/* saved for a date (#80) */
+.idue{display:inline-flex;align-items:center;gap:3px;color:var(--dim)}.idue.w-due{color:var(--warn);font-weight:600}
+.idue.w-past,.idue.w-done,.ifor.w-past,.ifor.w-done{opacity:.55}
+.ifor{display:flex;align-items:center;gap:6px;margin:4px 0 6px;font-size:13.5px;color:var(--dim)}.ifor.w-due{color:var(--warn)}
+.ipf.iforin{grid-column:1/-1;grid-template-columns:minmax(0,1fr)}.ipf.iforin input{max-width:380px}
+.nx.nxdue{border-left-color:var(--warn)}.nx.nxdue b{display:flex;gap:6px;align-items:flex-start;font-weight:600}
 /* ---- Fewer cuts (#79), in the video page's Pacing section */
 .fcuts{margin-top:12px;padding:10px 12px;border:var(--bw) solid var(--border);border-radius:var(--r2);background:var(--surface)}
 .fcuts.hot{border-color:var(--warn)}.fcuts h4{margin:0 0 4px;display:flex;align-items:center;gap:6px}

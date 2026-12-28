@@ -653,11 +653,14 @@ def ideas_payload():
     for i in ideas:
         i["similar"] = ID.similar(i, ideas, rows)
         i["card"] = cards[i["id"]] = ID.card(i, sim=i["similar"])      # the pitch card (#42)
+        w = ID.when(i)                                                  # saved for a date (#80)
+        i["when"] = dict(w, text=ID.when_text(w)) if w else None
     card_def = dict(max=ID.IDEA_MAX, gates=[dict(key=k, q=q, how=h) for k, q, h in ID.IDEA_GATES],
                     questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
     return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
                 fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
-                requests=pitch_requests(ideas), req_counts=list(ID.REQ_COUNTS),
+                requests=pitch_requests(ideas), req_counts=list(ID.REQ_COUNTS), lead_days=ID.LEAD_DAYS,
+                seasons=[dict(key=k, label=v[0]) for k, v in ID.SEASONS.items()],
                 garden=ID.garden(ideas, cards=cards))
 
 
@@ -1090,7 +1093,9 @@ def home():
     counts = {}
     for i in all_ideas:
         counts[i.get("status", "new")] = counts.get(i.get("status", "new"), 0) + 1
-    return dict(videos=videos, ideas=nxt, idea_counts=counts, ideas_total=len(all_ideas))
+    dated = [dict(id=i["id"], title=i["title"], text=ID.due_line(i, w), days=w["days"])   # saved for a date (#80)
+             for i, w in ID.due(all_ideas)]
+    return dict(videos=videos, ideas=nxt, idea_counts=counts, ideas_total=len(all_ideas), dated=dated)
 
 
 def previews_status():
@@ -3551,11 +3556,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             act, iid = body.get("action"), body.get("id")
             if act == "add" and str(body.get("title", "")).strip():
-                ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you",
-                       **{k: str(body[k]) for k in ID.FIELD_KEYS if k in body})
+                try:
+                    ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you",
+                           **{k: str(body[k]) for k in (*ID.FIELD_KEYS, "for") if k in body})
+                except ValueError as e:                  # a "for" that isn't a date or a season (#80)
+                    return self._send(400, str(e))
             elif act == "update" and isinstance(iid, int):
-                ID.update(iid, **{k: str(body[k]) for k in ("title", "rule", "notes", "status", "video", *ID.FIELD_KEYS)
-                                  if k in body})
+                try:
+                    ID.update(iid, **{k: str(body[k]) for k in ("title", "rule", "notes", "status", "video", "for",
+                                                                 *ID.FIELD_KEYS) if k in body})
+                except ValueError as e:
+                    return self._send(400, str(e))
             elif act == "delete" and isinstance(iid, int):
                 ID.delete(iid)
             elif act == "pitch":                         # Pitch me ideas (#42): a request the assistant picks up

@@ -16,10 +16,26 @@ const cscore=i=>{const c=i.card||{}; return c.complete?c.total:c.answered?-1:-2}
 const ISORT={new:["Newest",(a,b)=>b.id-a.id],old:["Oldest",(a,b)=>a.id-b.id],
   az:["Title A-Z",(a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:"base"})],
   rep:["Repeats first",(a,b)=>(b.similar||[]).length-(a.similar||[]).length||b.id-a.id],
-  score:["Best score",(a,b)=>cscore(b)-cscore(a)||b.id-a.id]};
+  score:["Best score",(a,b)=>cscore(b)-cscore(a)||b.id-a.id],
+  date:["Soonest date",(a,b)=>dkey(a)-dkey(b)||b.id-a.id]};
+const live_=i=>i.status!=="used"&&i.status!=="dropped";
+// the row's calendar tag, and the card's line: red-ish once it's due (start it now), faded once a one-off date is gone
+function dateTag(i){
+  const w=i.when; if(!w) return "";
+  const due=w.state==="due"&&live_(i);
+  return `<span class="idue w-${live_(i)?w.state:"done"}" title="Saved for ${esc(w.label)}: ${esc(w.text)}${due?". Start it now":""}">${ic("cal",12)} ${esc(w.label)}</span>`;
+}
+function dateLine(i){
+  const w=i.when; if(!w) return "";
+  const due=w.state==="due"&&live_(i);
+  return `<p class="ifor w-${live_(i)?w.state:"done"}">${ic("cal",13)}<span>Saved for <b>${esc(w.label)}</b>, ${esc(w.text)}${due?`: <b>start it now</b> (it takes about ${Math.round(w.lead/7)} weeks to make)`:w.state==="past"?": gone by":""}</span></p>`;
+}
+const forInput=(attr,i)=>`<div class="ipf iforin"><label><span>Saved for a date <small>(a season comes round every year)</small></span><input ${attr} list="iseasons" value="${esc(i.for||"")}" placeholder="thanksgiving, christmas 2027 or 2027-11-25" maxlength="40"></label></div>`;
 const ICF={"":["Every idea",()=>true],none:["Not scored yet",i=>!(i.card||{}).answered],
   failed:["Failed a gate",i=>((i.card||{}).failed||[]).length>0],guess:["Guesses to check",i=>(i.card||{}).guess],
-  open:["Gates to check",i=>((i.card||{}).open||[]).length>0]};
+  open:["Gates to check",i=>((i.card||{}).open||[]).length>0],dated:["Saved for a date",i=>!!i.when]};
+// saved for a date (#80; ideas.when()): the days to its next date, gone-by and undated ones last
+const dkey=i=>i.when&&i.when.state!=="past"?i.when.days:1e6;
 // the pitch lines (#42; ideas.PITCH_FIELDS): first sentence, first frame, in danger by 15 s, why it could work
 function pitchLines(i){
   const L=(ideaData.fields||[]).filter(f=>i[f.key]);
@@ -78,6 +94,7 @@ async function showIdeas(data){
     <section id="iform" class="iform" ${ideaForm||!data.ideas.length?"":"hidden"}><h3 class="wic"><span class="sic">${ic("bulb",16)}</span>New idea</h3><div class="idea-form">
       <input id="it" placeholder="Title, e.g. Lost Socks"><input id="ir" placeholder="The rule: In this town, ...">
       ${pitchInputs("n",{})}
+      ${forInput('id="ifor"',{})}
       <textarea id="in" rows="3" placeholder="Notes: loophole, hook, who's in danger, ending..."></textarea>
       <span class="trow" style="margin:0"><button id="iadd">Add idea</button><button id="icancel" class="ghost">Cancel</button></span></div></section>
     <div class="tbar"><div class="seg" id="itabs"></div><span class="grow"></span>
@@ -86,12 +103,13 @@ async function showIdeas(data){
       <div class="seg iview-seg" id="iviews">${[["list","list","List: one row each"],["cards","grid","Cards: everything shown"]].map(([k,icn,t])=>
         `<a href="#" data-v="${k}" class="${k===ideaView?"on":""}" title="${t}">${ic(icn,15)}</a>`).join("")}</div>
       <div class="isearch">${ic("search",15)}<input type="search" id="iq" placeholder="Search ideas" value="${esc(ideaQ)}" spellcheck="false"></div></div>
-    <div id="ilist"></div></div>`;
+    <div id="ilist"></div>
+    <datalist id="iseasons">${(data.seasons||[]).map(s=>`<option value="${esc(s.key)}">${esc(s.label)}</option>`).join("")}</datalist></div>`;
   const form=on=>{ideaForm=on; $("#iform").hidden=!on; if(on) $("#it").focus()};
   $("#inew").onclick=()=>form(true); $("#icancel").onclick=()=>form(false);
   wirePitchForm();
   $("#iadd").onclick=()=>{const t=$("#it").value.trim(); if(!t) return $("#it").focus(); ideaForm=false;
-    ideaPost({action:"add",title:t,rule:$("#ir").value,notes:$("#in").value,...pitchValues("n")},true)};
+    ideaPost({action:"add",title:t,rule:$("#ir").value,notes:$("#in").value,for:$("#ifor").value,...pitchValues("n")},true)};
   $("#iq").oninput=e=>{ideaQ=e.target.value; renderIdeas()};
   $("#isort").onchange=e=>{ideaSort=e.target.value; store.set("ideaSort",ideaSort); renderIdeas()};
   $("#icf").onchange=e=>{ideaCF=e.target.value; store.set("ideaCF",ideaCF); renderIdeas()};
@@ -159,7 +177,7 @@ function ideaRow(i,statuses){
     <div class="irow" data-row="${i.id}" tabindex="0" role="button" aria-expanded="${open}">
       <i class="sdot st-${i.status}"></i><span class="iid">#${i.id}</span>
       <span class="it" title="${esc(i.rule||i.title)}"><b>${esc(i.title)}</b>${i.rule?`<span>${esc(i.rule)}</span>`:""}</span>
-      <span class="iflags">${cardBadge(i)}${sim?`<span class="rep" title="Repeats ${sim} other${sim===1?"":"s"}: ${esc((i.similar||[]).map(s=>(s.kind==="video"?s.name:"#"+s.id)+" ("+(s.how||"same idea")+")").join(", "))}">${ic("alert",12)} ${sim}</span>`:""}
+      <span class="iflags">${dateTag(i)}${cardBadge(i)}${sim?`<span class="rep" title="Repeats ${sim} other${sim===1?"":"s"}: ${esc((i.similar||[]).map(s=>(s.kind==="video"?s.name:"#"+s.id)+" ("+(s.how||"same idea")+")").join(", "))}">${ic("alert",12)} ${sim}</span>`:""}
         ${refs?`<span title="${refs} look-alike${refs===1?"":"s"} online">${ic("ext",12)} ${refs}</span>`:""}
         ${i.video?`<span class="made" title="Made as ${esc(i.video)}">${ic("film",12)}</span>`:""}</span>
       <span class="idate">${esc(i.created||"")}</span>
@@ -174,12 +192,13 @@ function ideaCard(i,statuses,inRow){
       <select class="stsel st-${i.status}" data-st="${i.id}" title="Status">${statuses.map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${ISTL[s]||s}</option>`).join("")}</select>`}
       <button class="sm ghost ib" data-edit="${i.id}" title="Edit title, rule and notes">${ic("pencil",14)}</button>
       <button class="sm ghost ib" data-del="${i.id}" title="Delete">${ic("trash",14)}</button></div>
-    <div class="iview" id="iview-${i.id}">${i.rule?`<p class="rule">${esc(i.rule)}</p>`:""}${pitchLines(i)}
+    <div class="iview" id="iview-${i.id}">${i.rule?`<p class="rule">${esc(i.rule)}</p>`:""}${dateLine(i)}${pitchLines(i)}
       ${i.notes?`<div class="inotes">${esc(i.notes)}</div><a href="#" class="imore" hidden>Show more</a>`:""}</div>
     <div class="idea-form iedit" id="iedit-${i.id}" style="display:none">
       <input data-et="${i.id}" value="${esc(i.title)}" placeholder="Title">
       <input data-er="${i.id}" value="${esc(i.rule||"")}" placeholder="The rule: In this town, ...">
       ${pitchInputs(i.id,i)}
+      ${forInput(`data-ef="${i.id}"`,i)}
       <textarea data-en="${i.id}" rows="5" placeholder="Notes: loophole, hook, who's in danger, ending...">${esc(i.notes||"")}</textarea>
       <span class="trow" style="margin:0"><button class="sm" data-esave="${i.id}">Save</button><button class="sm ghost" data-ecancel="${i.id}">Cancel</button></span></div>
     ${["same idea","same rule"].map(how=>{const L=sim.filter(s=>(s.how||"same idea")===how); return L.length?`<div class="sim">${ic("alert",13)}<span>${how==="same idea"?"The same idea as":"The same rule, in a new setting, as"} ${L.map(s=>s.kind==="video"
@@ -200,7 +219,7 @@ function renderIdeas(){
   const data=ideaData, box=$("#ilist"); if(!data||!box) return;
   const sts=IST.filter(s=>data.statuses.includes(s)).concat(data.statuses.filter(s=>!IST.includes(s)));
   const cf=(ICF[ideaCF]||ICF[""])[1];
-  const q=ideaQ.toLowerCase().trim(), pool=data.ideas.filter(i=>cf(i)&&(!q||["#"+i.id,i.title,i.rule,i.notes,i.video,...(data.fields||[]).map(f=>i[f.key])].join(" ").toLowerCase().includes(q)));
+  const q=ideaQ.toLowerCase().trim(), pool=data.ideas.filter(i=>cf(i)&&(!q||["#"+i.id,i.title,i.rule,i.notes,i.video,i.for,i.when&&i.when.label,...(data.fields||[]).map(f=>i[f.key])].join(" ").toLowerCase().includes(q)));
   $("#itabs").innerHTML=["",...sts].map(s=>`<a href="#@ideas/${s||"all"}" data-f="${s}" class="${s===S.ideaF?"on":""}">${s?`<i class="sdot st-${s}"></i>`:""}${s?ISTL[s]||s:"All"}
     <span class="n">${(s?pool.filter(i=>i.status===s):pool).length}</span></a>`).join("");
   const grid=L=>{L=[...L].sort((ISORT[ideaSort]||ISORT.new)[1]);
@@ -232,10 +251,12 @@ function renderIdeas(){
     $(`[data-et="${id}"]`).focus()});
   box.querySelectorAll("[data-ecancel]").forEach(b=>b.onclick=()=>{const id=b.dataset.ecancel, i=data.ideas.find(x=>x.id===+id);
     $(`[data-et="${id}"]`).value=i.title; $(`[data-er="${id}"]`).value=i.rule||""; $(`[data-en="${id}"]`).value=i.notes||"";
+    $(`[data-ef="${id}"]`).value=i.for||"";
     (ideaData.fields||[]).forEach(f=>{const el=$(`[data-pf="${id}:${f.key}"]`); if(el) el.value=i[f.key]||""}); editing(id,false)});
   box.querySelectorAll("[data-esave]").forEach(b=>b.onclick=()=>{const id=b.dataset.esave, t=$(`[data-et="${id}"]`).value.trim();
     if(!t){$(`[data-et="${id}"]`).focus(); return alert("The title can't be empty")}
-    ideaPost({action:"update",id:+id,title:t,rule:$(`[data-er="${id}"]`).value,notes:$(`[data-en="${id}"]`).value,...pitchValues(id)})});
+    ideaPost({action:"update",id:+id,title:t,rule:$(`[data-er="${id}"]`).value,notes:$(`[data-en="${id}"]`).value,
+      for:$(`[data-ef="${id}"]`).value,...pitchValues(id)})});
   box.querySelectorAll("[data-addref]").forEach(b=>b.onclick=()=>{const id=b.dataset.addref, u=$(`[data-ru="${id}"]`), url=u.value.trim();
     if(!/^https?:\/\/\S+$/.test(url)){u.focus();return alert("Paste a link that starts with http:// or https://")}
     ideaPost({action:"ref",id:+id,url,title:$(`[data-rt="${id}"]`).value})});

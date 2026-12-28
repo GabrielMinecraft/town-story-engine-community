@@ -50,7 +50,7 @@ async function showStudio(){
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
               <li><b>The brass plates</b> along the corridor upstairs are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
               <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive and Growth), and the Machine room is in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
-              <li><b>The Idea garden</b>, after Upload, has a plant for every idea you keep: a seed when it's new, a seed in a pot for maybe, a sprout when it's up next and a bloom once it's made into a video (blooms stay). The compost heap holds the dropped ones. Hover a plant for its idea; click it to open it on the Ideas page.</li>
+              <li><b>The Idea garden</b>, after Upload, has a plant for every idea you keep: a seed when it's new, a seed in a pot for maybe, a sprout when it's up next and a bloom once it's made into a video (blooms stay). The compost heap holds the dropped ones. An idea saved for a date has a little calendar tag on a stake, red once it's time to start it. Hover a plant for its idea; click it to open it on the Ideas page.</li>
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
@@ -1924,6 +1924,10 @@ function startStudio(){
   const BLOOMS=['#e8604c','#ffcf5a','#d8a7ff','#ff9a76','#7fd0ff','#f3ede0'];
   function plantArt(p,x,y){
     const soil='#6b4a2e',leaf='#58b85e',dk='#3f9a4a',sw=REDUCED?0:Math.round(Math.sin(T*1.3+p.id)*.6);
+    if(p.when&&p.when.state!=='past'){                                // saved for a date (#80): a calendar tag on a
+      const due=p.when.state==='due';                                  // stake, red once it's due
+      P(x+6,y-8,1,7,'#8b5a2b');P(x+4,y-12,5,5,'#f3ede0');P(x+4,y-12,5,2,due?'#e8604c':'#7fa8d0');
+      if(due&&!REDUCED&&Math.floor(T*2)%2)P(x+5,y-9,3,1,'#e8604c');}
     if(p.stage==='pot'){P(x-4,y-6,9,1,'#cf7c4c');P(x-3,y-5,7,5,'#b5653a');P(x-2,y-5,5,1,soil);P(x,y-6,1,1,'#8a6a3a');return;}
     P(x-4,y-2,9,2,soil);P(x-3,y-3,7,1,'#7d5836');
     if(p.stage==='seed'){P(x,y-4,1,1,'#c9a36a');return;}
@@ -2551,7 +2555,8 @@ function startStudio(){
       if(i.heap) return `<b>The compost heap</b><span>${G.compost||0} dropped idea${G.compost===1?'':'s'}, kept so they aren't pitched again</span><span class="hint">Click to see them on the Ideas page</span>`;
       if(i.more) return `<b>${i.more} more idea${i.more===1?'':'s'}</b><span>Older ones that don't fit in the beds</span><span class="hint">Click to open the Ideas page</span>`;
       const sc=i.failed?'Its pitch card fails a gate':i.score!=null?`Pitch card: ${i.score} of 8`:'';
-      return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(PLANT_WORD[i.stage]||i.stage)}</span>${sc?`<span>${esc(sc)}</span>`:''}<span class="hint">Click to open it on the Ideas page</span>`;}
+      const wn=i.when?`Saved for ${i.when.label}: ${i.when.text}${i.when.state==='due'?'. Start it now':''}`:'';
+      return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(PLANT_WORD[i.stage]||i.stage)}</span>${sc?`<span>${esc(sc)}</span>`:''}${wn?`<span>${esc(wn)}</span>`:''}<span class="hint">Click to open it on the Ideas page</span>`;}
     if(h.kind==='idea'){const i=h.i;return `${h.pitch?'<span>The newest pitch'+(i.created?' &middot; saved '+esc(i.created):'')+'</span>':''}<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}
     if(h.kind==='person'){const p=h.p,t=(!p.isClip&&p.real)?staffTarget(p):null;
       return `<b>${esc(p.name)}</b>${p.agent?`<span>${esc(agentLine(p))}</span>`:''}<span>${esc(p.real||p.doing||p.role)}</span><span class="hint">${t?'Click to deal with what is waiting on you':'Click for their job'}</span>`;}
