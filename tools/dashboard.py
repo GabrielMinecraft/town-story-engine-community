@@ -519,6 +519,24 @@ def run_pacing(name):
     return r
 
 
+def run_fewercuts(name, apply=False, two=False):
+    """`make_video.py fewercuts <name> --json` (#79; up to a minute: it rebuilds each beat it tries, no Blender) ->
+    its report (what it merges, the cuts a minute before and after), or error. apply writes plan.json (the old one
+    kept as plan.prev.json)."""
+    cmd = [sys.executable, os.path.join(ROOT, "make_video.py"), "fewercuts", name, "--json"]
+    cmd += (["--apply"] if apply else []) + (["--two-shots"] if two else [])
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=900,
+                       env=dict(os.environ, PYTHONIOENCODING="utf8"))
+    last = (p.stdout.strip().splitlines() or [""])[-1]
+    try:
+        r = json.loads(last)
+    except ValueError:
+        return dict(error=(p.stdout + p.stderr).strip()[-2000:] or "fewercuts failed")
+    if p.returncode:
+        r["error"] = p.stderr.strip()[-2000:] or "fewercuts failed"
+    return r
+
+
 _usage_cache = {}
 
 
@@ -3730,6 +3748,14 @@ class Handler(BaseHTTPRequestHandler):
             if m.group(1) not in video_names() or not pacing_info(m.group(1))["can"]:
                 return self._send(404, "no such video, or it has no plan.json + timings.json yet")
             return self._json(run_pacing(m.group(1)))
+        m = re.match(r"^/api/fewercuts/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
+        if m:                                            # Fewer cuts (#79): a preview, or apply with the same options
+            body = self._body()
+            if body is None:
+                return
+            if m.group(1) not in video_names() or not pacing_info(m.group(1))["can"]:
+                return self._send(404, "no such video, or it has no plan.json + timings.json yet")
+            return self._json(run_fewercuts(m.group(1), body.get("apply") is True, body.get("two_shots") is True))
         m = re.match(r"^/api/(scriptcheck|verify)/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
         if m:                                            # the Script check and Verify buttons: report, never approve
             if m.group(2) not in video_names():

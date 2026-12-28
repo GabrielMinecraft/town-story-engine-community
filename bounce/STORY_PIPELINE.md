@@ -1255,6 +1255,19 @@ A camera that travels with something that moves, and people whose eyes follow it
   plan.prev.json). Added items carry `"punchup": true` and a new run replaces them, so hand edits are kept. Run
   `pacing` before and after: most of our videos are already over one shot a second, so this is for the slow ones;
   `--max 1.0` is the fast compilation look. Running `plan_camfeel.py` afterwards would drop its sub-1 s cuts.
+- **Fewer cuts (for the fast ones, #79):** `python make_video.py fewercuts <name> [--target 1.4] [--max 2.8]
+  [--two-shots] [--apply]`, or the Fewer cuts box in the video page's Pacing section. When `check` warns about the
+  pace (over 70 cuts a minute), it merges a hand-written shot into the one before it, shortest pairs first, until a
+  shot holds `--target` s on average. A pair merges only inside one beat (every beat starts with a cut, so the floor
+  is about one shot per beat), on the same subject at sizes one step apart, with the merged shot under `--max` s,
+  never in the first 3 s (the hook), never across a `kick` or `crash` or a tracking / over / exact / `"follow"`
+  shot. A `punch` on the later shot moves onto the held one (the push-in stays, without the cut); two punches stay
+  apart. `--two-shots` (opt-in) also lets a speaker + reactor pair become one shot of both (2-3 people or props,
+  no close-ups, standing 5 studs apart at most), at the earlier shot's angle, straight on or the later's. Every merge
+  is tried with check's camera rules on the rebuilt beat and refused if it adds a problem or warning kind that
+  wasn't there (one fixed and another made is still refused). Dry run until `--apply` (old plan -> plan.prev.json).
+  Most of our videos stage a cut to the one reacting, so same-subject merges alone take only a few cuts out; with
+  two-shots achoo went 85 -> 77 a minute. Then `check`, `pacing` and a preview: look at the two-shots.
 - **Captions:** `"captions": "caps_top"` (one CAPS word at a time above the heads, Montserrat; clashes with a
   "title" caption) or `"lower_mid"` (small lowercase words a little lower, thin outline), in plan.json or
   settings.json. Highlights still work in both.
