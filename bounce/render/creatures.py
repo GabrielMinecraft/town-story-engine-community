@@ -453,9 +453,10 @@ def gatekeeper_v2(k, pose="down", red=False):
     def vines(x0, x1, y, ztop, count, piv=None, side=False):
         """Ivy strands hanging from a ledge at ztop, along x (or along y when side)."""
         out = []
-        for _ in range(count):
+        for i in range(count):
             u, L = rnd.uniform(x0, x1), rnd.uniform(0.7, 1.9)
-            loc = (y, u, ztop - L / 2) if side else (u, y, ztop - L / 2)
+            yy = y + math.copysign(0.015 * i, y)             # each strand a step out: overlapping ones z-fought
+            loc = (yy, u, ztop - L / 2) if side else (u, yy, ztop - L / 2)
             size = (0.14, 0.36, L) if side else (0.36, 0.14, L)
             out.append(k.box(size, loc, rnd.choice((ivy, ivy2)), rough=0.95, bevel=0.04))
             leaf = (loc[0], loc[1], ztop - L)
@@ -476,8 +477,8 @@ def gatekeeper_v2(k, pose="down", red=False):
     hunch.rotation_euler = (math.radians(10), 0, 0)
     block(0, 0, 0, 3.8, 2.1, 2.9, piv=hunch)
     ledge = [k.box((4.5, 2.6, 0.4), (0, 0, 3.08), cap, rough=0.85, bevel=0.08),       # the wall cap = shoulders
-             k.box((1.7, 2.2, 0.35), (-1.4, 0.05, 3.45), ivy, rough=0.95, bevel=0.12),  # hedge clumps on it
-             k.box((1.3, 2.0, 0.3), (1.6, -0.1, 3.42), ivy2, rough=0.95, bevel=0.12)]
+             k.box((1.66, 2.2, 0.35), (-1.39, 0.05, 3.45), ivy, rough=0.95, bevel=0.12),  # hedge clumps on it (a
+             k.box((1.26, 2.0, 0.3), (1.59, -0.1, 3.42), ivy2, rough=0.95, bevel=0.12)]   # hair in from its ends)
     for o in ledge:
         loc = o.location.copy()
         o.parent = hunch

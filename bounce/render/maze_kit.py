@@ -257,11 +257,13 @@ def overgrow(B, m, rng, F, u0, u1, h=H, dense=1.0):
     leaves = (m["leaf1"], m["leaf2"], m["leaf3"])
     L = abs(u1 - u0)
     lo, hi = min(u0, u1) + 1.0, max(u0, u1) - 1.0
-    for _ in range(max(1, int(L / 5.0 * dense))):                       # ivy curtains from the top
+    for i in range(max(1, int(L / 5.0 * dense))):                       # ivy curtains from the top
         u = rng.uniform(lo, hi)
         ln = rng.uniform(7, h * 0.85)
         w = rng.uniform(2.0, 5.0)
-        fbox(B, F, u, 0.2, h - ln / 2, w, 0.4, ln, rng.choice(leaves))
+        # v2: overlapping curtains each a step further out and up (they all sat at 0.4 and ended at h, and z-fought)
+        st = 0.004 * i if m.get("v2") else 0.0                          # no rng used: the layout stays
+        fbox(B, F, u, 0.2 + st, h - ln / 2 + st, w, 0.4, ln, rng.choice(leaves))
         for _k in range(int(ln / 2.2)):                                 # leafy clumps on the curtain
             sz = rng.uniform(0.7, 1.7)
             fbox(B, F, u + rng.uniform(-w / 2, w / 2), 0.45, h - rng.uniform(0, ln), sz, sz * 0.8, sz,
@@ -411,42 +413,48 @@ def meadow(B, m, rng, x0, x1, y0, y1, avoid=(), dense=1.0):
 def ivy(B, m, rng, x0, x1, y, z1, face, n=None):
     """Hanging ivy curtains on the face of a wall that runs along x at y (face +1: the +y side)."""
     n = n or max(1, int(abs(x1 - x0) / 7))
-    for _ in range(n):
+    for i in range(n):
         x = rng.uniform(min(x0, x1) + 1.5, max(x0, x1) - 1.5)
         L = rng.uniform(6, z1 * 0.8)
         w = rng.uniform(1.5, 3.5)
-        B.box((x, y + face * 0.15, z1 - L / 2), (w, 0.3, L), m["ivy"] if rng.random() < 0.6 else m["ivy2"])
+        st = 0.004 * i if m.get("v2") else 0.0               # v2: overlapping curtains (two greens) step apart
+        B.box((x, y + face * (0.15 + st), z1 - L / 2 + st), (w, 0.3, L), m["ivy"] if rng.random() < 0.6 else m["ivy2"])
         for k in range(3):                                   # leafy clumps
             B.box((x + rng.uniform(-w / 2, w / 2), y + face * 0.3, z1 - rng.uniform(0, L)), (1.1, 0.5, 1.1), m["ivy2"])
         if m.get("v2"):
-            _ivy_v2(B, m, (x, y + face * 0.3), (1, 0), w, L, z1)
+            _ivy_v2(B, m, (x, y + face * 0.3), (1, 0), w, L, z1, nrm=(0, face))
 
 
-def _ivy_v2(B, m, c, t, w, L, z1):
-    """v2: chunkier ivy: big two-tone leaf blocks down the curtain and a ragged leafy fringe at its foot (no deeper
-    than the old clumps, 0.55 off the face). Own random stream, so the curtains themselves don't move."""
+def _ivy_v2(B, m, c, t, w, L, z1, nrm=(0.0, 0.0)):
+    """v2: chunkier ivy: big two-tone leaf blocks down the curtain and a ragged leafy fringe at its foot (~0.55-0.7
+    off the face). Own random stream, so the curtains themselves don't move. nrm = the face's outward direction:
+    each block steps out by its own 0.011 so no two overlapping leaves (or an old clump, front at 0.55) share a
+    front face; they all used to sit at exactly 0.55 and z-fought (review note, 2026-12-29)."""
     r = random.Random(int(c[0] * 37 + c[1] * 91 + L * 13))
     for k in range(int(L / 2.6) + 2):
         a, z, sz = r.uniform(-w / 2 - 0.4, w / 2 + 0.4), z1 - r.uniform(0, L), r.uniform(1.3, 2.1)
-        B.box((c[0] + t[0] * a, c[1] + t[1] * a, z), (sz if t[0] else 0.5, 0.5 if t[0] else sz, sz * 0.85),
-              m["leafv2"][k % 3], yaw=0)
+        d = 0.025 + 0.011 * k                                # front 0.575 + 0.011 per block: no two share a plane
+        B.box((c[0] + t[0] * a + nrm[0] * d, c[1] + t[1] * a + nrm[1] * d, z),
+              (sz if t[0] else 0.5, 0.5 if t[0] else sz, sz * 0.85), m["leafv2"][k % 3], yaw=0)
     for k in range(3):                                       # ragged fringe at the bottom
         a = r.uniform(-w / 2, w / 2)
-        B.box((c[0] + t[0] * a, c[1] + t[1] * a, z1 - L - r.uniform(0.2, 1.4)), (1.0 if t[0] else 0.45,
-              0.45 if t[0] else 1.0, r.uniform(1.0, 2.2)), m["leafv2"][(k + 1) % 3])
+        d = 0.0305 + 0.011 * k                               # halfway between the blocks' steps
+        B.box((c[0] + t[0] * a + nrm[0] * d, c[1] + t[1] * a + nrm[1] * d, z1 - L - r.uniform(0.2, 1.4)),
+              (1.0 if t[0] else 0.45, 0.45 if t[0] else 1.0, r.uniform(1.0, 2.2)), m["leafv2"][(k + 1) % 3])
 
 
 def ivy_x(B, m, rng, y0, y1, x, z1, face, n=None):
     n = n or max(1, int(abs(y1 - y0) / 7))
-    for _ in range(n):
+    for i in range(n):
         y = rng.uniform(min(y0, y1) + 1.5, max(y0, y1) - 1.5)
         L = rng.uniform(6, z1 * 0.8)
         w = rng.uniform(1.5, 3.5)
-        B.box((x + face * 0.15, y, z1 - L / 2), (0.3, w, L), m["ivy"] if rng.random() < 0.6 else m["ivy2"])
+        st = 0.004 * i if m.get("v2") else 0.0               # v2: overlapping curtains (two greens) step apart
+        B.box((x + face * (0.15 + st), y, z1 - L / 2 + st), (0.3, w, L), m["ivy"] if rng.random() < 0.6 else m["ivy2"])
         for k in range(3):
             B.box((x + face * 0.3, y + rng.uniform(-w / 2, w / 2), z1 - rng.uniform(0, L)), (0.5, 1.1, 1.1), m["ivy2"])
         if m.get("v2"):
-            _ivy_v2(B, m, (x + face * 0.3, y), (0, 1), w, L, z1)
+            _ivy_v2(B, m, (x + face * 0.3, y), (0, 1), w, L, z1, nrm=(face, 0))
 
 
 def _hits(x0, y0, x1, y1, rects):
@@ -990,8 +998,9 @@ def wall_foot(B, m, r, F, u0, u1, depth=1.6, tall=True, flowers=True):
     for _ in range(int(L / (1.2 if tall else 1.8))):
         u, n = r.uniform(lo, hi), r.uniform(0.15, depth * (0.9 if tall else 0.6))
         bl = r.uniform(0.6, 1.8) if tall else r.uniform(0.12, 0.28)
-        for _k in range(r.randint(2, 4)):
-            fbox(B, F, u + r.uniform(-0.3, 0.3), n, bl / 2, 0.2, 0.14, bl, r.choice(m["leafv2"]), ang=r.uniform(-25, 25))
+        for _k in range(r.randint(2, 4)):                  # each blade a step out: a tuft's blades shared one plane
+            fbox(B, F, u + r.uniform(-0.3, 0.3), n + 0.03 * _k, bl / 2, 0.2, 0.14, bl, r.choice(m["leafv2"]),
+                 ang=r.uniform(-25, 25))
     if tall and flowers:
         for _ in range(int(L / 5)):
             u, n = r.uniform(lo, hi), r.uniform(0.4, depth)
