@@ -344,6 +344,8 @@ CREATURE_KEYS = [
     ("show", "Hidden until then.", '"w3"'), ("hide", "Gone from then on.", '"w9"'),
     ("walk", "Walks to spots at moments.", '[["w4", x, y], ...]'),
     ("speed", "Walking speed.", "studs a second (5.5)"),
+    ("waddle", "How much it rocks side to side as it walks (0 = a giant's straight, heavy walk).", "1.0 (0-1)"),
+    ("bob", "How much it bounces with each step.", "1.0 (0 = glides)"),
     ("pecks", "Pecks at the ground (turkeys, chickens, pigeons).", '["w12"]'),
     ("scale", "Size (x normal).", "1.0"),
     ("z", "Height it stands at.", "studs"),

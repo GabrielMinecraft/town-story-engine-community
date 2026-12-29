@@ -285,6 +285,8 @@ actor and the distance to the camera.
 - **Turkeys / creatures:** `"turkeys": [{"id", "at": [x, y, yaw] | actor, "walk": [["w4", x, y]], "speed",
   "pecks": ["w9"], "z", "trail": actor}]`. Verbs `turkey` (the person poofs into it) and `unturkey` (they pop back).
   `trail` glues the creature to an actor's path, which is how the hook's poof-mid-sprint works.
+  `"waddle"` / `"bob"` (default 1, 2026-12-29) scale the walk's side-to-side rock (8°) and step bounce: a turkey's
+  waddle makes a big creature (the Gatekeeper) look silly and swings braced arms off the walls, so use `"waddle": 0`.
 - **Spot shots:** `"on": {"x", "y", "yaw"}` frames a place or creature (an invisible stand-in). Spot shots are never
   "close".
 - **Box props:** `"props": [{"pos", "size", "color"}]` (pizza box, mug, homework).
