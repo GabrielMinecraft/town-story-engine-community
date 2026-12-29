@@ -244,7 +244,10 @@ python make_video.py dashboard [--lan]               local review page (http://1
                                                      phones on the same Wi-Fi, no login): a "What needs
                                                      you" home page; per video a "your turn" card, the player
                                                      with a beat strip, and Beats / Notes & approvals / Script &
-                                                     voice / Pictures / Upload tabs; a side rail grouped into
+                                                     voice / Pictures / Upload tabs (#41: at beginner it opens
+                                                     simple, the tabs under Show everything; below advanced
+                                                     Logs folds under More; the level is <body data-level>,
+                                                     userLevel() in core.js); a side rail grouped into
                                                      Make (Home, Videos, Ideas, Studio), Library (Assets, Moves,
                                                      Notes), Track (History, Channel, Health), plus Settings (the page
                                                      is tools/dashboard_page.html, its code tools/dash/*.js; its

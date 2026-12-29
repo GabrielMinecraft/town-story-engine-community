@@ -105,15 +105,22 @@ Claude writes the script and shows it to you. Read it and answer:
 
 **Step 12. Wait while Claude builds it**
 Claude does everything itself and tells you what it's doing:
-1. Picks the characters and places.
+1. Picks the characters and places, and tells you who plays whom (say if you want someone else).
 2. Plans every shot.
-3. Makes the narrator voice.
-4. Checks for problems (people overlapping, faces hidden...) and fixes them.
-5. Makes a quick preview and looks at it.
-6. Draws the full-quality video. **This is the slow part: about 5-30 minutes** depending on the length and your
+3. Makes the narrator voice, and asks you to **listen to the first 10 seconds**. Claude can't hear it, so this is
+   your check: say *"sounds good"* or *"try another voice"*.
+4. If it had to make a new character or a new place for your story, it shows you a picture of them first.
+5. Checks for problems (people overlapping, faces hidden...) and fixes them.
+6. Makes a quick preview and looks at it. A reviewer checks the storyboard for you; you only see it if something
+   still looks off.
+7. Draws the full-quality video. **This is the slow part: about 5-30 minutes** depending on the length and your
    computer.
 
 Keep clicking **Allow** when it asks.
+
+> That's the **beginner** level: Claude only stops for the decisions that matter most. Once you've finished
+> Getting started, Claude offers you **intermediate**, where you also choose the voice and the cast and see the
+> storyboard yourself. You can switch any time in the dashboard's **Settings > How you work**.
 
 **Step 13. Get your video**
 Claude tells you where it is: `bounce` > `clips` > `<your video's name>` > **`out.mp4`**.

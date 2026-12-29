@@ -20,13 +20,15 @@ minutes, and most of that is waiting. If you've used Claude Code before, the sho
 ### Made the test video? Here's what to do next
 
 1. **Make your first real video.** Tell Claude an idea (*"in this town, every time you lie, your nose grows"*), or
-   say *"give me 3 video ideas"* and pick one. Claude stops at each big step (the plan, the voice, the cast, the
-   sets, the storyboard) and waits for your OK.
+   say *"give me 3 video ideas"* and pick one. Claude stops for your OK at the big steps: the script, a 10-second
+   voice sample, any new character or place, and the final video. A reviewer checks the storyboard for you. How
+   many stops you get depends on your level (beginner, intermediate or advanced; **Settings > How you work**).
 2. **Do your checking on the dashboard.** Say *"open the dashboard"*. At first you only need three pages:
    - **Home** tells you what's waiting on you. Start here every time. Until your first upload, its **Getting
      started** card shows the next step and what to say to Claude for it (turn it on or off in Settings).
-   - **Videos**, and each video's own page: listen to the voice (Claude can't hear audio), look at the storyboard,
-     then **approve** the step or **leave a note** on a beat.
+   - **Videos**, and each video's own page: it opens simple, with the one thing to do next and a big button for it
+     (**Show everything** opens the rest). Listen to the voice (Claude can't hear audio), then **approve** the step
+     or **leave a note**.
    - **Ideas** is where Claude saves its pitches. Mark the ones you like as **next**.
 3. **Let the rest wait.** Assets, Moves, Notes, History, Channel, Health and the Studio are all useful later on.
    The [README](README.md#5-your-dashboard) says what each one does.
@@ -38,7 +40,8 @@ minutes, and most of that is waiting. If you've used Claude Code before, the sho
 | a new character, or your own Roblox clothes | *"Make a new character: ..."* · [CHARACTERS.md](CHARACTERS.md) |
 | your own background music | [assets/music/README.md](assets/music/README.md) |
 | a different voice | *"Use a deeper voice"*, or the dashboard's **Settings** page |
-| shorter, more technical answers from Claude | **Settings > How the assistant talks > Advanced** |
+| to choose more yourself (the voice, the cast, the storyboard) | **Settings > How you work > Intermediate** |
+| shorter, more technical answers and every step | **Settings > How you work > Advanced** |
 | to know what's free and what isn't | [README: Free vs paid options](README.md#free-vs-paid-options) |
 | help with a problem | tell Claude what happened · [TUTORIAL: If something goes wrong](TUTORIAL.md#if-something-goes-wrong) |
 

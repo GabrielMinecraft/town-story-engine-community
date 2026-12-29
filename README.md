@@ -131,7 +131,9 @@ straight to any video.
 - At the top right, **Duplicate** makes a copy to work on (a v2: the script and staging, nothing drawn or spoken),
   **Rename** changes its name everywhere at once, and **Delete** moves it to the bin on the History page.
 - A row of steps across the top shows how far the video has got. Under it, a **"your turn"** card says what to do
-  next, with a button for it.
+  next, with a button for it. At the beginner level the page opens simple: just that, a line saying where the video
+  is, and the player, with everything below under **Show everything** (remembered; **Simple view** goes back).
+  Below advanced, **Logs** sits under **More** at the end of the tabs.
 - On the left are the player and a strip of the video's beats (one beat per sentence). Click the strip to jump to a
   beat. Press **T** to pause and leave a note about that exact moment.
 - The tabs on the right: **Beats** (each sentence with its key frames and check problems; **stage** lets you drag
@@ -147,6 +149,16 @@ straight to any video.
 - The **Upload** tab has the title, description and tags (with a counter for each limit), a TikTok caption box if you
   post there, and a **Ledger** box to mark the video uploaded or scheduled for a date, with a note.
 - **Approve** each step or **leave a note** on a beat. Claude reads your notes and replies when they're fixed.
+  Which steps are yours depends on the level the video was made at (it says so under the buttons):
+  - **beginner:** the script, a 10-second voice sample, new characters and places (one OK for both), and the final.
+    The storyboard is checked for you by the reviewer, and you only see it if it doesn't pass.
+  - **intermediate:** the script, the voice, the storyboard, the final, and the cast and sets when something new
+    was built.
+  - **advanced:** all six, with Claude's full pre-production package, or only the script and the final if you say
+    *"just make it"*.
+
+  A step the level skips shows as **checked for you**, with the reason. Click it to be asked after all. The checks
+  underneath are the same at every level. `python settings.py stops` prints the table.
 - **Make a new preview**, or **redo one beat** after a fix (about a minute or two), and watch the progress bar.
   Next to them: a quick **Draft**, **Captions & mix again** (no redraw), and the **Final** or **Final (fast)**. A
   final checks the file when it's done and makes the YouTube captions file. On the Script & voice tab, **Make the
@@ -192,7 +204,8 @@ At the bottom of the side bar:
 - **Settings** shows one tab at a time: **Appearance** (three themes), **Voice**, **Captions** (style, colour,
   watermark), **Music** (including loudness), **Rendering** (including the GPU backend), **Where you post** (YouTube,
   TikTok or both), **Upload text** (the title pattern, description footer, tags and TikTok hashtags a new video's
-  Upload tab starts with), **Streaks & rewards**, **How the assistant talks** and **Keys**. Streaks & rewards has the
+  Upload tab starts with), **Streaks & rewards**, **How you work** (beginner, intermediate or advanced: how Claude
+  talks and which steps are yours) and **Keys**. Streaks & rewards has the
   Golden Lantern switch (off hides the streak and rewards, but your progress is still counted), a chime for a new
   reward, and the reminder: when channel numbers are due, Claude mentions it once a day at the start of a session.
 - **Shortcuts** (or press **?**) lists the keyboard shortcuts.
@@ -252,6 +265,8 @@ python make_video.py thumbnail my_video --auto      thumbnail.jpg from the best 
 python make_video.py dub my_video_es                translated copy (needs beats_es.json and setup_check.py
                                                     --dub once; --voice es-MX-JorgeNeural picks who reads it)
 python make_video.py review my_video                your approvals and notes from the dashboard
+                                                    (--skip <step> --why "...": checked for you at its level)
+python settings.py stops [level]                    which steps are yours at a level
 python make_video.py cleanup my_video               free the disk space a finished video uses
 python make_video.py cleanup --all                  the same for every finished video (add --yes to delete)
 python make_video.py previews --clear               delete the Assets page pictures (add --yes; drawn again later)
