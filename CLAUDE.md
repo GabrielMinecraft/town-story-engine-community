@@ -245,7 +245,7 @@ At each approval stop, you can point the user to the dashboard (start it in the 
 they can play the voice there, page through the storyboard sheets, review beat by beat (sentence, key frames, check
 problems, play from that beat), and **approve the stop or leave notes** (whole video or per beat). While a
 `preview`/`final` runs, the video's page shows live render progress (read from the frame files), so you can tell the
-user to watch it there. Home's greeting carries a splash line on a small tilted sticker (#97, game layer only;
+user to watch it there. The rail's logo carries a splash line (under Home's greeting on narrow screens) (#97, game layer only;
 `tools/dash/splash.js`): add lines to `tools/dash/splashes.json` `"lines"` (short, about 40 characters at most) or a
 line for one day to `"dates"` (`"12-31": "..."`); lines from the user's own videos (best stay rate, videos made, the
 streak, a render running) are mixed in, and a click shows the next one. The Assets page shows which videos use each set, character, prop, creature and sound (from

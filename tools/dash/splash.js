@@ -1,4 +1,4 @@
-// Home's splash text (#97): a short line on a small tilted sticker under the greeting that changes on every visit,
+// Home's splash text (#97): a short line under the rail's logo (under the greeting on narrow screens) that changes on every visit,
 // after a game's title-screen splash. Part of the game layer: hidden when the gamify switch is off (Settings).
 // The written lines are tools/dash/splashes.json ("lines", and "dates" for one day of the year, MM-DD); lines made
 // from your own work (best stay rate, videos made, the streak, a render running) come from what Home already
@@ -50,13 +50,28 @@ function pick(pool, not) {
   return from[Math.floor(Math.random() * from.length)];
 }
 
-function show(el, text) {
+// every copy of the line shows the same text: the one under the logo and the one under Home's greeting
+function show(text) {
   cur = text;
   store.set("splash:last", text);
-  el.textContent = text;
+  document.querySelectorAll(".splash").forEach(el => { el.textContent = text; });
 }
 
-// put the splash on Home's greeting box. again: Home refreshing itself (a render is running), so keep the line
+function make(cls, into, after, next) {
+  let el = document.querySelector(".splash." + cls);
+  if (!el) {
+    el = document.createElement("span");
+    el.className = "splash " + cls;
+    el.setAttribute("aria-hidden", "true");
+    el.title = "Click for another line";
+    if (after) after.after(el); else into.appendChild(el);
+  }
+  el.onclick = next;
+  return el;
+}
+
+// put the splash under the rail's logo (wide screens), and under Home's greeting for when the logo is folded away
+// (narrow windows, phones: the CSS shows one or the other). again: Home refreshing itself during a render: keep it
 export async function splash(hello, h, pg, again) {
   if (!hello || !gameOn()) return;
   const spl = await written();
@@ -69,11 +84,9 @@ export async function splash(hello, h, pg, again) {
   if (again && cur) text = cur;
   else if (day && store.get("splash:day") !== mmdd(new Date())) { text = day; store.set("splash:day", mmdd(new Date())); }
   else text = pick(day ? pool.concat(day) : pool, store.get("splash:last"));
-  const el = document.createElement("span");
-  el.className = "splash";
-  el.setAttribute("aria-hidden", "true");
-  el.title = "Click for another line";
-  (hello.querySelector(":scope>div") || hello).appendChild(el);    // under the greeting's words, left of the button
-  show(el, text);
-  el.onclick = () => show(el, pick(day ? pool.concat(day) : pool, cur));
+  const next = () => show(pick(day ? pool.concat(day) : pool, cur));
+  const brand = document.querySelector(".rail .brand");
+  if (brand) make("spl-rail", null, brand, next);
+  make("spl-home", hello.querySelector(":scope>div") || hello, null, next);   // under the greeting's words
+  show(text);
 }

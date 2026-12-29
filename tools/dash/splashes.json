@@ -1,5 +1,5 @@
 {
-  "about": "Home's splash text (#97): a line on a small tilted sticker under the greeting that changes on every visit while the game layer is on (Settings > Golden Lantern). Add lines to \"lines\" (keep them short, about 40 characters at most); \"dates\" holds a line for one day of the year (MM-DD), shown first that day. Lines made from your own videos are mixed in by tools/dash/splash.js.",
+  "about": "Home's splash text (#97): a line under the logo in the side rail (under Home's greeting on narrow screens and phones) that changes on every visit while the game layer is on (Settings > Golden Lantern). Add lines to \"lines\" (keep them short, about 40 characters at most); \"dates\" holds a line for one day of the year (MM-DD), shown first that day. Lines made from your own videos are mixed in by tools/dash/splash.js.",
   "lines": [
     "Spring physics!",
     "Blocky and proud!",
