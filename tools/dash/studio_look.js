@@ -53,6 +53,7 @@ const ROOM_FLOOR={
   garden:{kind:'turf',  c:['#7fae5c','#77a654']},
   screen:{kind:'carpet',c:['#5a2433','#622839']},                              // the Screening room's red cinema carpet
   mach: {kind:'tile',   c:['#4a525c','#454d57'], grout:'#363c45', size:8},     // a raised server-room floor
+  vault:{kind:'tile',   c:['#6b6559','#655f53'], grout:'#55504a', size:12},    // the Storage vault's concrete slabs (#90)
 };
 
 // Door styles: wood swings, glass slides, the voice booth's door is padded, your office has double doors.

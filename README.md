@@ -115,7 +115,9 @@ straight to any video.
   your newest **Compare two looks** side by side (A on the left, B on the right); hover a screen for which look it is,
   click it to open the comparison, and the projector at the back runs while one renders. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
-  smoking if it's missing. The brass plates along the corridor upstairs are the wall of fame: one for every fork in
+  smoking if it's missing. Next to it, the **Storage vault** has a box on the shelves for every video, as big as the
+  video is on disk: a box glows when cleaning up its render leftovers would free a lot, and a click cleans it up (it asks
+  first; a video still rendering stays taped shut). The brass plates along the corridor upstairs are the wall of fame: one for every fork in
   [CREDITS.md](CREDITS.md) that gave the engine a piece. Marking a video uploaded drops confetti in the Archive and
   the team cheers; a finished render rings the bell on the Render floor (with sound if the Studio's Sound is on).
   From about 9 pm the team goes home and comes back in the morning; anyone with something waiting on you stays.

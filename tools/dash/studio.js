@@ -49,10 +49,11 @@ async function showStudio(){
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
               <li><b>The brass plates</b> along the corridor upstairs are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
-              <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive, Growth and the Screening room), and the Machine room is in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
+              <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive, Growth and the Screening room), and the Machine room and the Storage vault are in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
               <li><b>The Idea garden</b>, after Upload, has a plant for every idea you keep: a seed when it's new, a seed in a pot for maybe, a sprout when it's up next and a bloom once it's made into a video (blooms stay). The compost heap holds the dropped ones. An idea saved for a date has a little calendar tag on a stake, red once it's time to start it. Hover a plant for its idea; click it to open it on the Ideas page.</li>
               <li><b>The Screening room</b>, upstairs by Growth, has two screens: the newest <b>Compare two looks</b> from a video's Beats tab plays on them, look A on the left and B on the right. Hover a screen for which look it is; click it to open the comparison. The projector at the back runs while a comparison renders.</li>
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
+              <li><b>The Storage vault</b>, next to the Machine room, has a box on the shelves for every video, as big as the video is on disk (the biggest on the bottom shelves). A box glows when cleaning up its render leftovers would free a lot, is taped shut while its video renders and has its flaps open until the video is finished. The sign by the door is the space on disk and what cleanup would free. Hover a box for its numbers; click it to clean it up (it asks first).</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
               <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
               <li><b>The night shift:</b> from about 9 pm the team goes home one by one and comes back between 7 and 8:30 in the morning. Anyone with something waiting on you stays (or comes back in), and so does a busy agent. Point at an empty desk to see whose it is and when they're back.</li>
@@ -137,6 +138,10 @@ function startStudio(){
    // per setup_check.py line, broken while it's missing. Downstairs in the basement (fl:2, #71).
    {id:'mach', n:'Machine',  title:'Machine room', x:16,y:110,w:180,h:112,row:1,fl:2, floor:'machine', wall:'#3d5a73',
     lead:'Machine keeper', job:['Keep an eye on the free disk space (renders fail late when it runs out)','Blender, FFmpeg and the voice installed and working','Run the renders on this PC'], out:['bounce/out/','setup_check.py']},
+   // the Storage vault (#90): a box per video on the shelves, sized by its disk use, from GET /api/machine `vault`
+   // (the Machine room's background walk); a box glows when cleanup would free space from it. Next to the Machine room.
+   {id:'vault',n:'Vault',    title:'Storage vault', x:196,y:110,w:180,h:112,row:1,fl:2, floor:'vault', wall:'#5e5440',
+    lead:'Vault keeper', job:['A box on the shelves for every video, as big as it is on disk','Make room: clean up the render leftovers of finished videos','Leave the boxes of videos still rendering taped shut'], out:['bounce/clips/<name>/','tools/cleanup.py']},
   ];
   ROOMS.forEach(r=>{r.dx=r.x+Math.floor(r.w/2);r.fl=r.fl??GF;});
   const RM=Object.fromEntries(ROOMS.map(r=>[r.id,r]));
@@ -150,7 +155,7 @@ function startStudio(){
      plots:[{x:16,y:268,w:180,h:208},{x:196,y:268,w:180,h:208}]},          // the third is the Screening room (#92)
     {n:'Ground floor',k:'G',cors:CORS,last:2,lc:1,lift:{x:HALL_X,y:342},plots:[]},
     {n:'Basement',k:'B',cors:[100],last:1,lc:0,lift:{x:HALL_X,y:120},
-     plots:[{x:196,y:110,w:180,h:112},{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}]},
+     plots:[{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}]},   // the Storage vault took the one by the Machine room (#90)
   ];
   const BF=2;                                            // the basement
   const FLOOR_KEY='studioFloor';                         // the floor's letter, so a new floor never shifts it
@@ -163,7 +168,7 @@ function startStudio(){
   /* ---------------- staff ---------------- */
   const TC={ceo:'#e0b040',gm:'#e8604c',legal:'#8a63d2',plan:'#3f8efc',script:'#3f8efc',rndv:'#20b39a',rndc:'#20b39a',
             prod:'#f08a24',sound:'#f08a24',garden:'#58b85e',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57',
-            mach:'#4f86b8',screen:'#c2455a'};
+            mach:'#4f86b8',screen:'#c2455a',vault:'#c79a3e'};
   const SUB='#c9c4b8';                                   // the agents' grey shirt: no team colour may match it
   // [name, role, agent]: a worker with an agent is one of our real subagents (.claude/agents/), named after it
   // and in the grey shirt; only real agents wear grey. If its file is gone (/api/agents doesn't list it), the
@@ -188,6 +193,7 @@ function startStudio(){
    mach:[['Machine keeper','Team lead']],
    garden:[['Gardener','Crew']],
    screen:[['Projectionist','Crew']],
+   vault:[['Vault keeper','Crew']],
   };
   const HAIR=['#2b1d14','#4a2f1d','#1c1c22','#6b4423','#a0522d','#3b2a20','#d8b26a'];
   const SKIN=['#f4cfae','#eebf98','#d9a27a','#f7d9bd','#c98d64'];
@@ -211,6 +217,7 @@ function startStudio(){
     if(r.id==='arch') return [{x:r.dx,y:r.y+32,desk:null}];
     if(r.id==='garden') return [{x:r.dx,y:r.y+126,desk:null}];           // on the path, by the compost
     if(r.id==='screen') return [{x:r.dx+18,y:r.y+r.h-20,desk:null}];      // by the projector at the back
+    if(r.id==='vault') return [{x:r.dx,y:r.y+r.h-12,desk:null}];          // in the aisle between the shelves
     if(r.id==='legal'){const cols=[r.x+24,r.dx,r.x+r.w-24];return cols.map(cx=>({x:cx,y:r.y+56,desk:{x:cx-9,y:r.y+38,w:18}}));}
     const s=[],wide=r.w>=160,pad=wide?32:28;
     const cols=[r.x+pad,r.x+r.w-pad],rows=r.h>=100?[r.y+50,r.y+88]:[r.y+54];
@@ -497,6 +504,9 @@ function startStudio(){
     if(r.id==='screen'){bits.length=0;const n=SCR?SCR.total:0;bits.push(n?`${n} comparison${n===1?'':'s'}`:'no comparisons yet');
       if(SCR&&SCR.running)bits.push('the projector is running: '+SCR.running.label);}
     if(r.id==='mach'){const d=machDisk();bits.length=0;if(d)bits.push(`${gbText(d.free)} free on the disk`);if(machMissing().length)bits.push(machWords());}
+    if(r.id==='vault'){const b=vaultBoxes();bits.length=0;
+      if(b){bits.push(`${b.length} box${b.length===1?'':'es'}, ${gbText(vaultTotal())} in all`);const f=vaultFree();bits.push(f?`cleanup would free ${gbText(f)}`:'nothing to clean up');}
+      else bits.push('counting the boxes');}
     bits.push('room is '+STATUS_WORD[statusMap()[r.id]]);
     return bits.join(' · ');
   }
@@ -516,6 +526,7 @@ function startStudio(){
       else if(r.id==='prod'&&Object.keys(RENDER).length) m[r.id]='amber';
       else if(r.id==='mach'&&machWarn()) m[r.id]='amber';
       else if(r.id==='screen'&&SCR&&SCR.running) m[r.id]='amber';           // a comparison is rendering (#92)
+      else if(r.id==='vault'&&(machAlarm()||machWarn())&&vaultFree()) m[r.id]='amber';   // space is short and cleanup would help
       else if(busy.has(r.id)) m[r.id]='amber';                               // an agent just saved its work here
       else m[r.id]=lit.has(r.id)?'green':'off';
     });
@@ -532,6 +543,7 @@ function startStudio(){
     if(SCR&&(SCR.made.length||SCR.running))s.add('screen');
     if(Object.keys(RENDER).length||vs.some(v=>v.rendering)){s.add('prod');s.add('mach');}   // this PC is doing the work
     if(machAlarm()||machWarn())s.add('mach');
+    if(vaultFree())s.add('vault');                                         // leftovers to clean up
     if(healthAlarm()||studyFresh())s.add('study');
     if(readingsDue().length||readingFresh())s.add('grow');
     staff.forEach(p=>{if(p.real||p.busy)s.add(p.room);});
@@ -704,6 +716,21 @@ function startStudio(){
           :M.setup_running?'Checking what is installed (setup_check.py)...':'Not checked yet.'}
           ${M.setup_at?`<div style="margin-top:6px;color:var(--dim)">Checked ${esc(agoWords(Date.now()/1000-M.setup_at))}; it checks again once a day, or now on <a href="#@health">Health</a>.</div>`:''}</div></div>
         <p class="role" style="margin:10px 0 0">The server racks' lights blink fast while Blender renders.</p>`;
+    }else if(r.id==='vault'){
+      const b=vaultBoxes();rows='';
+      if(!b) extra=`<p class="role" style="margin:10px 0 0">Counting the boxes: adding up every video's folder (it runs in the background, every 10 minutes)...</p>`;
+      else{
+        const f=vaultFree(),can=b.filter(vaultCan),taped=b.filter(vaultTaped);
+        const top=[...b].sort((p,q)=>(vaultCan(q)?q.leftovers:0)-(vaultCan(p)?p.leftovers:0)||q.size-p.size).slice(0,8);
+        rows=top.map(v=>{const vd=(DATA.videos||[]).find(x=>x.name===v.name),why=vaultWhy(v);
+          return `<div class="stu-vrow">${vd&&vd.thumb?`<img src="${esc(vd.thumb)}" alt="">`:'<span class="ph">BOX</span>'}<div><b>${esc(v.name)}</b><small>${esc(gbText(v.size))} on disk &middot; ${esc(why)}</small></div>
+            ${vaultCan(v)?`<button class="sm ghost" data-vault-clean="${esc(v.name)}" style="margin-left:auto;flex:none">Clean up</button>`:''}</div>`;}).join('');
+        const M=WALLS.machine;
+        extra=`<div class="doing"><b>On the sign</b><div style="margin-top:6px">${b.length} video${b.length===1?'':'s'}, <b>${gbText(vaultTotal())}</b> on disk; cleanup would free <b${f?' style="color:var(--accent)"':''}>${gbText(f)}</b> from ${can.length} finished video${can.length===1?'':'s'}.
+          ${taped.length?` ${taped.length} box${taped.length===1?' is':'es are'} taped shut while ${taped.length===1?'it renders':'they render'}.`:''}
+          ${M&&M.sizes_at?`<div style="margin-top:6px;color:var(--dim)">Weighed ${esc(agoWords(Date.now()/1000-M.sizes_at))}; again every 10 minutes.</div>`:''}</div></div>
+          <p class="role" style="margin:10px 0 0">The biggest boxes sit on the bottom shelves. A glowing box has ${gbText(VAULT_GLOW)} or more of render leftovers: every frame as a full-size picture, which a new render makes again. Cleanup keeps out.mp4, the script, plan, voice, timings, storyboard sheets and notes. Hover a box for its numbers; click it to clean it up (it asks first). <a href="#@history">History</a> cleans up all of them at once.</p>`;
+      }
     }else if(r.id==='rndc'){
       extra=`<p class="role" style="margin:10px 0 0">A new character is built here only when a script needs one (see CHARACTERS.md).</p>`;
     }else if(r.id==='study'){
@@ -720,6 +747,7 @@ function startStudio(){
      ${extra}
      ${r.out.length?`<p class="role" style="margin:10px 0 0">Files: ${r.out.map(o=>`<code>${esc(o)}</code>`).join(' ')}</p>`:''}`;
     whoEl.querySelectorAll('[data-stu-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuIdea;location.hash='#@ideas/all';});
+    whoEl.querySelectorAll('[data-vault-clean]').forEach(b=>b.onclick=()=>{const v=(vaultBoxes()||[]).find(x=>x.name===b.dataset.vaultClean);if(v)vaultClean(v,b);});
     wireActLinks(whoEl);
   }
 
@@ -997,6 +1025,16 @@ function startStudio(){
   const machAlarm=()=>{const d=machDisk();return !!(d&&d.level==='low')||machMissing().length>0;};
   const machWarn=()=>{const d=machDisk();return !!(d&&d.level==='tight');};
   const gbText=b=>b>=1e12?(b/1e12).toFixed(1)+' TB':b>=1e9?Math.round(b/1e9)+' GB':Math.max(0,Math.round(b/1e6))+' MB';
+  // the Storage vault (#90): GET /api/machine `vault`, one box per video {name, size, leftovers, finished,
+  // rendering}; null until the first background walk is done. A box is taped shut while its video renders (the
+  // server's cleanup.is_rendering, or a render this page knows about); only a finished, untaped box with leftovers
+  // can be cleaned up, the same rule as History's Clean up button.
+  const vaultBoxes=()=>{const M=WALLS.machine;return M&&Array.isArray(M.vault)?M.vault:null;};
+  const vaultTaped=v=>!!(v.rendering||RENDER[v.name]);
+  const vaultCan=v=>v.finished&&v.leftovers>0&&!vaultTaped(v);
+  const vaultTotal=()=>(vaultBoxes()||[]).reduce((a,v)=>a+v.size,0);
+  const vaultFree=()=>(vaultBoxes()||[]).filter(vaultCan).reduce((a,v)=>a+v.leftovers,0);
+  const VAULT_GLOW=1e9;                                  // a box glows from 1 GB that cleanup would free
   const studyFresh=()=>!!WALLS.trapsAt&&Date.now()/1000-WALLS.trapsAt<86400;
   const readingsDue=()=>WALLS.due||[];
   const readingFresh=()=>{if(!WALLS.lastReading)return false;const d=new Date(WALLS.lastReading+'T00:00:00');return Date.now()-d<3*86400000;};
@@ -1049,7 +1087,7 @@ function startStudio(){
     if(c&&Array.isArray(c.videos)) WALLS.stayed=c.videos.filter(v=>v.latest&&typeof v.latest.stayed==='number')
       .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).slice(-8)
       .map(v=>({name:v.name,stayed:v.latest.stayed}));
-    if(selRoom&&['study','grow','ceo','gm','mach'].includes(selRoom.id)) showRoom(selRoom);
+    if(selRoom&&['study','grow','ceo','gm','mach','vault'].includes(selRoom.id)) showRoom(selRoom);
     if(sel) showWho(sel);
   }
   // Golden Lantern: progress.py's rewards fill the trophy shelf in your office, the lanterns by the
@@ -1387,6 +1425,10 @@ function startStudio(){
    prod:[()=>{const e=Object.entries(RENDER)[0];return e?`${e[0]} is at ${renderPct(e[1])}%.`:null;},HERE,'Preview first, then the final.','Only re-render the beats that changed.','Frames look clean.'],
    copy:[HERE,'The thumbnail needs bigger text.','The upload checklist is ready.'],
    grow:['Titles that tell the truth.','That title is clickbait. Try again.','Which thumbnail got the most clicks?'],
+   vault:[()=>{const f=vaultFree();return f?`Cleanup would free ${gbText(f)} down here.`:null;},
+     ()=>{const b=vaultBoxes();if(!b||!b.length)return null;const v=b.reduce((a,x)=>x.size>a.size?x:a);return `${v.name} is the biggest box, ${gbText(v.size)}.`;},
+     ()=>{const t=(vaultBoxes()||[]).filter(vaultTaped);return t.length?`${t[0].name} stays taped shut until it finishes.`:null;},
+     'Every frame as a full-size picture. No wonder the boxes are heavy.','Mind the hand truck.'],
   };
   const CHAT_ANY=['Coffee, anyone?','Back in five.','Nice work, team.','Has anyone seen my stapler?','Is it lunch yet?'];
   const REPLIES=['Got it, thanks.','On it.','Let me check and get back to you.','Good catch.','Write that down for the Study.','Makes sense.'];
@@ -1756,6 +1798,7 @@ function startStudio(){
     if(r.id==='mach') machineRoom(r);
     if(r.id==='garden') gardenRoom(r);
     if(r.id==='screen') screeningRoom(r);
+    if(r.id==='vault') vaultRoom(r);
     if(r.id==='gm'&&gameOn()) streakCalendar(r);
     roomProps(r);
     LOOKS[r.fl].identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
@@ -2157,6 +2200,86 @@ function startStudio(){
       if(lvl==='missing'&&!REDUCED)for(let k=0;k<3;k++){const t=(T*.9+k/3+i*.17)%1;   // smoke
         P(mx+4+Math.round(Math.sin(t*6+k)*2),my-2-Math.round(t*12),2,2,`rgba(90,95,105,${(.7*(1-t)).toFixed(2)})`);}
     });
+  }
+  // The Storage vault (#90), next to the Machine room: two shelving units either side of the aisle from the door,
+  // three shelves each, one cardboard box per video (vaultBoxes()), as big as the video is on disk. The biggest go
+  // on the bottom shelves first, then up; what doesn't fit is counted on a "+N" crate on the floor. A box glows
+  // when cleanup would free VAULT_GLOW or more from it (a gentle pulse, steady with reduced motion), is taped shut
+  // while its video renders, and has its flaps open while the video isn't finished (no out.mp4 yet). The sign right
+  // of the door: the GB on disk in white over the GB cleanup would free in amber. Hit-tested from vaultRects.
+  let vaultRects=[];
+  function vaultWhy(v){
+    if(vaultTaped(v)) return 'rendering: taped shut until it finishes';
+    if(!v.finished) return v.leftovers?'not finished yet (no out.mp4), so nothing is cleaned up':'not rendered yet';
+    return v.leftovers?`cleanup frees ${gbText(v.leftovers)}`:'cleaned up: nothing left to free';
+  }
+  function vaultRoom(r){
+    const {x,y,w,h}=r,B=vaultBoxes()||[];
+    vaultRects=[];
+    const units=[[x+8,r.dx-14],[r.dx+14,x+w-8]],planks=[y+48,y+72,y+96];
+    // the shelving: uprights at both ends of each unit and three planks
+    units.forEach(([a,b])=>{
+      P(a-2,y+26,2,72,'#5c4a32');P(b,y+26,2,72,'#5c4a32');
+      planks.forEach(py=>{P(a-2,py,b-a+4,2,'#8a6a42');P(a-2,py+2,b-a+4,1,'#4a3a26');});
+    });
+    // the boxes, biggest first, bottom shelves first (left unit, then right), then up
+    const max=B.reduce((m,v)=>Math.max(m,v.size),1),order=[...B].sort((p,q)=>q.size-p.size);
+    const slots=[[0,2],[1,2],[0,1],[1,1],[0,0],[1,0]].map(([u,s])=>({a:units[u][0],b:units[u][1],py:planks[s],cx:units[u][0]}));
+    let more=0;const pulse=REDUCED?.5:.35+.25*Math.sin(T*3);
+    order.forEach(v=>{
+      const s=Math.sqrt(Math.max(0,v.size)/max),bw=Math.round(6+10*s),bh=Math.round(5+10*s);
+      const slot=slots.find(sl=>sl.cx+bw<=sl.b);
+      if(!slot){more++;return;}
+      const bx=slot.cx,by=slot.py-bh;slot.cx+=bw+2;
+      const glow=vaultCan(v)&&v.leftovers>=VAULT_GLOW,taped=vaultTaped(v),c=CLIP_SHIRTS[hashStr(v.name)%CLIP_SHIRTS.length];
+      if(glow){g.fillStyle=`rgba(255,200,70,${pulse.toFixed(3)})`;g.fillRect(bx-2,by-2,bw+4,bh+3);}
+      P(bx,by,bw,bh,'#b8864b');P(bx,by,bw,1,'#d6a866');P(bx+bw-1,by+1,1,bh-1,'#94683a');      // cardboard, lit from the top left
+      P(bx+1,by+bh-3,Math.max(2,bw-4),2,c);                                                 // the video's colour on its label
+      if(!v.finished){P(bx-1,by-2,3,1,'#d6a866');P(bx+bw-2,by-2,3,1,'#d6a866');}            // flaps open: not finished
+      if(taped){P(bx,by+Math.floor(bh/2)-1,bw,2,'#e9dca6');P(bx+Math.floor(bw/2)-1,by,2,bh,'#e9dca6');P(bx+Math.floor(bw/2)-1,by+Math.floor(bh/2)-1,2,2,'#c0392b');}
+      vaultRects.push({x:bx-1,y:by-2,w:bw+2,h:bh+2,key:'vb'+v.name+':'+v.leftovers+(taped?'t':'')+(v.finished?'f':''),v});
+    });
+    // what didn't fit: a crate on the floor by the right unit with "+N"
+    if(more){const cx=x+w-28,cy=y+h-14;P(cx,cy,20,10,'#8a6a42');P(cx,cy,20,1,'#a88352');P(cx+1,cy+4,18,1,'#5c4a32');
+      P(cx+2,cy+2,3,1,'#f3ede0');P(cx+3,cy+1,1,3,'#f3ede0');digits(Math.min(99,more),cx+7,cy+2,'#f3ede0');
+      vaultRects.push({x:cx,y:cy,w:20,h:10,key:'vmore'+more,more});}
+    // the sign right of the door: GB on disk over GB cleanup would free
+    const sx=r.dx+12,sy=y+9,tot=Math.round(vaultTotal()/1e9),fr=Math.round(vaultFree()/1e9);
+    P(sx,sy,30,15,'#2b2622');P(sx+1,sy+1,28,13,'#3a332c');
+    if(B.length){digits(Math.min(999,tot),sx+3,sy+2,'#f3ede0');digits(Math.min(999,fr),sx+3,sy+8,fr?'#ffc247':'#6b7480');}
+    P(sx+23,sy+3,4,4,'#b8864b');P(sx+23,sy+3,4,1,'#d6a866');                                // a little box on the sign
+    vaultRects.push({x:sx,y:sy,w:30,h:15,key:'vsign'+tot+'/'+fr,sign:true});
+    // a hand truck left of the door, for moving boxes
+    const hx=r.dx-26,hy=y+12;P(hx,hy,2,13,'#59616e');P(hx,hy+12,7,2,'#59616e');P(hx-1,hy+13,3,3,'#2b2f36');P(hx+2,hy+3,5,8,'#b8864b');P(hx+2,hy+3,5,1,'#d6a866');
+  }
+  function vaultTip(s){
+    if(s.sign){const b=vaultBoxes();return b?`<b>The vault's sign</b><span>${esc(gbText(vaultTotal()))} on disk in ${b.length} video${b.length===1?'':'s'} (white)</span><span>Cleanup would free ${esc(gbText(vaultFree()))} (amber)</span><span class="hint">Click for the biggest boxes</span>`
+      :`<b>The vault's sign</b><span>Counting the boxes...</span>`;}
+    if(s.more) return `<b>${s.more} more box${s.more===1?'':'es'}</b><span>The smallest videos, in a crate: the shelves are full</span><span class="hint">Click for the room's list</span>`;
+    const v=s.v;
+    return `<b>${esc(v.name)}</b><span>${esc(gbText(v.size))} on disk</span><span>${esc(vaultWhy(v))}</span><span class="hint">${vaultCan(v)?'Click to clean it up (it asks first)':'Click to open the video'}</span>`;
+  }
+  function vaultGo(s){
+    if(s.v&&vaultCan(s.v)){vaultClean(s.v);return;}
+    if(s.v){openActions(s.v.name,'');return;}
+    closeActions();sel=null;selRoom=RM.vault;lastWho='';showRoom(RM.vault);zoomTo(RM.vault);if(paused)draw();
+  }
+  // the same clean-up as History's button: ask first, never without it, then POST /api/cleanup/<name>
+  async function vaultClean(v,btn){
+    if(!vaultCan(v)) return;
+    const vd=(DATA.videos||[]).find(x=>x.name===v.name);
+    if(!confirm(`Delete the render leftovers of "${v.name}" (${gbText(v.leftovers)})?\n\nKept: out.mp4, script, plan, voice, timings, storyboard sheets, notes.`
+      +(vd&&vd.uploaded?'':"\n\nThis video isn't marked uploaded yet.")+"\n\nThis can't be undone (a new render makes them again).")) return;
+    if(btn){btn.disabled=true;btn.textContent='Cleaning...';}
+    let res=null;
+    try{res=await (await fetch('/api/cleanup/'+encodeURIComponent(v.name),{method:'POST',headers:{'X-Dashboard':'1'}})).json();}
+    catch(e){res={error:String(e)};}
+    if(res.error){alert(res.error);if(btn){btn.disabled=false;btn.textContent='Clean up';}return;}
+    v.size=Math.max(0,v.size-(res.freed||0));v.leftovers=0;
+    said('Vault keeper',`Cleaned up ${v.name}: freed ${gbText(res.freed||0)}.`);
+    wallsAt=0;loadWalls();                            // the disk gauge next door, and the vault's numbers
+    if(selRoom&&selRoom.id==='vault') showRoom(selRoom);
+    if(paused) draw();
   }
   // The weekly streak as a calendar on the Control room wall (progress.py week_marks, /api/progress-summary): the
   // last 12 weeks, oldest top left, two rows of 6. Green: a video went out; a beach umbrella: a planned break;
@@ -2647,6 +2770,7 @@ function startStudio(){
     if(VIEW===GF) for(const n of gardenRects) if(x>=n.x&&x<n.x+n.w&&y>=n.y&&y<n.y+n.h) return {kind:'plant',i:n.i};
     if(VIEW===OF){const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};}
     if(VIEW===OF) for(const s of screenRects) if(x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h) return {kind:'screen',s};
+    if(VIEW===BF) for(const s of vaultRects) if(x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h) return {kind:'vbox',s};
     for(const w of LOOKS[VIEW].rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
     const r=roomAt(x,y);
     return r?{kind:'room',r}:null;
@@ -2667,6 +2791,7 @@ function startStudio(){
     if(h.kind==='reward') return `<b>${esc(rewardTitle(h.w))}</b><span>${esc(h.w.piece.what||'')}</span><span class="hint">Golden Lantern${h.w.piece.new?' &middot; new!':''} &middot; click to see it in Office chatter</span>`;
     if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
     if(h.kind==='screen') return screenTip(h.s);
+    if(h.kind==='vbox') return vaultTip(h.s);
     if(h.kind==='credit') return `<b>${esc(h.c.name)}</b><span>${esc(h.c.what)}</span><span class="hint">Wall of fame &middot; click for everyone in CREDITS.md</span>`;
     if(h.kind==='lift'){const o=FLOORS[h.to],up=h.to<VIEW,to=o.k==='U'?'upstairs':`to the ${o.n.toLowerCase()}`;
       return `<b>The lift: ${up?'up':'down'}</b><span>${esc(floorLine(h.to))}</span><span class="hint">Click to go ${up?'':'down '}${esc(to)} (Page ${up?'Up':'Down'})${VIEW>0&&VIEW<FLOORS.length-1?`. Its top half goes up, its bottom half down`:''}</span>`;}
@@ -2729,6 +2854,7 @@ function startStudio(){
       if(typeof h.i.id==='number')S.ideaJump=h.i.id;location.hash='#@ideas/all';return;}
     if(h.kind==='lift'){setView(h.to);return;}
     if(h.kind==='screen'){screenGo(h.s);return;}
+    if(h.kind==='vbox'){vaultGo(h.s);return;}
     if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
     if(h.kind==='credit'){closeActions();sel=null;selRoom=null;showCredits();if(paused)draw();return;}
@@ -2751,7 +2877,8 @@ function startStudio(){
     ...ROOMS.filter(onView).map(r=>({kind:'room',r})),
     ...staff.map(p=>p.home?(p.desk&&RM[p.room].fl===VIEW?{kind:'desk',p}:null):onView(p)?{kind:'person',p}:null).filter(Boolean),
     ...clips.filter(onView).map(p=>({kind:'clip',p})),
-    ...(VIEW===OF?screenRects.map(s=>({kind:'screen',s})):[])          // the Screening room's screens and projector
+    ...(VIEW===OF?screenRects.map(s=>({kind:'screen',s})):[]),         // the Screening room's screens and projector
+    ...(VIEW===BF?vaultRects.map(s=>({kind:'vbox',s})):[])             // the Storage vault's sign, boxes and crate
   ];
   function kbMark(){
     const list=kbList(); if(!list.length){kbHit=null;return;}
@@ -2762,14 +2889,17 @@ function startStudio(){
     if(h.kind==='room'){sel=null;selRoom=h.r;showRoom(h.r);}
     else if(h.kind==='screen'){sel=null;selRoom=RM.screen;showRoom(RM.screen);    // say what it is where the tip would be
       if(notice) notice.textContent=screenTip(h.s).replace(/<\/(b|span)>/g,'. ').replace(/<[^>]+>/g,'').replace(/&middot;/g,'·').replace(/\.\s*\./g,'.').trim();}
+    else if(h.kind==='vbox'){sel=null;selRoom=RM.vault;showRoom(RM.vault);       // the same, for the vault's boxes
+      if(notice) notice.textContent=vaultTip(h.s).replace(/<\/(b|span)>/g,'. ').replace(/<[^>]+>/g,'').replace(/&middot;/g,'·').replace(/\.\s*\./g,'.').trim();}
     else{sel=null;selRoom=null;lastWho='';showWho(h.p);}
-    if(zoomed()){const r=h.kind==='room'||h.kind==='screen'?(h.r||RM.screen):RM[h.p.where]||RM[h.p.room];if(r)zoomTo(r);}   // the camera follows
+    if(zoomed()){const r=h.kind==='room'?h.r:h.kind==='screen'?RM.screen:h.kind==='vbox'?RM.vault:RM[h.p.where]||RM[h.p.room];if(r)zoomTo(r);}   // the camera follows
     if(paused)draw();
   }
   function kbActivate(){
     const h=kbHit; if(!h)return;
     if(h.kind==='clip'){openActions(h.p.name);return;}
     if(h.kind==='screen'){screenGo(h.s);return;}
+    if(h.kind==='vbox'){vaultGo(h.s);return;}
     if(h.kind==='person'){
       const p=h.p;
       if(p.real&&p.page){location.hash=p.page;return;}

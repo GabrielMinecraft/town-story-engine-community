@@ -1608,11 +1608,29 @@ def start_setup_check():
 # Free space on the drive the project is on, how much of it the video folders and bounce/out take (a walk of every
 # frame, so it runs in the background and is kept MACHINE_SIZES_TTL), and setup_check.py's last answers (run again in
 # the background once they're a day old, as the Health page's button would). It changes nothing else.
+# The same background walk adds up every video for the Storage vault next door (#90): `vault`, one box per video.
 MACHINE_SIZES_TTL = 600
 SETUP_STALE = 86400
 DISK_LOW, DISK_TIGHT = 15e9, 40e9      # red below 15 GB free (two finals' leftovers), amber below 40 GB
-_machine = dict(at=0, sizes=None, running=False)
+_machine = dict(at=0, sizes=None, running=False, vault=None)
 _machine_lock = threading.Lock()
+
+
+def _vault_sizes():
+    """The Storage vault's boxes (#90): each video's folder size and what `cleanup` would free from it, the same
+    numbers as History (and they refill History's cache, so the two agree)."""
+    out, now = [], time.time()
+    for n in sorted(video_names()):
+        d = video_dir(n)
+        if not d:
+            continue
+        try:
+            size, left = CL.folder_size(d), CL.size(CL.targets(d))
+        except OSError:
+            continue
+        _hist_cache[n] = (now, size, left)
+        out.append(dict(name=n, size=size, leftovers=left))
+    return out
 
 
 def _machine_sizes():
@@ -1621,8 +1639,35 @@ def _machine_sizes():
                      out=CL.folder_size(os.path.join(ROOT, "bounce", "out")))
     except OSError:
         sizes = None
+    try:
+        vault = _vault_sizes()
+    except OSError:
+        vault = None
     with _machine_lock:
-        _machine.update(at=time.time(), sizes=sizes or _machine["sizes"], running=False)
+        _machine.update(at=time.time(), sizes=sizes or _machine["sizes"], running=False,
+                        vault=vault if vault is not None else _machine.get("vault"))
+
+
+def vault_cleaned(name, freed):
+    """After a clean-up, take what it freed off the vault's box at once (the next walk confirms it)."""
+    with _machine_lock:
+        for v in _machine.get("vault") or []:
+            if v["name"] == name:
+                v["size"] = max(0, v["size"] - freed)
+                v["leftovers"] = 0
+
+
+def _vault_now(vault):
+    """The boxes with what can change from one minute to the next: whether the video is finished (out.mp4, without
+    it cleanup refuses) and whether it's rendering (cleanup refuses then too: the box is taped shut)."""
+    out = []
+    for v in vault or []:
+        d = video_dir(v["name"])
+        if not d:
+            continue                                 # deleted since the last walk
+        fin = os.path.exists(os.path.join(d, "out.mp4"))
+        out.append(dict(v, finished=fin, rendering=bool(v["leftovers"]) and CL.is_rendering(d)))
+    return out
 
 
 def machine():
@@ -1630,7 +1675,7 @@ def machine():
         if not _machine["running"] and time.time() - _machine["at"] > MACHINE_SIZES_TTL:
             _machine["running"] = True
             threading.Thread(target=_machine_sizes, daemon=True).start()
-        sizes, at = _machine["sizes"], _machine["at"]
+        sizes, at, vault = _machine["sizes"], _machine["at"], _machine.get("vault")
     u = shutil.disk_usage(ROOT)
     level = "low" if u.free < DISK_LOW else "tight" if u.free < DISK_TIGHT else "ok"
     st = setup_health()
@@ -1638,7 +1683,8 @@ def machine():
     if not st["running"] and (not last or time.time() - last.get("at", 0) > SETUP_STALE):
         st = start_setup_check()
     return dict(disk=dict(total=u.total, free=u.free, used=u.used, level=level, low=DISK_LOW, tight=DISK_TIGHT),
-                sizes=sizes, sizes_at=at or None, setup=(last or {}).get("items"), setup_at=(last or {}).get("at"),
+                sizes=sizes, sizes_at=at or None, vault=None if vault is None else _vault_now(vault),
+                setup=(last or {}).get("items"), setup_at=(last or {}).get("at"),
                 setup_running=st["running"])        # whether it's rendering: the Studio's own RENDER
 
 
@@ -3808,6 +3854,7 @@ class Handler(BaseHTTPRequestHandler):
                 except RuntimeError as e:
                     return self._json(dict(error=str(e)))
                 _hist_cache.pop(name, None)
+                vault_cleaned(name, freed)
                 return self._json(dict(freed=freed))
             body = self._body()
             if body is None:
