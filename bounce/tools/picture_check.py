@@ -46,6 +46,7 @@ def _evidence(b):
         if v == "hold":
             ev.add("held:" + d.get("item", "phone"))
             ev.add("held:" + str(d.get("item", "phone")).replace(":left", ""))   # "saucepan:left": in the left hand
+            ev.add("held:" + str(d.get("item", "phone")).split(":")[0])   # "map_paper:v2:upside" = held:map_paper
             ev.add("held:*")
         if v == "selfie":
             ev.add("held:phone")
@@ -61,6 +62,7 @@ def _evidence(b):
             ev.update({"verb:lie", "face:sleep"})
         if v in ("eat", "give") and d.get("item"):
             ev.add("held:" + d["item"])
+            ev.add("held:" + str(d["item"]).split(":")[0])   # lib options, like a placed prop's ("map_paper:v2")
             ev.add("held:*")
         if v == "ride":
             ev.add("prop:bike")
