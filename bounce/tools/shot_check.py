@@ -185,10 +185,14 @@ def _bounds(a, t, **kw):
 
 
 def _geo(S):
-    """The set's measured geometry (set_geo), or None. Never builds here: make_video.py check builds first."""
+    """The set's measured geometry (set_geo) in the beat's own look (a look's v2 / overgrown dressing is measured on
+    its own), or None. Never builds here: make_video.py check builds first."""
     try:
         import set_geo
-        return set_geo.get(getattr(S, "set", None) or "baseplate", log=lambda *_: None, build_missing=False)
+        name = getattr(S, "set", None) or "baseplate"
+        g = set_geo.get(name, log=lambda *_: None, build_missing=False, look=getattr(S, "look", None))
+        # a look not measured yet (a scripted story check didn't build): the set's own pieces are better than none
+        return g if g is not None else set_geo.get(name, log=lambda *_: None, build_missing=False)
     except Exception:  # noqa: BLE001  (no numpy / unreadable cache: the other checks still run)
         return None
 

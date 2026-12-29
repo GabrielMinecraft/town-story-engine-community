@@ -446,7 +446,9 @@ Tested in a throwaway clip (`maze_hall`, a night preview). Two of the three need
   (a cracked, glowing-eyed stone face over the tiny door, claw / tally marks, rubble, a fallen lantern, mist) up (bolder
   stone, copings, landmarks, a lively town square with a fountain and a bell over the gate, moon / dusk sky / sunrise
   light) without moving a wall, opening or gap; slabs and gate leaves match with `maze_slab:v2` / `maze_door:v2`.
-  `check` builds a set in its own look, so it doesn't see the v2 dressing: the set docstrings list where it stands.
+  `check` measures each set again in every look a beat gives it that adds set pieces (v2, overgrown, claw_marks...:
+  `bounce/out/setgeo/<set>__<look>.npz`, ~10-30 s once), so it sees the v2 dressing too (#95). The looks are listed
+  in each set's json `"looks"` and shown as buttons on Assets > Sets.
   `map_room` takes the same key: `{"base": "room", "v2": true}` turns the Runners' map room into Gary's old map shop
   (sign, a big framed maze map, a 1987 photo, a handprint stone, rolled-map shelves, a globe, a rug), same desk and chair.
 

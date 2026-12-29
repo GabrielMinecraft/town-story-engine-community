@@ -300,6 +300,15 @@ def cmd_check(a):
     for sn in sorted({seg[3] for seg in st.SEGMENTS}):
         set_geo.build(sn)
     pp = os.path.join(d, "plan.json")
+    if os.path.exists(pp):                  # a look that adds set pieces (v2, overgrown...) is measured on its own (#95)
+        import setlooks
+        for sn, lks in setlooks.beat_looks(json.load(open(pp, encoding="utf8"))).items():
+            done = set()
+            for lk in lks:
+                dr, slug = set_geo.look_dressing(sn, lk)
+                if slug and slug not in done:
+                    done.add(slug)
+                    set_geo.build(sn, look=dr)
     if os.path.exists(pp):                  # the picture shows what the line says (house rule)
         sys.path.insert(0, os.path.join(B, "tools"))
         import picture_check

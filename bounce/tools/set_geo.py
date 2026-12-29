@@ -17,6 +17,12 @@ grid lookup. The cache is rebuilt when a set source file changes (SOURCES + setl
 (re)build:
 
     python bounce/tools/set_geo.py park playground [--force]
+    python bounce/tools/set_geo.py maze_hall --look '{"overgrown": true, "v2": true}'
+
+Looks (#95): a beat's look keys that add set pieces (v2, overgrown, claw_marks, neighbour_clock...; everything but
+light and grade, core/setlooks.py dressing()) are measured on their own, into <set>__<slug>.npz, so `check` sees the
+v2 dressing in the beats that use it. get(name, look=beat look) / build(name, look=...); light-only looks (dusk,
+night) use the set's own measurement.
 """
 import json
 import math
@@ -46,6 +52,21 @@ except ImportError:
 def base_name(name):
     """The set that is actually built (sets.build): a *_night variant has the same geometry."""
     return name[:-6] if name.endswith("_night") and name != "baseplate_night" else name
+
+
+def look_dressing(name, look):
+    """(dressing keys, slug) of a beat's look: the keys that can add set pieces (v2, overgrown, claw_marks...,
+    core/setlooks.py dressing()), so a set is measured once per dressing; light-only looks (dusk, night,
+    exposure...) share the set's own geometry. ({}, "") for those."""
+    sys.path.insert(0, os.path.join(B, "core"))
+    import setlooks
+    dr = setlooks.dressing(setlooks.norm(base_name(name), look))
+    return (dr, setlooks.slug(base_name(name), dr)) if dr else ({}, "")
+
+
+def _key(name, look=None):
+    s = look_dressing(name, look)[1] if look else ""
+    return base_name(name) + ("__" + s if s else "")
 
 
 def _signature(base):
@@ -204,12 +225,14 @@ def _settings():
     return m
 
 
-def cache_path(name):
-    return os.path.join(CACHE, base_name(name) + ".npz")
+def cache_path(name, look=None):
+    """bounce/out/setgeo/<set>.npz; a look that adds set pieces has its own: <set>__<dressing slug>.npz
+    (maze_hall__overgrown-v2.npz)."""
+    return os.path.join(CACHE, _key(name, look) + ".npz")
 
 
-def fresh(name):
-    p = cache_path(name)
+def fresh(name, look=None):
+    p = cache_path(name, look)
     if not os.path.exists(p):
         return False
     try:
@@ -220,44 +243,49 @@ def fresh(name):
         return False
 
 
-def build(name, log=print, force=False):
-    """Measure the set in Blender (one process per set). Returns True when the cache is ready."""
+def build(name, log=print, force=False, look=None):
+    """Measure the set in Blender (one process per set and dressing). look: a beat's look; only its dressing keys
+    count (look_dressing). Returns True when the cache is ready."""
     base = base_name(name)
-    if not force and fresh(base):
+    dr, slug = look_dressing(base, look) if look else ({}, "")
+    if not force and fresh(base, dr):
         return True
     os.makedirs(CACHE, exist_ok=True)
     lo, hi = _region(base)
-    job = dict(set=base, lo=lo, hi=hi, out=cache_path(base), sig=_signature(base))
+    job = dict(set=base, lo=lo, hi=hi, out=cache_path(base, dr), sig=_signature(base), look=dr or None)
     try:
         exe = _settings().blender_exe()
     except Exception as e:  # noqa: BLE001
         log("set geometry: no Blender (%s): set dressing not checked" % e)
         return False
-    log("measuring set %s for the shot check (one time, ~10-30 s)..." % base)
+    log("measuring set %s%s for the shot check (one time, ~10-30 s)..." % (base, " in look " + slug if slug else ""))
     r = subprocess.run([exe, "-b", "--factory-startup", "-P", os.path.abspath(__file__), "--", json.dumps(job)],
                        capture_output=True, text=True, encoding="utf8", errors="replace")
     if r.returncode != 0 or not os.path.exists(job["out"]) or "SET_GEO_OK" not in r.stdout:
         err = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.strip()][-5:]
-        log("set geometry for %s FAILED: %s" % (base, " | ".join(err)))
+        log("set geometry for %s%s FAILED: %s" % (base, " (look %s)" % slug if slug else "", " | ".join(err)))
         return False
-    _LOADED.pop(base, None)
+    _LOADED.pop(_key(base, dr), None)
     return True
 
 
-def get(name, log=print, build_missing=True):
-    """Geo for a set, or None (no Blender, the build failed). Builds the cache when missing or out of date."""
+def get(name, log=print, build_missing=True, look=None):
+    """Geo for a set (in a beat's look: its dressing keys get their own measurement), or None (no Blender, the
+    build failed). Builds the cache when missing or out of date."""
     base = base_name(name)
-    if base in _LOADED:
-        return _LOADED[base]
-    if not fresh(base) and not (build_missing and build(base, log)):
-        _LOADED[base] = None
+    dr = look_dressing(base, look)[0] if look else {}
+    key = _key(base, dr)
+    if key in _LOADED:
+        return _LOADED[key]
+    if not fresh(base, dr) and not (build_missing and build(base, log, look=dr)):
+        _LOADED[key] = None
         return None
     try:
-        _LOADED[base] = Geo(cache_path(base))
+        _LOADED[key] = Geo(cache_path(base, dr))
     except Exception as e:  # noqa: BLE001
-        log("set geometry for %s unreadable (%s): set dressing not checked" % (base, e))
-        _LOADED[base] = None
-    return _LOADED[base]
+        log("set geometry for %s unreadable (%s): set dressing not checked" % (key, e))
+        _LOADED[key] = None
+    return _LOADED[key]
 
 
 # ------------------------------------------------------------------ Blender side: build the set, export triangles
@@ -306,7 +334,7 @@ def _blender_main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    bsets.build(job["set"], scene, bsets.look_for(job["set"]))   # no finish(): haze adds nothing solid
+    bsets.build(job["set"], scene, bsets.look_for(job["set"], job.get("look")))   # no finish(): haze adds nothing solid
     bpy.context.view_layer.update()
 
     groups, gid = [], {}
@@ -400,8 +428,15 @@ def _blender_main():
 if IN_BLENDER:
     _blender_main()
 elif __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    argv, look = sys.argv[1:], None
+    if "--look" in argv:
+        i = argv.index("--look")
+        sys.path.insert(0, os.path.join(B, "core"))
+        import setlooks
+        look = setlooks.parse(argv[i + 1])
+        del argv[i:i + 2]
+    args = [a for a in argv if not a.startswith("--")]
     if not args:
         sys.exit(__doc__)
-    bad = [n for n in args if not build(n, force="--force" in sys.argv)]
+    bad = [n for n in args if not build(n, force="--force" in argv, look=look)]
     sys.exit(1 if bad else 0)
