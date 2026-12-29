@@ -1,9 +1,13 @@
 """Still pictures of a set (to look at and approve sets without staging a video).
 
     python bounce/tools/set_preview.py <outdir> <set_name> [<set_name> ...]
+    python bounce/tools/set_preview.py <outdir> --look '{"v2": true, "base": "night"}' --suffix _v2night maze_hall
 
 Writes <outdir>/<set>_front.jpg (the default camera side, az 0), <set>_back.jpg (reverse angle) and
 <set>_wide.jpg (high 3/4 overview), 540x960 like the videos. A grey 5-stud stand-in at the origin shows the scale.
+--look: a look name or a JSON dict of look keys, as a beat's "look" (default: the set's own look); --suffix goes
+after the view name (<set>_front<suffix>.jpg); --cams '{"plaza": [[x, y, z], [tx, ty, tz], lens]}' adds more views
+(<set>_plaza<suffix>.jpg). Without them nothing changes.
 Runs one Blender process per set (so one broken set can't spoil the rest). Built with the same set builder and
 look as the real renderer (render/sets.py); bloom and grade are left out, exposure is kept.
 """
@@ -32,8 +36,8 @@ def _settings():
     return m
 
 
-def render_sets(outdir, names, log=print):
-    """Render every set in names; returns the names that failed."""
+def render_sets(outdir, names, log=print, look=None, suffix="", cams=None):
+    """Render every set in names; returns the names that failed. look: a look name or dict (None = the set's own)."""
     sys.path.insert(0, os.path.join(B, "core"))
     import setinfo
     exe = _settings().blender_exe()
@@ -42,10 +46,17 @@ def render_sets(outdir, names, log=print):
     for i, name in enumerate(names, 1):
         info = setinfo.get(name)
         job = dict(set=name, stage=list(info.get("stage", (-10, -10, 10, 10))), outdir=os.path.abspath(outdir))
+        if look is not None:
+            job["look"] = look
+        if suffix:
+            job["suffix"] = suffix
+        if cams:
+            job["cams"] = cams
         log("set %d/%d: %s" % (i, len(names), name))
         r = subprocess.run([exe, "-b", "--factory-startup", "-P", os.path.abspath(__file__), "--", json.dumps(job)],
                            capture_output=True, text=True, encoding="utf8", errors="replace")
-        if r.returncode != 0 or not all(os.path.exists(os.path.join(outdir, "%s_%s.jpg" % (name, v))) for v in VIEWS):
+        if r.returncode != 0 or not all(os.path.exists(os.path.join(outdir, "%s_%s%s.jpg" % (name, v, suffix)))
+                                        for v in VIEWS):
             failed.append(name)
             err = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.strip()][-6:]
             log("  FAILED: " + " | ".join(err))
@@ -54,9 +65,21 @@ def render_sets(outdir, names, log=print):
 
 if not IN_BLENDER:
     if __name__ == "__main__":
-        if len(sys.argv) < 3:
+        args, look, suffix, cams = sys.argv[1:], None, "", None
+        for flag in ("--look", "--suffix", "--cams"):
+            if flag in args:
+                i = args.index(flag)
+                val = args[i + 1]
+                del args[i:i + 2]
+                if flag == "--suffix":
+                    suffix = val
+                elif flag == "--cams":
+                    cams = json.loads(val)
+                else:
+                    look = json.loads(val) if val.strip().startswith("{") else val
+        if len(args) < 2:
             sys.exit(__doc__)
-        bad = render_sets(sys.argv[1], sys.argv[2:])
+        bad = render_sets(args[0], args[1:], look=look, suffix=suffix, cams=cams)
         sys.exit(1 if bad else 0)
 else:
     import math
@@ -70,7 +93,8 @@ else:
     NAME, OUT = job["set"], job["outdir"]
     x0, y0, x1, y1 = job["stage"]
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    LOOK = bsets.look_for(NAME)
+    LOOK = bsets.look_for(NAME, job.get("look"))
+    SUFFIX = job.get("suffix", "")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -124,6 +148,8 @@ else:
         back=((cx, cy - near, gz + 7.0), (cx, cy, gz + 3.0), 22),
         wide=((cx + 0.5 * R, cy + 0.8 * R, gz + 0.8 * R), (cx, cy, gz), 24),
     )
+    for k, (p_, t_, l_) in (job.get("cams") or {}).items():        # --cams: extra views
+        views[k] = (tuple(p_), tuple(t_), l_)
     for view, (pos, target, lens) in views.items():
         cam.location = pos
         cam.rotation_quaternion = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y")
@@ -137,6 +163,6 @@ else:
             for o in g["objs"]:
                 for oo in bsets._all_children(o):
                     oo.hide_render = hide
-        scene.render.filepath = os.path.join(OUT, "%s_%s.jpg" % (NAME, view))
+        scene.render.filepath = os.path.join(OUT, "%s_%s%s.jpg" % (NAME, view, SUFFIX))
         bpy.ops.render.render(write_still=True)
     print("SET_PREVIEW_OK", NAME, math.floor(gz * 100) / 100)
