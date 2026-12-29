@@ -7,8 +7,18 @@ sign on the roof, an open window (x 11..17, z 2.6..6.6) with a warm-lit counter 
 (14, -2.5) is seen inside eating. Open grass, flowers, low hills and a dirt road toward +y; the random maze beyond
 the wall. Door leaf: plan prop "door_leaf" at [-1.8, -7.8, 0], yaw 0 shut / 100 open (swings out toward +y).
 Built for "the maze" (2026-11-20).
+
+Look key "v2": true (2026-12-28, hand_on_the_wall; use it with "look": "day", which v2 turns into a sunrise: a low
+peach sun, a pink-to-blue sky, a warm haze, the day's blue ambient so faces stay right). The same wall, tiny door,
+frame and pizza shop, dressed up: bolder stone with a coping and flush stonework (<= 0.12 off the face where Gary's
+palm runs, x -16..0), a keystone over the door frame, an iron lantern over the door (z ~7.3-10), a weathered
+"KEEP OUT" board on the wall right of the door (x 4..7.2, z 6.8..8.2), pilasters only beyond x -28 and x 28, a
+bench (x -28..-21, y ~-6) and an old lamp post (-19.5, -6.5) past the end of Gary's walk, a worn path with
+stepping stones from the door to the road, grass and flowers at the wall foot (flat where people walk), flower
+clumps, pebbles and puddles out in the field (clear of x -20..8, y -8..6, the shop and the road), mixed trees.
 """
 import math
+import random
 
 import maze_kit as M
 import sets as S
@@ -18,9 +28,13 @@ from sets import Batch, plane, mat, emit_mat
 
 def build(rng, lk):
     m = M.materials(lk)
+    v2 = m["v2"]
     plane("mx_grass", -900, -900, 900, 900, 0.0, m["grass"])
     G = Batch("mx_ground")
-    G.box((0, 60, 0.03), (6.0, 140, 0.06), m["dirt"])                            # road from the door
+    if v2:
+        _ground_v2(G, m)
+    else:
+        G.box((0, 60, 0.03), (6.0, 140, 0.06), m["dirt"])                        # road from the door
     G.box((15, 6, 0.04), (16, 8, 0.08), S.concrete_mat("mx_patio", "#d6c7ad"))   # patio in front of the shop
     flower = [mat("mx_fl_%d" % i, c, 0.6) for i, c in enumerate(("#f472b6", "#facc15", "#ffffff", "#a78bfa"))]
     for k in range(120):
@@ -35,6 +49,8 @@ def build(rng, lk):
     M.ivy(B, m, rng, 3, 7.5, -8.0, M.H, 1, n=1)
     M.ivy(B, m, rng, 22.5, 262, -8.0, M.H, 1, n=38)            # no ivy through the pizza shop (x 9..21)
     M.grid(B, m, rng, -232.0, -235.0, 232.0, -11.0, 16.0, seed=51, outer=False)
+    if v2:
+        _wall_v2(B, m)
     B.build()
     # pizza shop
     P = Batch("mx_shop")
@@ -83,7 +99,84 @@ def build(rng, lk):
     for (x, y, r, hh) in ((-120, 200, 90, 30), (60, 260, 120, 40), (200, 160, 80, 26), (-240, 120, 100, 34)):
         Hl.cone((x, y, 0), r, r * 0.25, hh, hill, 14)
     leaf, trunk = mat("mx_leaf", "#3f9a3a", 0.85), mat("mx_trunk", "#7a4f2c", 0.8)
+    tm, tr = (M.tree_mats(), random.Random(55)) if v2 else (None, None)
     for (x, y, s) in ((-16, 10, 1.2), (-28, 30, 1.4), (30, 26, 1.1), (-9, 52, 1.0), (16, 64, 1.3), (44, 8, 1.2),
                       (-46, 6, 1.3), (60, 40, 1.4), (-60, 48, 1.2)):
-        K._round_tree(Hl, x, y, s, leaf, trunk, rng)
+        if v2:
+            M.tree_v2(Hl, x, y, s, tr, tm)
+        else:
+            K._round_tree(Hl, x, y, s, leaf, trunk, rng)
     Hl.build()
+    if v2:
+        _dressing_v2(m)
+        M.mood(lk, moon=(0.2, -1.0, 0.9), sunrise=lk.get("name") == "day")
+
+
+# ------------------------------------------------------------------ v2
+
+WALL_F = (0.0, -8.0, 1.0, 0.0, 0.0, 1.0)            # the wall's outside face (u = x, n toward +y)
+
+
+def _ground_v2(G, m):
+    """A worn path from the door to the road with stepping stones, grassy edges, pebbles and puddles."""
+    r = random.Random(808)
+    y = -8.0
+    while y < 130:                                                               # the path, a little wavy
+        ln = r.uniform(5, 8)
+        G.box((r.uniform(-0.4, 0.4), y + ln / 2, 0.035), (r.uniform(5.2, 6.4), ln + 0.5, 0.07), m["path"],
+              yaw=r.uniform(-3, 3))
+        y += ln
+    for k, yy in enumerate((-6.6, -4.4, -2.1, 0.3, 2.8)):                         # stepping stones
+        G.box(((0.5 if k % 2 else -0.5), yy, 0.08), (1.9, 1.5, 0.1), m["flag2"], yaw=r.uniform(-12, 12))
+    for _ in range(140):                                                         # tufts along the path edges
+        sx, yy = r.choice((-1, 1)), r.uniform(4, 128)
+        bl = r.uniform(0.4, 1.1)
+        G.box((sx * r.uniform(2.9, 3.6), yy, bl / 2), (0.16, 0.16, bl), r.choice(m["leafv2"]), yaw=r.uniform(0, 90))
+    for _ in range(60):                                                          # pebbles
+        x, yy = r.uniform(-3, 3), r.uniform(6, 120)
+        sz = r.uniform(0.3, 0.7)
+        G.box((x, yy, 0.1), (sz, sz * 0.8, 0.14), r.choice((m["pebble"], m["pebble2"])), yaw=r.uniform(0, 90))
+    for (x, yy, w, d) in ((1.2, 16, 2.4, 3.2), (-1.0, 41, 2.0, 2.8), (0.6, 73, 2.6, 3.4)):
+        G.box((x, yy, 0.08), (w, d, 0.01), m["puddle2"], yaw=r.uniform(0, 60))
+
+
+def _wall_v2(B, m):
+    r = random.Random(919)
+    for (a, b) in ((-140.0, -2.3), (2.3, 140.0)):
+        M.stonework(B, m, r, WALL_F, a, b, dense=0.8, quoins=False)
+    M.pilasters(B, m, WALL_F, -140.0, -28.0, step=16.0, phase=-32.0)
+    M.pilasters(B, m, WALL_F, 28.0, 140.0, step=16.0, phase=32.0)
+    for (a, b, tall) in ((-140.0, -20.0, True), (-20.0, -2.4, False), (2.4, 8.5, False), (21.5, 140.0, True)):
+        M.wall_foot(B, m, r, WALL_F, a, b, depth=1.7 if tall else 1.2, tall=tall)
+    # the weathered KEEP OUT board right of the door, on two iron straps
+    M.fbox(B, WALL_F, 5.6, 0.14, 7.5, 3.4, 0.28, 1.5, mat("mx2_board", "#c9a46a", 0.8), ang=3)
+    M.fbox(B, WALL_F, 5.6, 0.16, 6.95, 3.3, 0.3, 0.12, m["wood3"], ang=3)
+    for du in (-1.3, 1.3):
+        M.fbox(B, WALL_F, 5.6 + du, 0.3, 7.5, 0.22, 0.06, 1.6, m["iron2"], ang=3)
+    K.text("KEEP OUT", (5.6, -8.0 + 0.3, 7.5), 0.55, "#5a2e14", rot=(math.radians(90), math.radians(-3), math.radians(180)))
+
+
+def _dressing_v2(m):
+    from sets import occluder
+    M.lanterns([(0.0, -8.0, 8.3, 0, 1), (26.0, -8.0, 8.0, 0, 1)], m["night"], energy=260.0, v2=True,
+               lit=m["lit"])
+    D = Batch("mx2_dressing")
+    glow = emit_mat("mx2_lampglow", "#ffe2a0", 3.0 if m["lit"] else 0.5)
+    M.lamp_post(D, m, -19.5, -6.5, glow, h=8.0)
+    occluder(D.build())
+    K.park_bench_box((-24.5, -5.9, 0.0), yaw=0.0)
+    r = random.Random(313)
+    F = Batch("mx2_flowers")                                                     # flower clumps out in the field
+    for _ in range(70):
+        x, y = r.uniform(-60, 60), r.uniform(-4, 70)
+        if abs(x) < 5 or (-22 < x < 9 and y < 8) or (5 < x < 25 and y < 13):
+            continue
+        fl = r.choice(m["flowers"])
+        for _k in range(r.randint(3, 6)):
+            px, py, st = x + r.uniform(-0.8, 0.8), y + r.uniform(-0.8, 0.8), r.uniform(0.5, 1.1)
+            F.box((px, py, st / 2), (0.12, 0.12, st), m["leafv2"][1])
+            F.box((px, py, st + 0.15), (0.5, 0.5, 0.3), fl, yaw=r.uniform(0, 90))
+        F.box((x, y, 0.3), (1.4, 1.2, 0.6), r.choice(m["leafv2"]), yaw=r.uniform(0, 90))
+    F.build(shadows=False)
+    if m["lit"]:
+        M.light((-19.5, -6.5, 7.8), (1.0, 0.85, 0.6), 300.0, 1.0)

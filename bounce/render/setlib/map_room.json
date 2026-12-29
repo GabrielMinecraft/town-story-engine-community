@@ -1,5 +1,5 @@
 {
-  "use": "the Runners' map room: a desk covered in paper maps, maps pinned on every wall, stacks of maps to the ceiling (drawing maps, planning)",
+  "use": "the Runners' map room: a desk covered in paper maps, maps pinned on every wall, stacks of maps to the ceiling (drawing maps, planning). Look \"v2\": true = an old map maker's shop (Gary's): a desk with a lamp, a bell and a compass, a huge framed map of the maze under a 'GARY'S MAPS' sign, an old 1987 photo and a handprint stone, shelves of rolled maps, a globe, a rug, the shop door and window (a shopkeeper, planning a route)",
   "look": "room",
   "surface": "wood",
   "ambience": null,

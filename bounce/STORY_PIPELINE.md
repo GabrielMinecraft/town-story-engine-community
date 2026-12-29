@@ -441,6 +441,14 @@ Tested in a throwaway clip (`maze_hall`, a night preview). Two of the three need
   A side-on shot hides it behind the body.
 - **Overgrown look** (older, Adria418, see "Maze look keys" below): beat `"look": {"overgrown": true}` for an ancient,
   ivy-and-creepers maze; `"claw_marks": true` adds claw marks to the hall walls.
+- **v2 maze sets** (2026-12-28, hand_on_the_wall): `"v2": true` in a beat's look (`{"base": "dusk", "v2": true}`,
+  `{"overgrown": true, "v2": true}`) dresses `maze_gate`, `maze_hall`, `maze_aerial`, `maze_exit` and `maze_deadend`
+  (a cracked, glowing-eyed stone face over the tiny door, claw / tally marks, rubble, a fallen lantern, mist) up (bolder
+  stone, copings, landmarks, a lively town square with a fountain and a bell over the gate, moon / dusk sky / sunrise
+  light) without moving a wall, opening or gap; slabs and gate leaves match with `maze_slab:v2` / `maze_door:v2`.
+  `check` builds a set in its own look, so it doesn't see the v2 dressing: the set docstrings list where it stands.
+  `map_room` takes the same key: `{"base": "room", "v2": true}` turns the Runners' map room into Gary's old map shop
+  (sign, a big framed maze map, a 1987 photo, a handprint stone, rolled-map shelves, a globe, a rug), same desk and chair.
 
 #### Story shapes the maze kit supports (2026-12-27)
 

@@ -73,6 +73,8 @@ PROP_VARIANTS = [
     "house_clock:12:00", "house_clock:7:40", "house_clock:cracked:7:40", "house_clock:mantel:11:59",
     "house_clock:pendulum:7:40", "alarm_clock:7:40", "microwave:12:00", "microwave:7:40", "wristwatch:7:40",
     "wristwatch:digital:7:40", "party_horn:out", "party_hat:pink:crooked", "armchair:rose",
+    "map_paper:v2", "map_paper:v2:upside", "maze_slab:overgrown", "maze_slab:v2", "maze_slab:overgrown:v2",
+    "maze_door:v2",                                                                    # hand_on_the_wall
 ]
 # sounds and pictures shown as they are
 SFX = os.path.join(ROOT, "assets", "sfx")

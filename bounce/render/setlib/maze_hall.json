@@ -1,5 +1,5 @@
 {
-  "use": "inside the maze: a long stone hall with lanterns, corners left and right; walking, chases, the monster, hiding (night by default; look day / dusk too)",
+  "use": "inside the maze: a long stone hall with lanterns, corners left and right; walking, chases, the monster, hiding (night by default; look day / dusk too) Look key \"v2\": true (with overgrown / claw_marks) = bolder stone with a coping and flush stonework, a worn path, bigger lanterns, moon and mist at night, carvings, banners, a statue niche, a signpost and a carved far end; same walls and openings (props: maze_slab:overgrown:v2).",
   "look": "night",
   "surface": "grass",
   "ambience": null,

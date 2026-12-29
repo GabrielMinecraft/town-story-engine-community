@@ -605,27 +605,99 @@ def medical_cabinet(k):
 STONE, STONE2, GROOVE, IVY = "#8a8e93", "#9da0a3", "#55595e", "#2f8f3a"
 
 
-def maze_door(k):
-    """One leaf of the great gate: a 36-stud stone slab with iron bands (slides sideways to shut)."""
-    k.box((7.4, 2.0, 36.0), (0, 0, 18.0), STONE, rough=0.9, bevel=0.1)
-    for z in range(3, 36, 3):
-        k.box((7.5, 2.06, 0.18), (0, 0, z), GROOVE, rough=0.9, bevel=0.0)
-    for z in (6.0, 18.0, 30.0):
-        k.box((7.6, 2.3, 0.8), (0, 0, z), "#3a3f47", rough=0.45, bevel=0.06)
-        for x in (-2.8, 0.0, 2.8):
-            k.sphere(0.28, (x, 1.18, z), "#2b2f36", rough=0.4)
-    k.box((1.2, 0.3, 14.0), (2.4, 1.05, 22.0), IVY, rough=0.9, bevel=0.05)
+def maze_door(k, opts=(), hm=None):
+    """One leaf of the great gate, 7.4 wide (x) x 2 thick (y) x 36 tall (slides sideways to shut).
+    2026-12-28 (hand_on_the_wall): built with the maze sets' own kit (render/maze_kit.py) so it is the same stone as
+    the gate's pillars and arch (brick texture, pale cap, moss foot, damp band), and still reads as a GATE: three heavy
+    iron bands with big rivets on both faces, an iron edge strip down each side (where the leaves meet), a big iron
+    ring handle on each face and some ivy. Same footprint as before (propinfo size 7.4 x 2 x 36).
+    "maze_door:overgrown" = the overgrown halls' weathered stone. ":s<N>" = another ivy layout (the two leaves).
+    ":v2" = the v2 maze sets' stone and coping colour (look key "v2": true, render/maze_kit.py); same footprint."""
+    import maze_kit as M
+    over = "overgrown" in opts
+    seed = next((int(o[1:]) for o in opts if re.fullmatch(r"s\d+", o)), 3)
+    rng = random.Random(seed)
+    m = M.materials({"overgrown": over, "v2": "v2" in opts})
+    W, D, Hh = 7.4, 2.0, M.H
+    B = M.Batch("maze_door")
+    B.box((0, 0, Hh / 2), (W, D, Hh), m["stone"])
+    B.box((0, 0, Hh + 0.4), (W + 0.4, D + 0.6, 0.8), m["cap"])                     # cap stone
+    B.box((0, 0, 0.6), (W + 0.3, D + 0.5, 1.2), m["moss"])                          # moss foot
+    B.box((0, 0, 2.2), (W + 0.1, D + 0.2, 2.0), m["grime"])                         # damp band
+    for z in (6.0, 18.0, 30.0):                                                     # iron bands, round the leaf
+        B.box((0, 0, z), (W + 0.1, D + 0.5, 1.3), m["iron"])                       # (+0.05 a side: shut, the
+    for sx in (-1, 1):                                                              # leaves overlap ~0.2 already)
+        B.box((sx * (W / 2 - 0.15), 0, Hh / 2), (0.4, D + 0.4, Hh - 0.2), m["iron"])   # iron edge strips
+    for face in (1, -1):
+        for _ in range(2):                                                          # ivy curtains from the cap
+            x, L, w = rng.uniform(-2.2, 2.2), rng.uniform(7, 16), rng.uniform(1.4, 2.4)
+            B.box((x, face * (D / 2 + 0.4), Hh - L / 2), (w, 0.3, L), m["ivy"] if rng.random() < 0.6 else m["ivy2"])
+            for _k in range(3):
+                B.box((x + rng.uniform(-w / 2, w / 2), face * (D / 2 + 0.55), Hh - rng.uniform(0, L)),
+                      (1.0, 0.45, 1.0), m["ivy2"])
+    for ob in B.build():
+        ob.parent = k.root
+    for face in (1, -1):
+        y = face * (D / 2 + 0.3)
+        for z in (6.0, 18.0, 30.0):                                                 # rivets on the bands
+            for x in (-2.6, 0.0, 2.6):
+                k.sphere(0.48, (x, y, z), "#2b2f36", rough=0.4)
+        k.torus(1.5, 0.28, (0.0, face * (D / 2 + 0.55), 10.4), "#2b2f36", rot=(90, 0, 0), seg=24, ring=8,
+                rough=0.35)                                                         # ring handle
+        k.box((1.1, 0.5, 1.1), (0.0, face * (D / 2 + 0.35), 11.9), "#3a3f47", rough=0.4, bevel=0.08)   # its mount
 
 
-def maze_slab(k):
-    """A moving maze wall segment, 16 long x 3 thick x 36 tall (slides across a hall at night)."""
-    k.box((16.0, 3.0, 36.0), (0, 0, 18.0), STONE, rough=0.9, bevel=0.1)
-    for z in range(3, 36, 3):
-        k.box((16.1, 3.06, 0.18), (0, 0, z), GROOVE, rough=0.9, bevel=0.0)
-    k.box((16.6, 3.6, 0.8), (0, 0, 36.4), "#b9bcbf", rough=0.85, bevel=0.05)
-    k.box((16.5, 3.5, 1.2), (0, 0, 0.6), "#3f7d36", rough=0.95, bevel=0.05)
-    for (x, L) in ((-5.0, 16.0), (3.5, 11.0)):
-        k.box((2.2, 3.4, L), (x, 0, 36 - L / 2), IVY, rough=0.9, bevel=0.05)
+def maze_slab(k, opts=(), hm=None):
+    """A moving maze wall segment, 16 long (x) x 3 thick (y) x 36 tall (slides across a hall at night).
+    2026-12-28 (hand_on_the_wall): built with the maze sets' own kit (render/maze_kit.py) so it IS a piece of the hall
+    walls: the same brick-textured stone, pale cap, moss foot, damp band and ivy curtains on both long faces.
+    "maze_slab:overgrown" matches the overgrown halls (look "overgrown": true): their weathered stone, thick ivy
+    curtains with leafy clumps, loose vines, creepers and moss patches, but none of the walls' foot bushes (they would
+    poke ~2 studs out of a sliding slab). ":s<N>" = another random ivy layout (two slabs in one shot needn't match).
+    Its texture is in object space, so the bricks travel with the slab.
+    ":v2" = the v2 maze sets' walls (look key "v2": true): their stone, chunky coping (17 x 4 at z 36..37), string
+    courses (+0.12 a side) and flush stonework (<= 0.12); the 16 x 3 x 36 body is unchanged."""
+    import maze_kit as M
+    over = "overgrown" in opts
+    seed = next((int(o[1:]) for o in opts if re.fullmatch(r"s\d+", o)), 7)
+    rng = random.Random(seed)
+    m = M.materials({"overgrown": over, "v2": "v2" in opts})
+    B = M.Batch("maze_slab")
+    M.wall(B, m, -8.0, -1.5, 8.0, 1.5)
+    if m["v2"]:
+        M.wall_faces(B, m, -8.0, -1.5, 8.0, 1.5, seed=seed * 31 + 5, dense=0.8)
+    for face in (1, -1):
+        if not over:
+            M.ivy(B, m, rng, -8.0, 8.0, face * 1.5, M.H, face, n=2)
+            continue
+        F = (0.0, face * 1.5, float(face), 0.0, 0.0, float(face))          # u along x, n out of this face
+        leaves = (m["leaf1"], m["leaf2"], m["leaf3"])
+        for _ in range(3):                                                   # ivy curtains from the cap
+            u, ln, w = rng.uniform(-6.5, 6.5), rng.uniform(9, 30), rng.uniform(2.0, 4.5)
+            M.fbox(B, F, u, 0.2, M.H - ln / 2, w, 0.4, ln, rng.choice(leaves))
+            for _k in range(int(ln / 2.2)):
+                sz = rng.uniform(0.7, 1.6)
+                M.fbox(B, F, u + rng.uniform(-w / 2, w / 2), 0.45, M.H - rng.uniform(0, ln), sz, sz * 0.8, sz,
+                       rng.choice(leaves), ang=rng.uniform(0, 45))
+            for _k in range(rng.randint(1, 3)):
+                vl = rng.uniform(2, 6)
+                M.fbox(B, F, u + rng.uniform(-w / 2, w / 2), 0.35, M.H - ln - vl / 2 + 0.5, 0.22, 0.22, vl,
+                       m["vine"], ang=rng.uniform(-6, 6))
+        u, z, ang = rng.uniform(-6, 6), 0.5, rng.uniform(-20, 20)             # one creeper from the foot
+        for _k in range(rng.randint(4, 7)):
+            seg = rng.uniform(1.6, 2.8)
+            M.fbox(B, F, u, 0.18, z + seg / 2, 0.25, 0.25, seg, m["vine"], ang=ang)
+            if rng.random() < 0.7:
+                lf = rng.uniform(0.5, 0.9)
+                M.fbox(B, F, u + rng.uniform(-0.4, 0.4), 0.35, z + seg / 2, lf, 0.3, lf, rng.choice(leaves), ang=45)
+            u -= math.sin(math.radians(ang)) * seg
+            z += math.cos(math.radians(ang)) * seg
+            ang = max(-30, min(30, ang + rng.uniform(-20, 20)))
+        for _ in range(2):                                                   # moss patches on the stone
+            M.fbox(B, F, rng.uniform(-6, 6), 0.06, rng.uniform(3, 20), rng.uniform(1.5, 3.5), 0.12,
+                   rng.uniform(1.0, 2.4), m["mosspatch"])
+    for ob in B.build():
+        ob.parent = k.root
 
 
 def door_leaf(k):
@@ -679,10 +751,73 @@ def _maze_lines(k, w, h, y, z0, color="#3b2f2f", seed=3):
         k.box((sx, 0.02, sz), (x, y, z), color, rough=0.8, bevel=0.0)
 
 
-def map_paper(k):
-    """A hand-drawn paper map of the maze (held up in the fist, face toward +y)."""
-    k.box((1.5, 0.04, 1.15), (0, 0, 0.58), "#f3e3bf", rough=0.85, bevel=0.0)
-    _maze_lines(k, 1.4, 1.05, 0.03, 0.58)
+MAP_INK, MAP_RED, MAP_PAPER = "#2b1f1a", "#dc2626", "#f3e3bf"
+# the maze walls drawn on the map, in reader coords (u = the reader's right, v = up, from the sheet's centre):
+# (u0, v0, u1, v1), axis-aligned. The red route runs up the middle corridor, then turns LEFT once.
+_MAP_WALLS = ((-0.68, -0.52, 0.68, -0.52), (-0.68, 0.30, 0.68, 0.30), (-0.68, -0.52, -0.68, 0.30),
+              (0.68, -0.52, 0.68, 0.30), (-0.28, -0.52, -0.28, -0.12), (0.08, -0.52, 0.08, 0.15),
+              (-0.68, 0.15, -0.28, 0.15), (-0.28, 0.15, -0.28, 0.30), (0.35, -0.30, 0.68, -0.30),
+              (0.35, -0.10, 0.35, 0.30), (-0.50, -0.30, -0.28, -0.30), (0.08, 0.15, 0.20, 0.15),
+              (0.50, 0.05, 0.68, 0.05))
+_MAP_ROUTE = ((-0.10, -0.46), (-0.10, 0.03), (-0.58, 0.03))        # start at the gate, up, then a left turn
+
+
+def _map_face(k, piv, s, y, z0):
+    """One readable face of map_paper. s = +1: the face toward +y (its reader stands at +y, so their right is -x);
+    s = -1: the face toward -y. Everything is parented to piv (the flip pivot)."""
+    import sets_school
+
+    def X(u):
+        return -s * u
+
+    parts = []
+    for (u0, v0, u1, v1) in _MAP_WALLS:                                           # the maze, ink lines
+        sx, sz = (abs(u1 - u0) + 0.045, 0.045) if v0 == v1 else (0.045, abs(v1 - v0) + 0.045)
+        parts.append(k.box((sx, 0.012, sz), (X((u0 + u1) / 2), y, z0 + (v0 + v1) / 2), MAP_INK, rough=0.8,
+                           bevel=0.0))
+    for (a, b) in zip(_MAP_ROUTE, _MAP_ROUTE[1:]):                                # the red route, thick
+        (u0, v0), (u1, v1) = a, b
+        sx, sz = (abs(u1 - u0) + 0.09, 0.09) if v0 == v1 else (0.09, abs(v1 - v0) + 0.09)
+        parts.append(k.box((sx, 0.016, sz), (X((u0 + u1) / 2), y + s * 0.003, z0 + (v0 + v1) / 2), MAP_RED,
+                           rough=0.6, bevel=0.0))
+    u, v = _MAP_ROUTE[0]                                                          # start: a red dot at the gate
+    parts.append(k.cyl(0.08, 0.02, (X(u), y + s * 0.005, z0 + v), MAP_RED, rot=(90, 0, 0), sides=16, bevel=0.0))
+    u, v = _MAP_ROUTE[-1]                                                         # the end: a red X
+    for a in (45, -45):
+        parts.append(k.box((0.24, 0.018, 0.07), (X(u - 0.05), y + s * 0.005, z0 + v), MAP_RED, rot=(0, a, 0),
+                           rough=0.6, bevel=0.0))
+    au = 0.56                                                                     # the big N arrow, top right
+    parts.append(k.box((0.06, 0.014, 0.30), (X(au), y, z0 + 0.20), MAP_INK, bevel=0.0))
+    for a in (35, -35):                                                           # the head: a "^" over the shaft
+        parts.append(k.box((0.06, 0.014, 0.17), (X(au) + (0.045 if a > 0 else -0.045), y, z0 + 0.30), MAP_INK,
+                           rot=(0, -a, 0), bevel=0.0))
+    rot = (math.radians(90), 0, math.radians(180)) if s > 0 else (math.radians(90), 0, 0)
+    n = sets_school.center_caps(sets_school.text("N", (X(au), y + s * 0.01, z0 + 0.46), 0.17, MAP_INK,
+                                                 rot=rot, extrude=0.008))
+    title = sets_school.center_caps(sets_school.text("GARY'S MAP", (X(-0.14), y + s * 0.01, z0 + 0.44), 0.15,
+                                                     MAP_INK, rot=rot, extrude=0.008))
+    for o in parts + [n, title]:
+        o.parent = piv
+
+
+def map_paper(k, opts=(), hm=None):
+    """A hand-drawn paper map of the maze, 1.5 wide x 1.15 tall (held up in the fist, its plane = xz, centre z 0.58).
+    Default: the original sheet (random ink lines, no words). "map_paper:v2" (2026-12-28, hand_on_the_wall): readable
+    at phone size, the same art on BOTH faces (each reads the right way from its own side, so an over-the-shoulder
+    insert works too): the title "GARY'S MAP", a big N arrow top right, the maze in ink and a thick red route from a
+    red dot at the gate, up, then one LEFT turn to a red X.
+    "map_paper:v2:upside" = that sheet turned upside down (N arrow pointing down, the title upside down): Leo's."""
+    z0 = 0.58
+    k.box((1.5, 0.04, 1.15), (0, 0, z0), MAP_PAPER, rough=0.85, bevel=0.0)
+    if "v2" not in opts:
+        _maze_lines(k, 1.4, 1.05, 0.03, z0)
+        return
+    piv = _empty(k, "map_flip")
+    _map_face(k, piv, 1, 0.026, z0)
+    _map_face(k, piv, -1, -0.026, z0)
+    if "upside" in opts:                    # half a turn about the sheet's normal (y), around its centre
+        piv.rotation_euler = (0, math.pi, 0)
+        piv.location = (0, 0, 2 * z0)
 
 
 def map_stack(k):
@@ -3887,6 +4022,9 @@ def pie_table(k):
 
 OPTS.update({"dinner_plate", "giant_spoon", "fork", "pie_tin", "crumb_banner", "plate_stack", "cookie_plate"})
 OPTS.add("glow_eyes")
+OPTS.add("map_paper")
+OPTS.add("maze_slab")
+OPTS.add("maze_door")
 BUILDERS.update(dinner_plate=dinner_plate, giant_spoon=giant_spoon, fork=fork, pie_tin=pie_tin,
                 crumb_banner=crumb_banner, cardigan_button=cardigan_button, pie_table=pie_table)
 
