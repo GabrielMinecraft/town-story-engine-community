@@ -96,12 +96,16 @@ def _eyes(k, x0, y, z, r=0.32, angry=False):
         for sx in (-1, 1):
             k.box((r * 2, 0.2, r), (sx * x0, y + 0.1, z), SHADOW_EYE, rot=(0, sx * 18, 0), emit=9.0, bevel=0.03)
         return
+    pz = z + r * 0.05 if angry else z - r * 0.15        # angry: pupils level (a stare), not looking down
     for sx in (-1, 1):
         k.sphere(r, (sx * x0, y, z), "#ffffff", scale=(1, 0.55, 1.15), rough=0.3)
-        k.sphere(r * 0.48, (sx * x0 * 0.92, y + r * 0.42, z - r * 0.15), "#111111", scale=(1, 0.5, 1), rough=0.2)
-        k.sphere(r * 0.14, (sx * x0 * 0.86, y + r * 0.62, z), "#ffffff", rough=0.2)           # catch-light
+        k.sphere(r * 0.48, (sx * x0 * 0.92, y + r * 0.42, pz), "#111111", scale=(1, 0.5, 1), rough=0.2)
+        k.sphere(r * 0.14, (sx * x0 * 0.86, y + r * 0.62, pz + r * 0.15), "#ffffff", rough=0.2)  # catch-light
         if angry:
-            k.box((r * 2.2, 0.18, 0.2), (sx * x0, y + 0.05, z + r * 1.25), "#111111", rot=(0, sx * 22, 0), bevel=0.05)
+            # a V: the inner end (toward x = 0) low, the outer end high. Sunk into the top of the eye and a little in
+            # front of it, so it reads as a heavy lid (a glare); +sx * angle lowered the OUTER end (a worried look)
+            k.box((r * 2.3, 0.18, r * 0.7), (sx * x0, y + r * 0.3, z + r * 0.9), "#111111", rot=(0, -sx * 24, 0),
+                  bevel=0.05)
 
 
 def _legs(k, color, n=3, half_w=1.1, ys=(0.9, 0.0, -0.9), z=0.75, thick=0.22, reach=0.9):
@@ -303,7 +307,7 @@ def dog(k, coat="#c58a50", pose="", talk=False):
         k.box((0.55, 0.5, 0.4), (0, hy + 0.6, hz - 0.15), "#e8c79c", bevel=0.14)
         k.sphere(0.12, (0, hy + 0.88, hz - 0.05), "#111111", rough=0.3)
         for sx in (-1, 1):
-            k.box((0.18, 0.08, 0.08), (sx * 0.22, hy + 0.47, hz + 0.18), "#111111", rot=(0, sx * 20, 0))   # angry brows
+            k.box((0.18, 0.08, 0.08), (sx * 0.22, hy + 0.47, hz + 0.18), "#111111", rot=(0, -sx * 20, 0))   # angry brows (inner end low)
             k.sphere(0.1, (sx * 0.22, hy + 0.46, hz + 0.02), "#111111", rough=0.2)
             k.box((0.25, 0.35, 0.55), (sx * 0.5, hy - 0.1, hz + 0.1), "#7c4a24", bevel=0.08)
             if pose == "buff":
@@ -2168,7 +2172,7 @@ def snowman(k, evil=False, scarf="#d6262e", hat=True, melt=False):
         for sx in (-1, 1):
             k.sphere(0.15, (sx * 0.3, 0.76, 5.12), "#ff2a1a", emit=4.0, rough=0.3)
             k.sphere(0.06, (sx * 0.3, 0.9, 5.14), "#fff0d0", emit=6.0, rough=0.3)          # hot pupil
-            k.box((0.42, 0.1, 0.1), (sx * 0.3, 0.78, 5.38), "#151515", rot=(0, sx * 25, 0), bevel=0.03)  # angry brows
+            k.box((0.42, 0.1, 0.1), (sx * 0.3, 0.78, 5.38), "#151515", rot=(0, -sx * 25, 0), bevel=0.03)  # angry brows (inner end low)
         k.box((1.05, 0.18, 0.36), (0, 0.76, 4.55), "#2a0606", rot=(12, 0, 0), bevel=0.06)   # open grin
         for i in range(7):                                                                    # jagged teeth
             k.cyl(0.07, 0.2, (-0.45 + i * 0.15, 0.83, 4.69 if i % 2 else 4.42), "#f4f8ff",
