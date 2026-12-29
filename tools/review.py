@@ -5,6 +5,10 @@ moment in the video the user paused at).
     python make_video.py review <name> --all                    include notes already marked done
     python make_video.py review <name> --done 3 --reply "..."   mark note 3 fixed, with a short reply for the user
     python make_video.py review <name> --approve cast           record an approval the user gave in chat (dashboard)
+    python make_video.py review <name> --skip storyboard --score 93 --why "the reviewer passed it"
+                                                                a stop not asked at this video's level (#41): shown
+                                                                as "checked for you", never as waiting (--unskip: ask)
+    python make_video.py review <name> --level intermediate     change the level the video is made at (new sets it)
 
 Written by the dashboard (python make_video.py dashboard) to <video folder>/review.json; review.md next to it is the
 same thing in plain text. Notes the assistant marked done show its reply on the dashboard.
@@ -55,6 +59,12 @@ def markdown(name, r, include_done=True):
            "`python make_video.py review %s --done <id> --reply \"what changed\"`" % name, "", "## Approved"]
     labels = dict(STAGES)
     out += ["- %s (%s)" % (labels.get(k, k), v) for k, v in r.get("approved", {}).items()] or ["- nothing yet"]
+    out[1:1] = ["", "Made at the **%s** level (`python settings.py stops %s` lists its stops)." % (level(r), level(r))]
+    if r.get("skipped"):
+        out += ["", "## Checked for you (skipped at this level)"]
+        out += ["- %s: %s%s (%s)" % (labels.get(k, k), v.get("why") or "not needed",
+                                      ", reviewer %s" % v["score"] if v.get("score") is not None else "", v.get("at", ""))
+                for k, v in r["skipped"].items()]
     for title, want in (("Open notes", "open"), ("Done", "done")):
         notes = [n for n in r.get("notes", []) if n.get("status", "open") == want]
         if want == "done" and not include_done:
@@ -107,13 +117,78 @@ def delete_note(d, nid):
         return r
 
 
-def approve(d, stage, on=True):
+def _settings():
+    try:
+        import settings
+    except ImportError:                          # run from tools/: settings.py is one folder up
+        import sys
+        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        import settings
+    return settings
+
+
+def level(r):
+    """The level a video was started at (#41): its stops stay those of that level even if the user switches. A video
+    from before levels chose the stops has every stop (settings.OLD_VIDEO_LEVEL)."""
+    ST = _settings()
+    return r.get("level") if r.get("level") in ST.LEVELS else ST.OLD_VIDEO_LEVEL
+
+
+def stops(r, ready=None):
+    """The video's stops at its level, in order: [dict(stage, when, label, with, approved, skipped, ready, waiting)].
+    approved: when (a stop "with" another counts as approved with it); skipped: {why, score, by, at} when the
+    assistant decided it wasn't needed (nothing new built, the reviewer passed it, the quick path); ready: its work
+    is done (ready = {stage: bool}, from the dashboard); waiting: ready, not approved, not skipped, and not riding
+    along with another stop (that one waits for both: it's ready when either is)."""
+    appr, skip = r.get("approved") or {}, r.get("skipped") or {}
+    out = [dict(s, approved=appr.get(s["stage"]), skipped=skip.get(s["stage"])) for s in _settings().stops(level(r))]
+    by = {s["stage"]: s for s in out}
+    for s in out:
+        lead = by.get(s.get("with"))
+        if lead and not s["approved"] and lead["approved"]:
+            s["approved"] = lead["approved"]
+    for s in out:
+        mine = [s] + [m for m in out if m.get("with") == s["stage"]]
+        s["ready"] = bool(ready) and any(ready.get(m["stage"]) for m in mine)
+        s["waiting"] = s["ready"] and not s["approved"] and not s["skipped"] and not s.get("with")
+    return out
+
+
+def set_level(d, lv):
+    """Record the level a video is made at (make_video.py new does it once; review --level changes it on purpose)."""
+    if lv not in _settings().LEVELS:
+        raise ValueError("unknown level %r" % lv)
+    with _lock:
+        r = load(d)
+        r["level"] = lv
+        _save(d, r)
+        return r
+
+
+def skip(d, stage, why="", score=None, by="assistant", on=True):
+    """Mark a stop the assistant decided wasn't needed at this level, so it's never shown as waiting: the dashboard
+    says "checked for you" with the reason (and the reviewer's score). on=False takes it back (the stop waits again)."""
     with _lock:
         r = load(d)
         if on:
-            r.setdefault("approved", {})[stage] = _now()
+            r.setdefault("skipped", {})[stage] = dict(why=why.strip()[:300], score=score, by=by, at=_now())
         else:
-            r.get("approved", {}).pop(stage, None)
+            (r.get("skipped") or {}).pop(stage, None)
+        _save(d, r)
+        return r
+
+
+def approve(d, stage, on=True):
+    """Approve a stop (or take it back). Stops shown together at the video's level ("with") go with it: one OK
+    for the cast and sets."""
+    with _lock:
+        r = load(d)
+        group = [stage] + [s["stage"] for s in _settings().stops(level(r)) if s.get("with") == stage]
+        for k in group:
+            if on:
+                r.setdefault("approved", {})[k] = _now()
+            else:
+                r.get("approved", {}).pop(k, None)
         _save(d, r)
         return r
 
@@ -153,18 +228,35 @@ def adopt(d, other):
         return moved
 
 
-def cli(d, name, done=None, reply=None, show_all=False, approve_stage=None, other=None):
+def _stage(k):
+    if k not in dict(STAGES):
+        raise SystemExit("unknown stop %r; use one of: %s" % (k, ", ".join(s for s, _ in STAGES)))
+    return k
+
+
+def cli(d, name, done=None, reply=None, show_all=False, approve_stage=None, other=None, set_lv=None, skip_stage=None,
+        why=None, score=None, unskip=None):
     if other:
         n = adopt(d, other)
         if n:
             print("brought over %d approval(s)/note(s) from %s" % (n, other))
     if not os.path.isdir(d):
         raise SystemExit("no video folder: " + d)
+    if set_lv:
+        try:
+            set_level(d, set_lv)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        print("made at the %s level from now on" % set_lv)
     if approve_stage:
-        if approve_stage not in dict(STAGES):
-            raise SystemExit("unknown stop %r; use one of: %s" % (approve_stage, ", ".join(k for k, _ in STAGES)))
-        approve(d, approve_stage)
+        approve(d, _stage(approve_stage))
         print("approved: %s" % dict(STAGES)[approve_stage])
+    if skip_stage:
+        skip(d, _stage(skip_stage), why or "", score)
+        print("checked for the user, not asked: %s" % dict(STAGES)[skip_stage])
+    if unskip:
+        skip(d, _stage(unskip), on=False)
+        print("asking the user again: %s" % dict(STAGES)[unskip])
     if done is not None:
         r = load(d)
         if not any(n["id"] == done for n in r["notes"]):

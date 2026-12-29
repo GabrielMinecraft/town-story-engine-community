@@ -12,6 +12,10 @@ import {vsettingsHtml, wireVsettings} from "./vsettings.js";
 import {captionsHtml, wireCaptions} from "./captions.js";
 
 let V=null;
+// a video's stops at its level (#41, the server's video_stops()); an older server without them: every stop, as before
+const stopsOf=v=>v.stops||(v.review_stages||[]).map(([k,l])=>({stage:k,label:l,approved:(v.review&&v.review.approved||{})[k]||null,
+  skipped:null,waiting:false}));
+const skipWords=s=>{const k=s.skipped||{};return (k.why||"the assistant checked it")+(k.score!=null?`, reviewer ${k.score}`:"");};
 async function post(name,body){
   const r=await fetch("/api/review/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok) alert("Could not save: "+await r.text());
@@ -68,9 +72,12 @@ async function show(name,keep,to){
     <p class="note">Approve each stop when you're happy, and leave notes on the whole video, on a beat (Beats tab), or on the exact
     moment you paused at (<b>Note at this moment</b> under the player, or <kbd>T</kbd>). They're saved to
     <code>review.md</code> in the video folder, and the assistant reads them at each step and replies here when fixed.</p>
-    <div class="appr">${v.review_stages.map(([k,l])=>rv.approved&&rv.approved[k]
-      ?`<button class="ok" data-appr="unapprove" data-stage="${k}" title="Approved. Click to undo">${ic("check",14)} ${esc(l)} <small>${esc(rv.approved[k])}</small></button>`
-      :`<button class="ghost" data-appr="approve" data-stage="${k}">Approve ${esc(l)}</button>`).join("")}</div>
+    <div class="appr">${stopsOf(v).filter(s=>!s.with).map(s=>{const k=s.stage,l=s.label;
+      return s.approved
+      ?`<button class="ok" data-appr="unapprove" data-stage="${k}" title="Approved. Click to undo">${ic("check",14)} ${esc(l)} <small>${esc(s.approved)}</small></button>`
+      :s.skipped?`<button class="ghost chk4u" data-appr="unskip" data-stage="${k}" title="${esc(skipWords(s))}. Click to be asked after all">${ic("check",14)} ${esc(l)}: checked for you${s.skipped.score!=null?` <small>${esc(s.skipped.score)}</small>`:""}</button>`
+      :`<button class="ghost" data-appr="approve" data-stage="${k}">Approve ${esc(l)}</button>`}).join("")}</div>
+    <p class="note" style="margin-top:6px">Made at the <b>${esc(v.level||"advanced")}</b> level: ${esc(v.level_words||"")}${stopsOf(v).some(s=>s.skipped)?` Checked for you: ${stopsOf(v).filter(s=>s.skipped).map(s=>`${esc(s.label.toLowerCase())} (${esc(skipWords(s))})`).join("; ")}.`:""}</p>
     <div class="subh">Notes</div>
     <div class="notes">${open.map(n=>noteHtml(n,true)).join("")||`<p class="note">No open notes.</p>`}</div>
     ${done.length?`<details><summary>${done.length} done</summary><div class="notes">${done.map(n=>noteHtml(n,true)).join("")}</div></details>`:""}
@@ -153,7 +160,7 @@ async function show(name,keep,to){
   // ---- what's next: the first stop ready for your OK, else notes with the assistant, else upload, else the next stage
   const sdone=Object.fromEntries(v.stages.map(s=>[s.key,s.done])), appr=rv.approved||{};
   // an uploaded video isn't asked for approvals any more (the same rule as the Home page)
-  const waiting=v.uploaded?[]:v.review_stages.filter(([k])=>sdone[R2S[k]]&&!appr[k]), todo=v.stages.find(s=>!s.done);
+  const waiting=v.uploaded?[]:stopsOf(v).filter(s=>s.waiting).map(s=>[s.stage,s.label]), todo=v.stages.find(s=>!s.done);
   const nowKey=waiting.length?R2S[waiting[0][0]]:todo?todo.key:null;
   const nextCard=(i,tt,sub,acts,calm)=>`<div class="nextc ${calm?"calm":""}" id="nextc"><div class="bell">${ic(i,20)}</div>
     <div class="txt"><b>${tt}</b><small>${sub}</small></div>${acts?`<div class="acts">${acts}</div>`:""}</div>`;

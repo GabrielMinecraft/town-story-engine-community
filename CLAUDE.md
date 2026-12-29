@@ -8,6 +8,11 @@ pictures; Python does everything else. It all runs on the user's own computer, f
 
 Check the user's level first: `python settings.py level` (`settings.json` "level"; default `beginner`). They can
 change it any time ("I'm advanced" -> `python settings.py level advanced`). The skills follow the same split.
+There are three levels (beginner, intermediate, advanced, #41), and the level also chooses which approval stops a
+video makes: `python settings.py stops [level]` prints the table (`settings.py STOPS`, which the dashboard reads
+too). `make_video.py new` records the level in the video's `review.json`, and the video keeps it. A stop the level
+doesn't ask about is recorded with `make_video.py review <name> --skip <stop> --why "..." [--score 93]`, and the
+dashboard then shows it as "checked for you". Videos from before this have every stop (advanced).
 
 Both levels:
 - Do the work for them. Never tell them to type a command you could run yourself. Only ask them to do what you

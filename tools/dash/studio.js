@@ -786,7 +786,9 @@ function startStudio(){
       <p class="stu-links"><a href="#${esc(name)}">Open its page &rarr;</a></p>`;
     const appr=(d.review&&d.review.approved)||{};
     const st={};(d.stages||[]).forEach(s=>{st[s.key]=s.done});
-    const waiting=(d.review_stages||[]).filter(s=>st[R2S[s[0]]]&&!appr[s[0]]);
+    // only the stops at the video's level (#41, d.stops); an older server: every stop that's ready
+    const waiting=d.stops?d.stops.filter(s=>s.waiting).map(s=>[s.stage,s.label])
+      :(d.review_stages||[]).filter(s=>st[R2S[s[0]]]&&!appr[s[0]]);
     const notes=((d.review&&d.review.notes)||[]).filter(n=>(n.status||'open')==='open');
     const guessRun=((d.timing&&d.timing.guessed)||[]).filter(g=>g.run>=3);   // the Timing checker's runs
     const prog=RENDER[name],running=!!(prog&&(prog.active||prog.stalled));

@@ -52,7 +52,51 @@ DEFAULTS = {
     # kept here so private characters never have to be committed to the shared list
     "crowd_extras": [],
 }
-LEVELS = ("beginner", "advanced")
+LEVELS = ("beginner", "intermediate", "advanced")
+# The stops a video makes at each level (#41): the one table the skills, the agents and the dashboard read, so they
+# never disagree. Each stop is one of tools/review.py STAGES with a "when":
+#   always   its own stop on every video
+#   new      only when something new was built for it (new characters for the cast, new sets); else the assistant
+#            records it as skipped (make_video.py review <name> --skip cast --why "nothing new")
+#   sample   the voice as a 10-second sample to listen to, before anything is drawn (the assistant can't hear it, and
+#            a bad voice found only in the final means drawing it all again)
+#   passed   only when the reviewer doesn't pass it (90+): a pass is recorded as skipped, with the reviewer's score
+# and "with": shown and approved together with another stop (one OK for both). The quality checks underneath
+# (scriptcheck, the reviewer's 90+ gate, check to 0 problems, verify) are the same at every level: a level only
+# chooses which decisions are the user's. The advanced quick path ("just make it") skips stops on request, the same way.
+STOPS = {
+    "beginner": [dict(stage="preprod", when="always", label="The script"),
+                 dict(stage="voice", when="sample", label="A 10-second voice sample"),
+                 dict(stage="cast", when="new", label="Cast and sets"),
+                 dict(stage="sets", when="new", label="Sets", **{"with": "cast"}),
+                 dict(stage="storyboard", when="passed", label="Storyboard"),
+                 dict(stage="final", when="always", label="Final video")],
+    "intermediate": [dict(stage="preprod", when="always", label="The script"),
+                     dict(stage="voice", when="always", label="Voice"),
+                     dict(stage="cast", when="new", label="Cast"),
+                     dict(stage="sets", when="new", label="Sets"),
+                     dict(stage="storyboard", when="always", label="Storyboard"),
+                     dict(stage="final", when="always", label="Final video")],
+    "advanced": [dict(stage="preprod", when="always", label="Pre-production"),
+                 dict(stage="voice", when="always", label="Voice"),
+                 dict(stage="cast", when="always", label="Cast"),
+                 dict(stage="sets", when="always", label="Sets"),
+                 dict(stage="storyboard", when="always", label="Storyboard"),
+                 dict(stage="final", when="always", label="Final video")],
+}
+WHEN_WORDS = {"always": "every video", "new": "only when something new was built",
+              "sample": "a 10-second sample, before anything is drawn",
+              "passed": "only when the reviewer doesn't pass it (90+)"}
+# a video started before levels chose the stops has every stop, as it always did
+OLD_VIDEO_LEVEL = "advanced"
+# what each level changes, in one line (Settings > How you work, and `settings.py stops`)
+LEVEL_WORDS = {
+    "beginner": "Plain words and defaults; the fewest stops (the script, a voice sample, the final), the reviewer "
+                "checks the rest for you.",
+    "intermediate": "Plain words, but you see the choices (voice, length, who plays whom); the main creative stops.",
+    "advanced": "Short and technical: commands, files and plan.json; every stop and the full pre-production package "
+                "(or the quick path on request).",
+}
 # the dashboard's looks (tools/themes.css has one block per theme; the Settings page picks one). "auto" isn't a
 # block of its own: the page wears clean_light or studio_dark, following the computer's light/dark setting (AUTO)
 THEMES = ("studio_dark", "block_party", "clean_light", "auto", "high_contrast", "high_contrast_light",
@@ -113,6 +157,20 @@ def update(changes):
 def level():
     lv = load().get("level", "beginner")
     return lv if lv in LEVELS else "beginner"
+
+
+def stops(lv=None):
+    """The stops at a level (default: the user's), in order: [dict(stage, when, label[, with])]."""
+    return [dict(s) for s in STOPS[lv if lv in LEVELS else level()]]
+
+
+def stops_text(lv=None):
+    lv = lv if lv in LEVELS else level()
+    out = ["level: %s - %s" % (lv, LEVEL_WORDS[lv])]
+    for s in STOPS[lv]:
+        out.append("  %-10s %s%s" % (s["stage"], WHEN_WORDS[s["when"]],
+                                     "; with %s (one OK for both)" % s["with"] if s.get("with") else ""))
+    return "\n".join(out)
 
 
 def key(name):
@@ -186,5 +244,7 @@ if __name__ == "__main__":
     elif args[:1] == ["level"] and len(args) == 2 and args[1] in LEVELS:
         set_value("level", args[1])
         print("level:", args[1])
+    elif args[:1] == ["stops"] and len(args) <= 2 and (len(args) == 1 or args[1] in LEVELS):
+        print(stops_text(args[1] if len(args) == 2 else None))
     else:
-        sys.exit("usage: python settings.py level [%s]" % "|".join(LEVELS))
+        sys.exit("usage: python settings.py level [%s]\n       python settings.py stops [level]" % "|".join(LEVELS))

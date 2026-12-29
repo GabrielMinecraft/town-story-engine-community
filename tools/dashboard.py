@@ -410,6 +410,9 @@ def detail(name, ledger):
     d["video_prev"] = dict(url=url_for(prev), when=int(os.path.getmtime(prev))) if os.path.exists(prev) else None
     d["review"] = RV.load(review_dir(name))
     d["review_stages"] = RV.STAGES
+    d["level"] = RV.level(d["review"])                 # the level it's made at, and its stops (#41)
+    d["level_words"] = ST.LEVEL_WORDS[d["level"]]
+    d["stops"] = video_stops(name, d["review"], {s["key"]: s["done"] for s in d["stages"]} if d.get("stages") else None)
     d["beats"] = beats_detail(name)
     d["redo"] = redo_info(name) if d["beats"].get("beats") else dict(ok=False, quality=None, reason="")
     d["can_preview"] = bool(find(name, "story.py") and find(name, "timings.json") and find(name, "audio/vo.wav"))
@@ -1070,6 +1073,15 @@ def year_payload(y):
 REVIEW_TO_STAGE = dict(preprod="preprod", voice="voice", cast="cast", sets="sets", storyboard="board", final="final")
 
 
+def video_stops(name, rv=None, st=None):
+    """A video's stops at the level it's made at (#41, settings.py STOPS through review.stops()): which are its own
+    stop, which ride along with another, which the assistant checked for the user (skipped), and which are waiting
+    now (their work is done and nobody has approved them). Home, the video page and the Studio all use this."""
+    rv = rv if rv is not None else RV.load(review_dir(name))
+    st = st if st is not None else {s["key"]: s["done"] for s in stages(name)}
+    return RV.stops(rv, {k: bool(st.get(REVIEW_TO_STAGE[k])) for k, _ in RV.STAGES})
+
+
 def agents():
     """The real subagent team (.claude/agents/*.md): [dict(name, model, job)] from each file's front matter;
     job = the start of its description. The Studio puts them at their desks."""
@@ -1208,8 +1220,7 @@ def home():
                               notes=[x["text"][:140] for x in open_notes[:3]]))
         if not uploaded:
             st = {s["key"]: s["done"] for s in stages(n)}
-            appr = rv.get("approved") or {}
-            wait = [lbl for k, lbl in RV.STAGES if st.get(REVIEW_TO_STAGE[k]) and k not in appr]
+            wait = [s["label"] for s in video_stops(n, rv, st) if s["waiting"]]   # only this video's level's stops
             if wait:
                 items.append(dict(kind="approve", text="Ready for your OK: " + ", ".join(wait)))
             log, plan = os.path.join(d, "check_log.txt"), os.path.join(d, "plan.json")
@@ -4015,6 +4026,8 @@ class Handler(BaseHTTPRequestHandler):
                 r = RV.delete_note(d, body["id"])
             elif act in ("approve", "unapprove") and stage:
                 r = RV.approve(d, stage, act == "approve")
+            elif act == "unskip" and stage:                 # "show me anyway": a stop checked for you waits again
+                r = RV.skip(d, stage, on=False)
             else:
                 return self._send(400, "bad request")
             return self._json(r)

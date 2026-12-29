@@ -38,7 +38,7 @@ async function showSettings(tab){
       <datalist id="vl_${p}">${s.voices[p].map(([id,d])=>`<option value="${esc(id)}">${esc(d)}</option>`).join("")}</datalist>
       <small>${s.voices[p].map(([id,d])=>`<a href="#" data-pick="${p}" data-v="${esc(id)}">${esc(id)}</a> ${esc(d)}`).join(" &middot; ")}</small></label>`;
   const SECS=[["s-theme","Appearance","palette"],["s-voice","Voice","mic"],["s-captions","Captions","image"],["s-music","Music","music"],["s-render","Rendering","cpu"],["s-crowd","Crowd","user"],
-    ["s-channel","Where you post","chart"],["s-upload","Upload text","upload"],["s-lantern","Streaks & rewards","bulb"],["s-level","How the assistant talks","chat"],["s-keys","Keys","key"]];
+    ["s-channel","Where you post","chart"],["s-upload","Upload text","upload"],["s-lantern","Streaks & rewards","bulb"],["s-level","How you work","chat"],["s-keys","Keys","key"]];
   if(!SECS.some(x=>x[0]==="s-"+sTab)) sTab="theme";
   const CAPS={word:["One word","One word at a time, lowercase, in the middle (the house style)."],
     group:["Phrases","2-4 words at a time; the word being said is yellow."],
@@ -162,8 +162,10 @@ async function showSettings(tab){
         <small>Under the hook line in the TikTok caption (TikTok has no title). Each starts with #, separated by spaces. Shown because you post to TikTok.</small></label>
       </div></section>
     <section id="s-level">${sh("s-level")}<div class="lvls">
-      <label class="sr"><input type="radio" name="s_level" value="beginner" ${v.level==="beginner"?"checked":""}><span><b>Beginner</b><small>Plain words, no jargon; the assistant runs every command for you.</small></span></label>
-      <label class="sr"><input type="radio" name="s_level" value="advanced" ${v.level==="advanced"?"checked":""}><span><b>Advanced</b><small>Short and technical: real commands, paths and errors, more choices.</small></span></label>
+      <p class="note">Your level chooses how the assistant talks <b>and</b> which decisions are yours. The checks underneath are the same at every level: a beginner skips decisions, never checks. A video keeps the level it was started at.</p>
+      <label class="sr"><input type="radio" name="s_level" value="beginner" ${v.level==="beginner"?"checked":""}><span><b>Beginner</b><small>Plain words and defaults. You OK the script, a 10-second voice sample, new characters and sets, and the final video; the reviewer checks the storyboard for you.</small></span></label>
+      <label class="sr"><input type="radio" name="s_level" value="intermediate" ${v.level==="intermediate"?"checked":""}><span><b>Intermediate</b><small>Plain words, but you see the choices (voice, length, who plays whom). You OK the script, voice, storyboard and final, plus the cast and sets when something new was built.</small></span></label>
+      <label class="sr"><input type="radio" name="s_level" value="advanced" ${v.level==="advanced"?"checked":""}><span><b>Advanced</b><small>Short and technical: commands, files and plan.json. Every stop and the full pre-production package, or the quick path when you say "just make it".</small></span></label>
     </div></section>
     <section id="s-keys">${sh("s-keys")}<p class="note">Keys live in <code>keys.env</code> next to <code>settings.json</code>. Open that file to add or change one
       (<code>keys.example.env</code> shows the format). The dashboard only says whether each one is there.</p>

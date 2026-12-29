@@ -76,7 +76,9 @@
     python make_video.py previews --clear [--yes]               delete those pictures to free space (drawn again by
                                                                 previews; lists them without --yes)
     python make_video.py review <name> [--done 3 --reply "..."] [--approve cast]  the user's approvals + notes from the dashboard;
-                                                                --done marks a note fixed (reply shown to them)
+                                                                --done marks a note fixed (reply shown to them);
+                                                                --skip <stop> --why "..." [--score 93]: not asked at
+                                                                this video's level; --level <level> changes it
     python make_video.py cleanup <name> [--yes]                 delete render leftovers (frames etc.) of a finished
                                                                 video to free disk space (asks first without --yes)
     python make_video.py cleanup --all [--yes]                  the same for every finished video
@@ -160,6 +162,11 @@ def cmd_new(a):
     n = review.adopt(d, os.path.join(ROOT, "Project", a.name))
     if n:
         print("brought over %d approval(s)/note(s) from Project/%s/review.json" % (n, a.name))
+    if a.level or "level" not in review.load(d):     # the video keeps this level's stops (#41), whatever comes later
+        import settings
+        lv = a.level or settings.level()
+        review.set_level(d, lv)
+        print("made at the %s level: %s" % (lv, ", ".join(s["stage"] for s in settings.stops(lv) if not s.get("with"))))
     print("ready:", d)
     print("next: stage plan.json (sets, places, actions), then: python make_video.py voice", a.name,
           "   (or put your own recording at audio/vo_raw.mp3 first)")
@@ -589,6 +596,13 @@ def main():
                                                        "cleanup: every finished video")
     ap.add_argument("--approve", help="review: record the user's chat approval of a stop on the dashboard "
                                       "(preprod, voice, cast, sets, storyboard, final)")
+    ap.add_argument("--skip", help="review: a stop not asked at this video's level (#41, settings.py stops): shown as "
+                                   "checked for the user (with --why and the reviewer's --score)")
+    ap.add_argument("--unskip", help="review: ask the user for a skipped stop after all")
+    ap.add_argument("--why", help="review --skip: why it wasn't asked (\"nothing new was built\")")
+    ap.add_argument("--score", type=int, help="review --skip: the reviewer's score")
+    ap.add_argument("--level", choices=["beginner", "intermediate", "advanced"],
+                    help="new: the level to make it at (default: settings.json's); review: change it")
     ap.add_argument("--yes", action="store_true", help="cleanup, previews --clear: really delete")
     ap.add_argument("--save", action="store_true", help="checkall: record the current state as the new baseline")
     ap.add_argument("--at", type=float, help="thumbnail: time in seconds of the frame to use")
@@ -708,7 +722,8 @@ def main():
         import review
         proj = os.path.join(ROOT, "Project", a.name)
         d = clip_dir(a.name) if os.path.isdir(clip_dir(a.name)) else proj
-        return review.cli(d, a.name, a.done, a.reply, a.all, a.approve, other=proj if d != proj else None)
+        return review.cli(d, a.name, a.done, a.reply, a.all, a.approve, other=proj if d != proj else None,
+                          set_lv=a.level, skip_stage=a.skip, why=a.why, score=a.score, unskip=a.unskip)
     if a.cmd == "new":
         cmd_new(a)
     elif a.cmd == "voice":
