@@ -46,7 +46,9 @@ def render(outdir, specs, log=print):
     for ln in (r.stdout or "").splitlines():
         if ln.startswith("SIZE "):
             _, s, dims = ln.split(" ", 2)
-            sizes[s] = json.loads(dims)
+            # raw_decode, not loads: Blender's own log ("00:29.110  render | Saved: ...") can land on the same line
+            # right after the list (its C logger and Python's print share stdout), which made loads() fail at random
+            sizes[s] = json.JSONDecoder().raw_decode(dims.strip())[0]
         elif ln.startswith("FAIL "):
             log("  " + ln)
     json.dump(sizes, open(sizes_p, "w", encoding="utf8"), indent=0)
@@ -161,7 +163,7 @@ else:
             cam.rotation_euler = (c - cam.location).to_track_quat("-Z", "Y").to_euler()
             sc.render.filepath = os.path.join(job["outdir"], file_name(spec))
             bpy.ops.render.render(write_still=True)
-            print("SIZE", spec, json.dumps([round(v, 2) for v in dims]))
+            print("\nSIZE", spec, json.dumps([round(v, 2) for v in dims]), flush=True)   # own line (see render())
 
     if __name__ == "__main__":
         run_job()
