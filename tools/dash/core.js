@@ -114,5 +114,8 @@ const smooth=()=>matchMedia("(prefers-reduced-motion: no-preference)").matches?"
 // Off hides the game layer (This week, the year banner, the Studio's rewards and celebrations); progress is still counted.
 const gameOn=()=>document.body.dataset.gamify!=="off";
 const chimeOn=()=>document.body.dataset.chime==="on";
+// the user's level (#41, settings.json "level"), put on <body> by the server like the switch above: the video page
+// opens simple for a beginner and folds Logs below advanced
+const userLevel=()=>["beginner","intermediate","advanced"].includes(document.body.dataset.level)?document.body.dataset.level:"beginner";
 
-export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth};
+export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth, userLevel};

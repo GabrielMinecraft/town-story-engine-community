@@ -834,6 +834,17 @@ body[data-gamify=off] .splash{display:none}
 .nextc.calm .bell{background:var(--surface3);color:var(--dim)}
 .nextc .txt{flex:1;min-width:0}.nextc b{display:block;font-size:16px}.nextc small{display:block;color:var(--dim);font-size:13.5px}
 .nextc .acts{display:flex;gap:8px;flex-wrap:wrap}
+/* #41: a beginner's simple video page (the tabs under Show everything) and the tabs folded under More */
+.vpage.simple .vmain{display:none}
+.vpage.simple .vgrid{grid-template-columns:minmax(0,360px);justify-content:center}
+.vpage.simple .nextc{padding:18px 22px}
+.vpage.simple .nextc b{font-size:18px}
+.vpage.simple .nextc .acts button:not(.ghost){font-size:15.5px;padding:11px 20px}
+.vwhere{margin:-6px 0 14px;color:var(--dim);font-size:14px}.vwhere b{color:var(--text)}
+.vfullp{margin:-8px 0 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vpage:not(.simple) .vfullp{justify-content:flex-end;margin:-12px 0 12px}
+.vtabs a.folded{display:none}
+.vtabs a.vmore{margin-left:auto;font-weight:500;font-size:13px}
 .bstripw{background:var(--surface);border-top:1px solid var(--border);padding:10px 12px 2px}
 .bstrip{display:flex;gap:2px;height:20px;cursor:pointer;margin-bottom:6px}
 .bstrip i{flex:1 1 0;min-width:0;border-radius:2px;background:var(--surface3)}

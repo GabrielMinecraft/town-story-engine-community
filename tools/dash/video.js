@@ -1,6 +1,6 @@
 // One video's page: beats, notes and approvals, script, pictures, planning, logs, check, renders and progress.
 
-import {S, $, esc, store, ic, fmt, dur, md, smooth} from "./core.js";
+import {S, $, esc, store, ic, fmt, dur, md, smooth, userLevel} from "./core.js";
 import {splitTitle, loadList} from "./list.js";
 import {uploadHtml, scoreHtml, wireScore, compareHtml, wireUpload} from "./upload.js";
 import {openLb} from "./lightbox.js";
@@ -39,13 +39,22 @@ const STAGE_GO={preprod:["planning","s-preprod"],script:["script","s-script"],vo
   sets:["pictures","s-sets"],plan:["beats","s-beats"],board:["pictures","s-board"],final:[null,"vplayer"]};
 const R2S={preprod:"preprod",voice:"voice",cast:"cast",sets:"sets",storyboard:"board",final:"final"};   // review stop -> stage
 let vtab=store.get("vtab")||"beats", beatF="all", playingBeat=null;
+// #41: the level shapes the page. A beginner gets the simple view (where the video is, the one next step, the
+// player); the tabs wait under "Show everything" (remembered). Below advanced, Logs folds under "More".
+const FOLDED={beginner:["logs"],intermediate:["logs"],advanced:[]};
+const simpleView=()=>userLevel()==="beginner"&&!store.get("vfull");
+function openFull(){const p=$(".vpage.simple"); if(p) p.classList.remove("simple");}   // this visit only
+function unfold(){document.querySelectorAll(".vtabs .folded").forEach(a=>a.classList.remove("folded"));
+  const m=$(".vtabs .vmore"); if(m) m.remove();}
 function setTab(k,save=true){
+  if(save) openFull();                             // a button that opens a tab shows the whole page
+  const fa=document.querySelector(`.vtabs .folded[data-tab="${k}"]`); if(fa) unfold();
   if(!document.querySelector(`.vtabs [data-tab="${k}"]`)) k=document.querySelector(".vtabs [data-tab]")?.dataset.tab||"beats";
   document.querySelectorAll(".vtabs [data-tab]").forEach(a=>a.classList.toggle("on",a.dataset.tab===k));
   document.querySelectorAll(".pane").forEach(p=>p.hidden=p.dataset.pane!==k);
   if(save){vtab=k; store.set("vtab",k)}
 }
-function reveal(el){const p=el&&el.closest(".pane"); if(p&&p.hidden) setTab(p.dataset.pane); return el}   // open its tab
+function reveal(el){const p=el&&el.closest(".pane"); if(p) openFull(); if(p&&p.hidden) setTab(p.dataset.pane); return el}   // open its tab
 function flash(el,block="start"){if(!el) return; reveal(el); el.scrollIntoView({behavior:smooth(),block});
   el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1400)}
 async function show(name,keep,to){
@@ -179,13 +188,22 @@ async function show(name,keep,to){
   else if(sdone.final&&v.video&&!v.uploaded) nx=nextCard("upload","The final video is ready to upload",
       "The title, description and thumbnail are on the Upload tab.",`<button data-totab="upload">${ic("upload",15)} Upload details</button>`);
   else if(todo&&!v.uploaded) nx=nextCard("arrow",`Next: ${esc(todo.label.toLowerCase())}`,"Ask the assistant to carry on from here.","",true);
+  const simple=simpleView(), lv=userLevel(), fold=FOLDED[lv]||[];
+  if(simple&&!nx) nx=nextCard(v.uploaded?"check":"arrow",v.uploaded?"This video is out: nice work":"Nothing is waiting for you",
+    v.uploaded?"Its channel numbers go on the Channel page.":"Ask the assistant to carry on, or start a new video.","",true);
+  const nDone=v.stages.filter(s=>s.done).length, lastDone=[...v.stages].reverse().find(s=>s.done);
+  const where=simple?`<p class="vwhere">${v.uploaded?"Made and uploaded.":nDone===v.stages.length?"Every step is done.":nDone?`${nDone} of ${v.stages.length} steps done. The last one: <b>${esc(lastDone.label.toLowerCase())}</b>.`:"Just started: no steps done yet."}</p>`:"";
+  const fullBtn=lv!=="beginner"?"":simple
+    ?`<p class="vfullp"><button class="ghost" id="vfull">${ic("list",15)} Show everything</button> <span class="note">the beats, notes, pictures, upload details and more</span></p>`
+    :`<p class="vfullp"><button class="ghost sm" id="vsimple">Simple view</button></p>`;
   const steps=v.stages.map(s=>`<li class="${s.done?"done":""} ${s.key===nowKey?"now":""}"><a href="#" data-go="${s.key}"
       title="${esc(s.label)}: ${s.done?"done":"not yet"}">${s.done?ic("check",13):""}<span>${esc(s.label)}</span></a></li>`).join("");
   const strip=v.video&&B.beats?`<div class="bstripw"><div class="bstrip">${B.beats.map(b=>`<i data-sb="${b.i}" style="flex-grow:${Math.max(.3,b.t1-b.t0).toFixed(2)}"
         class="${badAt(b)?"bad":openAt(b.i)?"note":""}" title="beat ${b.i} &middot; ${fmt(b.t0)}"></i>`).join("")}</div>
       <div class="blegend"><span><i style="background:var(--bad)"></i>problem</span><span><i style="background:var(--warn)"></i>open note</span>
         <span class="grow"></span><span id="bwhere"></span></div></div>`:"";
-  const h=`<div class="page vpage">
+  const tabs=VTABS.filter(([k])=>pane[k]), nFold=tabs.filter(([k])=>fold.includes(k)).length;
+  const h=`<div class="page vpage${simple?" simple":""}">
     <div class="crumbs"><a href="#@videos">${ic("film",14)} Videos</a><span>/</span><span>${esc(v.name)}</span><span class="grow"></span>
       ${manageButtons()}
       <button class="ghost sm" id="vidprev" title="Previous video (K)" ${k<=0?"disabled":""}>${ic("chevl",15)}</button>
@@ -198,8 +216,10 @@ async function show(name,keep,to){
         ${sc&&sc.total!=null?`<span class="tag" style="color:${scCol}">score ${sc.total}/${sc.max}</span>`:""}
         ${v.folders.map(f=>`<code class="folder">${esc(f)}</code>`).join("")}</div></div>
     <ol class="track">${steps}</ol>
+    ${where}
     <div id="prog"></div>
     ${nx}
+    ${fullBtn}
     <div class="vgrid">
     <aside class="vside"><div class="stick">${v.video?`<div class="player" id="vplayer"><video id="mainvid" controls preload="metadata" src="${v.video.url}"></video>
         ${strip}
@@ -214,8 +234,8 @@ async function show(name,keep,to){
         <span>${v.can_preview?"Make a preview from the Beats tab, or ask the assistant.":"It shows here after the first preview render."}</span></div></div>`}
     </div></aside>
     <div class="vmain">
-      <nav class="vtabs">${VTABS.filter(([k])=>pane[k]).map(([k,l,i])=>`<a href="#" data-tab="${k}">${ic(i,15)} ${l}${badge[k]?` <span class="cnt">${badge[k]}</span>`:""}</a>`).join("")}</nav>
-      ${VTABS.filter(([k])=>pane[k]).map(([k])=>`<div class="pane" data-pane="${k}">${pane[k]}</div>`).join("")}
+      <nav class="vtabs">${tabs.map(([k,l,i])=>`<a href="#" data-tab="${k}"${fold.includes(k)?` class="folded"`:""}>${ic(i,15)} ${l}${badge[k]?` <span class="cnt">${badge[k]}</span>`:""}</a>`).join("")}${nFold?`<a href="#" class="vmore" title="${esc(tabs.filter(([k])=>fold.includes(k)).map(([,l])=>l).join(", "))}">More ${ic("chevr",13)}</a>`:""}</nav>
+      ${tabs.map(([k])=>`<div class="pane" data-pane="${k}">${pane[k]}</div>`).join("")}
     </div></div></div>`;
   $("#main").innerHTML=h; setTab(vtab,false); $("#main").scrollTop=top;
   if(was){const mv=$("#mainvid"); if(mv){const back=()=>{mv.currentTime=was.t; if(was.playing) mv.play().catch(()=>{})};
@@ -227,6 +247,9 @@ async function show(name,keep,to){
   wireScore(v,name);
   // ---- wiring
   document.querySelectorAll(".vtabs [data-tab]").forEach(a=>a.onclick=e=>{e.preventDefault(); setTab(a.dataset.tab)});
+  const vm=$(".vtabs .vmore"); if(vm) vm.onclick=e=>{e.preventDefault(); unfold()};
+  if($("#vfull")) $("#vfull").onclick=()=>{store.set("vfull",1); show(name,true)};
+  if($("#vsimple")) $("#vsimple").onclick=()=>{store.set("vfull",null); show(name,true)};
   const hk=$(".vhead .hook");                       // a long ledger hook shows 2 lines; click for the rest
   if(hk&&hk.scrollHeight>hk.clientHeight+8){hk.classList.add("more"); hk.title="Click to show all"; hk.onclick=()=>hk.classList.toggle("open")}
   $("#vidprev").onclick=()=>stepVideo(-1); $("#vidnext").onclick=()=>stepVideo(1);

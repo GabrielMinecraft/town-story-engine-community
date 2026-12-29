@@ -255,6 +255,7 @@ async function showSettings(tab){
     if(UPK.some(k=>"up_"+k in body)){body.upload=Object.fromEntries(UPK.map(k=>[k,$("#s_up_"+k).value])); UPK.forEach(k=>delete body["up_"+k])}
     const r=await (await fetch("/api/settings",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})).json();
     if(r.error){$("#smsg").innerHTML=`<b style="color:var(--bad)">Not saved: ${esc(r.error)}</b>`; return}
+    if(body.level) document.body.dataset.level=body.level;        // the video page follows it straight away (#41)
     await showSettings(sTab); $("#smsg").innerHTML=`<b style="color:var(--ok)">Saved.</b>`;
   };
   refresh();
