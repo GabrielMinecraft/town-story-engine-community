@@ -127,6 +127,11 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
 - **Meant-to-touch pairs:** `contacts` window on the beat (someone in bed + someone on its edge; a `shove` fling that
   passes in front of the shover), turkey key `"touch": "<name>"` (a bug on an arm), lib prop `"cover": true` (a quilt
   over someone).
+- **`touch_ok` only quiets `check --through`:** the "bodies overlap" problem (two kids holding hands 3.4 apart)
+  needs the beat key `"contacts": [["leo", "bea", 0, "end"]]` too.
+- **`pull` doesn't walk the puller in:** at 4.2-4.6 studs the hands grab air. Stand pullers ~3.5 from the target
+  (e.g. (-3, -10) and (2, -10) for someone at (-0.5, -12.5)); two pulls on one person don't fight (the target never
+  moves). [zz_hotw_test]
 - **Moving props that end where a fallen body lies trigger BLOCK** (a mailbox landed on Fogg's head): send them farther
   than the faller's landing spot (blow distance + ~3).
 
@@ -247,6 +252,12 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
 - **Bodies flung off a hand hit its curled fingers:** a fling's arc is z = zl*u + 4*height*u*(1-u), so one arc from
   the palm to far below dips into the fingers. Hop over them first (to just past, z ~0.4, height 4.5), then a second
   fling drops them out of frame.
+- **A pose during a `walk` / `run` keeps its `raise` but not its `swing`:** every step re-keys both arms' swing
+  (walk ±30, run -30..+60), so `wall_hand_r` or a held hand pumps back and forth. To keep an arm still through a
+  run: a `"snap": true` pose on EVERY frame, its `at` on the segment's frame grid (`f/24 - (_t0 - T0)`, see
+  `plan_story._at`; off-grid keys leak the swing, which is why it worked in one beat and not the next). Use a
+  partial dict (only that arm's channels) so the run's lean and the free arm stay. The run's stop also drops the
+  pose: keep re-keying past it. [zz_hotw_test, 2026-12-28]
 - **`snore` "times" is a count (+ "every"), not a list of cues**, and its Zzz stay where the snorer was at the cue:
   give `pos` for someone riding a giant's hand.
 
@@ -268,6 +279,18 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   orange): stand them in front of the table (y ~ -1).
 - **bedroom:** the built-in bed has its quilt baked in, and the beanbag / toy box fill low shots: use `leo_room` +
   `bed_bare` + `blanket`. Lying on bed_bare at z 2.1, the body top is ~3.3, so a quilt over them needs z ~3.45.
+- **maze_hall's parallel-hall cross walls (corridor seed 31, fixed):** 3 thick; right side (x 13..29) at y 37.4-40.4,
+  77.4-80.4, 137.3-140.3 and centres -46.6, -77.2, -125.7; left side (x -29..-13) at y 35.7-38.7, 69.6-72.6,
+  121.4-124.4, -24.8..-21.8 and centres -72.6, -111.9, -141.7.
+  A yaw-90 slab sliding along the right parallel hall into the corner gap (y 20..32) can't come from +y (it runs
+  through the y 37.4 wall): slide it in from -y, (14.5, 10) -> (14.5, 26). A yaw-0 slab parked at x -28 pokes into
+  the grid maze beyond x -29: park it at -20.5. Overgrown floor litter and the rubble at |x| 6.5-9.6 fill the
+  foreground of low follow cams in the side lanes: use `"raised"`. [zz_hotw_test]
+- **The Gatekeeper's arms at scale 3.2:** `reach` arms stick out ~22.7 studs in front of the root, the right one
+  at x +3.3..+7.1 (a lane beside a slab from -x is exactly where it goes); keep the root <= slab face - 23. `wide`
+  spans wall to wall (into the side walls) and reads "too big for the gap" from above; its nose is 7.4 in front of
+  the root. A spot `"wide"` / `"high"` on the slab line put the camera in the giant's legs: use an exact cam.
+  [zz_hotw_test]
 - **maze_exit `dusk` turns every face magenta:** use `"look": "day"` at the pizza shop.
 - **Giants and hills:** a giant lying behind a hill pokes its toes over unless its feet are near the hill's middle
   (hill y -48, feet y -50). "Living inside the hill": `giant:sleep`, scale 2.5, `"z": -10`, y = hill y - 4; frame a
