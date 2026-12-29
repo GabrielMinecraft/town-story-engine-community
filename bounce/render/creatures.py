@@ -16,7 +16,8 @@ Styles (all face +y at yaw 0, base at z = 0, kid-sized so `scale` sets the size 
               legs, kid-sized at scale 1; 0.15-0.25 = a real house mouse
   bunny       a round cartoon bunny sitting up, cotton tail ("bunny[:white|brown|grey|black][:angry][:stand][:lop]");
               stand = on its hind legs (a kid turned bunny), lop = floppy ears; 0.25-0.35 = a real rabbit
-  gatekeeper  the maze's stone giant ("gatekeeper[:reach|:wide][:red]"); use scale 3.5-4.5
+  gatekeeper  the maze's stone giant ("gatekeeper[:reach|:wide|:brace][:red][:v2]"; :v2 = built of maze-wall
+              brick with glowing mortar, 2026-12-28); use scale 3.5-4.5
   monster     a person turned monster ("monster[:#hex][:down|up|reach|point][:amber|red|green|blue][:calm]"): hunched,
               huge shoulders, glowing slit eyes, tusks, horns; body a dark shade of #hex (the person's colour) with
               stripes in the real colour. ~7.6 tall, 7 wide at scale 1 (scale 1-1.3 next to kids)
@@ -344,12 +345,28 @@ def dog(k, coat="#c58a50", pose="", talk=False):
     k.box((1.2, 0.2, 0.25), (0, 1.0, 2.0), "#ef4444", bevel=0.06)                          # collar
 
 
+def _gk_pose(piv, pose, sx):
+    """The Gatekeeper's arm pivot rotation per pose (shared by both looks, so their poses match exactly)."""
+    if pose == "reach":
+        piv.rotation_euler = (math.radians(95), 0, math.radians(sx * 6))
+    elif pose == "wide":
+        piv.rotation_euler = (math.radians(20), math.radians(-sx * 95), 0)   # out from its own shoulder, a touch forward
+    elif pose == "brace":                          # arms straight ahead, palms turned out onto the hall walls
+        piv.rotation_euler = (math.radians(1.1), math.radians(sx * 85.4), math.radians(-sx * 90))
+    else:
+        piv.rotation_euler = (math.radians(6), math.radians(sx * 6), 0)
+
+
 def gatekeeper(k, pose="down", red=False):
     """The maze's Gatekeeper (2026-11-20): a hunched stone giant, mossy, heavy brow, glowing eyes (cyan, or red when
     it hunts), a big nose (it sniffs) and arms so long the fists hang by its ankles. Kid-sized like the other
     creatures: about 7.3 tall at scale 1, so scale 3.5-4.5 makes it 26-33 studs (the maze walls are 36).
-    pose: "down" (arms hanging), "reach" (both arms straight forward, hands open), "wide" (arms out to the sides,
-    wall to wall). Build variants and swap them with show/hide to change pose or eye colour."""
+    pose: "down" (arms hanging), "reach" (both arms straight forward, hands open), "wide" (arms straight out from
+    the shoulders, a touch forward: ~18 wide at scale 1, for open ground), "brace" (arms straight ahead, palms
+    turned out: ~6.6 wide at scale 1, so at 3.2 its palms ride both walls of the 20-wide maze_hall; the hands reach
+    ~8.5 ahead of the root, so keep the root that far plus a margin behind any slab it must not pass). Build variants
+    and swap them with show/hide to change pose or eye colour. "gatekeeper:v2" = the 2026-12-28 redesign
+    (gatekeeper_v2: built of maze-wall brick), same sizes and poses."""
     import bpy
     st, st2, moss = "#a2a6aa", "#b3b6b8", "#4f9a3f"
     eye = "#ff2a2a" if red else "#5ef2ff"
@@ -387,12 +404,117 @@ def gatekeeper(k, pose="down", red=False):
             loc = o.location.copy()
             o.parent = piv
             o.location = loc
-        if pose == "reach":
-            piv.rotation_euler = (math.radians(95), 0, math.radians(sx * 6))
-        elif pose == "wide":
-            piv.rotation_euler = (math.radians(-15), math.radians(sx * 95), 0)
-        else:
-            piv.rotation_euler = (math.radians(6), math.radians(sx * 6), 0)
+        _gk_pose(piv, pose, sx)
+
+
+def gatekeeper_v2(k, pose="down", red=False):
+    """"gatekeeper:v2": the maze's Gatekeeper redesigned 2026-12-28 as a living piece of the maze: a hunched giant built
+    of the maze walls' brick, their pale cap stones for shoulders and brow, ivy hanging off it and a hedge on its
+    head; its mortar seams glow with its eyes (cyan, or red when it hunts), eyes in a gap of missing bricks, a big
+    brick nose (it sniffs) and arms so long the slab hands hang by its ankles. Kid-sized like the other
+    creatures: about 7.3 tall at scale 1, so scale 3.5-4.5 makes it 26-33 studs (the maze walls are 36).
+    pose: "down" (arms hanging), "reach" (both arms straight forward, hands open), "wide" (arms straight out from
+    the shoulders, a touch forward: ~18 wide at scale 1, for open ground), "brace" (arms straight ahead, palms
+    turned out: ~6.6 wide at scale 1, so at 3.2 its palms ride both walls of the 20-wide maze_hall; the hands reach
+    ~8.5 ahead of the root, so keep the root that far plus a margin behind any slab it must not pass). Build variants and swap them with show/hide to change pose or eye colour."""
+    import bpy
+    # 2026-12-28 redesign (hand_on_the_wall, the user's pick "living maze wall"): it is BUILT FROM THE MAZE: the walls'
+    # grey brick in courses, their pale cap ledge for shoulders and brow, ivy hanging off it, a hedge on its head. The
+    # mortar seams between its bricks glow with its eyes (cyan, red when it hunts), so it never melts into the real
+    # walls at night. Same sizes, arm pivots and poses as before (the tested staging holds).
+    eye = "#ff2a2a" if red else "#5ef2ff"
+    bricks = ("#8a8f94", "#9ca0a3", "#7d8287", "#949899")
+    cap, ivy, ivy2, hole = "#c3c6c8", "#2f8f3a", "#46a842", "#14171b"
+    rnd = random.Random(1987)
+
+    def block(cx, cy, z0, W, D, H, course=0.72, gap=0.075, piv=None, rot=None):
+        """A brick block: courses of bricks the full depth D, offset every other course, over a glowing core
+        that shows through the mortar seams. z0 = its bottom. Returns its parts (parented to piv if given)."""
+        out = [k.box((W - 0.14, D - 0.14, H - 0.3), (cx, cy, z0 + H / 2), eye, emit=1.6, rough=0.9, bevel=0.0)]
+        n = max(1, round(H / course))
+        ch = H / n
+        nb = max(1, round(W / 1.25))
+        bw = W / nb
+        for i in range(n):
+            zc = z0 + ch * (i + 0.5)
+            edges = [-W / 2 + j * bw for j in range(nb + 1)]
+            if i % 2 and nb > 1:                                         # running bond: shift by half a brick
+                edges = [-W / 2] + [e + bw / 2 for e in edges[1:-1]] + [W / 2]
+            for a, b in zip(edges, edges[1:]):
+                out.append(k.box((b - a - gap, D, ch - gap), (cx + (a + b) / 2, cy, zc), rnd.choice(bricks),
+                                 rough=0.92, bevel=0.06))
+        if piv is not None:
+            for o in out:
+                loc = o.location.copy()
+                o.parent = piv
+                o.location = loc
+        return out
+
+    def vines(x0, x1, y, ztop, count, piv=None, side=False):
+        """Ivy strands hanging from a ledge at ztop, along x (or along y when side)."""
+        out = []
+        for _ in range(count):
+            u, L = rnd.uniform(x0, x1), rnd.uniform(0.7, 1.9)
+            loc = (y, u, ztop - L / 2) if side else (u, y, ztop - L / 2)
+            size = (0.14, 0.36, L) if side else (0.36, 0.14, L)
+            out.append(k.box(size, loc, rnd.choice((ivy, ivy2)), rough=0.95, bevel=0.04))
+            leaf = (loc[0], loc[1], ztop - L)
+            out.append(k.box((0.3, 0.3, 0.3) if side else (0.5, 0.2, 0.3), leaf, ivy2, rough=0.95, bevel=0.06))
+        if piv is not None:
+            for o in out:
+                loc = o.location.copy()
+                o.parent = piv
+                o.location = loc
+        return out
+
+    for sx in (-1, 1):                                                   # legs: brick pillars on wall footings
+        block(sx * 0.8, -0.1, 0.55, 1.25, 1.35, 1.95)
+        k.box((1.6, 2.0, 0.55), (sx * 0.8, 0.15, 0.28), "#7d8287", rough=0.92, bevel=0.1)
+        k.box((1.2, 0.5, 0.25), (sx * 0.8, 1.0, 0.6), ivy2, rough=0.95, bevel=0.08)      # grass on the toes
+    block(0, -0.1, 2.45, 2.9, 1.5, 0.9)                                  # hips
+    hunch = _empty(k, "gk_torso", (0, 0.1, 3.25))                        # hunched torso: a wall section
+    hunch.rotation_euler = (math.radians(10), 0, 0)
+    block(0, 0, 0, 3.8, 2.1, 2.9, piv=hunch)
+    ledge = [k.box((4.5, 2.6, 0.4), (0, 0, 3.08), cap, rough=0.85, bevel=0.08),       # the wall cap = shoulders
+             k.box((1.7, 2.2, 0.35), (-1.4, 0.05, 3.45), ivy, rough=0.95, bevel=0.12),  # hedge clumps on it
+             k.box((1.3, 2.0, 0.3), (1.6, -0.1, 3.42), ivy2, rough=0.95, bevel=0.12)]
+    for o in ledge:
+        loc = o.location.copy()
+        o.parent = hunch
+        o.location = loc
+    vines(-1.9, -1.0, 1.36, 2.9, 2, piv=hunch)                           # ivy down its chest (the edges) and back
+    vines(1.0, 1.9, 1.36, 2.9, 2, piv=hunch)
+    vines(-1.8, 1.8, -1.36, 2.9, 3, piv=hunch)
+    block(0, 0.75, 5.9, 2.2, 2.0, 1.8, course=0.6)                       # the head: a block of wall
+    k.box((2.0, 0.16, 0.62), (0, 1.73, 6.98), hole, rough=0.95, bevel=0.0)             # a gap where bricks fell out
+    for sx in (-1, 1):
+        k.box((0.6, 0.12, 0.34), (sx * 0.5, 1.8, 6.98), eye, emit=9.0, rough=0.4, bevel=0.03)    # eyes in the gap
+    k.box((2.6, 2.5, 0.38), (0, 0.85, 7.45), cap, rough=0.85, bevel=0.08)              # cap-stone brow
+    k.box((2.3, 2.1, 0.55), (0, 0.75, 7.9), ivy, rough=0.95, bevel=0.15)               # a hedge on its head
+    for (x, y) in ((-0.7, 0.3), (0.5, 1.1), (0.2, -0.1)):
+        k.box((0.8, 0.8, 0.45), (x, y + 0.6, 8.25), ivy2, rough=0.95, bevel=0.15)
+    for sx in (-1, 1):                                                   # ivy over the brow, at its corners
+        vines(sx * 1.25, sx * 1.05, 2.08, 7.3, 1)
+    k.box((0.6, 0.75, 0.75), (0, 1.98, 6.5), "#9ca0a3", rough=0.92, bevel=0.1)          # a big brick nose (it sniffs)
+    k.box((1.3, 0.14, 0.18), (0, 1.77, 6.08), eye, emit=3.0, rough=0.9, bevel=0.0)      # a glowing mortar mouth
+    for sx, nm in ((-1, "L"), (1, "R")):                                                  # long arms on pivots
+        piv = bpy.data.objects.new("gk_arm_" + nm, None)
+        bpy.context.scene.collection.objects.link(piv)
+        piv.parent = k.root
+        piv.location = (sx * 2.35, 0.2, 6.0)
+        block(0, 0, -2.8, 1.1, 1.1, 2.8, course=0.7, piv=piv)                            # upper arm
+        block(0, 0.05, -5.3, 1.2, 1.2, 2.6, course=0.65, piv=piv)                        # forearm
+        parts = [k.box((1.7, 1.5, 1.3), (0, 0.1, -5.9), "#8a8f94", rough=0.92, bevel=0.12),   # slab hand
+                 k.box((1.8, 1.6, 0.25), (0, 0.1, -5.2), cap, rough=0.85, bevel=0.06),        # cap rim at the wrist
+                 k.box((0.38, 0.42, 0.8), (-0.52, 0.55, -6.7), "#9ca0a3", rough=0.92, bevel=0.06),  # brick fingers
+                 k.box((0.38, 0.42, 0.8), (0.0, 0.6, -6.75), "#7d8287", rough=0.92, bevel=0.06),
+                 k.box((0.38, 0.42, 0.8), (0.52, 0.55, -6.7), "#9ca0a3", rough=0.92, bevel=0.06)]
+        for o in parts:
+            loc = o.location.copy()
+            o.parent = piv
+            o.location = loc
+        vines(-0.4, 0.4, 0.6, -0.4, 2, piv=piv)                                           # ivy down the arm
+        _gk_pose(piv, pose, sx)
 
 
 def _clock_hand(k, hub, angle, length, width, color, y):
@@ -1976,7 +2098,8 @@ def build(style_spec, loc=(0, 0, 0), yaw=0.0, scale=1.0):
               cap="cap" in opts, flat="flat" in opts, sad="sad" in opts)
     elif style == "gatekeeper":                      # "gatekeeper", "gatekeeper:reach", "gatekeeper:wide:red"
         opts = arg.split(":") if arg else []
-        gatekeeper(k, pose=next((o for o in opts if o in ("down", "reach", "wide")), "down"), red="red" in opts)
+        (gatekeeper_v2 if "v2" in opts else gatekeeper)(
+            k, pose=next((o for o in opts if o in ("down", "reach", "wide", "brace")), "down"), red="red" in opts)
     elif style == "monster":                         # "monster[:#hex][:down|up|reach|point][:amber|red|green|blue][:calm]"
         opts = arg.split(":") if arg else []
         monster(k, color=next((o for o in opts if o.startswith("#")), "#5b3f86"),

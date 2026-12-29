@@ -55,7 +55,9 @@ CREATURES = [
     "dog", "goat", "parrot", "chicken", "chicken:brown:rooster", "chicken:black:angry", "mouse", "mouse:stand",
     "mouse:white:angry", "bunny", "bunny:brown:stand", "bunny:grey:lop:angry",
     "present", "present:blue:open", "egg", "egg:grandma", "egg:hat", "gatekeeper",
-    "gatekeeper:reach", "clock_man", "clock_man:reach", "clock_man:reach:red",
+    "gatekeeper:reach", "gatekeeper:red", "gatekeeper:wide:red", "gatekeeper:brace:red", "gatekeeper:reach:red",
+    "gatekeeper:v2", "gatekeeper:v2:red", "gatekeeper:v2:brace:red", "gatekeeper:v2:reach:red",   # hand_on_the_wall
+    "clock_man", "clock_man:reach", "clock_man:reach:red",
     "clock_man:frozen", "clock_man:red:kid", "clock_man:grip:red:open", "clock_man:arm:red", "giant", "giant:grab", "giant:open", "giant:sleep", "giant:cry",
     "giant:old_year", "giant:old_year:pinch", "giant:old_year:carry:down", "giant:old_year:fist:empty", "giant:old_year:hand",
     "board:surf", "board:snow", "board:plank", "board:plank:mustache", "board:skate:cap", "board:keys",
