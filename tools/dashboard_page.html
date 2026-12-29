@@ -416,13 +416,18 @@ label.mini{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(-
 #lbcap{position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
 /* Help and version (tools/dash/help.js): a box like the shortcuts one, and a small version line in the rail */
 #help{position:fixed;inset:0;background:rgba(5,6,9,.72);display:none;align-items:center;justify-content:center;z-index:20}
-#help>div{background:var(--surface);border:var(--bw) solid var(--border2);border-radius:14px;padding:22px 26px;min-width:420px;max-width:560px;box-shadow:var(--shadow)}
+#help>div{background:var(--surface);border:var(--bw) solid var(--border2);border-radius:14px;padding:22px 26px;min-width:min(420px,100%);max-width:560px;box-shadow:var(--shadow)}
 #help h3{margin:0 0 12px;font-size:16px}#help ul{margin:6px 0;padding-left:18px}#help li{margin:4px 0;font-size:14px}
 #help .hv{font-size:13px;color:var(--dim);margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .mainnav.foot .ver{font-size:11px;color:var(--faint);padding:6px 12px 0;font-family:var(--mono)}
 #helpbtn{position:relative}#helpbtn .dot{display:none}#helpbtn.up .dot{display:block}
 #keys{position:fixed;inset:0;background:rgba(5,6,9,.72);display:none;align-items:center;justify-content:center;z-index:20}
-#keys>div{background:var(--surface);border:var(--bw) solid var(--border2);border-radius:14px;padding:22px 26px;min-width:420px;box-shadow:var(--shadow)}
+#keys>div{background:var(--surface);border:var(--bw) solid var(--border2);border-radius:14px;padding:22px 26px;min-width:min(420px,100%);box-shadow:var(--shadow)}
+/* Help and Shortcuts fit any screen: never wider or taller than the window (a phone, upright or on its side); the box
+   scrolls inside instead of running off the edge */
+#help,#keys{padding:12px}
+#help>div,#keys>div{max-width:min(560px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+@media (max-width:500px){#help>div,#keys>div{padding:16px 16px}#keys td{padding:4px 6px;font-size:13px}}
 #keys h3{margin:0 0 12px;font-size:16px}
 #keys table{border-collapse:collapse}#keys td{padding:5px 10px;font-size:14px}#keys td:first-child{text-align:right;white-space:nowrap}
 /* ---- assets */
