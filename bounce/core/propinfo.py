@@ -145,6 +145,8 @@ PROPS = {
     "puddle":       dict(size=(4.4, 4.4, 0.1)),
     "fallen_slab":  dict(size=(9.0, 7.0, 7.5)),
     "map_paper":    dict(size=(1.5, 0.05, 1.15), hand=True),
+    "map_paper:v2": dict(size=(1.5, 0.05, 1.15), hand=True, grip=(-0.55, -0.2, -0.8)),   # the fist grips the sheet's
+                                         # edge, the map and its title clear (the default floated past the fist)
     "map_stack":    dict(size=(2.6, 2.0, 9.8)),
     "map_pile":     dict(size=(3.0, 2.0, 0.4)),
     "pizza_box_open": dict(size=(2.4, 2.4, 2.6), hand=True),
