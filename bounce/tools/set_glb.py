@@ -1,6 +1,7 @@
 """A set as a 3D model for the dashboard's 3D viewer (spin around a set in the browser, three.js).
 
     python bounce/tools/set_glb.py <outdir> <set_name> [<set_name> ...]
+    python bounce/tools/set_glb.py <outdir> --look '{"v2": true}' maze_hall      (one of the set's looks, #95)
 
 Writes <outdir>/<set>.glb (the set's meshes and colours) and <outdir>/<set>_3d.json (what the viewer needs to light and
 frame it: sky colours, sun, ambient, lamps, the stage area, the floor height, camera presets and the cutaway walls),
@@ -9,7 +10,9 @@ set_preview.py; haze, bloom and grade are left out, and only simple (Principled 
 it shows the shapes, sizes and base colours, not the final look. Runs one Blender process per set.
 
 The dashboard builds these on demand (Assets > Sets > 3D) into bounce/out/previews/sets/ and rebuilds one when it's
-older than its sources (stale()).
+older than its sources (stale()). A look other than the set's own (--look, a look name, names joined by "+" or JSON as
+a beat's "look" takes it) goes to <set>__<slug>.glb + <set>__<slug>_3d.json (slug: core/setlooks.py, e.g. overgrown-v2),
+so the viewer can show the v2 / overgrown dressing and the look's light.
 """
 import json
 import os
@@ -28,21 +31,26 @@ except ImportError:
     IN_BLENDER = False
 
 
-def paths(outdir, name):
-    return os.path.join(outdir, name + ".glb"), os.path.join(outdir, name + "_3d.json")
+def paths(outdir, name, slug=""):
+    """(<set>.glb, <set>_3d.json); in another look (slug from core/setlooks.py) <set>__<slug>.glb / _3d.json."""
+    stem = name + ("__" + slug if slug else "")
+    return os.path.join(outdir, stem + ".glb"), os.path.join(outdir, stem + "_3d.json")
 
 
 def sources(name):
-    """Files whose change makes a set's model out of date: this tool, the set builders and the saved set's files."""
+    """Files whose change makes a set's model out of date: this tool, the set builders and the saved set's files
+    (+ render/maze_kit.py for the maze sets)."""
     base = name[:-6] if name.endswith("_night") and name != "baseplate_night" else name
     out = [os.path.abspath(__file__), os.path.join(RENDER, "sets.py"), os.path.join(RENDER, "sets_school.py")]
+    if base.startswith("maze_"):
+        out.append(os.path.join(RENDER, "maze_kit.py"))
     for n in {name, base}:
         out += [os.path.join(RENDER, "setlib", n + ext) for ext in (".py", ".json")]
     return [p for p in out if os.path.exists(p)]
 
 
-def stale(outdir, name):
-    glb, meta = paths(outdir, name)
+def stale(outdir, name, slug=""):
+    glb, meta = paths(outdir, name, slug)
     if not (os.path.exists(glb) and os.path.exists(meta)):
         return True
     made = min(os.path.getmtime(glb), os.path.getmtime(meta))
@@ -57,23 +65,26 @@ def _settings():
     return m
 
 
-def export_sets(outdir, names, log=print):
-    """Export every set in names; returns the names that failed."""
+def export_sets(outdir, names, log=print, look=None):
+    """Export every set in names (in look: a beat's "look"; None = each set's own); returns the names that failed."""
     sys.path.insert(0, os.path.join(B, "core"))
     import setinfo
+    import setlooks
     exe = _settings().blender_exe()
     os.makedirs(outdir, exist_ok=True)
     failed = []
     for i, name in enumerate(names, 1):
         info = setinfo.get(name)
-        job = dict(set=name, stage=list(info.get("stage", (-10, -10, 10, 10))), outdir=os.path.abspath(outdir))
-        log("3D set %d/%d: %s" % (i, len(names), name))
-        for p in paths(outdir, name):          # never leave yesterday's model behind a failed export
+        slug = setlooks.slug(name, look) if look is not None else ""
+        job = dict(set=name, stage=list(info.get("stage", (-10, -10, 10, 10))), outdir=os.path.abspath(outdir),
+                   look=setlooks.norm(name, look) if slug else None, slug=slug)
+        log("3D set %d/%d: %s%s" % (i, len(names), name, " in look " + slug if slug else ""))
+        for p in paths(outdir, name, slug):    # never leave yesterday's model behind a failed export
             if os.path.exists(p):
                 os.remove(p)
         r = subprocess.run([exe, "-b", "--factory-startup", "-P", os.path.abspath(__file__), "--", json.dumps(job)],
                            capture_output=True, text=True, encoding="utf8", errors="replace")
-        if r.returncode != 0 or not all(os.path.exists(p) for p in paths(outdir, name)):
+        if r.returncode != 0 or not all(os.path.exists(p) for p in paths(outdir, name, slug)):
             failed.append(name)
             err = [ln for ln in (r.stdout + r.stderr).splitlines() if ln.strip()][-6:]
             log("  FAILED: " + " | ".join(err))
@@ -82,9 +93,16 @@ def export_sets(outdir, names, log=print):
 
 if not IN_BLENDER:
     if __name__ == "__main__":
-        if len(sys.argv) < 3:
+        argv, look = sys.argv[1:], None
+        if "--look" in argv:
+            i = argv.index("--look")
+            sys.path.insert(0, os.path.join(B, "core"))
+            import setlooks
+            look = setlooks.parse(argv[i + 1])
+            del argv[i:i + 2]
+        if len(argv) < 2:
             sys.exit(__doc__)
-        bad = export_sets(sys.argv[1], sys.argv[2:])
+        bad = export_sets(argv[0], argv[1:], look=look)
         sys.exit(1 if bad else 0)
 else:
     sys.path.insert(0, os.path.join(ROOT, "blender"))
@@ -220,7 +238,8 @@ else:
     NAME, OUT = job["set"], job["outdir"]
     x0, y0, x1, y1 = job["stage"]
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    LOOK = bsets.look_for(NAME)
+    LOOK = bsets.look_for(NAME, job.get("look"))
+    SLUG = job.get("slug", "")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -266,7 +285,7 @@ else:
     for o in [o for o in scene.objects if o.hide_render and o.type != "LIGHT"]:
         bpy.data.objects.remove(o, do_unlink=True)
 
-    glb, meta_path = paths(OUT, NAME)
+    glb, meta_path = paths(OUT, NAME, SLUG)
     patterns = patterns_for_viewer(os.path.join(OUT, "tex"))
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=False, export_apply=True,
                               export_extras=True, export_yup=True, export_lights=False, export_cameras=False,
@@ -287,7 +306,7 @@ else:
                  top=((cx, cy + 0.01, gz + max(w, d) * 1.3 + 12.0), (cx, cy, gz)))
     amb = LOOK.get("ambient") or dict(color="#ffffff", strength=0.5)
     meta = dict(
-        set=NAME, look=LOOK.get("name", ""), night=night, exposure=float(LOOK.get("exposure", 0.0)),
+        set=NAME, look=LOOK.get("name", ""), slug=SLUG, night=night, exposure=float(LOOK.get("exposure", 0.0)),
         sky=[[float(p), c] for p, c in sky], ambient=dict(color=amb["color"], strength=float(amb["strength"])),
         suns=suns, lamps=lamps, ground=round(gz, 3),
         stage=dict(x0=x0, x1=x1, z0=-y1, z1=-y0),

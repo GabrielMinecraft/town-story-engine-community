@@ -1,5 +1,6 @@
 // The 3D set viewer (Assets > Sets > 3D): spin around a set in the browser with three.js (tools/vendor/three).
-// The model is bounce/tools/set_glb.py's export (<set>.glb + <set>_3d.json, built on demand through /api/set3d/<set>):
+// The model is bounce/tools/set_glb.py's export (<set>.glb + <set>_3d.json, built on demand through /api/set3d/<set>;
+// a set's other looks are <set>__<slug>.glb through /api/set3d/<set>@<slug>, picked in the bar's look menu):
 // the set's shapes, sizes and base colours, lit like its look (sky, sun, ambient, lamps) but without the haze, bloom
 // and grade, so it's for layout and scale, not the final look. Indoor walls cut away like the renderer's (a wall
 // hides while the camera is behind it). The bar shows the plan.json (x, y, z) of the point under the mouse.
@@ -37,14 +38,22 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&
 const api = (name, body) => fetch("/api/set3d/" + encodeURIComponent(name), body ? {method: "POST",
   headers: {"X-Dashboard": "1", "Content-Type": "application/json"}, body: JSON.stringify(body)} : {}).then(r => r.json());
 
-export async function open(name) {
+// opts.looks: the set's looks ([{label, slug}], its own first; from /api/assets), opts.slug: the one to open in,
+// opts.onLook(slug): told when the viewer switches look (the Assets card follows). Each look is its own model
+// (/api/set3d/<set>@<slug>, built the first time it's opened), so the v2 / overgrown dressing shows too (#95).
+export async function open(name, opts = {}) {
   close();
   if (!document.getElementById("v3dcss")) {
     const st = document.createElement("style"); st.id = "v3dcss"; st.textContent = CSS; document.head.appendChild(st);
   }
-  const el = document.createElement("div");
+  const looks = opts.looks || [], el = document.createElement("div");
+  let slug = looks.some(l => l.slug === opts.slug) ? opts.slug : "";
+  const key = () => name + (slug ? "@" + slug : "");
   el.id = "v3d"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "3D view of " + name);
-  el.innerHTML = `<div class="v3bar"><b>${esc(name)}</b><span class="tag" id="v3look" style="display:none"></span>
+  el.innerHTML = `<div class="v3bar"><b>${esc(name)}</b>${looks.length > 1 ? `<select id="v3lk" class="sm"
+        title="The set's looks: each one is its own 3D model (dressing like v2 or overgrown, and its light)"
+        aria-label="Look">${looks.map(l => `<option value="${esc(l.slug)}"${l.slug === slug ? " selected" : ""}>${esc(l.label)}</option>`).join("")}</select>` : ""}
+      <span class="tag" id="v3look" style="display:none"></span>
       <div class="v3grp" id="v3views">${["front", "back", "wide", "top"].map(v =>
         `<button class="sm ghost" data-view="${v}" title="Jump to the ${v} view">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}</div>
       <div class="v3grp"><label title="Hide a wall while the camera is behind it, like the renderer does"><input type="checkbox" id="v3cut" checked> Cut away walls</label>
@@ -59,10 +68,18 @@ export async function open(name) {
   V = {name, el, token: {}, disposed: false};
   const t = V.token;
   el.querySelector("#v3close").onclick = close;
-  el.querySelector("#v3rebuild").onclick = () => load(name, true);
+  el.querySelector("#v3rebuild").onclick = () => load(key(), true);
+  const sel = el.querySelector("#v3lk");
+  if (sel) sel.onchange = () => {
+    slug = sel.value;
+    if (opts.onLook) opts.onLook(slug);
+    // the same set in another look: keep looking from where you are (the walls never move between looks)
+    if (V.camera) V.keep = {pos: V.camera.position.toArray(), target: V.controls.target.toArray()};
+    load(key(), false);
+  };
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("hashchange", close);
-  await load(name, false, t);
+  await load(key(), false, t);
 }
 
 export function close() {
@@ -238,6 +255,11 @@ async function show(s, token) {
   camera.position.set(...meta.views.wide.pos);
   controls.target.set(...meta.views.wide.target);
   go("wide", true);
+  if (V.keep) {                                       // switched look: stay where the camera was
+    V.fly = null; views.forEach(b => b.classList.remove("on"));
+    camera.position.fromArray(V.keep.pos); controls.target.fromArray(V.keep.target); controls.update();
+    V.keep = null;
+  }
 
   // size
   const fit = () => {

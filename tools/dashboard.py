@@ -1433,12 +1433,31 @@ _set3d = dict(name=None, errors={})
 _set3d_lock = threading.Lock()
 
 
-def set3d_status(name):
+SET3D_RE = re.compile(r"^/api/set3d/([A-Za-z0-9_\-]+(?:@[a-z0-9_\-]+)?)$")
+
+
+def set3d_key(key):
+    """"maze_hall" or "maze_hall@overgrown-v2" (one of the looks its setlib json lists, #95) -> (set, slug, look);
+    ValueError for an unknown set or look."""
+    name, _, slug = key.partition("@")
+    if name not in AP.set_names():
+        raise ValueError("no such set")
+    if slug in ("", "default"):
+        return name, "", None
+    for _lab, lk, s in AP.set_looks(name):
+        if s == slug:
+            return name, s, lk
+    raise ValueError("no such look")
+
+
+def set3d_status(key):
     """state: ready | stale (built, but a source changed since) | building | busy | failed | missing."""
     import set_glb
-    glb, meta = set_glb.paths(AP.SETS_OUT, name)
+    name, slug, _lk = set3d_key(key)
+    key = name + ("@" + slug if slug else "")
+    glb, meta = set_glb.paths(AP.SETS_OUT, name, slug)
     with _set3d_lock:
-        building, err = _set3d["name"] == name, _set3d["errors"].get(name)
+        building, err = _set3d["name"] == key, _set3d["errors"].get(key)
     if building:
         return dict(state="building")
     if os.path.exists(glb) and os.path.exists(meta):
@@ -1447,32 +1466,34 @@ def set3d_status(name):
         except ValueError:
             m = None
         if m is not None:
-            return dict(state="stale" if set_glb.stale(AP.SETS_OUT, name) else "ready", url=url_for(glb), meta=m,
-                        mb=round(os.path.getsize(glb) / 1e6, 1))
+            return dict(state="stale" if set_glb.stale(AP.SETS_OUT, name, slug) else "ready", url=url_for(glb),
+                        meta=m, mb=round(os.path.getsize(glb) / 1e6, 1))
     return dict(state="failed", error=err) if err else dict(state="missing")
 
 
-def start_set3d(name, force=False):
+def start_set3d(key, force=False):
     import set_glb
-    s = set3d_status(name)
+    name, slug, lk = set3d_key(key)
+    key = name + ("@" + slug if slug else "")
+    s = set3d_status(key)
     if s["state"] == "building" or (s["state"] == "ready" and not force):
         return s
     with _set3d_lock:
         if _set3d["name"]:
-            return dict(state="busy", other=_set3d["name"])
-        _set3d["name"] = name
-        _set3d["errors"].pop(name, None)
+            return dict(state="busy", other=_set3d["name"].replace("@", " in look "))
+        _set3d["name"] = key
+        _set3d["errors"].pop(key, None)
 
     def run():
         log = []
         try:
-            bad = set_glb.export_sets(AP.SETS_OUT, [name], log=log.append)
+            bad = set_glb.export_sets(AP.SETS_OUT, [name], log=log.append, look=lk)
         except Exception as e:                  # Blender missing, a builder crash: report it, never kill the server
             bad, log = [name], log + [str(e)]
         with _set3d_lock:
             _set3d["name"] = None
             if bad:
-                _set3d["errors"][name] = (" ".join(log[1:]) or "the export failed")[-600:]
+                _set3d["errors"][key] = (" ".join(log[1:]) or "the export failed")[-600:]
     threading.Thread(target=run, daemon=True).start()
     return dict(state="building")
 
@@ -3371,12 +3392,13 @@ class Handler(BaseHTTPRequestHandler):
             with open(full, "rb") as f:
                 return self._send(200, f.read(), "text/javascript; charset=utf-8" if full.endswith(".js")
                                   else "text/plain; charset=utf-8")
-        m = re.match(r"^/api/set3d/([A-Za-z0-9_\-]+)$", path)
+        m = SET3D_RE.match(path)                     # /api/set3d/<set> or /api/set3d/<set>@<look slug>
         if m:
             refresh_catalogues()
-            if m.group(1) not in AP.set_names():
-                return self._send(404, "no such set")
-            return self._json(set3d_status(m.group(1)))
+            try:
+                return self._json(set3d_status(m.group(1)))
+            except ValueError as e:
+                return self._send(404, str(e))
         if path == "/api/videos":
             ledger = read_ledger()
             vids = sorted((summary(n, ledger) for n in video_names()), key=lambda v: -v["changed"])
@@ -3525,15 +3547,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(make_character(body))
             except ValueError as e:
                 return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/set3d/([A-Za-z0-9_\-]+)$", path)
+        m = SET3D_RE.match(unquote(path))           # (a look's "@" comes in as %40)
         if m:                                        # {} = build if missing or out of date; {force: true} = rebuild
             body = self._body()
             if body is None:
                 return
             refresh_catalogues()
-            if m.group(1) not in AP.set_names():
-                return self._send(404, "no such set")
-            return self._json(start_set3d(m.group(1), bool(body.get("force"))))
+            try:
+                return self._json(start_set3d(m.group(1), bool(body.get("force"))))
+            except ValueError as e:
+                return self._send(404, str(e))
         if path == "/api/settings":
             body = self._body()
             if body is None:
