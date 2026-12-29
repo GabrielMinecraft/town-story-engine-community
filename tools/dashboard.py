@@ -501,6 +501,48 @@ def screening(limit=6):
     return dict(made=made[:limit], total=len(made), running=running, poster=poster)
 
 
+PLAN_MONTHS = 3                                   # the Planning office's board: this month and the next two
+
+
+def planning(today=None):
+    """The Studio's Planning office (#91): what's coming in this month and the next two, by date. Uploads
+    scheduled in the ledger ("scheduled for <date>" from today on: once the date comes the streak counts it as out),
+    ideas saved for a date (#80, ideas.when(): "due" from their lead time, the red pins) and planned breaks (the
+    Golden Lantern break weeks in progress.json, by their Monday). The week's challenge comes from
+    /api/progress-summary on the page."""
+    import datetime as dt
+    import progress as PG
+    today = today or dt.date.today()
+    start = today.replace(day=1)
+    y, m = start.year, start.month + PLAN_MONTHS
+    end = dt.date(y + (m - 1) // 12, (m - 1) % 12 + 1, 1)        # the first day after the board
+    items = []
+    for r in PG.ledger():
+        s = re.search(r"scheduled for (\d{4}-\d\d-\d\d)", r["status"].lower())
+        d = PG._date(s.group(1)) if s else None
+        if d and today <= d < end:
+            items.append(dict(kind="upload", date=d.isoformat(), name=r["name"], title=r["title"]))
+    for i in ID.load():
+        if i.get("status") in ("used", "dropped"):
+            continue
+        w = ID.when(i, today)
+        if w and w["state"] != "past" and w["date"] < end.isoformat():
+            items.append(dict(kind="idea", date=w["date"], id=i.get("id"), title=i.get("title", ""),
+                              label=w["label"], when=ID.when_text(w), due=w["state"] == "due", lead=w["lead"],
+                              status=i.get("status")))
+    for wk in PG.state()["breaks"]:
+        try:
+            yy, ww = wk.split("-W")
+            mon = dt.date.fromisocalendar(int(yy), int(ww), 1)
+        except ValueError:
+            continue
+        if mon + dt.timedelta(days=6) >= today and mon < end:
+            items.append(dict(kind="break", date=max(mon, start).isoformat(), week=wk, monday=mon.isoformat()))
+    items.sort(key=lambda x: (x["date"], x["kind"]))
+    return dict(today=today.isoformat(), start=start.isoformat(), end=end.isoformat(), months=PLAN_MONTHS,
+                items=items)
+
+
 def delete_compare(name, cid):
     """Delete one comparison (its .mp4, .json and .png)."""
     d = video_dir(name)
@@ -3463,6 +3505,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(machine())
         if path == "/api/screening":                    # the Studio's Screening room: every video's comparisons (#92)
             return self._json(screening())
+        if path == "/api/planning":                     # the Studio's Planning office: what's coming (#91)
+            return self._json(planning())
         if path == "/api/bin":                          # History's bin: deleted videos, to restore or empty
             return self._json(dict(items=VA.bin_list(ROOT)))
         if path == "/api/newname":                      # the New video form: is this name free? (+ an idea's slug)

@@ -113,7 +113,10 @@ straight to any video.
   idea you keep: a seed when it's new, a pot for maybe, a sprout when it's next and a bloom once it's made into a video
   (blooms stay); a new idea that passed its pitch card is a bud, taller the better it scored. Dropped ideas go on the compost heap. Hover a plant for its idea, click to open it. Upstairs, the **Screening room** has two screens that play
   your newest **Compare two looks** side by side (A on the left, B on the right); hover a screen for which look it is,
-  click it to open the comparison, and the projector at the back runs while one renders. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
+  click it to open the comparison, and the projector at the back runs while one renders. Next to it, the **Planning
+  office** looks ahead: a corkboard of this month and the next two with a pin for every upload scheduled in the ledger
+  and every idea saved for a date (red once it's time to start it), planned breaks and this week's challenge, and a
+  flip calendar counting the days to the next one. Down in the basement, the **Machine room** is your computer: a gauge of free disk space (red when a render could run
   out), server lights that race while it renders, and a machine for each thing the setup check looks for, broken and
   smoking if it's missing. Next to it, the **Storage vault** has a box on the shelves for every video, as big as the
   video is on disk: a box glows when cleaning up its render leftovers would free a lot, and a click cleans it up (it asks

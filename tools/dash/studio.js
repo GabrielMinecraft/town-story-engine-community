@@ -49,9 +49,10 @@ async function showStudio(){
               <li><b>Lights:</b> a quiet room has its lights off. The windows and lighting follow your computer's clock, from morning to night, and the office dresses up for the holidays.</li>
               <li><b>Click a room to zoom in</b> (Esc or a click in a corridor zooms back out). Some walls show real numbers: the Archive's books are your uploads, the Study's binders your traps log, the Review whiteboard your open notes and the Growth TV how long viewers stayed.</li>
               <li><b>The brass plates</b> along the corridor upstairs are the wall of fame: one for every fork in <code>CREDITS.md</code> that gave the engine a piece. Hover one for who and what; click for the full list.</li>
-              <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive, Growth and the Screening room), and the Machine room and the Storage vault are in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
+              <li><b>Floors:</b> the office has three. The ground floor, where the Studio opens, is production: the videos move along it from Ideas to Upload. Upstairs are the offices (yours, Control, Review, the Study, the Archive, Growth, the Planning office and the Screening room), and the Machine room and the Storage vault are in the basement. The buttons over the office (or Page Up and Page Down, or a click on the lift at the end of the hall: its top half goes up, its bottom half down) change floors, and each button shows its rooms' lamps and how many are waiting on you. People take the lift between them.</li>
               <li><b>The Idea garden</b>, after Upload, has a plant for every idea you keep: a seed when it's new, a seed in a pot for maybe, a sprout when it's up next and a bloom once it's made into a video (blooms stay). The compost heap holds the dropped ones. An idea saved for a date has a little calendar tag on a stake, red once it's time to start it. Hover a plant for its idea; click it to open it on the Ideas page.</li>
               <li><b>The Screening room</b>, upstairs by Growth, has two screens: the newest <b>Compare two looks</b> from a video's Beats tab plays on them, look A on the left and B on the right. Hover a screen for which look it is; click it to open the comparison. The projector at the back runs while a comparison renders.</li>
+              <li><b>The Planning office</b>, upstairs next to the Screening room, looks ahead (the Control room's calendar looks back): a corkboard of this month and the next two with a pin for everything coming up. Blue is an upload scheduled in the ledger, yellow an idea saved for a date (red once it's time to start it)${gameOn()?', a sandy week a planned break and green this week\'s challenge':''}. The flip calendar on the table counts the days to the next one. Hover a pin for what it is; click it to open it.</li>
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li><b>The Storage vault</b>, next to the Machine room, has a box on the shelves for every video, as big as the video is on disk (the biggest on the bottom shelves). A box glows when cleaning up its render leftovers would free a lot, is taped shut while its video renders and has its flaps open until the video is finished. The sign by the door is the space on disk and what cleanup would free. Hover a box for its numbers; click it to clean it up (it asks first).</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
@@ -134,6 +135,11 @@ function startStudio(){
    // rows of seats, and a projector at the back that runs while a comparison renders. On the upstairs plot by Growth.
    {id:'screen',n:'Screening',title:'Screening room', x:376,y:268,w:180,h:208,row:2,fl:0, floor:'screen', wall:'#5a2a3a',
     lead:'Projectionist', job:['Show two looks of the same beats side by side','Play the newest comparison on the two screens','Run the projector while a comparison renders'], out:['bounce/clips/<name>/compare/']},
+   // the Planning office (#91): a corkboard of this month and the next two with a pin for everything coming up
+   // (GET /api/planning: scheduled uploads, ideas saved for a date, planned breaks; the week's challenge from the
+   // progress summary). Upstairs on the middle plot, next to the Screening room. The Control room's calendar looks back.
+   {id:'cal',n:'Planning', title:'Planning office', x:196,y:268,w:180,h:208,row:2,fl:0, floor:'cal', wall:'#3e5f73',
+    lead:'Planner', job:['A pin on the board for everything coming up, three months ahead','Uploads scheduled in the ledger, ideas saved for a date','Planned breaks and this week\'s challenge'], out:['my-notes/video-ledger.md','my-notes/ideas.json']},
    // this PC (GET /api/machine): the disk gauge, the server racks (faster lights while Blender renders) and one machine
    // per setup_check.py line, broken while it's missing. Downstairs in the basement (fl:2, #71).
    {id:'mach', n:'Machine',  title:'Machine room', x:16,y:110,w:180,h:112,row:1,fl:2, floor:'machine', wall:'#3d5a73',
@@ -152,7 +158,7 @@ function startStudio(){
   // on from the lift there (route()).
   const FLOORS=[
     {n:'Upstairs',k:'U',cors:[126,258],last:2,lc:0,lift:{x:HALL_X,y:106},   // last 2: the plots are its next row; the lift is in the wall by your office
-     plots:[{x:16,y:268,w:180,h:208},{x:196,y:268,w:180,h:208}]},          // the third is the Screening room (#92)
+     plots:[{x:16,y:268,w:180,h:208}]},          // the second is the Planning office (#91), the third the Screening room (#92)
     {n:'Ground floor',k:'G',cors:CORS,last:2,lc:1,lift:{x:HALL_X,y:342},plots:[]},
     {n:'Basement',k:'B',cors:[100],last:1,lc:0,lift:{x:HALL_X,y:120},
      plots:[{x:376,y:110,w:180,h:112},{x:16,y:4,w:180,h:86},{x:196,y:4,w:180,h:86},{x:376,y:4,w:180,h:86}]},   // the Storage vault took the one by the Machine room (#90)
@@ -168,7 +174,7 @@ function startStudio(){
   /* ---------------- staff ---------------- */
   const TC={ceo:'#e0b040',gm:'#e8604c',legal:'#8a63d2',plan:'#3f8efc',script:'#3f8efc',rndv:'#20b39a',rndc:'#20b39a',
             prod:'#f08a24',sound:'#f08a24',garden:'#58b85e',rvc:'#d65aa0',rvv:'#d65aa0',copy:'#6b7b8c',grow:'#8bc34a',arch:'#b08d57',
-            mach:'#4f86b8',screen:'#c2455a',vault:'#c79a3e'};
+            mach:'#4f86b8',screen:'#c2455a',vault:'#c79a3e',cal:'#4cc3dc'};
   const SUB='#c9c4b8';                                   // the agents' grey shirt: no team colour may match it
   // [name, role, agent]: a worker with an agent is one of our real subagents (.claude/agents/), named after it
   // and in the grey shirt; only real agents wear grey. If its file is gone (/api/agents doesn't list it), the
@@ -194,6 +200,7 @@ function startStudio(){
    garden:[['Gardener','Crew']],
    screen:[['Projectionist','Crew']],
    vault:[['Vault keeper','Crew']],
+   cal:[['Planner','Crew']],
   };
   const HAIR=['#2b1d14','#4a2f1d','#1c1c22','#6b4423','#a0522d','#3b2a20','#d8b26a'];
   const SKIN=['#f4cfae','#eebf98','#d9a27a','#f7d9bd','#c98d64'];
@@ -218,6 +225,7 @@ function startStudio(){
     if(r.id==='garden') return [{x:r.dx,y:r.y+126,desk:null}];           // on the path, by the compost
     if(r.id==='screen') return [{x:r.dx+18,y:r.y+r.h-20,desk:null}];      // by the projector at the back
     if(r.id==='vault') return [{x:r.dx,y:r.y+r.h-12,desk:null}];          // in the aisle between the shelves
+    if(r.id==='cal') return [{x:r.x+28,y:r.y+142,desk:null}];             // at the end of the planning table
     if(r.id==='legal'){const cols=[r.x+24,r.dx,r.x+r.w-24];return cols.map(cx=>({x:cx,y:r.y+56,desk:{x:cx-9,y:r.y+38,w:18}}));}
     const s=[],wide=r.w>=160,pad=wide?32:28;
     const cols=[r.x+pad,r.x+r.w-pad],rows=r.h>=100?[r.y+50,r.y+88]:[r.y+54];
@@ -504,6 +512,9 @@ function startStudio(){
     if(r.id==='screen'){bits.length=0;const n=SCR?SCR.total:0;bits.push(n?`${n} comparison${n===1?'':'s'}`:'no comparisons yet');
       if(SCR&&SCR.running)bits.push('the projector is running: '+SCR.running.label);}
     if(r.id==='mach'){const d=machDisk();bits.length=0;if(d)bits.push(`${gbText(d.free)} free on the disk`);if(machMissing().length)bits.push(machWords());}
+    if(r.id==='cal'){bits.length=0;const n=planItems().length,nx=planNext(),due=planDue().length;
+      bits.push(n?`${n} pin${n===1?'':'s'} on the board`:'nothing coming up yet');
+      if(due)bits.push(`${due} idea${due===1?'':'s'} to start now`);else if(nx)bits.push('next: '+dayWords(nx.date));}
     if(r.id==='vault'){const b=vaultBoxes();bits.length=0;
       if(b){bits.push(`${b.length} box${b.length===1?'':'es'}, ${gbText(vaultTotal())} in all`);const f=vaultFree();bits.push(f?`cleanup would free ${gbText(f)}`:'nothing to clean up');}
       else bits.push('counting the boxes');}
@@ -527,6 +538,7 @@ function startStudio(){
       else if(r.id==='mach'&&machWarn()) m[r.id]='amber';
       else if(r.id==='screen'&&SCR&&SCR.running) m[r.id]='amber';           // a comparison is rendering (#92)
       else if(r.id==='vault'&&(machAlarm()||machWarn())&&vaultFree()) m[r.id]='amber';   // space is short and cleanup would help
+      else if(r.id==='cal'&&planDue().length) m[r.id]='amber';              // a red pin: an idea to start now (#91)
       else if(busy.has(r.id)) m[r.id]='amber';                               // an agent just saved its work here
       else m[r.id]=lit.has(r.id)?'green':'off';
     });
@@ -544,6 +556,7 @@ function startStudio(){
     if(Object.keys(RENDER).length||vs.some(v=>v.rendering)){s.add('prod');s.add('mach');}   // this PC is doing the work
     if(machAlarm()||machWarn())s.add('mach');
     if(vaultFree())s.add('vault');                                         // leftovers to clean up
+    if(planItems().some(i=>i.kind!=='challenge'))s.add('cal');            // something on the board
     if(healthAlarm()||studyFresh())s.add('study');
     if(readingsDue().length||readingFresh())s.add('grow');
     staff.forEach(p=>{if(p.real||p.busy)s.add(p.room);});
@@ -716,6 +729,14 @@ function startStudio(){
           :M.setup_running?'Checking what is installed (setup_check.py)...':'Not checked yet.'}
           ${M.setup_at?`<div style="margin-top:6px;color:var(--dim)">Checked ${esc(agoWords(Date.now()/1000-M.setup_at))}; it checks again once a day, or now on <a href="#@health">Health</a>.</div>`:''}</div></div>
         <p class="role" style="margin:10px 0 0">The server racks' lights blink fast while Blender renders.</p>`;
+    }else if(r.id==='cal'){
+      rows='';
+      const it=planItems().sort((a,b)=>a.date.localeCompare(b.date)||a.kind.localeCompare(b.kind));
+      if(!PLAN) extra=`<p class="role" style="margin:10px 0 0">Pinning up the board...</p>`;
+      else if(!it.length) extra=`<div class="doing"><b>Nothing coming up</b><div style="margin-top:6px">The board is empty for the next three months: no uploads scheduled and no ideas saved for a date.
+        Save an idea for a date or a season on the <a href="#@ideas/all">Ideas page</a> (a Halloween one, say), or schedule an upload on a finished video's Upload tab.</div></div>`;
+      else extra=`<div class="doing"><b>On the board</b>${it.map(i=>`<div style="margin-top:6px"><span style="color:${PLAN_PIN[planPin(i)]}">&#9679;</span> <b>${esc(dayWords(i.kind==='break'?i.monday:i.date))}</b>: <a href="${esc(planHref(i))}" data-plan-go="${esc(planKey(i))}">${esc(planText(i))}</a></div>`).join('')}</div>
+        <p class="role" style="margin:10px 0 0">This month and the next two, today ringed in red. Blue pins are uploads scheduled in the ledger, yellow ones ideas saved for a date (red once it's time to start them: three weeks before, unless the idea says otherwise)${gameOn()?', sandy weeks are planned breaks and the green pin is this week\'s challenge':''}. The flip calendar on the table counts the days to the next one. Hover a pin for what it is; click it to open it.</p>`;
     }else if(r.id==='vault'){
       const b=vaultBoxes();rows='';
       if(!b) extra=`<p class="role" style="margin:10px 0 0">Counting the boxes: adding up every video's folder (it runs in the background, every 10 minutes)...</p>`;
@@ -747,6 +768,7 @@ function startStudio(){
      ${extra}
      ${r.out.length?`<p class="role" style="margin:10px 0 0">Files: ${r.out.map(o=>`<code>${esc(o)}</code>`).join(' ')}</p>`:''}`;
     whoEl.querySelectorAll('[data-stu-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuIdea;location.hash='#@ideas/all';});
+    whoEl.querySelectorAll('[data-plan-go]').forEach(a=>a.onclick=e=>{const i=planItems().find(x=>planKey(x)===a.dataset.planGo);if(!i)return;e.preventDefault();planGo(i);});
     whoEl.querySelectorAll('[data-vault-clean]').forEach(b=>b.onclick=()=>{const v=(vaultBoxes()||[]).find(x=>x.name===b.dataset.vaultClean);if(v)vaultClean(v,b);});
     wireActLinks(whoEl);
   }
@@ -1008,6 +1030,44 @@ function startStudio(){
     scrSeen=key;
     if(selRoom&&selRoom.id==='screen') showRoom(selRoom);
   }
+  // The Planning office (#91): what's coming (GET /api/planning, every load), by day. Breaks and the challenge are
+  // the game layer's, so they're only on the board while it's on. planDays() = {'YYYY-MM-DD': [item, ...]}; a break
+  // covers its whole week, the challenge sits on today.
+  let PLAN=null,planSeen=null;
+  const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const pdate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d);};
+  const planItems=()=>{
+    const it=((PLAN&&PLAN.items)||[]).filter(i=>gameOn()||i.kind!=='break');
+    const cc=gameOn()&&WALLS.challenges&&WALLS.challenges.current;
+    if(PLAN&&cc&&!cc.done) it.push({kind:'challenge',date:PLAN.today,text:cc.text,level:cc.level,how:cc.how});
+    return it;
+  };
+  function planDays(){
+    const out={};
+    planItems().forEach(i=>{
+      const days=i.kind==='break'?Array.from({length:7},(_,k)=>{const d=pdate(i.monday);d.setDate(d.getDate()+k);return ymd(d);}):[i.date];
+      days.forEach(d=>(out[d]=out[d]||[]).push(i));
+    });
+    return out;
+  }
+  const planDue=()=>planItems().filter(i=>i.kind==='idea'&&i.due);
+  const planNext=()=>planItems().filter(i=>i.kind!=='challenge').sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
+  const dayWords=s=>{const d=pdate(s);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});};
+  function planText(i){                              // one line per pin: what it is and when
+    if(i.kind==='upload') return `${i.name} is scheduled to go out on ${dayWords(i.date)}`;
+    if(i.kind==='idea') return `Idea #${i.id} ${i.title} is for ${i.label}, ${i.when}${i.due?': start it now':''}`;
+    if(i.kind==='break') return `A planned break, the week of ${dayWords(i.monday)}`;
+    return `This week's challenge (${i.level}): ${i.text}`;
+  }
+  async function loadPlanning(){
+    let s;try{const r=await fetch('/api/planning');if(!r.ok)return;s=await r.json();}catch(e){return;}
+    if(!s||!Array.isArray(s.items)) return;
+    PLAN=s;
+    const due=planDue().map(i=>i.id).join(',');
+    if(planSeen!==null&&due&&due!==planSeen){const i=planDue()[0];said('Planner',`Red pin on the board: ${planText(i)}.`);}
+    planSeen=due;
+    if(selRoom&&selRoom.id==='cal') showRoom(selRoom);
+  }
   // Real numbers on the walls, read once a minute: the Study's binders are the sections of staging-issues.md (taller =
   // more traps), and the Growth TV plots how long viewers stayed in the last 8 videos with channel numbers. The
   // Archive's books (uploads) and the Review whiteboard (open notes) come from the video list every load.
@@ -1087,7 +1147,7 @@ function startStudio(){
     if(c&&Array.isArray(c.videos)) WALLS.stayed=c.videos.filter(v=>v.latest&&typeof v.latest.stayed==='number')
       .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))).slice(-8)
       .map(v=>({name:v.name,stayed:v.latest.stayed}));
-    if(selRoom&&['study','grow','ceo','gm','mach','vault'].includes(selRoom.id)) showRoom(selRoom);
+    if(selRoom&&['study','grow','ceo','gm','mach','vault','cal'].includes(selRoom.id)) showRoom(selRoom);
     if(sel) showWho(sel);
   }
   // Golden Lantern: progress.py's rewards fill the trophy shelf in your office, the lanterns by the
@@ -1185,7 +1245,7 @@ function startStudio(){
       return;
     }
     OFFLINE=false;
-    loadHealth();loadWalls();loadWork();loadScreening();
+    loadHealth();loadWalls();loadWork();loadScreening();loadPlanning();
     if(pw) pw.hidden=true;
     if(prevOffline){const notice=$('#stuNotice'); if(notice) notice.textContent='Director: power is back. Back to work!';}
     applyReal(); renderPanels();
@@ -1429,6 +1489,10 @@ function startStudio(){
      ()=>{const b=vaultBoxes();if(!b||!b.length)return null;const v=b.reduce((a,x)=>x.size>a.size?x:a);return `${v.name} is the biggest box, ${gbText(v.size)}.`;},
      ()=>{const t=(vaultBoxes()||[]).filter(vaultTaped);return t.length?`${t[0].name} stays taped shut until it finishes.`:null;},
      'Every frame as a full-size picture. No wonder the boxes are heavy.','Mind the hand truck.'],
+   cal:[()=>{const i=planNext();return i?`Next on the board: ${planText(i)}.`:null;},
+     ()=>{const i=planDue()[0];return i?`That red pin means start it now: ${i.title}.`:null;},
+     ()=>planItems().length?null:'Nothing on the board yet. Anyone saving an idea for Halloween?',
+     'Moving that pin to next week.','Three months ahead, no more. Plans change.'],
   };
   const CHAT_ANY=['Coffee, anyone?','Back in five.','Nice work, team.','Has anyone seen my stapler?','Is it lunch yet?'];
   const REPLIES=['Got it, thanks.','On it.','Let me check and get back to you.','Good catch.','Write that down for the Study.','Makes sense.'];
@@ -1799,6 +1863,7 @@ function startStudio(){
     if(r.id==='garden') gardenRoom(r);
     if(r.id==='screen') screeningRoom(r);
     if(r.id==='vault') vaultRoom(r);
+    if(r.id==='cal') calRoom(r);
     if(r.id==='gm'&&gameOn()) streakCalendar(r);
     roomProps(r);
     LOOKS[r.fl].identity(r,litRooms().has(r.id),T,Object.values(RENDER).some(p=>p&&!p.stalled));
@@ -2280,6 +2345,76 @@ function startStudio(){
     wallsAt=0;loadWalls();                            // the disk gauge next door, and the vault's numbers
     if(selRoom&&selRoom.id==='vault') showRoom(selRoom);
     if(paused) draw();
+  }
+  // The Planning office (#91), upstairs: a corkboard with three month sheets (this month and the next two, Sunday
+  // first like the Ideas room's calendar), past days greyed and today ringed in red. A day with something on it gets
+  // a pin: blue for an upload scheduled in the ledger, yellow for an idea saved for that date (red once it's due: time
+  // to start it), green for this week's challenge on today; a planned break shades its whole week sandy. Under the
+  // board, the planning table with a flip calendar counting the days to the next pin. Hit-tested from planRects.
+  let planRects=[];
+  const PLAN_PIN={upload:'#3f8efc',idea:'#ffcf5a',due:'#e8604c',break:'#d9a441',challenge:'#6fbf5f'};
+  const PLAN_RANK={due:0,upload:1,idea:2,challenge:3,break:4};
+  const planPin=i=>i.kind==='idea'&&i.due?'due':i.kind;
+  const planKey=i=>`${i.kind}:${i.name||i.id||i.week||'now'}:${i.date}`;
+  const planHref=i=>i.kind==='upload'?'#'+encodeURIComponent(i.name):i.kind==='idea'?'#@ideas/all':'#';
+  const planSort=a=>[...a].sort((p,q)=>PLAN_RANK[planPin(p)]-PLAN_RANK[planPin(q)]);
+  function planGo(i){
+    if(i.kind==='upload'){openActions(i.name,'');return;}
+    if(i.kind==='idea'){if(typeof i.id==='number')S.ideaJump=i.id;location.hash='#@ideas/all';return;}
+    location.hash='#';                                 // a break or the challenge: Home's This week card
+  }
+  const PLAN_SHEET=['#e8604c','#3f8efc','#6fbf5f'];    // the month sheets' header colours
+  function calRoom(r){
+    const {x,y,w,h}=r;planRects=[];
+    const today=PLAN?pdate(PLAN.today):new Date(),t0=ymd(today),start=PLAN?pdate(PLAN.start):new Date(today.getFullYear(),today.getMonth(),1);
+    const byDay=planDays();
+    // the corkboard
+    const bx=x+10,by=y+26,bw=w-20,bh=56;
+    P(bx-2,by-2,bw+4,bh+4,'#5c4632');P(bx,by,bw,bh,'#c9975a');
+    for(let k=0;k<40;k++)P(bx+2+((k*37)%(bw-4)),by+2+((k*17)%(bh-4)),1,1,'#b9874d');      // cork grain
+    for(let mi=0;mi<3;mi++){
+      const md=new Date(start.getFullYear(),start.getMonth()+mi,1),first=md.getDay(),days=new Date(md.getFullYear(),md.getMonth()+1,0).getDate();
+      const sx=bx+6+mi*53,sy=by+4;
+      P(sx+1,sy+1,43,47,'rgba(0,0,0,.2)');P(sx,sy,43,47,'#fbf8f0');
+      P(sx,sy,43,7,PLAN_SHEET[mi]);digits(md.getMonth()+1,sx+2,sy+1,'#fbf8f0');
+      P(sx+20,sy-1,2,2,'#3a2f28');                                                        // its pin
+      for(let d=1;d<=days;d++){
+        const cell=first+d-1,cx=sx+1+(cell%7)*6,cy=sy+9+Math.floor(cell/7)*6,key=ymd(new Date(md.getFullYear(),md.getMonth(),d));
+        const its=byDay[key]||[],past=key<t0,brk=its.some(i=>i.kind==='break');
+        P(cx,cy,5,5,brk?'#f2d58a':past?'#ddd5c4':cell%7===0||cell%7===6?'#ece4d4':'#f3ede0');
+        const pins=planSort(its.filter(i=>i.kind!=='break'));
+        if(pins.length){const c=PLAN_PIN[planPin(pins[0])];P(cx+2,cy+4,3,1,'rgba(0,0,0,.25)');P(cx+1,cy+1,3,3,c);P(cx+1,cy+1,1,1,light(c,.5));
+          if(pins.length>1)P(cx+4,cy,1,1,'#3a2f28');}                                    // a dot: more than one
+        else if(brk){P(cx+2,cy+1,1,3,'#8b5a2b');P(cx+1,cy+1,3,1,'#e8604c');}              // a beach umbrella
+        if(key===t0){P(cx-1,cy-1,7,1,'#c0392b');P(cx-1,cy+5,7,1,'#c0392b');P(cx-1,cy,1,5,'#c0392b');P(cx+5,cy,1,5,'#c0392b');}
+        if(its.length) planRects.push({x:cx-1,y:cy-1,w:7,h:7,key:'pd'+key+its.map(planKey).join(),date:key,items:planSort(its)});
+      }
+    }
+    // the planning table, six chairs and the flip calendar: days to the next pin
+    const tx=x+42,ty=y+112,tw=w-84;
+    for(let k=0;k<3;k++){const cx=tx+10+k*Math.floor((tw-28)/2);P(cx,ty-7,8,5,'#59616e');P(cx,ty+21,8,5,'#59616e');}
+    LOOK.shadow(tx,ty+19,tw);P(tx,ty,tw,18,'#8a6a42');P(tx,ty,tw,2,'#a88352');P(tx,ty+17,tw,1,'#5c4632');
+    const nx=planNext(),n=nx?Math.max(0,Math.round((pdate(nx.date)-pdate(t0))/864e5)):null;
+    const fx=r.dx-9,fy=ty+3;
+    P(fx,fy,18,13,'#fbf8f0');P(fx,fy,18,3,nx?PLAN_PIN[planPin(nx)]:'#9aa3ad');P(fx+4,fy-1,1,2,'#3a2f28');P(fx+13,fy-1,1,2,'#3a2f28');
+    if(n!=null){const s=String(Math.min(99,n));digits(s,fx+9-s.length*2,fy+5,'#3a2f28');}else P(fx+6,fy+7,6,1,'#9aa3ad');
+    planRects.push({x:fx-1,y:fy-2,w:20,h:16,key:'pflip'+(nx?planKey(nx):'')+n,flip:true,next:nx,days:n});
+    // papers on the table, and a filing cabinet in the corner
+    P(tx+6,ty+5,9,7,'#f3ede0');P(tx+7,ty+7,6,1,'#9aa3ad');P(tx+tw-16,ty+6,10,7,'#fbf8f0');P(tx+tw-15,ty+8,7,1,'#3f8efc');
+    const kx=x+w-24,ky=y+h-36;LOOK.shadow(kx,ky+28,16);P(kx,ky,16,28,'#6b7480');P(kx,ky,16,1,'#a3acb7');
+    for(let k=0;k<3;k++){P(kx+1,ky+2+k*9,14,8,'#7c8592');P(kx+6,ky+5+k*9,4,1,'#c9c4b8');}
+  }
+  function planTip(s){
+    if(s.flip){
+      if(!s.next) return `<b>The flip calendar</b><span>Nothing coming up in the next three months</span><span class="hint">Click for the Planning office</span>`;
+      return `<b>${s.days===0?'Today':s.days===1?'Tomorrow':`In ${s.days} days`}</b><span>${esc(planText(s.next))}</span><span class="hint">Click to open it</span>`;
+    }
+    return `<b>${esc(dayWords(s.date))}</b>${s.items.map(i=>`<span>${esc(planText(i))}</span>`).join('')}<span class="hint">Click to open ${s.items.length>1?'the first':'it'}</span>`;
+  }
+  function planGoRect(s){
+    const i=s.flip?s.next:s.items[0];
+    if(i){planGo(i);return;}
+    closeActions();sel=null;selRoom=RM.cal;lastWho='';showRoom(RM.cal);zoomTo(RM.cal);if(paused)draw();
   }
   // The weekly streak as a calendar on the Control room wall (progress.py week_marks, /api/progress-summary): the
   // last 12 weeks, oldest top left, two rows of 6. Green: a video went out; a beach umbrella: a planned break;
@@ -2771,6 +2906,7 @@ function startStudio(){
     if(VIEW===OF){const cs=creditAt(x,y); if(cs) return {kind:'credit',c:cs.c};}
     if(VIEW===OF) for(const s of screenRects) if(x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h) return {kind:'screen',s};
     if(VIEW===BF) for(const s of vaultRects) if(x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h) return {kind:'vbox',s};
+    if(VIEW===OF) for(const s of planRects) if(x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h) return {kind:'plan',s};
     for(const w of LOOKS[VIEW].rewardHits()) if(x>=w.x&&x<w.x+w.w&&y>=w.y&&y<w.y+w.h) return {kind:'reward',w};
     const r=roomAt(x,y);
     return r?{kind:'room',r}:null;
@@ -2792,6 +2928,7 @@ function startStudio(){
     if(h.kind==='room') return `<b>${esc(h.r.title)}</b><span>${esc(roomBrief(h.r))}</span><span class="hint">Click for what this team has right now</span>`;
     if(h.kind==='screen') return screenTip(h.s);
     if(h.kind==='vbox') return vaultTip(h.s);
+    if(h.kind==='plan') return planTip(h.s);
     if(h.kind==='credit') return `<b>${esc(h.c.name)}</b><span>${esc(h.c.what)}</span><span class="hint">Wall of fame &middot; click for everyone in CREDITS.md</span>`;
     if(h.kind==='lift'){const o=FLOORS[h.to],up=h.to<VIEW,to=o.k==='U'?'upstairs':`to the ${o.n.toLowerCase()}`;
       return `<b>The lift: ${up?'up':'down'}</b><span>${esc(floorLine(h.to))}</span><span class="hint">Click to go ${up?'':'down '}${esc(to)} (Page ${up?'Up':'Down'})${VIEW>0&&VIEW<FLOORS.length-1?`. Its top half goes up, its bottom half down`:''}</span>`;}
@@ -2855,6 +2992,7 @@ function startStudio(){
     if(h.kind==='lift'){setView(h.to);return;}
     if(h.kind==='screen'){screenGo(h.s);return;}
     if(h.kind==='vbox'){vaultGo(h.s);return;}
+    if(h.kind==='plan'){planGoRect(h.s);return;}
     if(h.kind==='desk'){notice&&(notice.textContent=`${h.p.name}'s desk: ${deskLine(h.p)}`);return;}
     if(h.kind==='reward'){logComm(`${rewardTitle(h.w)}: ${h.w.piece.what||''}`);say(`${rewardTitle(h.w)}: ${h.w.piece.what||''}.`);return;}
     if(h.kind==='credit'){closeActions();sel=null;selRoom=null;showCredits();if(paused)draw();return;}
@@ -2878,7 +3016,8 @@ function startStudio(){
     ...staff.map(p=>p.home?(p.desk&&RM[p.room].fl===VIEW?{kind:'desk',p}:null):onView(p)?{kind:'person',p}:null).filter(Boolean),
     ...clips.filter(onView).map(p=>({kind:'clip',p})),
     ...(VIEW===OF?screenRects.map(s=>({kind:'screen',s})):[]),         // the Screening room's screens and projector
-    ...(VIEW===BF?vaultRects.map(s=>({kind:'vbox',s})):[])             // the Storage vault's sign, boxes and crate
+    ...(VIEW===BF?vaultRects.map(s=>({kind:'vbox',s})):[]),            // the Storage vault's sign, boxes and crate
+    ...(VIEW===OF?planRects.map(s=>({kind:'plan',s})):[])              // the Planning office's pinned days and flip calendar
   ];
   function kbMark(){
     const list=kbList(); if(!list.length){kbHit=null;return;}
@@ -2889,10 +3028,10 @@ function startStudio(){
     if(h.kind==='room'){sel=null;selRoom=h.r;showRoom(h.r);}
     else if(h.kind==='screen'){sel=null;selRoom=RM.screen;showRoom(RM.screen);    // say what it is where the tip would be
       if(notice) notice.textContent=screenTip(h.s).replace(/<\/(b|span)>/g,'. ').replace(/<[^>]+>/g,'').replace(/&middot;/g,'·').replace(/\.\s*\./g,'.').trim();}
-    else if(h.kind==='vbox'){sel=null;selRoom=RM.vault;showRoom(RM.vault);       // the same, for the vault's boxes
-      if(notice) notice.textContent=vaultTip(h.s).replace(/<\/(b|span)>/g,'. ').replace(/<[^>]+>/g,'').replace(/&middot;/g,'·').replace(/\.\s*\./g,'.').trim();}
+    else if(h.kind==='vbox'||h.kind==='plan'){const rm=h.kind==='vbox'?RM.vault:RM.cal;sel=null;selRoom=rm;showRoom(rm);   // the same, for the vault's boxes and the board's days
+      if(notice) notice.textContent=(h.kind==='vbox'?vaultTip:planTip)(h.s).replace(/<\/(b|span)>/g,'. ').replace(/<[^>]+>/g,'').replace(/&middot;/g,'·').replace(/\.\s*\./g,'.').trim();}
     else{sel=null;selRoom=null;lastWho='';showWho(h.p);}
-    if(zoomed()){const r=h.kind==='room'?h.r:h.kind==='screen'?RM.screen:h.kind==='vbox'?RM.vault:RM[h.p.where]||RM[h.p.room];if(r)zoomTo(r);}   // the camera follows
+    if(zoomed()){const r=h.kind==='room'?h.r:h.kind==='screen'?RM.screen:h.kind==='vbox'?RM.vault:h.kind==='plan'?RM.cal:RM[h.p.where]||RM[h.p.room];if(r)zoomTo(r);}   // the camera follows
     if(paused)draw();
   }
   function kbActivate(){
@@ -2900,6 +3039,7 @@ function startStudio(){
     if(h.kind==='clip'){openActions(h.p.name);return;}
     if(h.kind==='screen'){screenGo(h.s);return;}
     if(h.kind==='vbox'){vaultGo(h.s);return;}
+    if(h.kind==='plan'){planGoRect(h.s);return;}
     if(h.kind==='person'){
       const p=h.p;
       if(p.real&&p.page){location.hash=p.page;return;}
