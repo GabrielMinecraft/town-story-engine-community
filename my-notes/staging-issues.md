@@ -362,6 +362,25 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   `"solid": true`, frame it with `frames` boxes, never `spot`/`close` on it; turn it toward the camera or its face
   reads sideways.
 - **Ropes (`tether`) at the default 0.07 thickness barely show on a phone:** use `"thick": 0.11`.
+- **Night maze halls need beat `"lights"` at every story spot** (hand_on_the_wall round 2): the v2 night look
+  lights only the lanterns' pools, so a palm on a wall 6 studs from a lantern reads black. One lamp per shot spot,
+  ~600-900 energy, radius 1-1.5, 4-8 studs off the subject on the hall side at z ~7, switched with `at`/`until` to
+  the shots that need it. A hall seen over a kid's shoulder reads only where a lamp or lantern lights the far floor.
+- **A 1-stud gap between a slab end and a wall doesn't read in a portrait frame:** from in front or along the wall
+  the kid's own arm and shoulder hide it, and the slab is the same stone as the walls. What reads: a high 3/4 from
+  the hall side (the slab as a wall across the hall behind him, ending at his palm) plus a lamp BEHIND the slab, so a
+  lit line leaks through the slit (`zz_hotw_test/s4b/proof3.jpg`).
+- **A follow shot on a run that stops by a wall backs into the wall:** the follow cam keeps its offset as the kid
+  turns to the wall pose and ends inside the stone (2 black frames). Cut before the stop (a seconds `at`, e.g. 5.8).
+- **The hall's ivy is proud of the wall face by ~0.4-0.8:** a kid at x +-7.8 in a 20-wide hall, palm on the wall,
+  sinks his torso into it (THROUGH mz_side_L/R 0.38). Stand at +-7.4; the palm still reaches the stone.
+- **A beat look dict's `"sun": {"color": ...}` does nothing on a v2 maze day look:** even #ff0000 left the frame
+  unchanged, and the 1987 grey (world_grey 1 + grey 1) still reads warm tan on Gary's sleeves and legs and on the
+  exit walls. Not fixable in the plan; reported as an engine gap.
+- **`belly_slide` overshoots `to` by ~3 studs and starts ~3 studs in from `place`:** placed at y -18.5 with to y
+  -12.2 it was at -15.5 on frame 1 and stopped at -9.2. Check with the hands helper before aiming the cam.
+- **PowerShell `python -c "..."` with inner double quotes breaks** (the quotes get eaten): write a pairs file
+  (`R = [(old, new), ...]`) and run a small replace script that asserts each old matches exactly once.
 
 ## Characters and avatars
 
