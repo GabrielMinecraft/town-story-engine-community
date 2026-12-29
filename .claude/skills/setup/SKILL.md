@@ -9,10 +9,13 @@ description: First-time setup for the Town Story Engine, at the user's level (a 
 
 Run `python settings.py level`. If `settings.json` doesn't exist yet, ask once, in one line: "Have you used a
 terminal / Python before, or should I explain everything as we go?" Then `python settings.py level advanced` or
-leave the default `beginner` (CLAUDE.md "Who you are talking to"). The user can switch any time.
+leave the default `beginner` (CLAUDE.md "Who you are talking to"). The user can switch any time. Don't ask about
+intermediate here: it's offered later, once Getting started is done (`python settings.py level-up`), or set when
+they ask for it (`python settings.py level intermediate`).
 
 - **advanced** -> follow "Advanced track" at the end of this file and skip the rest.
-- **beginner** -> follow Steps 0-5 below.
+- **beginner** or **intermediate** -> follow Steps 0-5 below (at intermediate, offer the voice choice in Step 3
+  instead of picking for them).
 
 ---
 

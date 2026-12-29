@@ -2923,9 +2923,9 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def getting_started():
-    """Home's "Getting started" card: settings.json "getting_started" if set, else on for beginners."""
+    """Home's "Getting started" card: settings.json "getting_started" if set, else on except at advanced."""
     v = ST.load().get("getting_started")
-    return v if isinstance(v, bool) else ST.level() == "beginner"
+    return v if isinstance(v, bool) else ST.level() != "advanced"      # beginner and intermediate (#41)
 
 
 CROWD_PY = os.path.join(ROOT, "bounce", "moves", "crowd.py")

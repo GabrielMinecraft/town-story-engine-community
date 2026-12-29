@@ -1,6 +1,32 @@
 # Town Story Engine Bridge
 
-When `roblox-animation-skill` is used inside **Town Story Engine**, follow this 4-stage production workflow so every video moves cleanly from story to final MP4:
+When `roblox-animation-skill` is used inside **Town Story Engine**, follow this 4-stage production workflow so every video moves cleanly from story to final MP4. Its six
+checkpoints (Stage 1, 2, 3A, 3B, 4A and the final in 4B) are the six stops: every one is a real stop here, not
+only when the user asks for one.
+
+## Who comes here (#41)
+
+This is how a user at the **advanced** level (`python settings.py level`) makes a video: the full pre-production
+package and all six stops below (`python settings.py stops advanced`). Beginner and intermediate users make videos
+with `make-town-video`, which has fewer stops; at those levels come here only for the parts they ask for (a bible,
+a critique, a shot breakdown). If an advanced user says "just make it" or "skip the package", that's the **quick
+path**: use `make-town-video` instead, with the script and the final as stops and the rest recorded with
+`python make_video.py review <name> --skip <stop> --why "quick path"`. Talk technically: the commands, the files,
+the real output.
+
+At every stop, record an OK given in chat (the Stage 1 one once Stage 2's `new` has made the video's folder) with `python make_video.py review <name> --approve <stop>` (`preprod`,
+`voice`, `cast`, `sets`, `storyboard`, `final`), and have the `reviewer` look before you show the work.
+
+**Extra controls**, offered at the stop where they matter (one line each, never a menu of everything):
+- Pre-production: the full package is the default; offer to drop parts they don't want this time.
+- Voice: the provider and its settings, or their own recording (`audio/vo_raw.mp3`); a fix to a few words without
+  moving the video with `voice <name> --fit --words ...`.
+- Sets and staging: edit plan.json beats directly (show the snippet you change), and the raw `check` output.
+- Storyboard: `draft <name>` for timing at a glance, or skip the preview and go straight to the final if they say so
+  (the storyboard is then skipped with `--why "no preview, asked for"`); a single beat again from the video page's
+  **Redo beat**.
+- Final: `final <name> --fast` (preview lighting at full size), `render_jobs` / `--jobs`, and the raw `verify` and
+  `scriptcheck` output.
 
 ## Stage 1 — Pre-Production & Review Checkpoint (MANDATORY)
 1. **Story First (Do NOT limit ideas to existing assets):** Write the episode bible, script, setting notes, stills, and camera shot breakdown (`shot-breakdown.md`) freely for the strongest story. **Characters, locations, and props must fit the script — never shrink or alter the script just to match existing avatars or sets.** Any new character or location will be built in Stage 3.
@@ -15,7 +41,7 @@ When `roblox-animation-skill` is used inside **Town Story Engine**, follow this 
 3. **STOP and show the Stage 2 results (clickable path to `bounce/clips/<name>/audio/vo.wav`, total duration, word count/pacing, and `timings.json`) to the user so they can listen, check, and approve** before moving to Stage 3 (3D assets). Only proceed after the user confirms or requests VO adjustments.
 
 ## Stage 3A — Characters & Cast Sheet (MANDATORY Review Checkpoint)
-1. **Reuse First, Build Only Missing:** Check existing characters in `avatars_classic/` (`python make_video.py cast`). **Do NOT recreate characters that already exist.** Only create new characters needed by the script using `new_character.py`.
+1. **Reuse First, Build Only Missing:** Check existing characters in `avatars_classic/` (`python make_video.py cast`). **Do NOT recreate characters that already exist.** Only create new characters needed by the script, with the `character-builder` agent (or the `new-character` skill; both run `new_character.py`).
 2. **Generate Project Cast Sheet:** Run:
    - `python tools/avatar_previews.py --only <char1,char2,...> --sheet bounce/clips/<name>/cast_sheet.jpg`
    (This renders previews only for any new/missing characters and combines every character used in this project into one labeled `cast_sheet.jpg`.)
@@ -42,3 +68,6 @@ When `roblox-animation-skill` is used inside **Town Story Engine**, follow this 
 ## Stage 4B — Final Render (1080x1920)
 1. After the storyboard sheets are approved, render final 1080x1920 (`python make_video.py final <name>`) -> `bounce/clips/<name>/out.mp4`.
 2. *(Optional)* If custom background music is added at `bounce/clips/<name>/audio/music.mp3`, run `python make_video.py post <name>` to remix without re-rendering 3D.
+3. Run `python make_video.py verify <name>`, then **STOP and show `bounce/clips/<name>/out.mp4`** (what you checked,
+   and that you can't hear it) **for the final approval** (`review <name> --approve final`). Then the `publisher`'s
+   picks, shown to the user as always.

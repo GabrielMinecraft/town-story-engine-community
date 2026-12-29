@@ -1,6 +1,6 @@
 ---
 name: roblox-animation-skill
-description: "Creates and reviews the creative package for vertical Roblox-style animations produced in Blender. Use for premise, story bible, script, critique, setting design, stills, storyboard, shot breakdown, camera direction, or a sequel."
+description: "Creates and reviews the creative package for vertical Roblox-style animations produced in Blender. Use for premise, story bible, script, critique, setting design, stills, storyboard, shot breakdown, camera direction, or a sequel. In Town Story Engine this is also how an advanced-level user (settings.json \"level\") makes a video: the full package and every stop through its Town Story Bridge (beginner and intermediate use make-town-video)."
 ---
 
 # Roblox Animation Skill
@@ -15,6 +15,8 @@ Use that language in the conversation, story bible, script, critique, still-fram
 
 ## Workflow
 
+Inside Town Story Engine, the files go where the [bridge](references/town-story-bridge.md) says, not to the `stories/` and `outputs/` paths below: every pre-production doc (bible, script, critique, setting, stills, shot breakdown, Blender brief) in `Project/<name>/preprod/`. Tell the camera subagent that path too.
+
 1. **Story.** Read [Showrunner](references/showrunner.md). Define the rule, risk, protagonist, escalation, clues, twists, and closing beat. Write the bible in `stories/NN-name-bible.md` and the script in `stories/NN-name-script.md` using the [episode template](references/episode-template.md). For a revision or sequel, preserve established facts and record what changed.
 2. **Critique.** Apply the [script critique guide](references/script-critique.md) to the whole script. Fix the causes of plot holes and save the review to `outputs/NN-name/script-critique.md`. Use the [script checker](references/script-validation.md) for independent reviews when the CLIs are available. Pass the delivery language with `--language`. Record the result and which checks could run.
 3. **Setting design.** Follow the [setting design guide](references/setting-design.md). Document locations, cast, palette, lighting, scale, and props that make the rule visible in `outputs/NN-name/direction/setting.md`. Review what changes between scenes and what needs continuity.
@@ -27,4 +29,4 @@ Check that the stills and shot breakdown show the same rule the script promises,
 
 ## Town Story Engine integration
 
-When used inside this repository (`town-story-engine`), follow the [Town Story Engine Bridge](references/town-story-bridge.md) to save pre-production docs in `Project/<name>/preprod/` and convert the revised script + shot breakdown directly into `Project/<name>/script.txt` and `Project/<name>/plan.json` for automatic rendering with `make_video.py`.
+When used inside this repository (`town-story-engine`), follow the [Town Story Engine Bridge](references/town-story-bridge.md): the pre-production docs go in `Project/<name>/preprod/` (not `stories/` or `outputs/`), and the revised script + shot breakdown become `bounce/clips/<name>/script.txt` and `bounce/clips/<name>/plan.json` for rendering with `make_video.py`. Every checkpoint in the bridge is a stop there, not only when the user asks for one.

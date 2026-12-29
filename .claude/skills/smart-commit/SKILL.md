@@ -219,6 +219,6 @@ means a force-push and what that does to anyone else's clone, then let them deci
 ## Reporting back
 
 Short and concrete: the subjects you wrote, how you grouped them, anything you refused to commit (a private file) or
-left uncommitted, and the reminder that pushing is still up to them. At the user's `beginner` level
-(`python settings.py level`) skip the git vocabulary — "I saved your changes as two commits, nothing is uploaded
+left uncommitted, and the reminder that pushing is still up to them. At the user's `beginner` or `intermediate`
+level (`python settings.py level`) skip the git vocabulary — "I saved your changes as two commits, nothing is uploaded
 yet" — and at `advanced` show the subjects verbatim.

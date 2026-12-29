@@ -8,7 +8,8 @@ description: Make a new character for town story videos in simple steps: mix clo
 Everything is explained for beginners in `CHARACTERS.md`. You run the commands; the user just describes who they want.
 For advanced users (`python settings.py level`), also show the `new_character.py` command and flags you use, and
 offer the options (`--like`, `--shirt-from`/`--hair-from` mixes, catalog ids with `ROBLOX_API_KEY`) instead of
-picking for them.
+picking for them. At intermediate, keep the beginner's plain words but offer the same choices in them ("start from
+someone like Mia, or mix a shirt and hair from two people?"), your pick first.
 
 **Would they rather click?** Beginners can make one on the dashboard: **Assets > Characters > New character** (start it
 with `python make_video.py dashboard` in the background if it isn't running). It covers way A (mix and match), catalog

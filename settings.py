@@ -164,6 +164,26 @@ def stops(lv=None):
     return [dict(s) for s in STOPS[lv if lv in LEVELS else level()]]
 
 
+def level_up():
+    """#41: once a beginner has done every Getting started step, the assistant offers intermediate, once. Returns the
+    line to say, or None (not a beginner, steps not all done yet, or already offered: settings.json
+    "level_up_offered"). Never switches the level itself."""
+    if level() != "beginner" or load().get("level_up_offered"):
+        return None
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import progress
+        st = progress.compute(ROOT)["start"]
+    except Exception:                            # no progress to read yet: nothing to offer
+        return None
+    if not st["steps"] or st["done"] < len(st["steps"]):
+        return None
+    return ("Getting started is all done. Offer the user the intermediate level once, in plain words: the same plain "
+            "talk, but they see the choices (voice, length, who plays whom) and OK the voice and the storyboard "
+            "themselves. Switch only if they say yes (python settings.py level intermediate), then run "
+            "python settings.py level-up --offered either way.")
+
+
 def stops_text(lv=None):
     lv = lv if lv in LEVELS else level()
     out = ["level: %s - %s" % (lv, LEVEL_WORDS[lv])]
@@ -246,5 +266,13 @@ if __name__ == "__main__":
         print("level:", args[1])
     elif args[:1] == ["stops"] and len(args) <= 2 and (len(args) == 1 or args[1] in LEVELS):
         print(stops_text(args[1] if len(args) == 2 else None))
+    elif args == ["level-up"]:                   # prints nothing unless intermediate is due to be offered
+        t = level_up()
+        if t:
+            print(t)
+    elif args == ["level-up", "--offered"]:
+        set_value("level_up_offered", True)
+        print("intermediate offered: not asked again")
     else:
-        sys.exit("usage: python settings.py level [%s]\n       python settings.py stops [level]" % "|".join(LEVELS))
+        sys.exit("usage: python settings.py level [%s]\n       python settings.py stops [level]\n"
+                 "       python settings.py level-up [--offered]" % "|".join(LEVELS))

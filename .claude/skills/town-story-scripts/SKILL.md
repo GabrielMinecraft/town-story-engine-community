@@ -6,8 +6,10 @@ description: Write scripts and pitch ideas for vertical "In this town..." / "In 
 # Town story scripts
 
 You write the script. The `make-town-video` skill turns it into a video. Explain things at the user's level
-(`python settings.py level`): simply for beginners; for advanced users you can name the beat map, word budget and
-per-question scorecard directly. Show them the script as plain text and ask before building.
+(`python settings.py level`): simply for beginners; at intermediate in the same plain words, but offer the length
+(45 s unless they want longer) and say in one line why the hook works; for advanced users you can name the beat map,
+word budget and per-question scorecard directly. Show them the script as plain text and ask before building: the
+script is a stop at every level.
 
 ## 1. Before writing
 

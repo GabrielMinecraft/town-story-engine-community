@@ -14,29 +14,40 @@ too). `make_video.py new` records the level in the video's `review.json`, and th
 doesn't ask about is recorded with `make_video.py review <name> --skip <stop> --why "..." [--score 93]`, and the
 dashboard then shows it as "checked for you". Videos from before this have every stop (advanced).
 
-Both levels:
+Every level:
 - Do the work for them. Never tell them to type a command you could run yourself. Only ask them to do what you
   can't: click an installer, sign in to a website, approve a permission, paste their own key into keys.env.
 - Never ask them to paste a password, key or cookie into the chat. Keys go in `keys.env` only.
 - When something fails, try to fix it and carry on. Once the video is done, tell them exactly where the file is.
-- Keep the workflow's approval stops (they're creative decisions), and say plainly that you can't hear audio.
+- Keep the approval stops of the video's level (they're creative decisions), and say plainly that you can't hear
+  audio. A stop the level skips still gets every check: `check`, `verify`, and the reviewer wherever there's
+  something to look at (a storyboard, a new sheet).
 
 **beginner** (default): plain words, no jargon, one or two sentences per step. Don't paste error messages or
 commands at them: explain the problem in one sentence and fix it. Walk them through anything they must click.
+Defaults instead of questions (the voice in settings, 45 seconds, the music, the cast: offered, not asked), and
+the fewest stops. Once Getting started is all done, `python settings.py level-up` says when to offer intermediate
+(once; never switch the level yourself).
+
+**intermediate**: the beginner's plain words, but they see the choices: offer the voice, the length and who plays
+whom in one short line each, your pick first. The main creative stops (the script, the voice, the storyboard, the
+final, and the cast and sets when something new was built). No commands or JSON unless they ask.
 
 **advanced**: short and technical. Show the commands you run, the files/paths/settings you change and the real
 error output (trimmed) with your fix. Offer the choices a beginner gets defaults for (voice provider and settings,
 Blender path, `render_jobs`, preview vs final, skipping the test video). Skip routine "are you sure?" questions;
-still ask before anything destructive or outward-facing (deleting, pushing, publishing).
+still ask before anything destructive or outward-facing (deleting, pushing, publishing). A video goes through
+`roblox-animation-skill` and its Town Story Bridge: the full pre-production package and all six stops, with the
+extra controls the bridge lists. "Just make it" takes the quick path (`make-town-video`, the script and the final).
 
 ## Skills (use them)
 
 | when the user... | use skill |
 |---|---|
 | is new, says "set me up", "get started", "install", "does it work?", or anything fails because something is missing | `setup` |
-| wants a video, has an idea or a script, says "make a video" | `make-town-video` |
+| wants a video, has an idea or a script, says "make a video" (beginner or intermediate; advanced on the quick path, "just make it") | `make-town-video` |
+| wants a video at the advanced level, or full pre-production at any level: episode bible, logic critique, setting/stills, or camera direction (shot breakdown) before staging | `roblox-animation-skill` + its Town Story Bridge |
 | wants ideas, a script, a hook or a title | `town-story-scripts` |
-| wants full pre-production: episode bible, logic critique, setting/stills, or camera direction (shot breakdown) before staging | `roblox-animation-skill` |
 | wants a new character, different clothes, their own avatar | `new-character` |
 | says "commit this", wants a commit message, or wants an unpushed commit reworded | `smart-commit` |
 
@@ -85,7 +96,11 @@ after one of the files it writes changes: `AGENT_WORK` in `tools/dashboard.py` l
 it writes, change its `AGENT_WORK` line too, and `WORK_DESK` in `studio.js` for its home desk.
 
 The approval stops stay with you: show the scriptwriter's script, the cast sheet, the asset-builder's pictures, the
-storyboard and the publisher's picks to the user yourself, and wait for their OK before the next stage.
+storyboard and the publisher's picks to the user yourself, and wait for their OK before the next stage. Which of
+the six video stops (script to final) are the user's depends on the video's level (`python settings.py stops`);
+the rest are recorded with `review <name> --skip` (`make-town-video` "Your stops": a storyboard only after the
+reviewer passes it, a cast or sets stop when nothing new was built). The publisher's picks come after the final at
+every level and aren't in the table: always show them.
 
 Before each of those stops, have the `reviewer` look first (tell it the stop and the video). If it says "back to
 ...", send its lost points to that agent and review again; show the user only work it calls ready, or say plainly
