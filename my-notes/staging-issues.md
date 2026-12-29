@@ -12,6 +12,11 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   `[IO.File]::WriteAllText(path, text, (New-Object Text.UTF8Encoding $false))`.
 - **PowerShell `@( @('a', 'b' + "`n" + 'c') )`:** the comma binds before `+`, so the second line is dropped. Use the
   edit tool for multi-line replacements.
+- **PowerShell `$r=@( @('old','new') )` with ONE pair flattens to a plain 2-item array**, so `foreach($x in $r)` walks
+  the strings and `$x[0]` / `$x[1]` are their first characters: `.Replace('d', 'o')` rewrote every "d" in
+  hand_on_the_wall/make_plan.py (rebuilt from a word list, checked by regenerating an identical plan.json). Use a
+  Python replace script with a JSON pairs file that aborts on a missing or non-unique match. Also: PowerShell
+  variables ignore case (`$P` overwrites `$p`). [hand_on_the_wall]
 - **Things high up (a wall clock) can't be framed with a `spot`** (it's always at floor level): make the thing a lib
   prop and frame it with `"on": "prop:<name>"` (wall_clock_0..3 in front of town_hall's clock).
 - **`voice` reuses audio/vo_raw.mp3 unless `--redo`:** after changing script.txt, `voice <name> --redo`; the TTS
@@ -174,6 +179,14 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   passes everyone in the line (the coach filled the frame): use a steady shot for the trip, then cut to the reaction.
 - **`follow` shots on a runner past trees / lamps / benches drive into them:** use a static spot, a shorter run, or
   `"chest"` height instead of `"ground"`.
+- **Portrait frames are narrow:** at fov 50 the frame is only ~0.47 x distance wide (about +-8 studs at 23 studs
+  away), so a brief's "camera at X looking at Y" often loses the subject sideways. Project the key points before
+  rendering (u = right, v = up, |u|,|v| <= 1 = in frame), and put high wides / inserts on a `frames` box (TINY and
+  BACK are not judged on a box). [hand_on_the_wall]
+- **`run` covers ~21.4 studs/s (walk ~12, scurry ~14.8):** a brief's "~17 studs in ~1.6 s" run finishes in 0.8 s.
+  Start the run later or lengthen the path; check the arrival time against the next cue. [hand_on_the_wall]
+- **A run waypoint (`"stop": false` then a second `run`) is the way round a corner:** a straight line from a side
+  gap to the hall's middle clips the gap's edge (maze_hall's left gap y -36..-24). [hand_on_the_wall]
 - **Lines read best from the front** (az 75-90 for a line facing -x) so they recede into depth; from az 0-30 only 3
   profiles fit. Turn a shot on the FIRST person 25 deg off the line's axis, or they hide the rest.
 - **Anything flung toward the camera shows only its back** and lands in front of the lens: shoot from the side so the
@@ -225,6 +238,14 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
 - **A bow right after a walk tips over like a plank:** a pose with `torso.pitch` (e.g. `tie_shoe`) counter-swings the
   legs to keep the feet planted, but a `walk` still settling overwrites that. Start the bow after the walk has fully
   stopped.
+- **`point` aims with `<arm>.twist` (= -angle) and never lowers the arm:** a later pose dict that only sets
+  `rarm.swing` / `raise` swings the arm out sideways (the old twist stays). Reset `twist`, the other arm and the
+  body follow (`torso.twist`, `torso.roll`, `head.turn`, `head.tilt`) in the next pose. [hand_on_the_wall]
+- **A `run` without `"stop": true` freezes mid-stride on arrival** (arms mid-swing, the held map hanging at the hip);
+  `run` defaults to no stop. Give every run that ends on screen `"stop": true`, and re-pose a held item's arm after
+  the stop has settled (~0.5 s). [hand_on_the_wall]
+- **`hold` with `"until"` lowers the arm with an ease that runs past `until`:** a second `hold` right after loses to
+  it. Hold once for the whole beat and re-pose the arm instead. [hand_on_the_wall]
 - **`"sit"` at 0 plays the whole sit-down on frame 1 of every beat:** a table scene cut into many beats bobs on every
   cut. Use `"already": true` (added 2026-12-21).
 - **`sit` / `sleep` / `lie` `"on"` furniture teleports to a hardcoded spot**, ignoring `place`: place everyone around the
@@ -291,6 +312,21 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   spans wall to wall (into the side walls) and reads "too big for the gap" from above; its nose is 7.4 in front of
   the root. A spot `"wide"` / `"high"` on the slab line put the camera in the giant's legs: use an exact cam.
   [zz_hotw_test]
+- **maze_hall v2 still builds the rubble** (`rng = Random(7)`, all looks): hall B cubes at x 7.12..8.47 / y
+  10.74..12.04, x 5.72..7.65 / y 17.38..19.27 (1.25 tall) and x 8.43..9.42 / y 69.52..70.55; hall A one 0.7 cube at x
+  -7.21..-6.43, y -8.74..-8.02. The v2 "flat floor" note doesn't remove them: route runs round them. [hand_on_the_wall]
+- **A head over a 36-stud maze wall, seen from the plaza:** the sightline height at the head's x/y is
+  `cz + (36 - cz) * d_head / d_wall` (camera height cz, distances along the view); the gatekeeper's eyes sit at
+  ~22.2 + its `z` at scale 3.2. From the plaza at y ~21 a root 7 studs behind the wall (y -23) needs z ~25; at y -30
+  it needs ~28. [hand_on_the_wall]
+- **maze_slab v2 ivy stands ~1 stud off the faces and the coping overhangs to 17 x 4 at z 36-37:** keep kids >= 1.2
+  off a face, and high cameras well clear of the copings (from 3-10 studs above they're huge white bars).
+  [hand_on_the_wall]
+- **maze_gate's gate hall is a narrow lane (walls x ~ +-6.5):** a run through the open gate to x -6.5 grinds the
+  arms into the hall wall; keep runs inside |x| <= 3 past the gate line. `statue_broken` is 4.4 x 4.4 (not ~3): a
+  kid hiding behind it at (-4, -24) needs y <= -28.2 and a route round its side. [hand_on_the_wall]
+- **maze_exit's tiny door is ~3.6 wide:** a 4-stud kid always brushes the jambs (~0.2-0.4 through); walk them through
+  on x = 0 with a waypoint on the door line, or a straight diagonal cuts through the wall. [hand_on_the_wall]
 - **maze_exit `dusk` turns every face magenta:** use `"look": "day"` at the pizza shop.
 - **Giants and hills:** a giant lying behind a hill pokes its toes over unless its feet are near the hill's middle
   (hill y -48, feet y -50). "Living inside the hill": `giant:sleep`, scale 2.5, `"z": -10`, y = hill y - 4; frame a
@@ -353,6 +389,13 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   [RollyPanda's fork notes]
 
 ## Checks
+
+- **`check --through` never notices a run cutting through a set wall at a doorway or a gap edge until you read the
+  list:** a straight line from (-0.8, -11.5) to (-5.3, -2.9) through maze_exit's 3.6-wide door went through the wall,
+  and a statue path through `statue_broken`. Read every non-expected THROUGH line, not just the count.
+  [hand_on_the_wall]
+- **picture_check matched held lib items only by their full name** (`held:map_paper:v2:upside` never counted as
+  `held:map_paper`): fixed 2026-12-28 (hold / eat / give add the base name too). [hand_on_the_wall]
 
 - **Before showing a preview, look at every catch, handoff, landing and impact frame by frame** (before, during,
   after), at full res: feet and props resting on something, props staying in the hand that grips them, faces
