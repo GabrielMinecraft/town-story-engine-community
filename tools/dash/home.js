@@ -3,13 +3,14 @@
 import {S, $, esc, ic, setNav, gameOn} from "./core.js";
 import {splitTitle, titleOf, posterHtml, renderList, vcard} from "./list.js";
 import {healthBanner} from "./health.js";
+import {splash} from "./splash.js";
 
 // ------------------------------------------------ home: what needs you
 const HICON={stalled:"alert",render:"spin",notes:"pencil",approve:"check",check:"alert",timing:"alert",upload:"upload"};
 const HACT={stalled:["See what happened","render"],render:["Watch the render","render"],notes:["See the notes","notes"],
   approve:["Look and approve","approve"],check:["See the check","check"],timing:["Check the captions","timing"],
   upload:["Upload it","upload"]};
-async function showHome(){
+async function showHome(again){            // again: Home refreshing itself while a render runs
   S.current=null; setNav("home"); renderList(false);
   const box=$("#main"); if(!box.querySelector(".homegrid")) box.innerHTML=`<div class="page"><div class="phead"><div><h1>Home</h1>
     <p class="sub">Looking through your videos...</p></div></div></div>`;
@@ -69,9 +70,10 @@ async function showHome(){
         ||`<p class="note">No ideas marked "next". Pick some on the <a href="#@ideas/all">Ideas</a> page.</p>`}</div>
     </div></div>`;
   box.querySelectorAll("[data-hidea]").forEach(a=>a.onclick=()=>{S.ideaJump=+a.dataset.hidea});   // opens that idea
+  splash(box.querySelector(".hello"),h,pg,again===true);   // the tilted splash line (game layer, tools/dash/splash.js)
   healthBanner();
   clearTimeout(homeT);
-  if(h.videos.some(v=>v.items.some(i=>i.kind==="render"))) homeT=setTimeout(()=>{if(!location.hash.replace("#","")) showHome()},10000);
+  if(h.videos.some(v=>v.items.some(i=>i.kind==="render"))) homeT=setTimeout(()=>{if(!location.hash.replace("#","")) showHome(true)},10000);
 }
 let homeT=null;
 

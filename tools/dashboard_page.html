@@ -781,6 +781,16 @@ a.btn.btn-big{padding:11px 20px;font-size:15.5px;flex:none}
 .hello h1{margin:0;font-size:29px;line-height:1.2;font-weight:var(--hw);letter-spacing:var(--hs)}
 .hello .sub{margin:6px 0 0;color:var(--hero-dim,var(--dim))}
 .hello>div{flex:1;min-width:0}
+/* the splash line (#97, tools/dash/splash.js): a small tilted sticker under the greeting, in the theme's accent so it
+   reads on every theme; a gentle pulse only when the system allows motion */
+.splash{display:inline-block;margin:12px 0 0;padding:3px 11px;border-radius:999px;transform:rotate(-2.5deg);
+  font-size:13.5px;font-weight:800;line-height:1.35;color:var(--accent);background:var(--accent-soft);
+  border:var(--bw) solid color-mix(in srgb,var(--accent) 45%,transparent);cursor:pointer;user-select:none}
+.splash:hover{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+@media (prefers-reduced-motion:no-preference){
+  .splash{animation:splashpulse 1.6s ease-in-out infinite alternate}
+  @keyframes splashpulse{from{transform:rotate(-2.5deg) scale(1)}to{transform:rotate(-2.5deg) scale(1.05)}}
+}
 .tasks{display:flex;flex-direction:column;gap:14px}
 .task{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;padding:16px;background:var(--surface);border:var(--bw) solid var(--border);border-radius:var(--r)}
 .task .poster{width:72px;border-radius:var(--r2)}

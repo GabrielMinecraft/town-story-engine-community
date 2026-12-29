@@ -3382,9 +3382,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, read_text(p, 10 ** 7), STATIC[path] + "; charset=utf-8")
         if path.startswith("/dash/"):
             full = os.path.realpath(os.path.join(DASH, path[len("/dash/"):]))
-            if not full.startswith(os.path.realpath(DASH) + os.sep) or not full.endswith(".js") or not os.path.isfile(full):
+            if not full.startswith(os.path.realpath(DASH) + os.sep) or not full.endswith((".js", ".json")) \
+                    or not os.path.isfile(full):
                 return self._send(404, "not found")
-            return self._send(200, read_text(full, 10 ** 7), "text/javascript; charset=utf-8")
+            return self._send(200, read_text(full, 10 ** 7), "application/json; charset=utf-8" if full.endswith(".json")
+                              else "text/javascript; charset=utf-8")       # .json: Home's splashes.json (#97)
         if path.startswith("/vendor/"):
             full = os.path.realpath(os.path.join(VENDOR, path[len("/vendor/"):]))
             if not full.startswith(os.path.realpath(VENDOR) + os.sep) or not os.path.isfile(full):
