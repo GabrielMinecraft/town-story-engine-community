@@ -49,6 +49,9 @@ plan.json
      "lightshow": [{"kind": "flicker", "at": "w3", "until": "w8", "depth": 0.8}],   the set's lamps stutter; "off"
                                 ("level": 0.2) dims them; "alarm" ("pos": [[x, y, z], ..], "energy", "rate") pulses
                                 red lamps (render/lightshow.py; ypv6wbr4mt-a11y's fork)
+     "lights": [{"pos": [-9, -8, 7], "energy": 600, "color": "#ffd9a0", "radius": 1.0, "shadow": true, "at": "w2",
+                "until": "w9"}],   extra plain point lamps (only pos is needed; at / until = on only then): light a
+                                spot the set's lamps miss, e.g. a palm on a night wall (a lightshow doesn't dim them)
      "confetti": [{"at": "w0", "area": [-6, -4, 6, 4], "z": 14, "n": 120, "dur": 3}],   paper bits flutter down
                                 ("colors": ["#hex", ..]; ypv6wbr4mt-a11y's fork)
      "fade_out": 0.9, "fade_in": 0.6 | [0.4, 0.6]   the beat's last 0.9 s sinks to black / it comes up from black
@@ -2409,6 +2412,10 @@ def build_beat(plan, i):
     if b.get("lightshow"):                              # lamps flicker / go off / red alarm (render/lightshow.py)
         S.lightshow = [dict(e, at=at(e.get("at", 0.0)), until=at(e["until"]) if "until" in e else S.duration)
                        for e in b["lightshow"]]
+    if b.get("lights"):                                 # extra plain lamps: [{"pos": [x, y, z], "energy": 600,
+        S.lights = [dict(e, **({"at": at(e["at"])} if "at" in e else {}),   # "color", "radius", "shadow", "at",
+                         **({"until": at(e["until"])} if "until" in e else {}))   # "until"}] (render/blender_render.py)
+                    for e in b["lights"]]
     if b.get("sun_az") is not None:                     # "sun_az": 134 = the sun comes from there this beat (deg;
         S.sun_az = float(b["sun_az"])                   # the look's own otherwise): a shot looking against the sun
     if b.get("dof") is not None:                        # keeps faces lit. "dof": -1 = no background blur this beat,

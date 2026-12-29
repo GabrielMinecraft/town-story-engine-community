@@ -975,6 +975,8 @@ class Scene:
             extra["mirror"] = self.mirror
         if getattr(self, "lightshow", None):         # beat "lightshow": flicker / off / alarm (render/lightshow.py)
             extra["lightshow"] = self.lightshow
+        if getattr(self, "lights", None):            # beat "lights": plain extra lamps (render/blender_render.py)
+            extra["lights"] = self.lights
         if getattr(self, "stable_background", False):   # plan "stable_background" (RollyPanda's fork)
             extra["stable_background"] = True
         if self.face_set:                            # plan "face_set": assets/generated/faces_<set>/ first

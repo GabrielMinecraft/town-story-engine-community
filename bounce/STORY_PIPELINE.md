@@ -1371,6 +1371,11 @@ A camera that travels with something that moves, and people whose eyes follow it
   sky light stutter), `"off"` (`"level": 0.2`: lights down), `"alarm"` (`"pos": [[x, y, z]]`, `"energy"`, `"rate"`: red
   lamps pulse; put them under the ceiling). Only the set's own lamps dim (props' glows and effects keep theirs);
   the picture's exposure follows so self-lit sets darken too.
+- **Beat `"lights"`** (2026-12-29, hand_on_the_wall): `[{"pos": [x, y, z], "energy": 600, "color": "#ffd9a0",
+  "radius": 1.0, "shadow": true, "at", "until"}]` adds plain point lamps for the beat (only `pos` is needed; `at` /
+  `until` switch it on and off). For a story spot the set's lamps don't reach: a palm on a night maze wall, a slab end,
+  a face in a dark hall. Keep it out of frame (it has no bulb) and motivated (near a lantern, the moon side). A
+  `lightshow` doesn't dim these. Point lamps fall off fast: ~400-900 at 4-8 studs from the subject.
 - **Beat `"confetti"`**: `[{"at", "area": [x0, y0, x1, y1], "z": 14, "n": 120, "dur": 3, "colors"}]`.
 - **Looks:** `neon` (night city), `neon_room`, `cavern`, `city_dusk`, `purple_storm`, `black`, `academy_sunset`
   (golden hour). Any night look can set its own `"sky"` ramp and `"stars": False`.

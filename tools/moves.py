@@ -287,6 +287,8 @@ BEAT_KEYS = [
     ("lightshow", "The set's own lamps: flicker, go off, or pulse red like an alarm.",
      '[{"kind": "flicker", "at", "until", "depth"}, {"kind": "off", "level": 0.2}, '
      '{"kind": "alarm", "pos": [[x, y, z], ...], "energy", "rate"}]'),
+    ("lights", "Extra plain lamps this beat, to light a spot the set's own lamps don't reach (a palm on a dark wall).",
+     '[{"pos": [x, y, z], "energy": 600, "color": "#ffd9a0", "radius": 1.0, "shadow": true, "at", "until"}]'),
     ("confetti", "Paper bits flutter down over an area.", '[{"at", "area": [x0, y0, x1, y1], "z", "n", "dur", "colors"}]'),
     ("fireworks", "Sky bursts with a rising streak before each (trail 0 = a burst ON something).",
      '[[x, y, z, at, colour ("red"), radius (9), trail (0.35)]]'),

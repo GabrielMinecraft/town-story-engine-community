@@ -1836,6 +1836,18 @@ _build_ropes()
 if data.get("lightshow"):            # beat "lightshow" (ypv6wbr4mt-a11y's fork); before the effects' own flashes
     import lightshow  # noqa: E402
     lightshow.build(data["lightshow"], data["fps"], len(frames), SET_LIGHTS)
+for _L in data.get("lights") or []:  # beat "lights": plain lamps the plan adds (not the set's: a lightshow leaves them)
+    _ob = bsets.point(tuple(_L["pos"]), _L.get("color", "#ffd9a0"), float(_L.get("energy", 600.0)),
+                      float(_L.get("radius", 1.0)))
+    _ob.data.use_shadow = bool(_L.get("shadow", True))
+    _a, _u = _L.get("at"), _L.get("until")
+    if _a is not None or _u is not None:             # on only from "at" to "until" (seconds from the beat start)
+        _w = _ob.data.energy
+        _f0 = int(round((_a or 0.0) * data["fps"]))
+        _f1 = int(round(_u * data["fps"])) if _u is not None else len(frames)
+        for _f in sorted({0, max(0, _f0 - 1), _f0, max(0, _f1 - 1), _f1}):
+            _ob.data.energy = _w if _f0 <= _f < _f1 else 0.0
+            _ob.data.keyframe_insert("energy", frame=_f + 1)   # keys one frame apart: on / off in one frame
 bsets.build_effects(data)
 bsets.precompute_shot_hides(frames, data["fps"])
 CUT_HIDES = bsets.precompute_cutaway_hides(frames) if STABLE else None
