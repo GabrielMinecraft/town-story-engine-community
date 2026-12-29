@@ -127,6 +127,14 @@ def _mix_check(clip):
     return None
 
 
+def music_changes(clip):
+    """#99: what music plays from when, [[t, label], ...] from mix.json, or [] for one track the whole video."""
+    try:
+        return json.load(open(os.path.join(clip, "mix.json"), encoding="utf8")).get("music_changes") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
 def check(clip, preview=False):
     """-> (problems, warnings, info) lists of plain-English lines for one clip folder."""
     problems, warnings, info = [], [], []
@@ -200,6 +208,9 @@ def check(clip, preview=False):
         w = _mix_check(clip)
         if w:
             warnings.append(w)
+        mc = music_changes(clip)
+        if mc:
+            info.append("music: " + "; ".join("%s from %.1f s" % (lbl, t) for t, lbl in mc))
     newer = changed_after(clip, mp4)
     if newer:
         warnings.append("changed after this render: %s (render again if the edit changes the video)"

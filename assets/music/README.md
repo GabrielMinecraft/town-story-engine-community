@@ -29,6 +29,10 @@ Drop free **instrumental** tracks in this folder and every video uses them. Noth
 3. Any track in this folder - picked by the video's name, so the same video always gets the same track.
 4. Nothing here? The soft synth bed, so videos always have music.
 
+That's the music a video starts with. A beat in `plan.json` can change it from there on with its own `"music"`
+(any of the values above, e.g. `"musicbox"` once the rule is broken, `"off"` for the scare, `"upbeat"` for the
+escape), with a crossfade or a hard cut. Ask Claude, or see `bounce/STORY_PIPELINE.md` "Sound in the story".
+
 With several tracks in here, different videos get different songs. Re-rendering a video keeps its song **only
 while the folder stays the same**: the pick is a checksum of the video's name (CRC-32) modulo the number of tracks,
 so adding or removing a track reshuffles which song each video gets. To lock a finished video's song, copy the

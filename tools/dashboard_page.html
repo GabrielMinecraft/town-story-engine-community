@@ -846,7 +846,9 @@ body[data-gamify=off] .splash{display:none}
 .vtabs a.folded{display:none}
 .vtabs a.vmore{margin-left:auto;font-weight:500;font-size:13px}
 .bstripw{background:var(--surface);border-top:1px solid var(--border);padding:10px 12px 2px}
-.bstrip{display:flex;gap:2px;height:20px;cursor:pointer;margin-bottom:6px}
+.bstrip{display:flex;gap:2px;height:20px;cursor:pointer;margin-bottom:6px;position:relative}
+.bstrip .mchg{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1px;border-radius:2px;background:var(--accent);pointer-events:auto}
+.mline{margin:8px 0 10px}
 .bstrip i{flex:1 1 0;min-width:0;border-radius:2px;background:var(--surface3)}
 .bstrip i:hover{background:var(--dim)}.bstrip i.note{background:var(--warn)}.bstrip i.bad{background:var(--bad)}
 .bstrip i.now{background:var(--text)}.bstrip i.cur{outline:2px solid var(--accent);outline-offset:1px}

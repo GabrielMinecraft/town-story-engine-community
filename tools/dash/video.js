@@ -16,6 +16,16 @@ let V=null;
 const stopsOf=v=>v.stops||(v.review_stages||[]).map(([k,l])=>({stage:k,label:l,approved:(v.review&&v.review.approved||{})[k]||null,
   skipped:null,waiting:false}));
 const skipWords=s=>{const k=s.skipped||{};return (k.why||"the assistant checked it")+(k.score!=null?`, reviewer ${k.score}`:"");};
+// #99: the music's sections, "synth bed from 0:00, music box from 0:06, ..." (the server's music_sections()): exact
+// once the sound was mixed with them, else at each changing beat's start
+const MUSIC_NAMES={library:"a track from your music folder",bed:"the soft synth bed",upbeat:"an upbeat synth",
+  musicbox:"the music box",off:"no music"};
+const musicName=l=>MUSIC_NAMES[l]||String(l).replace(/^assets\/music\//,"");
+function musicLine(v){
+  const M=v.music_sections||[]; if(!M.length) return "";
+  const planned=M.some(m=>m.planned);
+  return `<p class="note mline">${ic("music",13)} <b>Music:</b> ${M.map(m=>`${esc(musicName(m.label))} from ${m.t!=null?fmt(m.t):"?"}${m.beat!=null?` (beat ${m.beat})`:""}`).join(" &rarr; ")}${planned?". Planned from plan.json: the exact times show after the next sound mix (Captions &amp; mix again).":""}</p>`;
+}
 async function post(name,body){
   const r=await fetch("/api/review/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok) alert("Could not save: "+await r.text());
@@ -147,7 +157,7 @@ async function show(name,keep,to){
       <p class="note">The voice aligner couldn't find these, so they were laid over the speech around them. Single words
       sit between their neighbours and are usually right; check the runs (marked) by playing from there.</p>
       <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" data-gi="${g.i}" title="${capt?"Open it in Fix caption timing":g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}
-    ${capt}${voiceRedoHtml(v)}</section>`;
+    ${musicLine(v)}${capt}${voiceRedoHtml(v)}</section>`;
   else if(v.build&&v.build.voice) pane.script+=`<section id="s-voice"><h3>Voice</h3>${voiceRedoHtml(v)}</section>`;
   pane.script+=dubHtml(v);
   pane.script+=scoreHtml(v);
@@ -198,8 +208,10 @@ async function show(name,keep,to){
     :`<p class="vfullp"><button class="ghost sm" id="vsimple">Simple view</button></p>`;
   const steps=v.stages.map(s=>`<li class="${s.done?"done":""} ${s.key===nowKey?"now":""}"><a href="#" data-go="${s.key}"
       title="${esc(s.label)}: ${s.done?"done":"not yet"}">${s.done?ic("check",13):""}<span>${esc(s.label)}</span></a></li>`).join("");
+  const mus=(v.music_sections||[]).filter((m,k)=>k&&m.t!=null), endT=B.beats&&B.beats.length?B.beats[B.beats.length-1].t1:0;
   const strip=v.video&&B.beats?`<div class="bstripw"><div class="bstrip">${B.beats.map(b=>`<i data-sb="${b.i}" style="flex-grow:${Math.max(.3,b.t1-b.t0).toFixed(2)}"
-        class="${badAt(b)?"bad":openAt(b.i)?"note":""}" title="beat ${b.i} &middot; ${fmt(b.t0)}"></i>`).join("")}</div>
+        class="${badAt(b)?"bad":openAt(b.i)?"note":""}" title="beat ${b.i} &middot; ${fmt(b.t0)}"></i>`).join("")}
+        ${endT?mus.map(m=>`<b class="mchg" style="left:${(100*m.t/endT).toFixed(2)}%" title="music: ${esc(musicName(m.label))} from ${fmt(m.t)}"></b>`).join(""):""}</div>
       <div class="blegend"><span><i style="background:var(--bad)"></i>problem</span><span><i style="background:var(--warn)"></i>open note</span>
         <span class="grow"></span><span id="bwhere"></span></div></div>`:"";
   const tabs=VTABS.filter(([k])=>pane[k]), nFold=tabs.filter(([k])=>fold.includes(k)).length;

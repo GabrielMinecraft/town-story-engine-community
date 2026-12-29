@@ -377,6 +377,12 @@ def cmd_check(a):
     pace = _cut_pace(scenes)
     if pace:
         print("\n    ~ pace: " + pace)
+    try:
+        for m in _music_warns(st, scenes, d):
+            print("    ~ music: " + m)
+    except ValueError as e:                  # a beat "music" that can't be read (#99): counted, like a bad set
+        print("    - music: %s" % e)
+        bad += 1
     if getattr(a, "continuity", False) and os.path.exists(pp) and scenes:   # --continuity: across the cuts
         import continuity_check
         beats = json.load(open(pp, encoding="utf8"))["beats"]
@@ -407,6 +413,45 @@ def _cut_pace(scenes):
         return ""
     return ("%d shots in %.0f s is %.0f cuts a minute, a shot every %.2f s: the most-viewed Shorts hold a shot "
             "about 1.4 s (0.8-2 s). Let some shots run over two or three lines" % (n, dur, n / dur * 60, dur / n))
+
+
+MUSIC_GAP = 3.0            # s: music changes closer than this read as a glitch, not a turn in the story (#99)
+
+
+def _music_changes(st, d):
+    """Beat "music" changes (#99) as [(beat, whole-video seconds, choice, fade)]: plan_story.music_changes(), the
+    times story_render writes to music.json, with the beat each lands in."""
+    import plan_story
+    starts = [s[1] for s in st.SEGMENTS]
+    return [(max([k for k, s in enumerate(starts) if s <= t + 1 / st.FPS] or [0]), t, to, f)
+            for t, to, f, _ in plan_story.music_changes(d)]
+
+
+def _music_warns(st, scenes, d):
+    """Warnings (not counted): a music change in the middle of a spoken word (move it to the gap before), or two
+    changes closer than MUSIC_GAP. The list of changes itself is printed as the first line."""
+    if not os.path.exists(os.path.join(d, "plan.json")):
+        return []
+    ch = _music_changes(st, d)
+    if not ch:
+        return []
+    out = ["changes " + ", ".join("in beat %d at %.1fs to %s%s" % (i, t, to, " (hard cut)" if not f else "")
+                                  for i, t, to, f in ch)]
+    try:
+        tm = json.load(open(os.path.join(d, "timings.json"), encoding="utf8"))
+        words = list(zip(tm["words"], tm["times"]))
+    except (OSError, ValueError, KeyError):
+        words = []
+    for i, t, to, f in ch:
+        w = next(((k, wd) for k, (wd, (a, b)) in enumerate(words) if a + 0.03 < t < b - 0.03), None)
+        if w:
+            out.append("beat %d: the change to %s at %.2fs lands inside the word %r: move it to the gap before it "
+                       "(\"at\": a time just before the word)" % (i, to, t, w[1]))
+    for (i0, t0, _, _), (i1, t1, to, _) in zip(ch, ch[1:]):
+        if t1 - t0 < MUSIC_GAP:
+            out.append("beat %d: the change to %s comes %.1fs after the one before (beat %d): under %.0fs sounds like a "
+                       "glitch" % (i1, to, t1 - t0, i0, MUSIC_GAP))
+    return out
 
 
 def _plan_hash(clip):

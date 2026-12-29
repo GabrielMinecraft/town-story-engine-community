@@ -29,6 +29,11 @@ plan.json
                                where without moving the beat (ypv6wbr4mt-a11y's fork)
      "bus": "w2",               a school bus passes behind (school_front)
      "sfx": [["sparkle", "w5", 0.5]],   [name, when, gain] or [name, when, gain, seconds] (trims long sounds)
+     "music": "musicbox",       #99: the music changes when this beat starts and stays changed until another beat
+                                changes it: any plan-level "music" value (library, bed, upbeat, musicbox, off, a
+                                track's path); "off" = silence from here. {"to": "upbeat", "at": "w3", "fade": 0,
+                                "from": 12.0}: at = when in the beat (seconds or a word), fade = crossfade seconds
+                                (default 0.6; 0 = a hard cut), from = start that far into the track (default: its start)
      "fx": [{"type": "snow", "amount": "light"}],   weather: snow | rain, amount light | medium, optional "at" /
                                 "until"; also once at the plan's top level for every beat ([] = none). Per beat
                                 also (any number): shake, flash, tint, vignette and debris ({"type": "debris", "at":
@@ -238,6 +243,46 @@ class Plan:
 
 def frames_of(t0, t1):
     return int(round(t0 * FPS)), int(round(t1 * FPS))
+
+
+MUSIC_FADE = 0.6                  # s: a beat "music" change's default crossfade (#99)
+MUSIC_KEYS = ("to", "at", "fade", "from")
+
+
+def music_change(i, v, at):
+    """Beat "music" (#99) -> (t, "music", {to, fade, start}): the beat's music change, its time segment-local like
+    any cue (`at`), checked here. music_changes() collects them for music.json; audio_tools/mix.py plays them."""
+    if isinstance(v, str):
+        v = {"to": v}
+    if not isinstance(v, dict) or not isinstance(v.get("to"), str) or not v["to"].strip():
+        raise ValueError('beat %d "music": a choice (library, bed, upbeat, musicbox, off or a track\'s path), or '
+                         '{"to": ..., "at": ..., "fade": ..., "from": ...}' % i)
+    bad = sorted(set(v) - set(MUSIC_KEYS))
+    if bad:
+        raise ValueError('beat %d "music": unknown key(s) %s (use %s)' % (i, ", ".join(bad), ", ".join(MUSIC_KEYS)))
+    try:
+        fade, start = float(v.get("fade", MUSIC_FADE)), float(v.get("from", 0.0))
+    except (TypeError, ValueError):
+        raise ValueError('beat %d "music": "fade" and "from" are seconds' % i)
+    if fade < 0 or start < 0:
+        raise ValueError('beat %d "music": "fade" and "from" can\'t be negative' % i)
+    return at(v.get("at", 0)), "music", dict(to=v["to"].strip(), fade=fade, start=start)
+
+
+def music_changes(clip):
+    """#99: every beat "music" change of a clip as [[t, to, fade, start], ...] in whole-video seconds, read from
+    plan.json and timings.json only (no beat is built), on the same frame-aligned times a built beat's effects use.
+    story_render writes them to music.json at every mix, so a change needs only "Captions & mix again", not a
+    render; check lists them."""
+    plan = Plan(clip)
+    out = []
+    for i, b in enumerate(plan.p["beats"]):
+        if b.get("music") is None:
+            continue
+        T0 = frames_of(b["_t0"], b["_t1"])[0] / FPS
+        t, _, kw = music_change(i, b["music"], lambda v, b=b, T0=T0: _at(b, v, T0))
+        out.append([round(T0 + t, 3), kw["to"], kw["fade"], kw["start"]])
+    return sorted(out, key=lambda m: m[0])
 
 
 def _at(b, v, T0):

@@ -421,6 +421,7 @@ def detail(name, ledger):
     d["verify"] = dict(can=bool(out), last=tool_result(name, "verify"))
     d["build"] = build_steps_info(name)
     d["vsettings"] = video_settings(name)
+    d["music_sections"] = music_sections(name, d.get("beats"))      # #99: what music plays from when
     d["dub"] = dub_info(name)
     d["compare"] = compare_info(name)
     return d
@@ -3201,6 +3202,48 @@ def _look_defaults():
                 music_db=str(cfg.get("music_db", 21)), loudness=str(cfg.get("loudness") or "standard"))
 
 
+def plan_music(plan):
+    """#99: the beats that change the music, [dict(beat, to, fade)] from plan.json's beat "music" keys."""
+    out = []
+    for i, b in enumerate(plan.get("beats") or []):
+        m = b.get("music") if isinstance(b, dict) else None
+        if isinstance(m, str):
+            m = {"to": m}
+        if isinstance(m, dict) and isinstance(m.get("to"), str):
+            out.append(dict(beat=i, to=m["to"], fade=m.get("fade", 0.6)))
+    return out
+
+
+def music_sections(name, beats=None):
+    """#99: what music plays from when, for the video page: [dict(t, label, beat, planned)]. From mix.json once the
+    sound was mixed with the changes (exact times), else from plan.json at each changing beat's start (planned).
+    [] when the music never changes."""
+    p = find(name, "plan.json")
+    try:
+        plan = json.loads(read_text(p, 10 ** 7)) if p else {}
+    except ValueError:
+        plan = {}
+    ch = plan_music(plan)
+    if not ch:
+        return []
+    mj = find(name, "mix.json")
+    try:
+        mixed = json.load(open(mj, encoding="utf8")).get("music_changes") if mj else None
+    except (OSError, ValueError, AttributeError):
+        mixed = None
+    starts = [b.get("t0") for b in ((beats or {}).get("beats") or [])]
+    if mixed and len(mixed) >= 1:
+        return [dict(t=t, label=lbl, beat=None, planned=False) for t, lbl in mixed]
+    out = [dict(t=0.0, label="the video's music", beat=None, planned=True)]
+    for c in ch:
+        t = starts[c["beat"]] if c["beat"] < len(starts) and starts[c["beat"]] is not None else None
+        if t is not None and t < 0.05:
+            out[0] = dict(t=0.0, label=c["to"], beat=c["beat"], planned=True)
+        else:
+            out.append(dict(t=t, label=c["to"], beat=c["beat"], planned=True))
+    return out
+
+
 def video_settings(name):
     """The Video settings box: each field's value in plan.json (None = the default) and the default it falls back
     to, the highlights, the outfits by cast role, the script's words (to check highlights against) and the undo."""
@@ -3221,7 +3264,7 @@ def video_settings(name):
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             pass
     own_music = sorted(os.path.basename(x) for x in glob.glob(os.path.join(os.path.dirname(p), "audio", "music.*")))
-    return dict(values={k: plan.get(k) for k in LOOK_KEYS}, defaults=_look_defaults(),
+    return dict(values={k: plan.get(k) for k in LOOK_KEYS}, defaults=_look_defaults(), music_changes=plan_music(plan),
                 highlights=dict(gold=list(hl.get("gold") or []), red=list(hl.get("red") or [])),
                 outfit={r: list(outfit.get(r) or []) for r in (plan.get("cast") or {})},
                 other_outfit=sorted(set(outfit) - set(plan.get("cast") or {})), words=words,

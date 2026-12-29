@@ -201,6 +201,14 @@ sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
 json.dump(sorted(dips), open(os.path.join(clip, "dips.json"), "w"))
+# #99: beat "music" changes -> music.json [[t, choice, fade, start], ...], from plan.json at every mix (a change needs
+# only "post", not a render). No beat changes the music = no file = one track, as before.
+_mj = os.path.join(clip, "music.json")
+music_changes = plan_story.music_changes(clip) if os.path.exists(os.path.join(clip, "plan.json")) else []
+if music_changes:
+    json.dump(sorted(music_changes, key=lambda m: m[0]), open(_mj, "w"))
+elif os.path.exists(_mj):
+    os.remove(_mj)
 
 # ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
 tm = json.load(open(os.path.join(clip, "timings.json")))

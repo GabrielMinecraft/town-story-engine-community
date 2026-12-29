@@ -185,27 +185,31 @@ def music_choice():
         if v:
             return str(v).strip()
     return 'library'
-def upbeat(seconds):
-    out = os.path.join('audio', '_music_upbeat.wav')
+def _salt(k):  # section 0 keeps the clip's own seed and track (re-running "post" never swaps them); later ones differ
+    return os.path.basename(os.getcwd()) + ('' if not k else '#%d' % k)
+def upbeat(seconds, k=0):
+    out = os.path.join('audio', '_music_upbeat.wav' if not k else '_music_upbeat_%d.wav' % k)
     if os.path.exists(out):
         f = wave.open(out); have = f.getnframes() / f.getframerate(); f.close()
         if abs(have - seconds) < 0.25:
             return out
-    seed = zlib.crc32(os.path.basename(os.getcwd()).encode('utf8')) % 1000
+    seed = zlib.crc32(_salt(k).encode('utf8')) % 1000
     print('music: making an upbeat track (%.1f s, seed %d)' % (seconds, seed))
     subprocess.run([sys.executable, os.path.join(ROOT, 'audio_tools', 'music_gen.py'), '%.3f' % seconds, out,
                     '--seed', str(seed)], check=True, stdout=subprocess.DEVNULL)
     return out
-def pick_music():
-    own = sorted(glob.glob('audio/music.*'))
-    if own:
-        return own[0]
-    want = music_choice()
+def pick_music(want=None, k=0, seconds=None, own=True):
+    """The music source for section k (0 = the start): 'bed' | 'off' | 'none' | 'musicbox' | a file | None (= the
+    bed). The video's own audio/music.* is the start's music; a beat "music" change (want) takes over from its time."""
+    mine = sorted(glob.glob('audio/music.*')) if own else []
+    if mine:
+        return mine[0]
+    want = want or music_choice()
     if want.lower() in ('bed', 'off', 'none', 'musicbox'):
         return want.lower()
     if want.lower() == 'upbeat':
         try:
-            return upbeat(n / SR)
+            return upbeat(seconds if seconds else n / SR, k)
         except Exception as e:  # noqa: BLE001  (a library track or the bed is better than no video)
             print('music: the upbeat track could not be made (%s); using the music folder instead' % e)
     elif want.lower() != 'library':
@@ -217,16 +221,44 @@ def pick_music():
     shared = sorted(f for f in glob.glob(os.path.join(ROOT, 'assets', 'music', '*'))
                     if f.lower().endswith(('.mp3', '.wav', '.m4a', '.ogg', '.flac')))
     if shared:
-        return shared[zlib.crc32(os.path.basename(os.getcwd()).encode('utf8')) % len(shared)]
+        return shared[zlib.crc32(_salt(k).encode('utf8')) % len(shared)]
     return None
+def music_label(m):
+    return ('no music' if m in ('off', 'none') else 'synth bed' if m in (None, 'bed') else 'music box (made for this video)'
+            if m == 'musicbox' else 'upbeat synth (made for this video)' if os.path.basename(m).startswith('_music_upbeat')
+            else os.path.relpath(m, ROOT).replace('\\', '/'))
+# ---- music changes (#99): music.json [[t, choice, fade, start], ...] from beat "music" (story_render.py). Each
+#      section is made for its own stretch from its own beginning (or "from" seconds in), levelled under the voice on
+#      its own (so a quiet music box and a loud track sit alike), and crossfaded with equal power over "fade" seconds
+#      centred on t (0 = a hard cut, still a 10 ms ramp so it doesn't click). No file = one track, exactly as before.
+CHANGES = []
+if os.path.exists('music.json'):
+    _end = n / SR
+    for t, want, fade, start in sorted(json.load(open('music.json')), key=lambda c: c[0]):
+        if 0 <= t < _end - 0.05:                    # a change at 0 (the first beat) sets the opening music
+            CHANGES.append([float(t), str(want), max(0.01, float(fade or 0)), max(0.0, float(start or 0))])
 mfile = pick_music()
-MUSIC_OFF = mfile in ('off', 'none')
-if mfile == 'musicbox':
-    music = pad(musicbox(n / SR))
-elif mfile and not MUSIC_OFF and mfile != 'bed':
-    track = load(mfile); music = pad(np.tile(track, 1 + n // max(1, len(track))))
-else:
-    music = bed(n / SR)
+MUSIC_OFF = mfile in ('off', 'none') and not CHANGES     # with changes, an "off" start is only that section
+def source_audio(m, L, start=0.0):
+    """L samples of music source m from `start` seconds in (looped if it's shorter); silence for off."""
+    if m in ('off', 'none') or L <= 0:
+        return np.zeros(max(0, L))
+    s = int(start * SR)
+    if m == 'musicbox':
+        x = musicbox((L + s) / SR)
+    elif m and m != 'bed':
+        track = load(m); x = np.tile(track, 2 + (L + s) // max(1, len(track)))
+    else:
+        x = bed((L + s) / SR)
+    x = x[s:s + L]
+    return np.pad(x, (0, L - len(x)))
+if not CHANGES:
+    if mfile == 'musicbox':
+        music = pad(musicbox(n / SR))
+    elif mfile and not MUSIC_OFF and mfile != 'bed':
+        track = load(mfile); music = pad(np.tile(track, 1 + n // max(1, len(track))))
+    else:
+        music = bed(n / SR)
 # ---- sound effects: assets/sfx samples first (name_0..k.wav random variant, or name.wav), synth SFX as fallback
 LIB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "sfx")
 ALIAS = {"thud": "hit_soft", "pop": "ui_pop", "tick": "ui_toggle", "whoosh": "whoosh"}
@@ -286,7 +318,39 @@ e = smooth(np.abs(vo), int(0.12 * SR)); duck = 1 - 0.45 * np.clip(e / (e.max() *
 MUSIC_DB = os.environ.get("MUSIC_DB", "22").strip().lower()
 if MUSIC_DB in ("off", "none") or MUSIC_OFF:        # or "music": "off"
     MUSIC_DB = "100"
-if float(MUSIC_DB) >= 100:
+SECTIONS = []                                        # [[t, label]] for mix.json and verify (#99)
+if CHANGES:
+    # section k plays from its change; the crossfades are centred on each change and never longer than the gap to
+    # the next one. Section 0 is the start's music, unless a change at 0 replaces it.
+    secs = [[0.0, None, 0.0, 0.0]]                       # want None = the start's music as picked above (mfile)
+    for t, want, fade, start in CHANGES:
+        if t < 0.05:
+            secs[0] = [0.0, want, 0.0, start]
+        else:
+            secs.append([t, want, fade, start])
+    for k in range(1, len(secs)):
+        nxt = secs[k + 1][0] if k + 1 < len(secs) else n / SR
+        secs[k][2] = min(secs[k][2], secs[k][0] - secs[k - 1][0], nxt - secs[k][0])
+    music = np.zeros(n)
+    for k, (t, want, fade, start) in enumerate(secs):
+        a = max(0, int((t - fade / 2) * SR)) if k else 0
+        b = min(n, int((secs[k + 1][0] + secs[k + 1][2] / 2) * SR)) if k + 1 < len(secs) else n
+        m = mfile if want is None else pick_music(want, k, (b - a) / SR + start, own=False)
+        x = source_audio(m, b - a, start)
+        if float(MUSIC_DB) < 100 and np.any(np.abs(x) > 1e-4):
+            x = x * 10 ** ((vr - float(MUSIC_DB) - rms(x)) / 20)
+        g = np.ones(b - a)
+        if k:                                           # equal power in: sin over this change's fade
+            L = min(b - a, max(1, int(fade * SR))); g[:L] *= np.sin(np.linspace(0, np.pi / 2, L))
+        if k + 1 < len(secs):                           # and out: cos over the next change's fade
+            L = min(b - a, max(1, int(secs[k + 1][2] * SR))); g[-L:] *= np.cos(np.linspace(0, np.pi / 2, L))
+        music[a:b] += x * g
+        SECTIONS.append([round(t, 2), music_label(m)])
+    if float(MUSIC_DB) >= 100:
+        music[:] = 0.0
+    else:
+        music *= duck
+elif float(MUSIC_DB) >= 100:
     music[:] = 0.0
 else:
     music *= 10 ** ((vr - float(MUSIC_DB) - rms(music)) / 20); music *= duck
@@ -336,5 +400,7 @@ print(json.dumps(report))
 # mix.json next to the clip's other files: the levels this mix used, read by tools/verify.py for the voice-over-music
 # gap (ypv6wbr4mt-a11y's fork). bed_rms_db is the music after ducking and dips.
 report.update(music_db=float(MUSIC_DB), music_off=float(MUSIC_DB) >= 100, sfx_db_over_voice=SFX_OVER, loudness=LOUDNESS)
+if SECTIONS:                                         # #99: what plays from when (verify and the dashboard list it)
+    report.update(music=SECTIONS[0][1], music_changes=SECTIONS)
 json.dump(report, open('mix.json', 'w'), indent=1)
 if os.path.exists('audio/_t.wav'): os.remove('audio/_t.wav')

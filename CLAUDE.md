@@ -314,7 +314,10 @@ staging) is replaced with the current files before a re-run, because the two for
 
 **Video settings** (Beats tab, `tools/dash/vsettings.js`, `save_video_settings` in `dashboard.py`) writes the plan.json
 top-level fields the renderer reads before settings.json: `captions`, `caption_color`, `watermark`, `music`,
-`music_db`, `loudness` (checked by `clean_look`, the same rules as Settings), `highlights` and the plan-wide `outfit`
+`music_db`, `loudness` (checked by `clean_look`, the same rules as Settings; a beat `"music"` changes the music
+from that beat on, #99: plan_story `music_change()` -> `music.json` -> `mix.py`'s sections, listed by `check`,
+`verify` and the video page, `music_sections()` in the dashboard; `audio_tools/mix_check.py --check` in CI),
+`highlights` and the plan-wide `outfit`
 for cast roles (scarf / hat with a colour, boots or skates). Default takes a field out of plan.json. Saves go through
 `_save_plan`, the stage editor's backups (plan.prev.json, plan.json.bak1-3, `plan.json.undo`, entry `what: "settings"`),
 so one "Undo last save" covers both. The script (Script & voice tab, `tools/dash/scriptedit.js`, `save_script`) is

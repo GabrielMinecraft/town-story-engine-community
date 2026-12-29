@@ -39,8 +39,9 @@ function vsettingsHtml(v){
         <input type="color" id="vs-cc" value="${esc(set("caption_color")&&val.caption_color?val.caption_color:"#FFE600")}" aria-label="caption colour"></div>
       <label for="vs-watermark">Watermark</label><div>${sel("watermark",[["none","None"],["text","Text:"]],markWord)}
         <input type="text" id="vs-wm" maxlength="40" value="${esc(set("watermark")?val.watermark:def.watermark)}" placeholder="@yourchannel" aria-label="watermark text" style="width:12em"></div>
-      <label for="vs-music">Music</label><div>${X.own_music.length?`<span class="note" style="margin:0">its own <code>audio/${esc(X.own_music[0])}</code> plays (it always wins); this applies if it's removed.</span><br>`:""}
-        ${sel("music",[...Object.entries(MUS),...X.tracks.map(t=>[t,trackName(t)])],musWord)}</div>
+      <label for="vs-music">Music</label><div>${X.own_music.length?`<span class="note" style="margin:0">its own <code>audio/${esc(X.own_music[0])}</code> plays (it always wins at the start); this applies if it's removed.</span><br>`:""}
+        ${sel("music",[...Object.entries(MUS),...X.tracks.map(t=>[t,trackName(t)])],musWord)}
+        ${(X.music_changes||[]).length?`<br><span class="note" style="margin:0">${ic("music",12)} Changes in ${X.music_changes.map(c=>`beat ${c.beat} (${esc(musWord(c.to).toLowerCase())}${c.fade===0?", a hard cut":""})`).join(", ")}: this is the music until the first change. The beats' <code>"music"</code> keys in plan.json set them.</span>`:""}</div>
       <label for="vs-music_db">Music level</label><div>${sel("music_db",[["off","No music"],["level","dB under the voice:"]],dbWord)}
         <input type="number" id="vs-db" min="6" max="40" step="1" value="${esc(set("music_db")&&String(val.music_db).toLowerCase()!=="off"?val.music_db:(String(def.music_db).toLowerCase()==="off"?21:def.music_db))}" aria-label="music level in dB" style="width:5em"></div>
       <label for="vs-loudness">Loudness</label><div>${sel("loudness",Object.entries(LOUD),v=>LOUD[v]||v)}</div>

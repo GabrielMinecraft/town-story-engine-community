@@ -243,6 +243,21 @@ Footsteps, falls, landings, cloth, whooshes at place changes and ambience are au
 come from the baked events (`step`, `impact`, `land`, `takeoff`, `flop`, `up`, `sit`), the surface under each
 actor and the distance to the camera.
 
+**Changing the music partway (#99):** a beat's `"music"` changes the music when that beat starts, and it stays
+changed until another beat changes it. It takes any value the plan-level `"music"` takes (`library`, `bed`,
+`upbeat`, `musicbox`, `off`, a track's path). Use it when the story turns: a cheerful bed until the rule is broken,
+then `"musicbox"`; `"off"` for the scare (the room goes quiet); `"upbeat"` for the escape. The long form is
+`{"to": "upbeat", "at": "w3", "fade": 0, "from": 12.0}`:
+- `at` is when in the beat (seconds or a word).
+- `fade` is the crossfade in seconds (default 0.6; 0 = a hard cut, for a jump scare).
+- `from` starts that far into the track (default: its beginning, so the new music comes in on its first beat).
+
+`story_render.py` writes the changes to `music.json`, and `audio_tools/mix.py` makes each section for its own
+stretch, levels it under the voice on its own and crossfades them with equal power; ducking and dips run over the
+whole track as before. The video's own `audio/music.*` is the music until the first change. `check` lists the
+changes and warns when one lands inside a spoken word or two come under 3 s apart; `verify` and the video page
+(markers on the beat strip, a line under the voice) show what plays from when.
+
 ### Automatic protections (built in, nothing to write)
 
 - **Cutaways:** inside rooms, any wall (with everything mounted on it) and the ceiling are hidden on frames where

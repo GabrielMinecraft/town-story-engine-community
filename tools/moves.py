@@ -261,6 +261,9 @@ BEAT_KEYS = [
     ("quiet", "Keeps the beat's own extras when the plan's \"life_min\" (busy town) would add more.", "true"),
     ("look", "A lighting look for this beat.", '"hall_night"'),
     ("sfx", "Sounds at moments.", '[[name, when, gain(, seconds)]]'),
+    ("music", "The music changes from this beat on, until another beat changes it: any plan \"music\" value; \"off\" "
+              "= silence from here. A crossfade by default, \"fade\": 0 = a hard cut.",
+     '"musicbox", or {"to": "upbeat", "at": "w3", "fade": 0, "from": 12.0}'),
     ("fx", "Weather (also once at the plan's top level), and per beat: camera shake, flash, colour tint, vignette, "
            "debris (chunky blocks that burst, bounce and settle).",
      '[{"type": "snow" | "rain", "amount": "light" | "medium", "at", "until"}, '
