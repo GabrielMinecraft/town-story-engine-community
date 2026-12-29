@@ -70,7 +70,7 @@ async function showHome(again){            // again: Home refreshing itself whil
         ||`<p class="note">No ideas marked "next". Pick some on the <a href="#@ideas/all">Ideas</a> page.</p>`}</div>
     </div></div>`;
   box.querySelectorAll("[data-hidea]").forEach(a=>a.onclick=()=>{S.ideaJump=+a.dataset.hidea});   // opens that idea
-  splash(box.querySelector(".hello"),h,pg,again===true);   // the tilted splash line (game layer, tools/dash/splash.js)
+  splash(box.querySelector(".hello"),h,pg);   // your own work joins the splash lines (game layer, tools/dash/splash.js)
   healthBanner();
   clearTimeout(homeT);
   if(h.videos.some(v=>v.items.some(i=>i.kind==="render"))) homeT=setTimeout(()=>{if(!location.hash.replace("#","")) showHome(true)},10000);

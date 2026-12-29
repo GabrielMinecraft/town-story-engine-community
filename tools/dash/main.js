@@ -16,6 +16,7 @@ import {showHome} from "./home.js";
 import {showStudio} from "./studio.js";
 import {showYear} from "./year.js";
 import {showScriptLab} from "./scriptlab.js";
+import {pageSplash} from "./splash.js";
 import "./keys.js";                        // the keyboard shortcuts (they wire themselves up)
 import "./help.js";                        // the Help box and version line
 
@@ -26,6 +27,7 @@ window.onhashchange=()=>{$("#minivid").pause();$("#mini").style.display="none";c
   clearTimeout(S.pollT);
   if(S.studioStop){S.studioStop();S.studioStop=null}
   if(n.startsWith("@")) $("#main").scrollTop=0;
+  pageSplash();   // the visit's splash line on every page (#97, game layer)
   if(n.startsWith("@assets")) return showAssets(n.split("/")[1]);
   if(n.startsWith("@videos")) return showVideos(n.split("/")[1]);
   if(n==="@studio") return showStudio();
