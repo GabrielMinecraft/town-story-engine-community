@@ -1,6 +1,7 @@
 {
   "use": "a dead end inside the maze at its outer wall, with a tiny hidden door under a NO RUNNING sign (the way out); night by default Look key \"v2\": true (with overgrown / claw_marks, night / dusk / day) = a scary landmark dead end: a cracked carved stone face with glowing eyes on the end wall, claw marks, tally marks, a torn map, ivy pouring over, corner rubble, a fallen lantern, one lantern pool, low mist and a moon; same hall, walls, door and door-leaf spot.",
   "look": "night",
+  "looks": {"overgrown": {"overgrown": true}, "v2": {"v2": true}, "v2 overgrown": {"overgrown": true, "v2": true}},
   "surface": "grass",
   "ambience": null,
   "stage": [-8, -8, 8, 40],

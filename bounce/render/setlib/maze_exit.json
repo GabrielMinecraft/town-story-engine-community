@@ -1,6 +1,7 @@
 {
   "use": "outside the maze at sunrise, by the tiny door in its outer wall, with a small pizza shop right beside it (look dusk = sunrise) Look key \"v2\": true (with look day = a sunrise) = bolder stone, a keystone and lantern over the tiny door, a weathered KEEP OUT board, a bench and lamp post past Gary's walk, a worn path, flowers; same wall, door and pizza shop.",
   "look": "dusk",
+  "looks": {"v2": {"v2": true}, "v2 sunrise": {"base": "day", "v2": true}},
   "surface": "grass",
   "ambience": null,
   "stage": [-10, -6, 22, 14],

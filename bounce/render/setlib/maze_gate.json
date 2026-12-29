@@ -1,6 +1,7 @@
 {
   "use": "the town square in front of the maze's great gate: Runners at the start line, the gate closing at sunset, crowds waiting, throwing things over the wall (look day / dusk / night) Look key \"v2\": true = the grand gate (arch, keystone, bell-cote with the bell, braziers, banners) and a lively town square (cobbles, fountain at (0, 33), stalls, benches, flower beds, bunting, colourful houses); same walls, gate and start line.",
   "look": "day",
+  "looks": {"dusk": "dusk", "night": "night", "v2": {"v2": true}, "v2 dusk": {"base": "dusk", "v2": true}, "v2 night": {"base": "night", "v2": true}},
   "surface": "concrete",
   "ambience": null,
   "stage": [-24, -12, 24, 14],

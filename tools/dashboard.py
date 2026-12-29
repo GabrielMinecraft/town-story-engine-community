@@ -640,7 +640,9 @@ def usage_index():
     key = tuple((f, os.path.getmtime(f)) for f in files)
     if _usage_cache.get("key") == key:
         return _usage_cache["idx"]
-    idx = {k: {} for k in ("sets", "characters", "props", "creatures", "poses", "faces", "sounds", "models")}
+    idx = {k: {} for k in ("sets", "characters", "props", "creatures", "poses", "faces", "sounds", "models",
+                           "set_looks")}
+    import setlooks
 
     def add(kind, name, video):
         if name and isinstance(name, str):
@@ -657,6 +659,11 @@ def usage_index():
             add("characters", avatar, video)
         for b in plan.get("beats", []):
             add("sets", b.get("set"), video)
+            if b.get("set") and isinstance(b.get("set"), str):     # "set@look slug" ("@" = the set's own look)
+                try:
+                    add("set_looks", "%s@%s" % (b["set"], setlooks.slug(b["set"], b.get("look"))), video)
+                except Exception:                                  # noqa: BLE001  (an odd look mustn't break Assets)
+                    pass
             for p in b.get("props", []) or []:
                 if isinstance(p, dict):
                     add("props", p.get("prop"), video)
@@ -893,10 +900,13 @@ def assets():
                            pics=[url_for(p)] if p else []))
     import setinfo
     sets = []
+    lidx = usage_index()["set_looks"]
     for n in AP.set_names():
         info = setinfo.get(n)
+        looks = [dict(label=lab, slug=s, look=lk, pics=[url_for(p) for p in AP.set_pictures(n, s)],
+                      used=lidx.get("%s@%s" % (n, s), [])) for lab, lk, s in AP.set_looks(n)]
         sets.append(dict(name=n, sub=info.get("use", ""), look=info.get("look", ""), source=AP.set_source(n),
-                         pics=[url_for(p) for p in AP.set_pictures(n)]))
+                         pics=looks[0]["pics"], looks=looks if len(looks) > 1 else []))
     import propinfo
 
     def studs(d):
@@ -1209,6 +1219,11 @@ def redraw_args(kind, name):
         raise ValueError("pictures can't be redrawn for %s" % kind)
     if not name:
         return ["--only", kind]
+    if kind == "sets" and "@" in name:          # one look of a set: maze_hall@overgrown-v2, maze_hall@default
+        sn, s = name.split("@", 1)
+        if sn not in AP.set_names() or s not in ["default"] + [x for _l, _k, x in AP.set_looks(sn) if x]:
+            raise ValueError("no look %s for the set %s" % (s, sn))
+        return ["--only", kind, "--names", name]
     if name not in known[kind]():
         raise ValueError("no %s called %s" % (kind.rstrip("s"), name))
     return ["--only", kind, "--names", name]

@@ -7,6 +7,10 @@ import {openLb} from "./lightbox.js";
 
 // ------------------------------------------------ assets
 let assetData=null, assetTab="characters", assetQ="", useF="", openFam=new Set(), redrawing=null;
+const setLook={};                            // set name -> the look slug its card shows ("" = its own look), #95
+// the look a set's card shows: one of a.looks (its setlib json "looks", the set's own first), or null for a set
+// that lists none
+function shownLook(a){return a.looks&&a.looks.length?(a.looks.find(l=>l.slug===setLook[a.name])||a.looks[0]):null}
 const REDRAW=["characters","models","sets","props","creatures"];   // tabs whose pictures the engine draws (poses: Moves)
 function usedHtml(a){
   if(!a.used) return "";
@@ -30,7 +34,8 @@ async function showAssets(tab){
   assetData=await (await fetch("/api/assets")).json();
   const lists=Object.entries(assetData).filter(([,v])=>Array.isArray(v));
   const missing=lists.filter(([k])=>!NOPIC.includes(k)).map(([,v])=>v).flat().filter(a=>!a.pics.length).length
-    +(assetData.poses_missing||0);             // pose pictures (shown on Moves) are drawn by the same button
+    +(assetData.poses_missing||0)              // pose pictures (shown on Moves) are drawn by the same button
+    +(assetData.sets||[]).flatMap(s=>(s.looks||[]).slice(1)).filter(l=>!l.pics.length).length;   // and set looks
   const total=lists.filter(([k])=>k!=="kits").reduce((a,[,l])=>a+l.filter(x=>!x.mode).length,0);
   const tl=tally(assetTab);
   $("#main").innerHTML=`<div class="page"><div class="phead"><div><h1>Assets</h1>
@@ -67,7 +72,8 @@ async function showAssets(tab){
 }
 function renderGrid(){
   const q=assetQ.toLowerCase().trim();
-  let items=assetData[assetTab].filter(a=>(!q||[a.name,a.sub,a.id,a.look,a.source,a.family,a.crowd?"crowd":"",(a.used||[]).join(" ")].join(" ").toLowerCase().includes(q))
+  let items=assetData[assetTab].filter(a=>(!q||[a.name,a.sub,a.id,a.look,a.source,a.family,a.crowd?"crowd":"",(a.used||[]).join(" "),
+      (a.looks||[]).map(l=>l.label).join(" ")].join(" ").toLowerCase().includes(q))
     &&(!useF||!a.used||(useF==="used")===(a.used.length>0)));
   // characters: a base with variants is one stacked card; clicking it opens/closes its variants right after it
   // (a variant whose base is filtered out shows on its own)
@@ -110,25 +116,37 @@ function renderGrid(){
   g.style.setProperty("--ar",SQUARE.includes(assetTab)?"1/1":"3/4");
   g.innerHTML=items.map((a,i)=>{
     let pic;
-    if(assetTab==="sets") pic=a.pics.length?`<div class="strip">${a.pics.map(p=>`<div style="background-image:url('${p}')"></div>`).join("")}</div>`
-                                            :`<div class="pic" style="aspect-ratio:27/16">no picture yet</div>`;
+    const lk=assetTab==="sets"?shownLook(a):null, pics=lk?lk.pics:a.pics;
+    if(assetTab==="sets") pic=pics.length?`<div class="strip">${pics.map(p=>`<div style="background-image:url('${p}')"></div>`).join("")}</div>`
+                                         :`<div class="pic" style="aspect-ratio:27/16">no picture yet${lk&&lk.slug?" in this look":""}</div>`;
     else pic=`<div class="pic${["models","props","creatures"].includes(assetTab)?" cover":""}" style="${a.pics[0]?`background-image:url('${a.pics[0]}')`:""}">${a.pics[0]?"":"no picture yet"}</div>`;
+    // a set's look buttons: Default first, a dot on the looks a video uses, dashed = no picture yet
+    const looks=lk?`<div class="looks" role="group" aria-label="Looks of ${esc(a.name)}">${a.looks.map(l=>`<button type="button" data-look="${esc(l.slug)}"
+        class="${l===lk?"on":""}${l.pics.length?"":" nopic"}" aria-pressed="${l===lk}"
+        title="${esc(l.label)}: ${esc(lookCode(l.look))}${l.used.length?"\nused in "+esc(l.used.join(", ")):""}${l.pics.length?"":"\nno picture yet: Draw missing pictures"}">${esc(l.label)}${l.used.length?`<span class="u"></span>`:""}</button>`).join("")}</div>`:"";
     const sub=assetTab==="sets"?`<span class="tag" style="margin:0 4px 0 0">${esc(a.source)}</span><span class="tag" style="margin:0 4px 0 0">${esc(a.look)}</span> ${esc(a.sub)}`
              :assetTab==="models"?`${esc(a.sub)} &middot; id ${esc(a.id)}`:esc(a.sub);
     const r=role[i]||"", open=openFam.has(a.name), n=r==="fam"?kids[a.name].length:0;
     if(r==="fam") pic=pic.replace(/<\/div>$/,`${a.pics[0]?`<button class="zoom" title="Enlarge the picture">&#x2922;</button>`:""}</div>`);
     const badge=r==="fam"?`<span class="tag vtag">${open?"hide variants &#9652;":`+${n} variant${n>1?"s":""} &#9662;`}</span>`
                :r==="var"?`<span class="tag vtag">variant of ${esc(a.variant_of)}</span>`:"";
-    const key=assetTab==="models"?a.id:a.name, busy=redrawing&&redrawing.tab===assetTab&&redrawing.name===key;
-    const rd=REDRAW.includes(assetTab)?`<button class="redraw" data-redraw="${esc(key)}" title="Draw this picture again">${ic("redo",13)} Redraw</button>`:"";
-    const v3=assetTab==="sets"?`<button class="v3btn" data-set3d="${esc(a.name)}" title="Spin around this set in 3D">3D</button>`:"";
+    const key=assetTab==="models"?a.id:lk?`${a.name}@${lk.slug||"default"}`:a.name;
+    const busy=redrawing&&redrawing.tab===assetTab&&(redrawing.name===key||redrawing.name===a.name);
+    const rd=REDRAW.includes(assetTab)?`<button class="redraw" data-redraw="${esc(key)}" title="Draw ${lk?"this look's pictures":"this picture"} again">${ic("redo",13)} Redraw</button>`:"";
+    const v3=assetTab==="sets"?`<button class="v3btn" data-set3d="${esc(a.name)}" title="Spin around this set in 3D${lk&&lk.slug?" ("+esc(lk.label)+")":""}">3D</button>`:"";
     const of=a.own_faces?`<span class="tag" title="assets/avatars_classic/${esc(a.name)}/faces: always used for this character">own faces</span>`:"";
     const cr=a.crowd?`<a class="tag crowdtag" href="#@settings/crowd" title="${a.crowd==="shared"?"In the shared background crowd (bounce/moves/crowd.py): walks by in every video":"You added it to the background crowd: it walks by in your videos. Change it in Settings > Crowd"}">${ic("user",11)} crowd</a>`:"";
     const made=fam&&a.name===ncNew?" made":"";            // the character just made with the form
-    return `<div class="card${r?" "+r:""}${r==="fam"&&open?" open":""}${busy?" drawing":""}${made||un(a)}" data-i="${i}">${rd}${v3}${pic}<div class="t"><b title="${esc(a.name)}">${esc(a.name)}</b>${badge}${of}${cr}<small>${sub}</small>${usedHtml(a)}</div></div>`}).join("")
+    return `<div class="card${r?" "+r:""}${r==="fam"&&open?" open":""}${busy?" drawing":""}${made||un(a)}" data-i="${i}">${rd}${v3}${pic}<div class="t"><b title="${esc(a.name)}">${esc(a.name)}</b>${badge}${of}${cr}<small>${sub}</small>${looks}${usedHtml(a)}</div></div>`}).join("")
     ||`<p class="note">Nothing matches.</p>`;
   g.querySelectorAll(".used a,.crowdtag").forEach(x=>x.onclick=e=>e.stopPropagation());
-  g.querySelectorAll("[data-set3d]").forEach(b=>b.onclick=e=>{e.stopPropagation(); open3d(b.dataset.set3d)});
+  g.querySelectorAll("[data-set3d]").forEach(b=>b.onclick=e=>{e.stopPropagation();
+    const a=items[+b.closest(".card").dataset.i], lk=shownLook(a);
+    open3d(a.name, lk?{looks:a.looks.map(l=>({label:l.label, slug:l.slug})), slug:lk.slug,
+      onLook:s=>{setLook[a.name]=s; renderGrid()}}:{})});
+  g.querySelectorAll("[data-look]").forEach(b=>b.onclick=e=>{e.stopPropagation();
+    const a=items[+b.closest(".card").dataset.i]; setLook[a.name]=b.dataset.look; renderGrid();
+    const nb=g.querySelector(`.card[data-i="${items.indexOf(a)}"] [data-look="${CSS.escape(b.dataset.look)}"]`); if(nb) nb.focus()});
   g.querySelectorAll("[data-redraw]").forEach(b=>b.onclick=async e=>{e.stopPropagation();
     const name=b.dataset.redraw, tab=assetTab;
     const r=await (await fetch("/api/previews",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
@@ -139,12 +157,15 @@ function renderGrid(){
   const mc=g.querySelector(".card.made"); if(mc&&ncScroll){ncScroll=false; mc.scrollIntoView({block:"center"})}
   g.querySelectorAll(".card").forEach(c=>c.onclick=e=>{const a=items[+c.dataset.i];
     if(c.classList.contains("fam")&&!e.target.closest(".zoom")){openFam.has(a.name)?openFam.delete(a.name):openFam.add(a.name); renderGrid(); return}
-    if(!a.pics.length) return;
-    S.gallery=a.pics; S.caps=a.pics.map((_,k)=>a.name+(assetTab==="sets"?" - "+VIEWS[k]:assetTab==="characters"?(k?" - close-up":" - full body"):""));
+    const lk=assetTab==="sets"?shownLook(a):null, pics=lk?lk.pics:a.pics;
+    if(!pics.length) return;
+    S.gallery=pics; S.caps=pics.map((_,k)=>a.name+(lk&&lk.slug?" ("+lk.label+")":"")+(assetTab==="sets"?" - "+VIEWS[k]:assetTab==="characters"?(k?" - close-up":" - full body"):""));
     openLb(0)});
 }
+// a look as a beat's plan.json "look" takes it ({"base": "night", "v2": true} -> "night", or the JSON)
+function lookCode(l){if(!l) return ""; const ks=Object.keys(l); return ks.length===1&&ks[0]==="base"?`"look": "${l.base}"`:`"look": ${JSON.stringify(l)}`}
 // the 3D set viewer (tools/set3d.js + three.js), loaded the first time it's opened
-function open3d(name){import("/set3d.js").then(m=>m.open(name)).catch(e=>alert("The 3D viewer couldn't load: "+e.message))}
+function open3d(name,opts){import("/set3d.js").then(m=>m.open(name,opts)).catch(e=>alert("The 3D viewer couldn't load: "+e.message))}
 async function pollPreviews(first){
   clearTimeout(S.pollT);
   const s=await (await fetch("/api/previews")).json(), b=$("#pvbtn"), o=$("#pvlog");

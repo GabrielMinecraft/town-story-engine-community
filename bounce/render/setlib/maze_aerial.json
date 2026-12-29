@@ -1,6 +1,7 @@
 {
   "use": "aerial view of the whole town surrounded by the maze ring (wide/top shots on a frames box) Look key \"v2\": true = the town as a bright island (cobbled square with the fountain, streets, colourful houses, towers on the inner wall) inside a crisp maze ring.",
   "look": "aerial",
+  "looks": {"v2": {"v2": true}, "v2 dusk": {"base": "dusk", "v2": true}},
   "surface": "concrete",
   "ambience": null,
   "stage": [-14, -14, 14, 14],

@@ -26,6 +26,11 @@ When `roblox-animation-skill` is used inside **Town Story Engine**, follow this 
 2. **Textures, Materials & Sky/Atmosphere:** Ensure every new or updated set uses proper procedural/image textures and materials — building walls (brick, wood, concrete, trim), ground/nature (grass, dirt, cobblestone, sand, water, rock), props, and matching sky/lighting/haze (`sky`, `look`, `sun`, night/indoor fill lights) so the 3D world never looks flat.
 3. Run `python make_video.py previews` (pictures for anything new), then make the dashboard's Sets sheet:
    `python tools/sets_sheet.py <name> --sets a,b --creatures style:variant,... --props p1,p2` -> `bounce/clips/<name>/sets_sheet.jpg`.
+   **Show the sets in the looks the video will use**, not just their defaults: add
+   `--looks "maze_gate=v2+dusk,maze_hall=night+overgrown+v2"` (a set may be listed more than once, one row per look;
+   names and keys joined by `+`, or JSON). Once a `plan.json` exists the sheet reads each set's looks from its beats
+   by itself. A look's missing pictures are drawn first (~5 s per set and look). A new look worth keeping goes into the
+   set's `setlib/<set>.json` `"looks"` so it gets buttons on Assets > Sets.
 4. **STOP and show the Stage 3B summary (3D sets, props, textures, sky/look, and `sets_sheet.jpg`) to the user for approval** before proceeding to Stage 4 (`plan.json` & rendering).
 
 ## Stage 4A — Plan, Check & Storyboard Sheet (MANDATORY Review Checkpoint)

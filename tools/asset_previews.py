@@ -5,12 +5,15 @@
     python make_video.py previews --force             render everything again
     python make_video.py previews --clear [--yes]     delete every drawn picture to free space (lists them without --yes)
     python tools/asset_previews.py --only sets --names school_front,bedroom    redraw just these (always redrawn;
-                                                      models by id, creatures by spec, e.g. giant:grab)
+                                                      models by id, creatures by spec, e.g. giant:grab; a set in
+                                                      every look it lists, or one look: maze_hall@v2, maze_hall@default)
 
 Where the pictures go (all ignored by git, safe to delete; they are rebuilt next time):
     characters  avatars_classic/previews/<name>_full.webp    (tools/avatar_previews.py; + <name>_close.webp)
     models      bounce/out/previews/models/<id>.webp         (bounce/tools/model_preview.py)
     sets        bounce/out/previews/sets/<set>_<view>.jpg    (bounce/tools/set_preview.py; views front/back/wide)
+                and <set>_<view>__<look>.jpg for every other look the set lists in its setlib json "looks"
+                (<look>: core/setlooks.py slug(), e.g. maze_hall_front__overgrown-v2.jpg)
     props       bounce/out/previews/props/prop__<name>.webp  (bounce/tools/object_preview.py; + sizes.json)
     creatures   bounce/out/previews/creatures/creature__<style>[__<variant>].webp   (same tool; CREATURES below)
     poses       bounce/out/previews/poses/<pose>_full.webp   (POSE_AVATAR in each pose of moves/act.py POSES)
@@ -19,7 +22,8 @@ Blender draws PNGs; each one is turned into a WebP (quality 90, transparency kep
 difference) as soon as it's drawn, and the PNG is deleted. PNGs drawn before WebP (or by running a drawing tool on its
 own) are converted the next time this runs. Lookups still accept a PNG that hasn't been converted yet.
 
-Redrawn when the source is newer than the picture: a model's files, a saved set's .py/.json, render/proplib.py
+Redrawn when the source is newer than the picture: a model's files, a saved set's .py/.json (+ render/maze_kit.py
+for the maze sets), render/proplib.py
 (props), render/creatures.py (creatures), moves/act.py (poses). Built-in sets (render/sets.py) are only drawn when
 missing; use --force after changing them. Faces, sounds and music need no pictures (the dashboard shows them as is).
 """
@@ -241,19 +245,42 @@ def set_source(name):
     return "saved" if os.path.exists(os.path.join(SETLIB, name + ".py")) else "built-in"
 
 
-def set_pictures(name):
-    return [p for p in (os.path.join(SETS_OUT, "%s_%s.jpg" % (name, v)) for v in SET_VIEWS) if os.path.exists(p)]
+def _set_suffix(slug):
+    """File name suffix of a set look's pictures: "" for the set's own look, "__<slug>" for the others."""
+    return "__" + slug if slug else ""
 
 
-def set_stale(name):
-    pics = [os.path.join(SETS_OUT, "%s_%s.jpg" % (name, v)) for v in SET_VIEWS]
-    oldest = min(_mtime(p) for p in pics)
+def set_picture_paths(name, slug=""):
+    return [os.path.join(SETS_OUT, "%s_%s%s.jpg" % (name, v, _set_suffix(slug))) for v in SET_VIEWS]
+
+
+def set_pictures(name, slug=""):
+    """The front / back / wide pictures of a set in one look (slug from core/setlooks.py; "" = its own look)."""
+    return [p for p in set_picture_paths(name, slug) if os.path.exists(p)]
+
+
+def set_looks(name):
+    """[(label, look, slug)]: the set's own look, then the looks its setlib json lists (core/setlooks.py)."""
+    import setlooks
+    return setlooks.listed(name)
+
+
+def _set_src_time(name):
+    """When the set's own files last changed (saved sets: setlib .py/.json, and maze_kit.py for the maze sets); 0 for
+    built-in sets, which are only drawn when missing (use --force after changing render/sets.py)."""
+    if set_source(name) != "saved":
+        return 0.0
+    src = [os.path.join(SETLIB, name + ext) for ext in (".py", ".json")]
+    if name.startswith("maze_"):
+        src.append(os.path.join(B, "render", "maze_kit.py"))
+    return max(_mtime(p) for p in src)
+
+
+def set_stale(name, slug=""):
+    oldest = min(_mtime(p) for p in set_picture_paths(name, slug))
     if not oldest:
         return True
-    if set_source(name) == "saved":
-        src = max(_mtime(os.path.join(SETLIB, name + ext)) for ext in (".py", ".json"))
-        return oldest < src
-    return False
+    return oldest < _set_src_time(name)
 
 
 def prop_names():
@@ -453,15 +480,41 @@ def render_models(force, log):
 
 
 def render_sets(force, log):
-    names = set_names() if force else [n for n in set_names() if set_stale(n)]
+    """Each set in its own look, then every other look its setlib json lists (one Blender run per set and look)."""
+    jobs = [(n, lk, s) for n in set_names() for _lab, lk, s in set_looks(n)]
     if PICK is not None:
-        names = _pick(set_names())
-    if not names:
-        log("sets: all %d have pictures" % len(set_names()))
+        jobs = [j for j in jobs if j[0] in PICK or "%s@%s" % (j[0], j[2] or "default") in PICK]
+    elif not force:
+        jobs = [j for j in jobs if set_stale(j[0], j[2])]
+    if not jobs:
+        log("sets: all %d have pictures, in every look they list" % len(set_names()))
         return True
-    log("sets: drawing %d" % len(names))
+    looks = sum(1 for j in jobs if j[2])
+    log("sets: drawing %d%s" % (len(jobs) - looks, " and %d other look%s" % (looks, "" if looks == 1 else "s")
+                                                    if looks else ""))
     import set_preview
-    return not set_preview.render_sets(SETS_OUT, names, log=log)
+    plain = [n for n, _lk, s in jobs if not s]
+    ok = not plain or not set_preview.render_sets(SETS_OUT, plain, log=log)
+    for n, lk, s in (j for j in jobs if j[2]):    # one Blender run per set and look (each set's look has its own base)
+        log("%s in look %s:" % (n, s))
+        ok = not set_preview.render_sets(SETS_OUT, [n], log=log, look=lk, suffix=_set_suffix(s)) and ok
+    return ok
+
+
+def draw_set_looks(pairs, log=print, force=False):
+    """Draw (set, look) pictures that are missing or out of date, for any look (listed or not), e.g. the looks one
+    video's beats use (tools/sets_sheet.py). Returns the pairs that failed."""
+    import setlooks
+    import set_preview
+    bad = []
+    for n, lk in pairs:
+        s = setlooks.slug(n, lk)
+        if not force and not set_stale(n, s):
+            continue
+        if set_preview.render_sets(SETS_OUT, [n], log=log, look=setlooks.norm(n, lk) if s else None,
+                                   suffix=_set_suffix(s)):
+            bad.append((n, lk))
+    return bad
 
 
 def _render_objects(kind, outdir, specs, src, force, log):
