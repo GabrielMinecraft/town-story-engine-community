@@ -317,6 +317,12 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   `avatars_classic/previews/<name>_*` (`.webp`, or `.png` if not converted yet) before making the cast sheet.
 - **Catalog "cardigan" shirts are often cropped** (bare belly between shirt and pants): look at the cast picture
   before using a catalog shirt on an adult.
+- **Angry brows on code-built creatures: tilt each one `rot=(0, -sx * angle, 0)`** (sx = -1 / +1 for the side). That
+  drops the INNER end, making a V. `+sx * angle` drops the outer end, which reads as worried or sad, and every
+  `:angry` creature had it (mouse, chicken, bunny, cat, the Cootie Queen, `dog:buff`, `snowman:evil`; fixed
+  2026-12-28 in `creatures._eyes()`, which now also sinks the brows into the eye top and levels the pupils). `+sx`
+  is right for sad / worried faces (Old Year, egg, boards). Check a new face on `prop_orbit.py`'s front view, not
+  the small 3/4 Assets picture.
 - **Face names don't mean the same thing in every face set.** In the classic set (`assets/generated/faces_classic`)
   `happy` is a wide open laugh, `blank` has no mouth and `neutral` is the easy smile; in the default set `neutral`
   is a flat line and `happy` a small smile. Look at the character's set before picking. Put surprise on the event,
