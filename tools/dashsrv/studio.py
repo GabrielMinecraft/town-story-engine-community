@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 from dashsrv.common import (
     BASES, ROOT, find, plan_doc, read_ledger, read_text, refresh_catalogues, review_dir, url_for, video_dir,
     video_names)
-from dashsrv import health
+from dashsrv import health, videos
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import asset_previews as AP
 import review as RV
@@ -55,9 +55,9 @@ def screening(limit=6):
         def out_m(n):
             p = os.path.join(video_dir(n) or "", "out.mp4")
             return os.path.getmtime(p) if os.path.isfile(p) else 0
-        names = sorted(video_names(), key=lambda n: (out_m(n), dashboard.last_changed(n) or 0), reverse=True)
+        names = sorted(video_names(), key=lambda n: (out_m(n), videos.last_changed(n) or 0), reverse=True)
         for n in names:
-            poster = dashboard.poster_url(n)
+            poster = videos.poster_url(n)
             if poster:
                 poster = dict(name=n, url=poster)
                 break
@@ -212,7 +212,7 @@ def year_payload(y):
     characters' pictures, and the host's faces."""
     import progress as PG
     r = PG.year(y=y)
-    r["posters"] = {n: dashboard.poster_url(n) for n in r["names"]}
+    r["posters"] = {n: videos.poster_url(n) for n in r["names"]}
     r["set_pics"] = {}
     for s, _n in r["top_sets"]:
         pics = AP.set_pictures(s)
@@ -360,7 +360,7 @@ def home():
         uploaded = "uploaded" in row.get("status", "").lower()
         items = []
         if dashboard._render_active(d) is not None:
-            p = dashboard.progress(n)
+            p = videos.progress(n)
             if p.get("active"):
                 pct = round(100 * p["done"] / p["expected"]) if p["expected"] else 0
                 if p["stalled"]:
@@ -376,29 +376,29 @@ def home():
             items.append(dict(kind="notes", text="%d open note(s): the assistant hasn't fixed these yet" % len(open_notes),
                               notes=[x["text"][:140] for x in open_notes[:3]]))
         if not uploaded:
-            st = {s["key"]: s["done"] for s in dashboard.stages(n)}
-            wait = [s["label"] for s in dashboard.video_stops(n, rv, st) if s["waiting"]]   # only this video's level's stops
+            st = {s["key"]: s["done"] for s in videos.stages(n)}
+            wait = [s["label"] for s in videos.video_stops(n, rv, st) if s["waiting"]]   # only this video's level's stops
             if wait:
                 items.append(dict(kind="approve", text="Ready for your OK: " + ", ".join(wait)))
             log, plan = os.path.join(d, "check_log.txt"), os.path.join(d, "plan.json")
-            if os.path.exists(log) and dashboard.staged(n):
+            if os.path.exists(log) and videos.staged(n):
                 _per, total = dashboard.parse_check(read_text(log))
                 if os.path.exists(plan) and os.path.getmtime(plan) > os.path.getmtime(log):
                     items.append(dict(kind="check", text="plan.json changed since the last check"))
                 elif total:
                     items.append(dict(kind="check", text="Last check found %d problem(s)" % total))
-            gw = [g for g in dashboard.guessed_words(n) if g["run"] >= dashboard.GUESS_RUN]
+            gw = [g for g in videos.guessed_words(n) if g["run"] >= videos.GUESS_RUN]
             if gw:                           # the Studio's Timing checker: runs of caption words placed by guess
                 first = gw[0]["at"]
                 items.append(dict(kind="timing", text="%d caption word%s placed by guess%s: check %s" % (
                     len(gw), "" if len(gw) == 1 else "s", " (first at %.1f s)" % first if first is not None else "",
                     "it" if len(gw) == 1 else "them"), count=len(gw), words=[g["word"] for g in gw[:12]]))
             out = os.path.join(d, "out.mp4")
-            if os.path.exists(out) and dashboard.out_kind(n) == "final" and dashboard._render_active(d) is None:
+            if os.path.exists(out) and videos.out_kind(n) == "final" and dashboard._render_active(d) is None:
                 items.append(dict(kind="upload", text="Final video ready to upload"))
         if items:
             waiting.append(dict(name=n, title=row.get("title", ""), status=row.get("status", ""), items=items,
-                               thumb=dashboard.poster_url(n), changed=dashboard.last_changed(n)))
+                               thumb=videos.poster_url(n), changed=videos.last_changed(n)))
     order = dict(stalled=0, render=1, notes=2, approve=3, check=4, timing=4, upload=5)
     waiting.sort(key=lambda v: (min(order[i["kind"]] for i in v["items"]), -v["changed"]))
     all_ideas = ID.load()

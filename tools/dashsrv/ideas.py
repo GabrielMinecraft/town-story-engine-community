@@ -7,7 +7,7 @@ import threading
 import time
 
 from dashsrv.common import ROOT, _kill_tree, tail, url_for
-from dashsrv import assets
+from dashsrv import assets, videos
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import ideas as ID
 import idea_stills as IS
@@ -89,7 +89,7 @@ def stop_stills():
 def make_from_idea(body):
     """"Make this" (#42): the video from the idea (video_admin.make_from_idea), never over an existing one."""
     iid, name = body.get("id"), body.get("name")
-    with dashboard._admin_lock, ID._lock:
+    with videos._admin_lock, ID._lock:
         return VA.make_from_idea(ROOT, iid, str(name) if isinstance(name, str) else None)
 
 
