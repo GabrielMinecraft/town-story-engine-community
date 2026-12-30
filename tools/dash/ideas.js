@@ -159,7 +159,83 @@ const IST=["next","maybe","new","used","dropped"], ISTL={next:"Up next",maybe:"M
 async function ideaPost(body,full){
   const r=await fetch("/api/ideas",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
   if(!r.ok) return alert("Could not save: "+await r.text());
-  ideaData=await r.json(); if(full) showIdeas(ideaData); else {renderIdeas(); renderRequests()}
+  ideaData=await r.json(); if(full) showIdeas(ideaData); else {renderIdeas(); renderRequests(); renderSparks()}
+}
+// ---- Sparks (#102 step 1; ideas.add_spark, my-notes/sparks.json): a quick box for half-thoughts, one line each.
+// A spark grows into an idea (the New idea form, filled in), is linked to ideas, seeds a pitch request, or is dropped.
+let ideaGrow=null, pitchSpark=null, sparkDoneOpen=false;
+async function sparkPost(body){
+  const msg=$("#ispmsg");
+  let r; try{r=await fetch("/api/ideas",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})}
+  catch(e){msg.textContent="Could not save: "+e; return false}
+  if(!r.ok){msg.textContent=await r.text(); return false}
+  ideaData=await r.json(); renderSparks(); renderIdeas(); return true;
+}
+function gotoIdea(id){
+  if(!document.getElementById("idea-"+id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}
+  ideaShow(id);
+}
+const sparksHtml=data=>`<section id="isparks" class="isparks" aria-labelledby="isph">
+    <h3 id="isph" class="wic"><span class="sic">${ic("star",15)}</span>Sparks <small>half-thoughts, not ideas yet</small></h3>
+    <div class="isprow"><input id="isp" maxlength="${data.spark_max||200}" placeholder="Mama Mouse? Type a half-thought, Enter saves it" aria-label="New spark (Enter saves it)" autocomplete="off">
+      <span id="ispmsg" role="status" aria-live="polite"></span></div>
+    <ul id="isplist" class="isplist"></ul><div id="ispdone"></div></section>`;
+function sparkMeta(s){
+  const t=n=>s.titles&&s.titles[n]!=null?esc(s.titles[n]):"(deleted)", bits=[esc(s.created)];
+  if(s.grown!=null) bits.push(`grown into <a href="#" data-spgo="${s.grown}">idea #${s.grown} ${t(s.grown)}</a>`);
+  if((s.links||[]).length) bits.push("goes with "+s.links.map(n=>`<a href="#" data-spgo="${n}">#${n} ${t(n)}</a><button class="x" data-spunlink="${s.id}" data-idea="${n}" title="Take off the link to #${n}" aria-label="Unlink idea #${n}">${ic("x",11)}</button>`).join(", "));
+  if((s.requests||[]).length) bits.push("pitched (request "+s.requests.map(n=>"#"+n).join(", ")+")");
+  if(s.dropped) bits.push("dropped "+esc(s.dropped));
+  return bits.join(" &middot; ");
+}
+function sparkItem(s,ideas){
+  const acts=s.state==="dropped"?`<button class="sm ghost" data-spback="${s.id}">${ic("redo",12)} Bring back</button>`
+    :s.state==="grown"?"":`<button class="sm" data-spgrow="${s.id}" title="Open New idea with this spark filled in">${ic("bulb",12)} Grow</button>
+      <details class="splink"><summary>Link</summary><span class="splrow"><select data-spsel="${s.id}" aria-label="Idea for spark #${s.id}">${ideas.map(i=>`<option value="${i.id}">#${i.id} ${esc(i.title)}</option>`).join("")}</select>
+        <button class="sm ghost" data-splink="${s.id}">Link it</button></span></details>
+      <button class="sm ghost" data-sppitch="${s.id}" title="Ask the assistant for pitches with this as the theme">${ic("chat",12)} Pitch from this</button>
+      <button class="sm ghost" data-spdrop="${s.id}" title="Drop it (you can undo)" aria-label="Drop spark #${s.id}">${ic("x",12)} Drop</button>`;
+  return `<li class="spk st-${s.state}" id="spark-${s.id}"><span class="spt"><b>${esc(s.text)}</b><small>#${s.id} &middot; ${sparkMeta(s)}</small></span>
+    <span class="spacts">${acts}</span></li>`;
+}
+function renderSparks(){
+  const list=$("#isplist"); if(!list||!ideaData) return;
+  const L=ideaData.sparks||[], open=L.filter(s=>s.state==="open"), done=L.filter(s=>s.state!=="open");
+  const ideas=[...ideaData.ideas].sort((a,b)=>b.id-a.id);
+  list.innerHTML=open.map(s=>sparkItem(s,ideas)).join("");
+  list.hidden=!open.length;
+  $("#ispdone").innerHTML=done.length?`<details class="spdone" ${sparkDoneOpen?"open":""}><summary>Grown and dropped (${done.length})</summary>
+    <ul class="isplist">${done.map(s=>sparkItem(s,ideas)).join("")}</ul></details>`:"";
+  const box=$("#isparks"), spark=id=>L.find(s=>s.id===id);
+  const d=box.querySelector(".spdone"); if(d) d.ontoggle=()=>{sparkDoneOpen=d.open};
+  box.querySelectorAll("[data-spgo]").forEach(a=>a.onclick=e=>{e.preventDefault(); gotoIdea(a.dataset.spgo)});
+  box.querySelectorAll("[data-spgrow]").forEach(b=>b.onclick=()=>{const s=spark(+b.dataset.spgrow); if(!s) return;
+    ideaGrow=s.id; const town=/^in this (town|world)\b/i.test(s.text);
+    $("#it").value=""; $("#ir").value=town?s.text:""; $("#in").value=town?"":s.text;
+    $("#igrow").hidden=false; $("#igrow").innerHTML=`${ic("star",13)} Growing spark #${s.id}: <b>${esc(s.text)}</b>. Give it a title and a rule.`;
+    ideaForm=true; $("#iform").hidden=false; $("#iform").scrollIntoView({block:"nearest",behavior:"auto"}); $("#it").focus()});
+  box.querySelectorAll("[data-sppitch]").forEach(b=>b.onclick=()=>{const s=spark(+b.dataset.sppitch); if(!s) return;
+    pitchSpark=s.id; pitchForm=true; $("#pform").hidden=false; $("#ptheme").value=s.text;
+    $("#pspark").hidden=false; $("#pspark").textContent="From spark #"+s.id+": the theme is its text (change it if you like).";
+    $("#pcount").focus()});
+  box.querySelectorAll("[data-splink]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.splink, v=+$(`[data-spsel="${id}"]`).value;
+    if(await sparkPost({action:"spark_link",id,idea:v})){$("#ispmsg").textContent=`Spark #${id} goes with idea #${v}.`; const f=$(`[data-spgrow="${id}"]`); if(f) f.focus()}});
+  box.querySelectorAll("[data-spunlink]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spunlink, n=+b.dataset.idea;
+    if(await sparkPost({action:"spark_unlink",id,idea:n})){$("#ispmsg").textContent=`Spark #${id} no longer goes with idea #${n}.`; $("#isp").focus()}});
+  box.querySelectorAll("[data-spdrop]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spdrop;
+    if(!await sparkPost({action:"spark_drop",id})) return;
+    $("#ispmsg").innerHTML=`Spark #${id} dropped. <button class="sm ghost" id="ispundo">Undo</button>`;
+    $("#ispundo").onclick=async()=>{if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}};
+    $("#ispundo").focus()});
+  box.querySelectorAll("[data-spback]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spback;
+    if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}});
+}
+function wireSparks(){
+  const inp=$("#isp");
+  inp.onkeydown=async e=>{if(e.key!=="Enter"||e.isComposing) return; e.preventDefault();
+    const t=inp.value.trim(); if(!t){$("#ispmsg").textContent="Type a half-thought first."; return}
+    if(await sparkPost({action:"spark",text:t})){inp.value=""; const s=(ideaData.sparks||[])[0]; $("#ispmsg").textContent=s?`Saved spark #${s.id}.`:"Saved."}};
+  renderSparks();
 }
 async function showIdeas(data){
   S.current=null; setNav("ideas"); if(!data) loadList();
@@ -170,8 +246,9 @@ async function showIdeas(data){
       <p class="sub"><b>${data.ideas.length}</b> idea${data.ideas.length===1?"":"s"}, <b>${nNext}</b> up next. Each is checked against your
       videos and the other ideas, so repeats stand out.</p></div><div class="grow"></div>
       <div class="pacts"><button id="ipitch" class="ghost" title="Ask the assistant for a batch of new pitches">${ic("chat",15)} Pitch me ideas</button><button id="inew">${ic("plus",15)} New idea</button></div></div>
-    ${pitchFormHtml(data)}<div id="preq"></div><div id="istills"></div>
-    <section id="iform" class="iform" ${ideaForm||!data.ideas.length?"":"hidden"}><h3 class="wic"><span class="sic">${ic("bulb",16)}</span>New idea</h3><div class="idea-form">
+    ${sparksHtml(data)}${pitchFormHtml(data)}<div id="preq"></div><div id="istills"></div>
+    <section id="iform" class="iform" ${ideaForm||!data.ideas.length?"":"hidden"}><h3 class="wic"><span class="sic">${ic("bulb",16)}</span>New idea</h3>
+      <p class="note igrow" id="igrow" hidden></p><div class="idea-form">
       <input id="it" placeholder="Title, e.g. Lost Socks"><input id="ir" placeholder="The rule: In this town, ...">
       ${pitchInputs("n",{})}
       ${forInput('id="ifor"',{})}
@@ -185,11 +262,14 @@ async function showIdeas(data){
       <div class="isearch">${ic("search",15)}<input type="search" id="iq" placeholder="Search ideas" value="${esc(ideaQ)}" spellcheck="false"></div></div>
     <div id="ilist"></div>
     <datalist id="iseasons">${(data.seasons||[]).map(s=>`<option value="${esc(s.key)}">${esc(s.label)}</option>`).join("")}</datalist></div>`;
+  const ungrow=()=>{if(ideaGrow==null) return; ideaGrow=null; $("#igrow").hidden=true; $("#ir").value=""; $("#in").value=""};
   const form=on=>{ideaForm=on; $("#iform").hidden=!on; if(on) $("#it").focus()};
-  $("#inew").onclick=()=>form(true); $("#icancel").onclick=()=>form(false);
-  wirePitchForm();
+  $("#inew").onclick=()=>{ungrow(); form(true)}; $("#icancel").onclick=()=>{ungrow(); form(false)};
+  wirePitchForm(); wireSparks();
   $("#iadd").onclick=()=>{const t=$("#it").value.trim(); if(!t) return $("#it").focus(); ideaForm=false;
-    ideaPost({action:"add",title:t,rule:$("#ir").value,notes:$("#in").value,for:$("#ifor").value,...pitchValues("n")},true)};
+    const spark=ideaGrow; ideaGrow=null;
+    ideaPost({action:"add",title:t,rule:$("#ir").value,notes:$("#in").value,for:$("#ifor").value,...pitchValues("n"),
+      ...(spark!=null?{spark}:{})},true)};
   $("#iq").oninput=e=>{ideaQ=e.target.value; renderIdeas()};
   $("#isort").onchange=e=>{ideaSort=e.target.value; store.set("ideaSort",ideaSort); renderIdeas()};
   $("#icf").onchange=e=>{ideaCF=e.target.value; store.set("ideaCF",ideaCF); renderIdeas()};
@@ -218,6 +298,7 @@ function pitchFormHtml(data){
   return `<section id="pform" class="iform" ${pitchForm?"":"hidden"}><h3 class="wic"><span class="sic">${ic("chat",16)}</span>Pitch me ideas</h3>
     <p class="note">The assistant writes them, checks each one for repeats and saves them here with their pitch lines and a
       guessed pitch card. It picks this up the next time you start it in this folder, or when you tell it "pitch".</p>
+    <p class="note igrow" id="pspark" role="status" ${pitchSpark!=null?"":"hidden"}>${pitchSpark!=null?"From spark #"+pitchSpark:""}</p>
     <div class="pform-grid">
       <label><span>How many <small>(${data.req_min||1}-${data.req_max||10})</small></span><input type="number" id="pcount" min="${data.req_min||1}" max="${data.req_max||10}" step="1" value="${pitchN}" style="width:5em"></label>
       <label><span>A theme or setting <small>(optional)</small></span><input id="ptheme" maxlength="200" placeholder="school, winter, a horror one..."></label>
@@ -228,13 +309,14 @@ function pitchFormHtml(data){
 }
 function wirePitchForm(){
   const f=$("#pform"), show=on=>{pitchForm=on; f.hidden=!on; if(on) $("#ptheme").focus()};
-  $("#ipitch").onclick=()=>show(f.hidden); $("#pcancel").onclick=()=>show(false);
+  const unspark=()=>{if(pitchSpark==null) return; pitchSpark=null; $("#pspark").hidden=true; $("#ptheme").value=""};
+  $("#ipitch").onclick=()=>{unspark(); show(f.hidden)}; $("#pcancel").onclick=()=>{unspark(); show(false)};
   const n=$("#pcount"), lo=+n.min, hi=+n.max;
   n.oninput=()=>{const v=+n.value; if(Number.isInteger(v)&&v>=lo&&v<=hi) pitchN=v};   // kept for the next time it opens
   $("#psend").onclick=()=>{const v=n.value.trim()===""?NaN:+n.value;
     if(!Number.isInteger(v)||v<lo||v>hi){alert("How many pitches: a whole number from "+lo+" to "+hi+"."); n.focus(); return}
-    pitchN=v; pitchForm=false; const like=$("#plike").value;
-    ideaPost({action:"pitch",count:pitchN,theme:$("#ptheme").value,like:like?+like:null},true)};
+    pitchN=v; pitchForm=false; const like=$("#plike").value, spark=pitchSpark; pitchSpark=null;
+    ideaPost({action:"pitch",count:pitchN,theme:$("#ptheme").value,like:like?+like:null,...(spark!=null?{spark}:{})},true)};
 }
 function renderRequests(){
   const box=$("#preq"); if(!box) return;
@@ -278,6 +360,12 @@ function ideaRow(i,statuses){
       <span class="chev">${ic("chevr",14)}</span></div>
     ${open?ideaCard(i,statuses,true):""}</div>`;
 }
+// the sparks an idea grew from or goes with (#102): "grew from spark #3", "sparks #5, #6" (their text on hover)
+function sparkFoot(i){
+  const txt=n=>{const s=(ideaData.sparks||[]).find(x=>x.id===n); return s?esc(s.text):"(gone)"};
+  const a=n=>`<a href="#" data-gospark="${n}" title="${txt(n)}">#${n}</a>`;
+  return (i.spark!=null?` &middot; grew from spark ${a(i.spark)}`:"")+((i.sparks||[]).length?` &middot; spark${i.sparks.length===1?"":"s"} ${i.sparks.map(a).join(", ")}`:"");
+}
 function ideaCard(i,statuses,inRow){
   const sim=i.similar||[], yt="https://www.youtube.com/results?search_query="+encodeURIComponent('"in this town" '+(i.rule||i.title).replace(/^in this (town|world),?\s*/i,""));
   return `<article class="idea st-${i.status}${!inRow&&freshIds().has(i.id)?" fresh":""}"${inRow?"":` id="idea-${i.id}"`}>
@@ -300,7 +388,7 @@ function ideaCard(i,statuses,inRow){
     ${(i.refs||[]).length?`<div class="refs"><span>Look-alikes online:</span>${i.refs.map(r=>`<span class="ref"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title||r.url)}</a><button class="x" data-unref="${i.id}" data-url="${esc(r.url)}" title="Remove">${ic("x",11)}</button></span>`).join("")}</div>`:""}
     ${pitchCard(i)}
     ${!i.video&&i.status!=="dropped"?makeHtml(i):""}
-    <div class="ifoot"><span>${esc(i.created)} &middot; ${i.source==="you"?"your idea":i.source==="pitch"?`pitched${i.batch?" in the batch of "+esc(i.batch):""}${i.request?` (request #${i.request})`:""}`:"pitched by the assistant"}${i.video?` &middot; made as <a href="#${esc(i.video)}">${esc(i.video)}</a>`:""}</span>
+    <div class="ifoot"><span>${esc(i.created)} &middot; ${i.source==="you"?"your idea":i.source==="pitch"?`pitched${i.batch?" in the batch of "+esc(i.batch):""}${i.request?` (request #${i.request})`:""}`:"pitched by the assistant"}${i.video?` &middot; made as <a href="#${esc(i.video)}">${esc(i.video)}</a>`:""}${sparkFoot(i)}</span>
       <span class="grow"></span>
       <details class="addref"><summary>Cross-reference</summary><div class="refform">
         <a class="yt" target="_blank" rel="noopener noreferrer" href="${yt}">Search YouTube ${ic("ext",12)}</a>
@@ -366,6 +454,10 @@ function renderIdeas(){
     ideaPost({action:"needs",id,text:$(`[data-pn="${id}"]`).value})});
   box.querySelectorAll("[data-pn]").forEach(n=>n.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault(); $(`[data-pns="${n.dataset.pn}"]`).click()}});
   box.querySelectorAll("[data-pconfirm]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pconfirm; cardOpen.add(id); ideaPost({action:"confirm",id})});
+  box.querySelectorAll("[data-gospark]").forEach(a=>a.onclick=e=>{e.preventDefault(); const n=+a.dataset.gospark,
+      s=(data.sparks||[]).find(x=>x.id===n), t=document.getElementById("spark-"+n); if(!s||!t) return;
+    const d=t.closest("details"); if(d&&!d.open){d.open=true; sparkDoneOpen=true}
+    flash(t,"center")});
   box.querySelectorAll("[data-unref]").forEach(b=>b.onclick=()=>ideaPost({action:"unref",id:+b.dataset.unref,url:b.dataset.url}));
   box.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{e.preventDefault(); const id="idea-"+a.dataset.goto;
     if(!document.getElementById(id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}

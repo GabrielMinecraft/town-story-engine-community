@@ -724,6 +724,20 @@ button.ib{padding:5px 7px}
 .preq>.ic{margin-top:3px;flex:none}.preq>span{flex:1;min-width:0}.preq small{color:var(--dim)}
 .preq.wait{border-color:var(--accent)}.preq.wait>.ic{color:var(--accent)}.preq.done>.ic{color:var(--ok)}
 @media (max-width:700px){.pform-grid{grid-template-columns:minmax(0,1fr)}.preq{flex-wrap:wrap}}
+/* ---- Sparks (#102): a quick box for half-thoughts, near the top of the Ideas page */
+.isparks{margin:0 0 14px;padding:10px 12px;border:var(--bw) solid var(--border);border-radius:var(--r2);background:var(--surface)}
+.isparks h3{margin:0 0 6px;font-size:14px}.isparks h3 small{font-weight:400;color:var(--faint);margin-left:6px}
+.isprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.isprow input{flex:1;min-width:220px;padding:6px 9px}
+#ispmsg{font-size:12.5px;color:var(--dim)}
+.isplist{list-style:none;margin:6px 0 0;padding:0;max-height:260px;overflow:auto}
+.spk{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:13.5px}
+.spk .spt{flex:1;min-width:200px}.spk .spt b{font-weight:600}.spk .spt small{display:block;color:var(--faint);font-size:12px}
+.spk .spt small a{color:var(--info)}.spk .x{background:none;border:0;color:var(--dim);cursor:pointer;padding:0 2px}
+.spk.st-dropped,.spk.st-grown{opacity:.7}
+.spacts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.splink{margin:0}.splink summary{font-size:12.5px;color:var(--dim);cursor:pointer}
+.splrow{display:inline-flex;gap:6px;margin-left:6px}.splrow select{max-width:220px;font-size:12.5px}
+.spdone{margin-top:6px}.spdone summary{font-size:12.5px;color:var(--dim);cursor:pointer}
+.igrow{margin:0 0 8px;display:flex;gap:6px;align-items:center}.igrow[hidden],.isplist[hidden]{display:none}
 /* ---- the pitch lines (#42) */
 .ipitch{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 12px;margin:6px 0 8px;font-size:13.5px}
 .ipitch dt{color:var(--dim);font-weight:600}.ipitch dd{margin:0}

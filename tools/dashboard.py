@@ -880,7 +880,16 @@ def ideas_payload():
                 fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
                 requests=pitch_requests(ideas), req_min=ID.REQ_MIN, req_max=ID.REQ_MAX, lead_days=ID.LEAD_DAYS,
                 seasons=[dict(key=k, label=v[0]) for k, v in ID.SEASONS.items()],
-                garden=ID.garden(ideas, cards=cards))
+                garden=ID.garden(ideas, cards=cards), sparks=sparks_payload(ideas), spark_max=ID.SPARK_MAX)
+
+
+def sparks_payload(ideas):
+    """The Sparks inbox (#102), newest first: each with its state (open / grown / dropped) and the pitch requests
+    it seeded, and the titles of the ideas it grew into or goes with (None once deleted)."""
+    names, reqs = {i["id"]: i["title"] for i in ideas}, ID.load_requests()
+    return [dict(s, state=ID.spark_state(s), requests=[r["id"] for r in reqs if r.get("spark") == s["id"]],
+                 titles={str(n): names.get(n) for n in [s.get("grown")] + s.get("links", []) if n is not None})
+            for s in sorted(ID.load_sparks(), key=lambda s: -s["id"])]
 
 
 _hist_cache = {}
@@ -4045,11 +4054,29 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             act, iid = body.get("action"), body.get("id")
+            isint = lambda v: isinstance(v, int) and not isinstance(v, bool)
             if act == "add" and str(body.get("title", "")).strip():
+                spark = body.get("spark")                # grown from a spark (#102)
                 try:
                     ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you",
+                           spark=spark if isint(spark) else None,
                            **{k: str(body[k]) for k in (*ID.FIELD_KEYS, "for") if k in body})
-                except ValueError as e:                  # a "for" that isn't a date or a season (#80)
+                except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
+                    return self._send(400, str(e))
+            elif act in ("spark", "spark_drop", "spark_back", "spark_link", "spark_unlink"):   # the Sparks inbox
+                idea = body.get("idea")
+                try:
+                    if act == "spark":
+                        ID.add_spark(body.get("text") if isinstance(body.get("text"), str) else "")
+                    elif not isint(iid):
+                        raise ValueError("which spark?")
+                    elif act in ("spark_drop", "spark_back"):
+                        ID.drop_spark(iid, back=act == "spark_back")
+                    elif not isint(idea):
+                        raise ValueError("which idea?")
+                    else:
+                        ID.link_spark(iid, idea, on=act == "spark_link")
+                except ValueError as e:
                     return self._send(400, str(e))
             elif act == "update" and isinstance(iid, int):
                 try:
@@ -4060,11 +4087,12 @@ class Handler(BaseHTTPRequestHandler):
             elif act == "delete" and isinstance(iid, int):
                 ID.delete(iid)
             elif act == "pitch":                         # Pitch me ideas (#42): a request the assistant picks up
-                like = body.get("like")
+                like, spark = body.get("like"), body.get("spark")
                 try:
                     ID.request_pitch(body.get("count", 3),          # request_pitch checks it: a whole number, 1-10
                                      str(body.get("theme") or ""),
-                                     like if isinstance(like, int) and not isinstance(like, bool) else None)
+                                     like if isint(like) else None,
+                                     spark if isint(spark) else None)  # Pitch from this spark (#102)
                 except ValueError as e:
                     return self._send(400, str(e))
             elif act in ("pitch_cancel", "pitch_seen") and isinstance(iid, int):
