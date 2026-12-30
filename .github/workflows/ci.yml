@@ -60,6 +60,9 @@ jobs:
       - name: Creature and prop options match their builders (tools/asset_previews.py --check)
         run: python tools/asset_previews.py --check
 
+      - name: Token report's counting rules (tools/token_report.py --check)
+        run: python tools/token_report.py --check
+
       - name: FFmpeg (the sound mix's loudness pass)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 

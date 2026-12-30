@@ -114,6 +114,32 @@ After the user answers at a stop the reviewer looked at:
 
 That is how the reviewer learns what it misses.
 
+## Spending tokens (#100)
+
+Tokens cost money, but **never save them at the cost of quality**: no cheaper model, no skipped review, no problem
+left less fixed. Most of the spend is the conversation history being read again on every step, and written again
+when it has gone quiet for 5 minutes or more (the provider's cache runs out). So (from kimcm86's measurements,
+`python tools/token_report.py` for ours):
+- **Wait once.** Chain a long job into one command that returns when it's all done (render, then `verify`; push,
+  then the whole CI watch; drawing, then the contact sheet, then the check), and run it in the background. Don't
+  check on it halfway, and never poll with sleep-and-look loops: a background shell and a subagent report back by
+  themselves.
+- **Fewer, bigger steps.** Make independent tool calls together in one go, and do a chain of small commands as one
+  script. Every step reads the whole history again.
+- **A smaller history.** Send wide searches and audits to a subagent and take back only its findings; cut long
+  tool output down (`Select-Object -First`, `--limit`) before it lands in the conversation.
+- **Leave a running subagent alone.** Each follow-up makes it write its whole history again: gather what you have
+  to say and send it once, unless what it's doing would otherwise be wasted.
+- **One sheet, not many pictures.** Look at contact sheets (the preview sheets, `bounce/tools/stills.py`,
+  `prop_orbit.py`) rather than frame after frame, and still open anything suspicious full size.
+- **Hand over long work with notes.** Before a long job moves to a fresh session or subagent, write down the state,
+  the steps and commands, the small tricks (numbers, angles, order), what was tried and failed and why, the user's
+  rules, and the usual mistakes, so the new one doesn't relearn them.
+
+`python tools/token_report.py [--days N]` shows, per session, how many steps there were, how big the history got,
+the spend by kind and how much was written again after the agent waited (and after the user was away, which can't
+be helped). Run it after a big job, not to watch one.
+
 ## Commits
 
 Write every commit as Conventional Commits + gitmoji: `<type>(<scope>)[!]: :<gitmoji>: <imperative summary>`
