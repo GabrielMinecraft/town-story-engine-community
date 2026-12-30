@@ -34,6 +34,7 @@ my-notes/ideas.json
 my-notes/ideas.json.tmp
 my-notes/pitch-requests.json
 my-notes/pitch-requests.json.tmp
+my-notes/idea_stills/
 
 # Golden Lantern's local state (tools/progress.py: unlocks already celebrated, break weeks)
 my-notes/progress.json

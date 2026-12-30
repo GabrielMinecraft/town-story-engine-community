@@ -157,9 +157,10 @@ back the start, so a replay feels seamless.
 5. **Give the narrator a specific weakness** (the slowest kid, a 3-letter name).
 
 Before pitching, search YouTube for the idea (a few phrasings) if you can, and drop anything already made.
-Pitch the top 3 with the quick test: (a) first sentence, (b) first picture, (c) who is in danger by 15 s,
-(d) the loophole, (e) the last line, plus one line on why it could work ("a loved one at risk by 10 s"). Let the
-user pick. Spread a batch: no two on the same set or with the same villain, at most one food rule.
+Pitch as many as were asked for (a request says 1 to 10; 3 when nobody said) with the quick test: (a) first
+sentence, (b) first picture, (c) who is in danger by 15 s, (d) the loophole, (e) the last line, plus one line on
+why it could work ("a loved one at risk by 10 s"). Let the user pick. Spread a batch: no two on the same set or
+with the same villain, at most one food rule.
 
 **Check the backlog before pitching:** `python make_video.py ideas`. Offer the user's `next` ideas first, rework a
 `maybe` when they ask, never re-pitch `used` or `dropped` ones (the statuses and when to change them: CLAUDE.md
@@ -178,7 +179,21 @@ trigger and consequence in a new setting (keep it only if the twist is new, and 
 `python make_video.py ideas requests` before anything else and answer a waiting one; only with none waiting, pitch
 your own. Write
 the count it asks for, on its theme (a setting, a season, a mood) or riffing on its idea (the same kind of rule or
-twist, not the same rule), with the batch rules above, and save each with `--request <n>` on `ideas add`.
+twist, not the same rule), with the batch rules above, and save each with `--request <n>` on `ideas add`. A batch
+nobody requested gets `--pitch` instead. Both save the idea as a pitch (`source: "pitch"` and the batch date), and
+the Ideas page marks it "new pitch" and jumps to it.
+
+**A first-frame still for every pitch** (#42): a rough picture of what's on screen at 0 s, so the user sees the
+hook before any script exists. Right after `ideas add`, stage the `--frame` line as a one-beat plan in
+`my-notes/idea_stills/<id>.plan.json`: an ordinary plan.json (`bounce/tools/plan_story.py` docstring, the staging
+rules in `bounce/STORY_PIPELINE.md`) with exactly one beat: `cast`, and a beat with `set`, `place`, `faces`, `do`,
+one `shots` entry at 0 and whatever props, creatures (`turkeys`) or signs the frame shows. Leave out `text` (the
+`--first` line is used). Stage the real frame, not what's easy: name the set, character or creature it needs even
+when it isn't built yet. Then run `python make_video.py ideas still --all` once for the batch (preview quality, one
+frame: seconds each) and look at the stills. One that names something not built yet isn't drawn: the
+idea records what's missing and, without a To build line of its own, gets it as the guess. The format and the
+states are in `tools/idea_stills.py`. **Make this** on the card starts the video from it: the title as the name,
+the first sentence as the script and beat 1 staged like the still.
 
 **Pitch scorecard** (#42): score every pitch you save on its own card, not the script scorecard below (every saved
 script passes that one). Your answers are saved as guesses; the user confirms or changes them on the Ideas page, and

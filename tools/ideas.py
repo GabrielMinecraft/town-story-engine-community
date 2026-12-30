@@ -18,6 +18,12 @@
     python make_video.py ideas pitch [1-10] [--theme "winter"] [--like <id>]   ask for a batch of pitches (a request)
     python make_video.py ideas requests [--done <n>] [--cancel <n>] [--for-assistant]   the pitch requests
     (ideas add ... --request <n> saves a pitch for request n; the request is done once it has its count)
+    (ideas add ... --pitch: a pitch of a batch nobody requested; both save source "pitch" and the batch date)
+    python make_video.py ideas still <id> | --all | --list [--force]   its first-frame still (tools/idea_stills.py)
+    python make_video.py ideas make <id> [video_name]                 "Make this": start the video from the idea
+
+Where an idea came from ("source"): "you" (the user's own, from the dashboard), "pitch" (a pitch, with "batch": the
+day its batch was written, and "request" when it answered one), or "assistant" (saved before pitches were marked).
 
 The pitch card (#42; IDEA_GATES / IDEA_QUESTIONS in tools/scorecard.py): two pass-or-fail gates, then four 0/1/2
 questions, 8 max, and what it needs built (information, never a gate). From the command line a score or gate is the assistant's guess (shown as a guess on the dashboard)
@@ -330,17 +336,30 @@ def add_ref(nid, url, title=""):
         return ideas
 
 
+SOURCES = ("you", "pitch", "assistant")   # the user's own; a pitch from a batch (#42, with its batch date); older
+                                           # assistant ideas saved before pitches were marked
+
+
 def add(title, rule="", notes="", source="assistant", request=None, **fields):
     """A new idea; fields: the pitch lines (PITCH_FIELDS: first, frame, danger, why) and "for" (saved for a date,
-    parse_for). request: the pitch request (its number) this idea answers; it's counted towards that request."""
+    parse_for). request: the pitch request (its number) this idea answers; it's counted towards that request, and
+    the idea is a pitch. A pitch (source "pitch") carries "batch": the day its batch was written."""
     parse_for(fields.get("for", ""))                 # ValueError before anything is saved
+    if source not in SOURCES:
+        raise ValueError("source must be %s" % " | ".join(SOURCES))
     if request is not None and not any(r["id"] == request for r in load_requests()):
         raise ValueError("no pitch request #%s" % request)
+    if request is not None and source == "you":
+        raise ValueError("an idea for a pitch request is the assistant's pitch, not yours")
+    if request is not None:
+        source = "pitch"
     with _lock:
         ideas = load()
         nid = max([i["id"] for i in ideas] + [0]) + 1
         idea = dict(id=nid, title=title.strip()[:200], rule=rule.strip()[:600], notes=notes.strip()[:3000],
                     status="new", source=source, created=_now())
+        if source == "pitch":
+            idea["batch"] = _now()
         idea.update({k: str(v).strip()[:FIELD_MAX] for k, v in fields.items() if k in FIELD_KEYS and str(v).strip()})
         if parse_for(fields.get("for", "")):
             idea["for"] = parse_for(fields["for"])
@@ -390,6 +409,30 @@ def update(nid, **fields):
                         else:
                             i.pop(k, None)
                 i["updated"] = _now()
+        _save(ideas)
+        return ideas
+
+
+def set_still(nid, still):
+    """Record an idea's first-frame still (#42, tools/idea_stills.py): {"v": "ready", "file", "plan", "at"} or
+    {"v": "missing", "missing": [...], "plan", "at"}; None removes it."""
+    if still is not None:
+        if not isinstance(still, dict) or still.get("v") not in ("ready", "missing"):
+            raise ValueError("a still is {\"v\": \"ready\" | \"missing\", ...}")
+        if still["v"] == "ready" and not re.match(r"^idea_stills/\d+\.jpg$", str(still.get("file", ""))):
+            raise ValueError("a ready still names its file, idea_stills/<id>.jpg")
+        if still["v"] == "missing" and not (isinstance(still.get("missing"), list) and still["missing"]
+                                            and all(isinstance(m, str) for m in still["missing"])):
+            raise ValueError("a missing still lists what's missing")
+    with _lock:
+        ideas = load()
+        idea = next((i for i in ideas if i.get("id") == nid), None)
+        if idea is None:
+            raise ValueError("no idea #%s" % nid)
+        if still is None:
+            idea.pop("still", None)
+        else:
+            idea["still"] = {k: v for k, v in still.items() if k in ("v", "file", "missing", "plan", "at")}
         _save(ideas)
         return ideas
 
@@ -513,7 +556,9 @@ def remind_requests():
                 "section 6 says (the batch rules, the four pitch lines, the pitch-card guesses), keep to the theme, and "
                 "save each with `python make_video.py ideas add \"Title\" \"In this town, ...\" \"notes\" --first ... "
                 "--frame ... --danger ... --why ... --request <n>`; the request is done once it has its count (or "
-                "`ideas requests --done <n>`). Don't repeat this in the session." % what)
+                "`ideas requests --done <n>`). Then give each its first-frame still: write "
+                "my-notes/idea_stills/<id>.plan.json (one beat staged from --frame, tools/idea_stills.py) and run "
+                "`python make_video.py ideas still --all`. Don't repeat this in the session." % what)
     except Exception:                                # noqa: BLE001
         return ""
 
@@ -1045,6 +1090,121 @@ def check_requests():
     print("ideas pitch requests: ok")
 
 
+def check_stills():
+    """python tools/ideas.py --check: where pitches come from (source, batch), the first-frame still recorded or
+    missing (tools/idea_stills.py, no Blender), and "Make this" refusing to overwrite (tools/video_admin.py), on a
+    temp project folder (never the user's files)."""
+    import shutil
+    import tempfile
+    import idea_stills as IS
+    import video_admin as VA
+    global PATH, LEDGER, REQUESTS
+    keep = PATH, LEDGER, REQUESTS
+    root = tempfile.mkdtemp(prefix="ideas_still_")
+    notes = os.path.join(root, "my-notes")
+    os.makedirs(os.path.join(notes, IS.STILLS))
+    os.makedirs(os.path.join(root, "bounce", "clips"))
+    PATH, LEDGER, REQUESTS = (os.path.join(notes, f) for f in ("ideas.json", "video-ledger.md", "pitch-requests.json"))
+
+    def refused(f, what):
+        try:
+            f()
+        except ValueError:
+            return
+        raise AssertionError(what)
+    try:
+        # where it came from: the user's own, a requested pitch, an unrequested one, an old assistant one
+        add("Mine", "In this town, socks run away.", source="you")
+        r = request_pitch(2, "winter")
+        add("Snow Day", "In this town, snow days never end.", request=r["id"], frame="A snowed-in school bus")
+        add("Ice Rink", "In this town, fall on the ice and you freeze.", source="pitch")
+        add("Old one", "In this town, x.")
+        L = {i["id"]: i for i in load()}
+        assert L[1]["source"] == "you" and "batch" not in L[1], L[1]
+        assert L[2]["source"] == "pitch" and L[2]["batch"] == _now() and L[2]["request"] == r["id"], L[2]
+        assert L[3]["source"] == "pitch" and L[3]["batch"] == _now() and "request" not in L[3], L[3]
+        assert L[4]["source"] == "assistant" and "batch" not in L[4], "the old default is kept"
+        refused(lambda: add("x", source="robot"), "an unknown source was saved")
+        refused(lambda: add("x", source="you", request=r["id"]), "a request's pitch saved as the user's")
+        assert len(load()) == 4 and load_requests()[0]["ideas"] == [2], "a refused add saves nothing"
+        # the still's plan: checked, and what's missing found
+        good = dict(cast={"me": "red", "sis": "mia"}, beats=[dict(set="school_front", place={"me": [0, 0, 0]},
+                                                                  do=[dict(who="sis", do="face", face="shock")])])
+        assert IS.validate(good) is good
+        for bad in ([], dict(beats=[]), dict(cast={}, beats=[{}, {}]), dict(cast={}, beats=[dict(place={})]),
+                    dict(cast={"me": ""}, beats=[dict(set="x")]), dict(cast={}, beats=[dict(set="x", text=" ")]),
+                    dict(cast={}, beats=[dict(set="x", place={"bob": [0, 0, 0]})]),
+                    dict(cast={}, beats=[dict(set="x", do="run")])):
+            refused(lambda: IS.validate(bad), "a bad still plan passed: %r" % (bad,))
+        cat = dict(sets={"school_front", "baseplate", "park"}, characters={"red", "mia"},
+                   spec_ok=lambda kind, s: s.split(":")[0] in ("gatekeeper", "bench"))
+        assert IS.missing(good, **cat) == []
+        assert IS.missing(dict(good, beats=[dict(set="school_front_night")]), **cat) == [], "a set's own variant"
+        odd = dict(cast={"me": "red", "gran": "grandma"}, beats=[dict(
+            set="dragon_nest", avatars={"me": "grandma"}, turkeys=[dict(id="d", style="dragon2")],
+            props=[dict(prop="bench:red"), dict(prop="egg_pile")])])
+        assert IS.missing(odd, **cat) == ["the set dragon_nest", "the character grandma", "the creature dragon2",
+                                          "the prop egg_pile"], IS.missing(odd, **cat)
+        # the states the card shows: no plan, a plan not drawn, ready, out of date, missing, broken
+        info = lambda n: IS.info(next(i for i in load() if i["id"] == n))
+        assert info(2)["state"] == "none"
+        refused(lambda: IS.render(2), "a still without a plan")
+        refused(lambda: IS.render(99), "a still for an unknown idea")
+        json.dump(good, open(IS.plan_path(2), "w", encoding="utf8"))
+        assert info(2)["state"] == "plan" and IS.todo() == [2]
+        open(IS.jpg_path(2), "wb").write(b"jpg")
+        h = IS._hash(good)
+        set_still(2, dict(v="ready", file="idea_stills/2.jpg", plan=h, at="now", junk=1))
+        assert "junk" not in load()[1]["still"] and info(2)["state"] == "ready" and IS.todo() == [] and IS.todo(force=True) == [2]
+        json.dump(dict(good, hook="SNOW"), open(IS.plan_path(2), "w", encoding="utf8"))
+        assert info(2)["state"] == "stale" and IS.todo() == [2], "a changed plan makes the still out of date"
+        for bad in ("x", dict(v="maybe"), dict(v="ready", file="../x.jpg"), dict(v="missing", missing=[]),
+                    dict(v="missing", missing=[3])):
+            refused(lambda: set_still(2, bad), "a bad still was recorded: %r" % (bad,))
+        refused(lambda: set_still(99, None), "a still on an unknown idea")
+        # a set that doesn't exist: no Blender, the still skipped, what's missing saved (and the To build guess)
+        json.dump(dict(cast={"me": "red"}, beats=[dict(set="zz_no_such_set")]), open(IS.plan_path(3), "w"))
+        out = []
+        s = IS.render(3, log=out.append)
+        assert s["state"] == "missing" and s["missing"] == ["the set zz_no_such_set"], s
+        assert load()[2]["still"]["v"] == "missing" and "needs the set zz_no_such_set first" in out[0], out
+        assert 3 not in IS.todo(), "a still that can't draw yet isn't offered again"
+        assert 3 in IS.todo(sets={"zz_no_such_set"}, characters={"red"}), "once it's built, it is"
+        assert 3 in IS.todo(force=True)
+        assert load()[2]["needs"] == dict(v="set zz_no_such_set", by="agent"), load()[2].get("needs")
+        set_needs(3, "a dragon", by="user")
+        IS.render(3, log=out.append)
+        assert load()[2]["needs"] == dict(v="a dragon", by="user"), "the still never overwrites the user's To build"
+        open(IS.plan_path(4), "w").write("{broken")
+        assert info(4)["state"] == "bad" and "isn't valid JSON" in info(4)["error"]
+        refused(lambda: IS.render(4), "a broken plan was drawn")
+        # Make this: the script and plan seeds, and never over an existing video
+        assert VA.idea_script(dict(first=" In this town,  snow\nstays. ", rule="r")) == "In this town, snow stays."
+        assert VA.idea_script(dict(rule="The rule."), dict(beats=[dict(text="Beat words.")])) == "Beat words."
+        assert VA.idea_script(dict(rule="The rule.")) == "The rule." and VA.idea_script({}) == ""
+        sk = dict(cast={}, beats=[dict(text="In this town, snow stays.", set="baseplate", place={}, do=[]),
+                                  dict(text="Then more.", set="baseplate", place={}, do=[])])
+        sp = dict(cast={"me": "red"}, hook="SNOW", beats=[dict(text="other words", set="school_front", place={"me": [1, 2, 3]})])
+        p = VA.seed_plan(sk, sp)
+        assert p["cast"] == {"me": "red"} and p["hook"] == "SNOW" and p["beats"][0]["set"] == "school_front"
+        assert p["beats"][0]["text"] == "In this town, snow stays." and p["beats"][1]["text"] == "Then more."
+        assert sk["beats"][0]["set"] == "baseplate", "the skeleton isn't changed in place"
+        os.makedirs(os.path.join(root, "bounce", "clips", "snow_day"))
+        open(os.path.join(root, "bounce", "clips", "snow_day", "script.txt"), "w").write("theirs")
+        refused(lambda: VA.make_from_idea(root, 2), "Make this over an existing video folder")
+        refused(lambda: VA.make_from_idea(root, 2, "snow_day"), "Make this over an existing video folder")
+        assert open(os.path.join(root, "bounce", "clips", "snow_day", "script.txt")).read() == "theirs"
+        for bad in ((99, None), ("2", None), (True, None), (2, ""), (2, "Bad Name"), (2, "../x")):
+            refused(lambda: VA.make_from_idea(root, *bad), "Make this took %r" % (bad,))
+        update(1, video="lost_socks", status="used")
+        refused(lambda: VA.make_from_idea(root, 1, "socks_two"), "an idea made twice")
+        assert load()[1]["status"] == "new" and "video" not in load()[1], "a refused Make this changes nothing"
+    finally:
+        PATH, LEDGER, REQUESTS = keep
+        shutil.rmtree(root, ignore_errors=True)
+    print("ideas stills and Make this: ok")
+
+
 def main(argv):
     if argv and argv[0] == "--check":
         check_garden()
@@ -1052,6 +1212,7 @@ def main(argv):
         check_card()
         check_pitch()
         check_requests()
+        check_stills()
         return
     if argv and argv[0] in ("score", "gate", "card", "confirm", "needs"):
         you = "--you" in argv
@@ -1095,9 +1256,11 @@ def main(argv):
                                        if x else "-"))
         return
     if argv and argv[0] == "add":
-        pos, fields, k, req = [], {}, 1, None
+        pos, fields, k, req, src = [], {}, 1, None, "assistant"
         while k < len(argv):                         # --first / --frame / --danger / --why "text", --request <n>
-            if argv[k] == "--request" and k + 1 < len(argv):
+            if argv[k] == "--pitch":                 # a pitch of a batch nobody requested (#42): source "pitch"
+                src, k = "pitch", k + 1
+            elif argv[k] == "--request" and k + 1 < len(argv):
                 if not argv[k + 1].isdigit():
                     raise SystemExit("--request takes the request's number (ideas requests)")
                 req = int(argv[k + 1])
@@ -1110,9 +1273,10 @@ def main(argv):
                 k += 1
         if not pos:
             raise SystemExit('usage: make_video.py ideas add "Title" "In this town, ..." ["notes"] '
-                             + " ".join('[--%s "..."]' % f for f in FIELD_KEYS) + " [--request <n>]")
+                             + " ".join('[--%s "..."]' % f for f in FIELD_KEYS) + " [--request <n> | --pitch]")
         try:
-            ideas = add(pos[0], pos[1] if len(pos) > 1 else "", pos[2] if len(pos) > 2 else "", request=req, **fields)
+            ideas = add(pos[0], pos[1] if len(pos) > 1 else "", pos[2] if len(pos) > 2 else "", source=src,
+                        request=req, **fields)
         except ValueError as e:
             raise SystemExit(str(e))
         i = ideas[-1]
@@ -1127,8 +1291,26 @@ def main(argv):
         missing = [f for f in FIELD_KEYS if not i.get(f)]
         if missing:
             print("  pitch lines still to fill in: %s (ideas edit %d <field> \"text\")" % (", ".join(missing), i["id"]))
+        if i.get("source") == "pitch":
+            print("  first-frame still: write my-notes/idea_stills/%d.plan.json (one beat staged from --frame), then "
+                  "ideas still %d" % (i["id"], i["id"]))
         for s in similar(i, ideas):
             print("  REPEAT? %s %s %s (both: %s)" % (s["how"], s["kind"], s["name"], ", ".join(s["shared"])))
+        return
+    if argv and argv[0] == "still":                  # the first-frame still (#42): tools/idea_stills.py
+        import idea_stills
+        return idea_stills.main(argv[1:])
+    if argv and argv[0] == "make":                   # "Make this" (#42): start the video from the idea
+        import video_admin as VA
+        if len(argv) < 2 or not argv[1].lstrip("#").isdigit():
+            raise SystemExit("usage: make_video.py ideas make <id> [video_name]  (default: the title as a name)")
+        nid = int(argv[1].lstrip("#"))
+        try:
+            r = VA.make_from_idea(ROOT, nid, argv[2] if len(argv) > 2 else None)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        print("started bounce/clips/%s/ from idea #%d (marked used)%s" % (
+            r["name"], nid, "; plan.json beat 1 staged from its still's plan" if r["seeded"] else ""))
         return
     if argv and argv[0] == "pitch":                  # a pitch request, like the dashboard's Pitch me ideas button
         count, theme, like, k = 3, "", None, 1
@@ -1240,4 +1422,5 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    sys.modules.setdefault("ideas", sys.modules[__name__])   # idea_stills / video_admin share this module (and PATH)
     main(sys.argv[1:])

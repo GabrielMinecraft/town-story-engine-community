@@ -85,10 +85,15 @@ straight to any video.
   who's in danger by 15 s, and why it could work), and each one has a **pitch card**:
   two gates (not already made, the rule in 12 words), four questions scored 0, 1 or 2, out of 8, and what it would
   need built (just so you know: building never fails an idea). The assistant's scores show as guesses until you confirm or change them; sort by score, or show only the
-  ideas not scored yet or failing a gate. **Start a video** on an idea makes the video and marks the idea used.
-  **Pitch me ideas** asks the assistant for a batch (any number from 1 to 10, with a theme or an idea to riff on if you like):
-  the next time you start the assistant in this folder it offers to write them (or tell it "pitch"), and they show up
-  on the page with their pitch lines and a guessed pitch card.
+  ideas not scored yet or failing a gate. **Pitch me ideas** asks the assistant for a batch (any number from 1 to 10,
+  with a theme or an idea to riff on if you like): the next time you start the assistant in this folder it offers to
+  write them (or tell it "pitch"), and they show up on the page marked **new pitch**, with their pitch lines, a guessed
+  pitch card and a **first-frame still**: a rough picture of the first second, drawn with the real sets and cast, so
+  you can judge the hook before there's a script. A pitch whose set, character or creature isn't built yet has no
+  still, and says what's missing instead. **Draw the stills** draws any that are staged but not drawn yet (you can
+  watch it and stop it). **Make this** on an idea starts the video from it: it asks first, then makes the folder with
+  the idea's first sentence as the script and the first beat staged like the still, marks the idea used and opens
+  the video's page. It never overwrites a video you already have.
   An idea that only works at one time of year can be **saved for a date**: a season (Thanksgiving, Christmas,
   New Year, Halloween, Valentine's Day, back to school, summer) that comes round every year, a season in one year
   ("thanksgiving 2027") or a plain date. It gets a calendar tag (sort by "Soonest date", or show only "Saved for a

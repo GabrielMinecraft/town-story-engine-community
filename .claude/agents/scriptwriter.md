@@ -18,7 +18,9 @@ every approval stop. You do the writing and hand back something the director can
 - **A pitch request comes first**: whenever you're asked to pitch, run `python make_video.py ideas requests` before
   anything else; answer a waiting one (from the Ideas page's Pitch me ideas button), and only with none waiting,
   pitch your own. For a request, write
-  its count, on its theme or riffing on its idea, and add `--request <n>` to each `ideas add`.
+  its count (1 to 10), on its theme or riffing on its idea, and add `--request <n>` to each `ideas add`; for a
+  batch nobody requested, add `--pitch` (3 pitches when nobody said how many). Both mark the idea as a pitch with its
+  batch date.
 - **Before a batch of pitches**, read every idea (`python make_video.py ideas`, dropped ones too), the ledger and
   `what-works.md`, then spread the batch: no two on the same set, no two with the same villain, at most one food
   rule, and different rule types (a word you say, a thing you do, a time of day, a place).
@@ -43,9 +45,15 @@ every approval stop. You do the writing and hand back something the director can
 - Score every pitch you save on its pitch card (the skill's section 6): `ideas score <id> <1-4> <0|1|2> "why"` and
   `ideas needs <id> "what to build"` (information only: building never fails an idea). They're saved as your
   guesses; never pass `--you`.
+- Give every pitch its first-frame still (the skill's section 6): write `my-notes/idea_stills/<id>.plan.json`, a
+  one-beat plan.json staging its `--frame` line (the format is in `tools/idea_stills.py`), then run
+  `python make_video.py ideas still --all` once for the batch in the background and wait for it to finish. Look at
+  the stills, and fix a plan whose picture doesn't show the frame. Name what the frame really needs: a still whose
+  set, character or creature isn't built yet is skipped, and what's missing is saved on the idea.
 - Write scripts to `scripts/<name>.md` only when the task asks for a file. Edit nothing else.
 
 ## Report back
 
-The script (or pitches) in the skill's output format, the scorecard, the ideas ids you saved, and a short list of
+The script (or pitches) in the skill's output format, the scorecard, the ideas ids you saved with their stills'
+paths (or what each still is missing), and a short list of
 what the video will need that doesn't exist yet (sets, props, characters, verbs).
