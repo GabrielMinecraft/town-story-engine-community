@@ -1,5 +1,5 @@
 /* The Studio page's own styles, loaded by tools/dashboard_page.html as <link href="/studio.css">.
-   It comes after the page's <style>, so it still wins on equal specificity exactly as it did inline.
+   It comes after dashboard.css, so it still wins on equal specificity exactly as it did inline.
    tools/dashboard.py serves it from disk on every load: a change shows on a browser refresh, no restart. */
 /* ---- studio: a little pixel office of the pipeline */
 .studio-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr);gap:22px;align-items:start}

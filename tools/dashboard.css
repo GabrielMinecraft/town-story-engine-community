@@ -1,3 +1,6 @@
+/* The dashboard page's own styles, loaded by tools/dashboard_page.html as <link href="/dashboard.css"> after
+   themes.css and before studio.css and stage.css (the order decides which rule wins on equal specificity).
+   tools/dashsrv/server.py serves it from disk on every load: a change shows on a browser refresh, no restart. */
 /* colours, shapes and fonts come from tools/themes.css (one block per theme, picked in Settings > Appearance) */
 [data-look]{--panel:var(--surface);--line:var(--border);--todo:var(--surface3)}
 *{box-sizing:border-box}
@@ -963,4 +966,4 @@ button.theme.on{border-color:var(--accent);outline:2px solid var(--accent)}
 .theme.locked .tick{display:inline-flex;color:var(--dim)}.theme.locked .tmini{filter:grayscale(.85) brightness(.75)}
 button.theme.locked{cursor:default}.theme.locked small b{color:var(--text)}
 .theme small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
-/* ---- studio: see tools/studio.css (linked after this style block) */
+/* ---- studio: see tools/studio.css (linked after this file) */

@@ -22,7 +22,7 @@ renamed and binned videos (tools/video_admin.py; a delete moves the folders to b
 fields (Settings page; keys.env is never shown or changed), and renders ("Make a new preview", or "redo" one beat with
 story_render.py --segs at the size the other beats were drawn at; one render at a time, with a Stop button).
 Listens on 127.0.0.1 only, unless --lan (for trying it on a phone on the same Wi-Fi): then on every interface,
-answering requests addressed to a private IP too; there is no login, so only on a trusted network. Standard library only. The page itself is tools/dashboard_page.html (markup + CSS) and its
+answering requests addressed to a private IP too; there is no login, so only on a trusted network. Standard library only. The page itself is tools/dashboard_page.html (markup; its CSS is tools/dashboard.css) and its
 code is the ES modules in tools/dash/ (served at /dash/; main.js is the entry point, core.js the shared helpers, one
 module per page, studio.js the Studio page with tools/studio.css and studio_look.js its floors, doors and lighting,
 stage.js the stage editor). No build step: these,

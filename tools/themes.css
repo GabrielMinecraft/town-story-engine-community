@@ -1,4 +1,4 @@
-/* The dashboard's looks. Loaded by tools/dashboard_page.html as <link href="/themes.css"> (before its own styles);
+/* The dashboard's looks. Loaded by tools/dashboard_page.html as <link href="/themes.css"> (before dashboard.css);
    dashboard.py serves it from disk on every load and writes the saved theme (settings.json "theme", default
    studio_dark) into <body data-look="..."> before the page is sent, so there's no flash of the wrong theme.
    "auto" has no block here: <body data-pref="auto">, and a script right after <body> switches data-look between
