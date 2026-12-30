@@ -53,7 +53,7 @@ function showVideos(f){
       Newest changes first; the bar on each one shows its stages.</p></div><div class="grow"></div>
       <div class="pacts"><button id="vnew" aria-expanded="false" aria-controls="vnewf">${ic("plus",15)} New video</button></div></div>
     <section class="iform" id="vnewf" hidden><h3 class="wic"><span class="sic">${ic("film",16)}</span>New video</h3>${newVideoHtml("v",null,"")}
-      <p class="note" style="margin:6px 0 0">To start one from an idea, use <b>Start a video</b> on its card on the <a href="#@ideas">Ideas</a> page.</p></section>
+      <p class="note" style="margin:6px 0 0">To start one from an idea, use <b>Make this</b> on its card on the <a href="#@ideas">Ideas</a> page.</p></section>
     <div class="tbar"><div class="seg">${Object.entries(VF).map(([k,l])=>`<a href="#@videos/${k||"all"}" class="${k===vidF?"on":""}">${l} <span class="n">${cnt(k)}</span></a>`).join("")}</div>
       <span class="grow"></span>
       <div class="isearch">${ic("search",15)}<input type="search" id="vq" placeholder="Search videos" value="${esc(vidQ)}" spellcheck="false"></div></div>

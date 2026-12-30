@@ -52,6 +52,7 @@ import asset_previews as AP  # noqa: E402
 import review as RV  # noqa: E402
 import cleanup as CL  # noqa: E402
 import ideas as ID  # noqa: E402
+import idea_stills as IS  # noqa: E402
 import upload as UP  # noqa: E402
 import srt as SRT  # noqa: E402
 import scorecard as SC  # noqa: E402
@@ -68,6 +69,7 @@ import settings as ST  # noqa: E402
 
 BASES = [os.path.join(ROOT, "bounce", "clips"), os.path.join(ROOT, "Project")]
 FILE_ROOTS = BASES + [AP.CHAR_OUT, AP.OUT, AP.SFX] + AP.MUSIC_DIRS + AP.FACE_DIRS   # the only folders /file/ serves
+FILE_ROOTS += [IS.folder()]                          # the ideas' first-frame stills (#42), my-notes/idea_stills/
 # + the other drawings of the faces (face sets, a character's own faces/): only those folders, never the rest
 FILE_ROOTS += sorted(glob.glob(os.path.join(ROOT, "assets", "generated", "faces_*")) +
                      glob.glob(os.path.join(ROOT, "assets", "avatars_classic", "*", "faces")))
@@ -793,10 +795,81 @@ def pitch_requests(ideas):
             for r in sorted(ID.load_requests(), key=lambda x: -x["id"]) if r.get("status") in ("waiting", "done")]
 
 
+def idea_pic(idea):
+    """The Ideas card's first-frame still (#42, tools/idea_stills.py info()): state, url (when drawn), missing, error."""
+    s = IS.info(idea)
+    return dict(state=s["state"], url=url_for(s["file"]) if s.get("file") else "", missing=s.get("missing") or [],
+                error=s.get("error", ""))
+
+
+# The idea stills job (#42): `make_video.py ideas still <id> | --all` in its own slot, run like a render (_run_render:
+# a log, Stop ends the whole Blender tree). One Blender job at a time: it waits for a render or Assets pictures.
+STILLS_LOG = os.path.join(ROOT, "bounce", "out", "idea_stills_log.txt")
+_stills = dict(job=None)
+
+
+def stills_status():
+    job = _stills["job"]
+    if not job:
+        return dict(job=None, todo=len(IS.todo()))
+    running = "ended" not in job
+    return dict(job=dict(kind=job["kind"], label=job["label"], ids=job["ids"], running=running,
+                         stopped=bool(job.get("stopped")), rc=job.get("rc"),
+                         seconds=int((time.time() if running else job["ended"]) - job["started"]),
+                         log=tail(job["log"], 30) if os.path.exists(job["log"]) else ""), todo=len(IS.todo()))
+
+
+def start_stills(iid=None):
+    """Draw one idea's still (iid) or every one missing (None): ValueError in plain words when it can't start."""
+    job = _stills["job"]
+    if job and "ended" not in job:
+        raise ValueError("Stills are already being drawn; wait for them or press Stop.")
+    if _render["job"] and "ended" not in _render["job"]:
+        raise ValueError("A render is running (%s); draw the stills when it's done." % _render["job"]["name"])
+    if previews_status()["running"]:
+        raise ValueError("Assets pictures are being drawn; try again when that's done.")
+    if iid is None:
+        ids = IS.todo()
+        if not ids:
+            raise ValueError("Every idea with a still plan already has an up-to-date still.")
+        arg, label = ["--all"], "Stills for %d idea%s" % (len(ids), "" if len(ids) == 1 else "s")
+    else:
+        if not any(i["id"] == iid for i in ID.load()):
+            raise ValueError("no idea #%s" % iid)
+        if IS.info(next(i for i in ID.load() if i["id"] == iid))["state"] in ("none", "bad"):
+            raise ValueError("Idea #%d has no still plan yet: ask the assistant for its first-frame still." % iid)
+        ids, arg, label = [iid], [str(iid), "--force"], "Still for idea #%d" % iid
+    os.makedirs(os.path.dirname(STILLS_LOG), exist_ok=True)
+    with open(STILLS_LOG, "w", encoding="utf8") as f:
+        f.write("%s (preview quality, one frame each)\n" % label)
+    job = dict(name="", kind="idea_stills", ids=ids, label=label, started=time.time(), log=STILLS_LOG)
+    _stills["job"] = job
+    steps = [[sys.executable, "-u", os.path.join(ROOT, "make_video.py"), "ideas", "still"] + arg]
+    threading.Thread(target=_run_render, args=(job, steps), daemon=True).start()
+    return stills_status()
+
+
+def stop_stills():
+    job = _stills["job"]
+    if job and "ended" not in job:
+        job["stopped"] = True
+        if job.get("proc"):
+            _kill_tree(job["proc"])
+    return stills_status()
+
+
+def make_from_idea(body):
+    """"Make this" (#42): the video from the idea (video_admin.make_from_idea), never over an existing one."""
+    iid, name = body.get("id"), body.get("name")
+    with _admin_lock, ID._lock:
+        return VA.make_from_idea(ROOT, iid, str(name) if isinstance(name, str) else None)
+
+
 def ideas_payload():
     ideas, rows = ID.load(), ID.ledger_rows()
     cards = {}
     for i in ideas:
+        i["pic"] = idea_pic(i)                                          # the first-frame still (#42)
         i["similar"] = ID.similar(i, ideas, rows)
         i["card"] = cards[i["id"]] = ID.card(i, sim=i["similar"])      # the pitch card (#42)
         w = ID.when(i)                                                  # saved for a date (#80)
@@ -1166,7 +1239,8 @@ def credits():
 # agent -> [(glob under ROOT, what it is)]. "<v>" in a pattern is a video folder (bounce/clips/<v>/); a file that
 # changed in the last BUSY_FOR seconds makes its agent busy. change-reviewer writes nothing, so it never shows busy.
 AGENT_WORK = {
-    "scriptwriter": [("bounce/clips/<v>/script.txt", "the script"), ("scripts/*.md", "a script draft")],
+    "scriptwriter": [("bounce/clips/<v>/script.txt", "the script"), ("scripts/*.md", "a script draft"),
+                     ("my-notes/idea_stills/*.plan.json", "a pitch's first-frame still")],
     "reviewer": [("bounce/clips/<v>/reviewer.md", "a review round"), ("my-notes/reviewer-log.md", "the reviewer log")],
     "stager": [("bounce/clips/<v>/plan.json", "plan.json")],
     "character-builder": [("bounce/clips/<v>/cast_sheet.jpg", "the cast sheet"), ("avatars_classic/*.json", "a character")],
@@ -3665,6 +3739,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(caption_times(m.group(1)))
         if path == "/api/ideas":
             return self._json(ideas_payload())
+        if path == "/api/ideas/stills":                # the idea stills job (#42): progress, log, how many to draw
+            return self._json(stills_status())
         if path == "/api/agents":                       # the real team, for the Studio's workers
             return self._json(dict(agents=agents()))
         if path == "/api/credits":                      # the Studio's wall of fame, from CREDITS.md
@@ -3875,6 +3951,25 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, OSError) as e:
                 return self._json(dict(error=str(e)))
             return self._json(channel_payload(data))
+        if path == "/api/ideas/stills":                # {id} = draw that idea's still again; {} = every one missing
+            body = self._body()
+            if body is None:
+                return
+            iid = body.get("id")
+            try:
+                return self._json(start_stills(iid if isinstance(iid, int) and not isinstance(iid, bool) else None))
+            except ValueError as e:
+                return self._json(dict(stills_status(), error=str(e)))
+        if path == "/api/ideas/stills-stop":
+            return self._json(stop_stills())
+        if path == "/api/ideas/make":                  # {id, name}: "Make this" (#42), never over an existing video
+            body = self._body()
+            if body is None:
+                return
+            try:
+                return self._json(make_from_idea(body))
+            except (ValueError, OSError, subprocess.SubprocessError) as e:
+                return self._json(dict(error=str(e)))
         if path == "/api/videos/new":                # {name, script, idea?}: make_video.py new, then link the idea
             body = self._body(131072)
             if body is None:

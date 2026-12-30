@@ -3,7 +3,7 @@
 import {S, $, esc, store, ic, setNav} from "./core.js";
 import {loadList} from "./list.js";
 import {flash} from "./video.js";
-import {slug, newVideoHtml, wireNewVideo} from "./manage.js";
+import {slug} from "./manage.js";
 
 // ------------------------------------------------ ideas
 // "All" groups them by status (up next first; dropped folded away); a status chip shows just that one.
@@ -75,6 +75,86 @@ function pitchCard(i){
     ${c.guess?`<span class="trow"><button class="sm" data-pconfirm="${i.id}">${ic("check",13)} The guesses are right</button><span class="note" style="margin:0">or click the answer you'd give instead</span></span>`:""}
   </details>`;
 }
+// ---- the first-frame still (#42; tools/idea_stills.py): a rough picture of 0 s, drawn from the one-beat plan the
+// assistant writes (my-notes/idea_stills/<id>.plan.json). i.pic = {state, url, missing, error}.
+function stillFig(i){
+  const p=i.pic||{state:"none"}, live=live_(i), redo=live&&p.state!=="none"&&p.state!=="bad"&&p.state!=="missing";
+  const btn=redo?`<button class="sm ghost" data-still="${i.id}" title="Draw this idea's first frame again (preview quality)">${ic("redo",12)} ${p.state==="ready"||p.state==="stale"?"Draw again":"Draw it"}</button>`:"";
+  if(p.url&&p.state!=="missing") return `<figure class="istill"><a href="${esc(p.url)}" target="_blank" rel="noopener" title="Open full size"><img src="${esc(p.url)}" alt="First frame of ${esc(i.title)}" loading="lazy"></a>
+    <figcaption>${p.state==="stale"?`<span class="pguess">out of date</span> `:""}0 s ${btn}</figcaption></figure>`;
+  const what=p.state==="missing"?`<b>No still yet:</b> it needs ${esc(p.missing.join(", "))} built first`
+    :p.state==="bad"?`<b>The still's plan is broken:</b> ${esc(p.error)}`
+    :p.state==="plan"?"Staged, not drawn yet":"No still yet: the assistant stages one when it pitches";
+  return `<figure class="istill none ${p.state}"><div class="iph">${ic("image",22)}<span>${what}</span></div><figcaption>${btn}</figcaption></figure>`;
+}
+let stillTimer=0;
+async function stillPost(url,body){
+  try{return await (await fetch(url,{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body||{})})).json()}
+  catch(e){return {error:String(e)}}
+}
+// the stills job box (like a render's progress box): what it's drawing, the last log lines, Stop
+function renderStills(s){
+  const box=$("#istills"); if(!box) return;
+  const j=s&&s.job, n=s?s.todo:0;
+  clearTimeout(stillTimer);
+  if(j&&j.running){
+    const m=[...(j.log||"").matchAll(/\[(\d+)\/(\d+)\]/g)].pop();
+    box.innerHTML=`<div class="prog"><b>${esc(j.label)}</b> (preview quality, started ${j.seconds} s ago)${m?` &middot; ${m[1]} of ${m[2]}`:""}
+      <button class="sm ghost" id="istop" style="margin-left:8px">Stop</button>
+      <details open><summary>what it's doing (last lines)</summary><pre>${esc(j.log)}</pre></details></div>`;
+    $("#istop").onclick=async()=>renderStills(await stillPost("/api/ideas/stills-stop"));
+    stillTimer=setTimeout(pollStills,1500);
+    box.dataset.ran="1";
+    return;
+  }
+  const done=j&&box.dataset.ran==="1";
+  if(done){box.dataset.ran=""; showIdeas()}                  // the new pictures and states
+  box.innerHTML=(j&&!j.running&&(j.stopped||j.rc)&&store.get("istill:"+j.seconds+j.label)!=="1"
+      ?`<div class="prog stalled"><b>${esc(j.label)} ${j.stopped?"stopped":"had a problem"}.</b> ${j.stopped?"The stills drawn so far are kept.":""}
+        <button class="sm ghost" id="iok" style="margin-left:8px">OK</button><details><summary>last lines</summary><pre>${esc(j.log)}</pre></details></div>`:"")
+    +(n?`<div class="preq">${ic("image",15)}<span><b>${n} idea${n===1?" is":"s are"} staged but not drawn yet.</b>
+        <small>A rough first frame each, at preview quality (a few seconds each).</small></span>
+        <button class="sm" id="idraw">${ic("image",13)} Draw the stills</button></div>`:"");
+  const ok=$("#iok"); if(ok) ok.onclick=()=>{store.set("istill:"+j.seconds+j.label,"1"); renderStills(s)};
+  const go=$("#idraw"); if(go) go.onclick=async()=>{go.disabled=true; const r=await stillPost("/api/ideas/stills",{});
+    if(r.error) alert(r.error); renderStills(r)};
+}
+async function pollStills(){
+  if(!location.hash.startsWith("#@ideas")) return;
+  let s; try{s=await (await fetch("/api/ideas/stills")).json()}catch(e){return}
+  renderStills(s);
+}
+// ---- Make this (#42): the video from the idea (video_admin.make_from_idea), asked first, never over a video
+function makeHtml(i){
+  const p=i.pic||{}, staged=p.state&&p.state!=="none"&&p.state!=="bad";
+  return `<details class="istart" data-make="${i.id}"><summary>${ic("film",13)} Make this</summary><div class="nvform">
+    <label for="mk${i.id}">Name <small>(the folder: lowercase letters, digits, _ and -)</small></label>
+    <div class="nvrow"><input id="mk${i.id}" value="${esc(slug(i.title))}" maxlength="80" spellcheck="false" autocomplete="off"><small id="mk${i.id}ok" role="status"></small></div>
+    <p class="note" style="margin:0">Starts the video in <code>bounce/clips/</code> with ${i.first?"the first sentence above":i.rule?"the rule":"an empty script"} as its script${staged?", and its first beat staged like the still":""},
+      marks this idea <b>used</b> and opens the video's page. An existing video is never overwritten.</p>
+    <span class="trow" style="margin:0"><button data-mkgo="${i.id}">${ic("check",14)} Yes, make it</button>
+      <button class="ghost" data-mkno="${i.id}">Cancel</button><span id="mk${i.id}msg" role="status"></span></span></div></details>`;
+}
+function wireMake(box){
+  box.querySelectorAll("[data-make]").forEach(d=>{const id=+d.dataset.make, nm=$("#mk"+id), ok=$("#mk"+id+"ok"), msg=$("#mk"+id+"msg");
+    let tmr=0;
+    const check=async()=>{const n=nm.value.trim(); if(!n){ok.textContent=""; return}
+      let r; try{r=await (await fetch("/api/newname?name="+encodeURIComponent(n))).json()}catch(e){return}
+      ok.innerHTML=r.ok?`<span style="color:var(--ok)">${ic("check",12)} available</span>`:`<b style="color:var(--bad)">${esc(r.error)}</b>`};
+    d.ontoggle=()=>{if(d.open){nm.focus(); check()}};
+    nm.oninput=()=>{clearTimeout(tmr); tmr=setTimeout(check,250)};
+    d.querySelector("[data-mkno]").onclick=()=>{d.open=false};
+    d.querySelector("[data-mkgo]").onclick=async e=>{const b=e.currentTarget, name=nm.value.trim(); if(!name) return nm.focus();
+      b.disabled=true; msg.textContent="Starting...";
+      const r=await stillPost("/api/ideas/make",{id,name});
+      if(r.error){b.disabled=false; msg.innerHTML=`<b style="color:var(--bad)">${esc(r.error)}</b>`; return}
+      await loadList(); location.hash="#"+encodeURIComponent(r.name)}});
+}
+// ---- new pitches (#42): the ideas of a request that came in (done, not "Got it" yet, or still arriving) stand out,
+// and the page jumps to them once per request
+function freshIds(){
+  return new Set((ideaData.requests||[]).flatMap(r=>(r.made||[]).map(m=>m.id)));
+}
 const IST=["next","maybe","new","used","dropped"], ISTL={next:"Up next",maybe:"Maybe",new:"New",used:"Used",dropped:"Dropped"};
 async function ideaPost(body,full){
   const r=await fetch("/api/ideas",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -90,7 +170,7 @@ async function showIdeas(data){
       <p class="sub"><b>${data.ideas.length}</b> idea${data.ideas.length===1?"":"s"}, <b>${nNext}</b> up next. Each is checked against your
       videos and the other ideas, so repeats stand out.</p></div><div class="grow"></div>
       <div class="pacts"><button id="ipitch" class="ghost" title="Ask the assistant for a batch of new pitches">${ic("chat",15)} Pitch me ideas</button><button id="inew">${ic("plus",15)} New idea</button></div></div>
-    ${pitchFormHtml(data)}<div id="preq"></div>
+    ${pitchFormHtml(data)}<div id="preq"></div><div id="istills"></div>
     <section id="iform" class="iform" ${ideaForm||!data.ideas.length?"":"hidden"}><h3 class="wic"><span class="sic">${ic("bulb",16)}</span>New idea</h3><div class="idea-form">
       <input id="it" placeholder="Title, e.g. Lost Socks"><input id="ir" placeholder="The rule: In this town, ...">
       ${pitchInputs("n",{})}
@@ -115,10 +195,18 @@ async function showIdeas(data){
   $("#icf").onchange=e=>{ideaCF=e.target.value; store.set("ideaCF",ideaCF); renderIdeas()};
   $("#iviews").querySelectorAll("[data-v]").forEach(a=>a.onclick=e=>{e.preventDefault(); ideaView=a.dataset.v; store.set("ideaView",ideaView);
     $("#iviews").querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===a)); renderIdeas()});
-  renderIdeas(); renderRequests();
+  renderIdeas(); renderRequests(); pollStills();
   if(S.ideaJump){
     const id=S.ideaJump; S.ideaJump=null;
     requestAnimationFrame(()=>ideaShow(id));
+    return;
+  }
+  // a request's pitches arrived since the last visit: jump to the first of them, once per request and count
+  const jumped=store.get("pitchJumped")||"", arrived=(data.requests||[]).filter(r=>r.made.length&&!jumped.split(",").includes(r.id+":"+r.made.length));
+  if(arrived.length){
+    store.set("pitchJumped",[...jumped.split(",").filter(Boolean),...arrived.map(r=>r.id+":"+r.made.length)].slice(-40).join(","));
+    const first=Math.min(...arrived.flatMap(r=>r.made.map(m=>m.id)));
+    requestAnimationFrame(()=>{if(!document.getElementById("idea-"+first)){S.ideaF=""; renderIdeas()} ideaShow(first)});
   }
 }
 // ---- Pitch me ideas (#42 step 3): the dashboard can't call Claude, so it saves a request (ideas.request_pitch) that
@@ -173,13 +261,16 @@ function ideaShow(id){
   const d=t.closest("details"); if(d&&!d.open){d.open=true; ideaDropOpen=true}
   flash(t,"center");
 }
+const freshTag=i=>freshIds().has(i.id)?`<span class="ifresh" title="Just pitched${i.batch?" ("+esc(i.batch)+")":""}, for your Pitch me ideas request">new pitch</span>`:"";
+const stillTag=i=>i.pic&&i.pic.state==="ready"?`<span title="Has a first-frame still">${ic("image",12)}</span>`
+  :i.pic&&i.pic.state==="missing"?`<span class="dim" title="No still: needs ${esc(i.pic.missing.join(", "))}">${ic("image",12)}?</span>`:"";
 function ideaRow(i,statuses){
   const sim=(i.similar||[]).length, refs=(i.refs||[]).length, open=ideaOpen.has(i.id);
-  return `<div class="irw st-${i.status}${open?" open":""}" id="idea-${i.id}">
+  return `<div class="irw st-${i.status}${open?" open":""}${freshIds().has(i.id)?" fresh":""}" id="idea-${i.id}">
     <div class="irow" data-row="${i.id}" tabindex="0" role="button" aria-expanded="${open}">
       <i class="sdot st-${i.status}"></i><span class="iid">#${i.id}</span>
       <span class="it" title="${esc(i.rule||i.title)}"><b>${esc(i.title)}</b>${i.rule?`<span>${esc(i.rule)}</span>`:""}</span>
-      <span class="iflags">${dateTag(i)}${cardBadge(i)}${sim?`<span class="rep" title="Repeats ${sim} other${sim===1?"":"s"}: ${esc((i.similar||[]).map(s=>(s.kind==="video"?s.name:"#"+s.id)+" ("+(s.how||"same idea")+")").join(", "))}">${ic("alert",12)} ${sim}</span>`:""}
+      <span class="iflags">${freshTag(i)}${stillTag(i)}${dateTag(i)}${cardBadge(i)}${sim?`<span class="rep" title="Repeats ${sim} other${sim===1?"":"s"}: ${esc((i.similar||[]).map(s=>(s.kind==="video"?s.name:"#"+s.id)+" ("+(s.how||"same idea")+")").join(", "))}">${ic("alert",12)} ${sim}</span>`:""}
         ${refs?`<span title="${refs} look-alike${refs===1?"":"s"} online">${ic("ext",12)} ${refs}</span>`:""}
         ${i.video?`<span class="made" title="Made as ${esc(i.video)}">${ic("film",12)}</span>`:""}</span>
       <span class="idate">${esc(i.created||"")}</span>
@@ -189,12 +280,12 @@ function ideaRow(i,statuses){
 }
 function ideaCard(i,statuses,inRow){
   const sim=i.similar||[], yt="https://www.youtube.com/results?search_query="+encodeURIComponent('"in this town" '+(i.rule||i.title).replace(/^in this (town|world),?\s*/i,""));
-  return `<article class="idea st-${i.status}"${inRow?"":` id="idea-${i.id}"`}>
-    <div class="ih">${inRow?`<span class="grow"></span>`:`<span class="iid">#${i.id}</span><h3>${esc(i.title)}</h3><span class="grow"></span>
+  return `<article class="idea st-${i.status}${!inRow&&freshIds().has(i.id)?" fresh":""}"${inRow?"":` id="idea-${i.id}"`}>
+    <div class="ih">${inRow?`${freshTag(i)}<span class="grow"></span>`:`<span class="iid">#${i.id}</span><h3>${esc(i.title)}</h3>${freshTag(i)}<span class="grow"></span>
       <select class="stsel st-${i.status}" data-st="${i.id}" title="Status">${statuses.map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${ISTL[s]||s}</option>`).join("")}</select>`}
       <button class="sm ghost ib" data-edit="${i.id}" title="Edit title, rule and notes">${ic("pencil",14)}</button>
       <button class="sm ghost ib" data-del="${i.id}" title="Delete">${ic("trash",14)}</button></div>
-    <div class="iview" id="iview-${i.id}">${i.rule?`<p class="rule">${esc(i.rule)}</p>`:""}${dateLine(i)}${pitchLines(i)}
+    <div class="iview" id="iview-${i.id}"><div class="ishow">${stillFig(i)}<div class="ishow-t">${i.rule?`<p class="rule">${esc(i.rule)}</p>`:""}${dateLine(i)}${pitchLines(i)}</div></div>
       ${i.notes?`<div class="inotes">${esc(i.notes)}</div><a href="#" class="imore" hidden>Show more</a>`:""}</div>
     <div class="idea-form iedit" id="iedit-${i.id}" style="display:none">
       <input data-et="${i.id}" value="${esc(i.title)}" placeholder="Title">
@@ -208,8 +299,8 @@ function ideaCard(i,statuses,inRow){
       :`<a href="#" data-goto="${s.id}" title="both: ${esc(s.shared.join(", "))}">${esc(s.name)}</a>${s.status==="dropped"?" (dropped)":""}`).join(", ")}</span></div>`:""}).join("")}
     ${(i.refs||[]).length?`<div class="refs"><span>Look-alikes online:</span>${i.refs.map(r=>`<span class="ref"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title||r.url)}</a><button class="x" data-unref="${i.id}" data-url="${esc(r.url)}" title="Remove">${ic("x",11)}</button></span>`).join("")}</div>`:""}
     ${pitchCard(i)}
-    ${!i.video&&i.status!=="dropped"?`<details class="istart" data-istart="${i.id}"><summary>${ic("film",13)} Start a video</summary>${newVideoHtml("i"+i.id,i.id,slug(i.title))}</details>`:""}
-    <div class="ifoot"><span>${esc(i.created)} &middot; ${i.source==="you"?"your idea":"pitched by the assistant"}${i.video?` &middot; made as <a href="#${esc(i.video)}">${esc(i.video)}</a>`:""}</span>
+    ${!i.video&&i.status!=="dropped"?makeHtml(i):""}
+    <div class="ifoot"><span>${esc(i.created)} &middot; ${i.source==="you"?"your idea":i.source==="pitch"?`pitched${i.batch?" in the batch of "+esc(i.batch):""}${i.request?` (request #${i.request})`:""}`:"pitched by the assistant"}${i.video?` &middot; made as <a href="#${esc(i.video)}">${esc(i.video)}</a>`:""}</span>
       <span class="grow"></span>
       <details class="addref"><summary>Cross-reference</summary><div class="refform">
         <a class="yt" target="_blank" rel="noopener noreferrer" href="${yt}">Search YouTube ${ic("ext",12)}</a>
@@ -262,9 +353,9 @@ function renderIdeas(){
   box.querySelectorAll("[data-addref]").forEach(b=>b.onclick=()=>{const id=b.dataset.addref, u=$(`[data-ru="${id}"]`), url=u.value.trim();
     if(!/^https?:\/\/\S+$/.test(url)){u.focus();return alert("Paste a link that starts with http:// or https://")}
     ideaPost({action:"ref",id:+id,url,title:$(`[data-rt="${id}"]`).value})});
-  box.querySelectorAll("[data-istart]").forEach(d=>{const id=+d.dataset.istart;
-    d.ontoggle=()=>{if(d.open) $("#i"+id+"nvname").focus()};
-    wireNewVideo("i"+id,id,()=>{d.open=false})});
+  wireMake(box);
+  box.querySelectorAll("[data-still]").forEach(b=>b.onclick=async()=>{b.disabled=true;
+    const r=await stillPost("/api/ideas/stills",{id:+b.dataset.still}); if(r.error){b.disabled=false; alert(r.error)} renderStills(r)});
   box.querySelectorAll("[data-pcard]").forEach(d=>d.ontoggle=()=>{const id=+d.dataset.pcard; d.open?cardOpen.add(id):cardOpen.delete(id)});
   const cardOf=id=>(data.ideas.find(x=>x.id===id)||{}).card||{score:{},gates:{}};
   box.querySelectorAll("[data-pq]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pq, n=+b.dataset.q, k=+b.dataset.qv, x=cardOf(id).score[n];
