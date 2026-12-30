@@ -183,6 +183,12 @@ twist, not the same rule), with the batch rules above, and save each with `--req
 nobody requested gets `--pitch` instead. Both save the idea as a pitch (`source: "pitch"` and the batch date), and
 the Ideas page marks it "new pitch" and jumps to it.
 
+**Sparks are seeds** (#102): the user's half-thoughts, one line each (`python make_video.py ideas sparks`). A request
+"from spark #n" has the spark's text as its theme: grow that half-thought into whole pitches (find the rule hiding in
+it, don't just restate it). With no request waiting, check the open sparks before pitching your own and say which one
+a pitch grew from; a pitch that grows straight out of one gets `--spark <n>` on `ideas add` (once per spark). A
+half-thought the user gives you in chat, without asking for pitches, is saved with `ideas spark "text"`, not as an idea.
+
 **A first-frame still for every pitch** (#42): a rough picture of what's on screen at 0 s, so the user sees the
 hook before any script exists. Right after `ideas add`, stage the `--frame` line as a one-beat plan in
 `my-notes/idea_stills/<id>.plan.json`: an ordinary plan.json (`bounce/tools/plan_story.py` docstring, the staging
