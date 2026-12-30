@@ -189,7 +189,10 @@ function sparkMeta(s){
   return bits.join(" &middot; ");
 }
 function sparkItem(s,ideas){
-  const acts=s.state==="dropped"?`<button class="sm ghost" data-spback="${s.id}">${ic("redo",12)} Bring back</button>`
+  // Delete for good: dropped sparks only, and not one an idea still grew from (ideas.delete_spark refuses that)
+  const held=s.grown!=null&&s.titles&&s.titles[s.grown]!=null;
+  const acts=s.state==="dropped"?`<button class="sm ghost" data-spback="${s.id}" aria-label="Bring back spark #${s.id}">${ic("redo",12)} Bring back</button>${held?"":`
+      <button class="sm ghost" data-spdel="${s.id}" title="Delete it for good (no undo)" aria-label="Delete spark #${s.id} for good">${ic("trash",12)} Delete for good</button>`}`
     :s.state==="grown"?"":`<button class="sm" data-spgrow="${s.id}" title="Open New idea with this spark filled in">${ic("bulb",12)} Grow</button>
       <details class="splink"><summary>Link</summary><span class="splrow"><select data-spsel="${s.id}" aria-label="Idea for spark #${s.id}">${ideas.map(i=>`<option value="${i.id}">#${i.id} ${esc(i.title)}</option>`).join("")}</select>
         <button class="sm ghost" data-splink="${s.id}">Link it</button></span></details>
@@ -229,6 +232,15 @@ function renderSparks(){
     $("#ispundo").focus()});
   box.querySelectorAll("[data-spback]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spback;
     if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}});
+  // after a delete, focus goes to the next folded spark (or the one before, the fold's summary, then the box)
+  box.querySelectorAll("[data-spdel]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spdel, s=spark(id); if(!s) return;
+    if(!confirm(`Delete spark #${id} "${s.text}" for good? This can't be undone.`)) return;
+    const at=done.findIndex(x=>x.id===id);
+    if(!await sparkPost({action:"spark_delete",id})) return;
+    $("#ispmsg").textContent=`Spark #${id} deleted for good.`;
+    const rows=[...$("#ispdone").querySelectorAll("li.spk")], li=rows[Math.min(at,rows.length-1)];
+    const f=li&&li.querySelector("button"), sum=$("#ispdone summary");
+    (f||sum||$("#isp")).focus()});
 }
 function wireSparks(){
   const inp=$("#isp");

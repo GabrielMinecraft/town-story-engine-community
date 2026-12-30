@@ -3138,6 +3138,12 @@
   "Cache-Control": "no-store",
   "text": "which idea?"
  },
+ "POST /api/ideas {\"action\": \"spark_delete\", \"id\": 0}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no spark #0"
+ },
  "POST /api/ideas {\"action\": \"update\", \"for\": \"never\", \"id\": 1}": {
   "status": 400,
   "type": "text/plain; charset=utf-8",

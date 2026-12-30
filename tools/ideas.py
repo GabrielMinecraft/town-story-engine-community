@@ -24,6 +24,7 @@
     python make_video.py ideas spark "Mama Mouse?"                    save a spark: a half-thought (#102)
     python make_video.py ideas sparks [--all]                         the open sparks (--all: grown and dropped too)
     python make_video.py ideas spark <drop|back> <n>                  drop a spark, or bring it back
+    python make_video.py ideas spark delete <n>                       delete a dropped spark for good
     python make_video.py ideas spark <link|unlink> <n> <id>           note that spark n goes with idea <id>
     (ideas add ... --spark <n>: the idea grew from spark n; ideas pitch --spark <n>: a pitch request seeded by it)
 
@@ -54,7 +55,8 @@ exists, the dashboard can call a model itself.
 
 Sparks (#102 step 1, my-notes/sparks.json): one-line half-thoughts from the Ideas page's quick box or `ideas spark`,
 each with its date. One grows into an idea (`add(spark=n)`), is linked to ideas (a note on both sides), is dropped
-(and can come back), or seeds a pitch request (its text as the theme). A file of their own so ideas.json stays the
+(and can come back, or be deleted for good once dropped, unless an idea grew from it), or seeds a pitch request (its
+text as the theme). A file of their own so ideas.json stays the
 plain list of ideas it always was.
 """
 import datetime
@@ -672,6 +674,44 @@ def drop_spark(sid, back=False):
         else:
             s.setdefault("dropped", _stamp())
     return _spark_edit(sid, f)
+
+
+def delete_spark(sid):
+    """Delete a dropped spark for good (#102). Only a dropped one: an open or grown spark is refused (drop it first).
+    A spark an idea grew from (an idea's "spark" is sid) is refused too, even dropped: the idea keeps where it came
+    from. Everything else that points at it is cleared in the same go, so nothing is left pointing at nothing (and a
+    later spark that gets its number back isn't mistaken for it): its links (the ideas' "sparks") and a pitch
+    request's "spark" (the request keeps its theme, the spark's text). Returns the deleted spark."""
+    with _lock:
+        L = load_sparks()
+        s = next((x for x in L if x.get("id") == sid), None)
+        if s is None:
+            raise ValueError("no spark #%s" % sid)
+        if spark_state(s) != "dropped":
+            raise ValueError("spark #%s is %s: only a dropped spark can be deleted (ideas spark drop %s first)"
+                             % (sid, "grown into an idea" if spark_state(s) == "grown" else "open", sid))
+        ideas = load()
+        grew = [i["id"] for i in ideas if i.get("spark") == sid]
+        if grew:
+            raise ValueError("spark #%s can't be deleted: idea %s grew from it" % (
+                sid, ", ".join("#%d" % n for n in grew)))
+        linked = False
+        for i in ideas:
+            if sid in i.get("sparks", []):
+                linked = True
+                i["sparks"] = [n for n in i["sparks"] if n != sid]
+                if not i["sparks"]:
+                    i.pop("sparks")
+        if linked:
+            _save(ideas)
+        reqs = load_requests()
+        if any(r.get("spark") == sid for r in reqs):
+            for r in reqs:
+                if r.get("spark") == sid:
+                    r.pop("spark")
+            _save_requests(reqs)
+        _save_sparks([x for x in L if x is not s])
+        return s
 
 
 def link_spark(sid, nid, on=True):
@@ -1433,9 +1473,30 @@ def check_sparks():
         assert "pitched: request #1" in spark_line(get_spark(2))
         old_req = [x for x in load_requests() if x["id"] == r2["id"]][0]
         assert "spark" in old_req and "spark" not in request_pitch(1), "a plain request carries no spark"
+        # delete for good: only a dropped spark, never one an idea grew from; its links and requests are cleared
+        files = [open(f, encoding="utf8").read() for f in (PATH, REQUESTS, SPARKS)]
+        refused(lambda: delete_spark(3), "deleted an open spark")
+        refused(lambda: delete_spark(1), "deleted a grown spark")
+        refused(lambda: delete_spark(99), "deleted an unknown spark")
+        drop_spark(1)
+        files[2] = open(SPARKS, encoding="utf8").read()
+        refused(lambda: delete_spark(1), "deleted a dropped spark an idea grew from")
+        assert [open(f, encoding="utf8").read() for f in (PATH, REQUESTS, SPARKS)] == files, "a refusal saves nothing"
+        drop_spark(1, back=True)
+        drop_spark(2)
+        assert delete_spark(2)["text"] == "a town where the lunch lady is a dragon"
+        assert [s["id"] for s in load_sparks()] == [1, 3], load_sparks()
+        assert not any("sparks" in i for i in load()), "a deleted spark's links are cleared off the ideas"
+        assert [x for x in load_requests() if x["id"] == r["id"]][0].get("spark") is None, "a request's spark cleared"
+        assert [x for x in load_requests() if x["id"] == r2["id"]][0]["spark"] == 3, "other requests keep theirs"
+        assert load()[1]["spark"] == 1 and get_spark(1)["grown"] == 2, "a grown spark is untouched"
+        refused(lambda: delete_spark(2), "deleted a spark twice")
         # an idea grown from a spark that's since deleted, and a deleted idea: nothing breaks
         delete(2)
         assert "grown into idea #2 (deleted)" in spark_line(get_spark(1))
+        drop_spark(1)
+        delete_spark(1)                          # its idea is gone, so nothing holds it any more
+        assert [s["id"] for s in load_sparks()] == [3]
         open(SPARKS, "w").write("{broken")
         assert load_sparks() == [], "a broken sparks.json reads as empty"
         json.dump({"not": "a list"}, open(SPARKS, "w"))
@@ -1622,6 +1683,9 @@ def main(argv):
                 s = drop_spark(int(a[1].lstrip("#")), back=a[0] == "back")
                 print("spark #%d %s" % (s["id"], "dropped (ideas spark back %d undoes it)" % s["id"]
                                         if a[0] == "drop" else "is back"))
+            elif len(a) >= 2 and a[0] == "delete" and a[1].lstrip("#").isdigit():
+                s = delete_spark(int(a[1].lstrip("#")))
+                print("spark #%d deleted for good: %s" % (s["id"], s["text"]))
             elif len(a) >= 3 and a[0] in ("link", "unlink") and a[1].lstrip("#").isdigit() and a[2].lstrip("#").isdigit():
                 s = link_spark(int(a[1].lstrip("#")), int(a[2].lstrip("#")), on=a[0] == "link")
                 print(spark_line(s))
@@ -1629,7 +1693,7 @@ def main(argv):
                 s = add_spark(a[0])
                 print("saved spark #%d (%s): %s" % (s["id"], s["created"], s["text"]))
             else:
-                raise SystemExit('usage: make_video.py ideas spark "text" | spark <drop|back> <n> | '
+                raise SystemExit('usage: make_video.py ideas spark "text" | spark <drop|back|delete> <n> | '
                                  'spark <link|unlink> <n> <idea id>')
         except ValueError as e:
             raise SystemExit(str(e))

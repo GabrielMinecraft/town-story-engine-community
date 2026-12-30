@@ -168,7 +168,7 @@ def post_ideas(h):
                    **{k: str(body[k]) for k in (*ID.FIELD_KEYS, "for") if k in body})
         except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
             return h._send(400, str(e))
-    elif act in ("spark", "spark_drop", "spark_back", "spark_link", "spark_unlink"):   # the Sparks inbox
+    elif act in ("spark", "spark_drop", "spark_back", "spark_delete", "spark_link", "spark_unlink"):   # Sparks
         idea = body.get("idea")
         try:
             if act == "spark":
@@ -177,6 +177,8 @@ def post_ideas(h):
                 raise ValueError("which spark?")
             elif act in ("spark_drop", "spark_back"):
                 ID.drop_spark(iid, back=act == "spark_back")
+            elif act == "spark_delete":          # for good: dropped ones only, not one an idea grew from
+                ID.delete_spark(iid)
             elif not isint(idea):
                 raise ValueError("which idea?")
             else:
