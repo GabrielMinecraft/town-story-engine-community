@@ -147,6 +147,9 @@ Start-Process python -ArgumentList 'tools/token_report.py','--days','2' -WindowS
   -RedirectStandardOutput $env:TEMP\opencode\token_report.txt -RedirectStandardError $env:TEMP\opencode\token_report.err
 ```
 
+Don't run it from the working session: hand it to a subagent, which starts it detached, waits once for it to
+finish and sends back only a short summary. That keeps the waiting and the long output out of the conversation.
+
 ## Commits
 
 Write every commit as Conventional Commits + gitmoji: `<type>(<scope>)[!]: :<gitmoji>: <imperative summary>`
