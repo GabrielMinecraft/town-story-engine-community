@@ -30,7 +30,6 @@ the CSS files and themes.css are read on every load, so a change shows after a b
 """
 import glob
 import hashlib
-import importlib
 import io
 import json
 import math
@@ -46,8 +45,12 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.modules.setdefault("dashboard", sys.modules[__name__])   # one copy of its state, run as a script too
+from dashsrv.common import (  # noqa: E402
+    BASES, BEAT_THUMBS, DASH, FILE_ROOTS, FONTS, NAME_RE, PAGE_FILE, POSTERS, ROOT, STATIC, VENDOR,
+    _kill_tree, find, find_all, plan_doc, read_ledger, read_text, refresh_catalogues, review_dir, tail,
+    url_for, video_dir, video_names)
 import asset_previews as AP  # noqa: E402
 import review as RV  # noqa: E402
 import cleanup as CL  # noqa: E402
@@ -64,103 +67,12 @@ import moves as MV  # noqa: E402
 import kits as KT  # noqa: E402
 import video_admin as VA  # noqa: E402
 import one_shot as OS  # noqa: E402
-sys.path.insert(0, ROOT)
 import settings as ST  # noqa: E402
 
-BASES = [os.path.join(ROOT, "bounce", "clips"), os.path.join(ROOT, "Project")]
-FILE_ROOTS = BASES + [AP.CHAR_OUT, AP.OUT, AP.SFX] + AP.MUSIC_DIRS + AP.FACE_DIRS   # the only folders /file/ serves
-FILE_ROOTS += [IS.folder()]                          # the ideas' first-frame stills (#42), my-notes/idea_stills/
-# + the other drawings of the faces (face sets, a character's own faces/): only those folders, never the rest
-FILE_ROOTS += sorted(glob.glob(os.path.join(ROOT, "assets", "generated", "faces_*")) +
-                     glob.glob(os.path.join(ROOT, "assets", "avatars_classic", "*", "faces")))
-BEAT_THUMBS = os.path.join(AP.OUT, "beats")         # key-frame thumbnails per video (cache, rebuilt on demand)
-POSTERS = os.path.join(AP.OUT, "posters")           # one small 9:16 cover picture per video (cache)
 _poster_lock = threading.Lock()
 _beat_cache = {}
 PREVIEW_LOG = os.path.join(AP.OUT, "log.txt")
 _job = dict(proc=None)
-LEDGER = os.path.join(ROOT, "my-notes", "video-ledger.md")
-PAGE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard_page.html")   # read on every load
-STATIC = {"/studio.css": "text/css", "/stage.css": "text/css",                               # ditto: the files the
-          "/set3d.js": "text/javascript", "/themes.css": "text/css"}                          # page loads for itself
-DASH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dash")       # the page's ES modules, at /dash/ (ditto)
-FONTS = {"/fonts/Fredoka-var.ttf": os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf")}  # the Block Party theme's font
-VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor")   # three.js (the 3D set viewer), at /vendor/
-NAME_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
-mimetypes.add_type("audio/wav", ".wav")
-mimetypes.add_type("text/plain", ".md")
-mimetypes.add_type("application/x-subrip", ".srt")
-mimetypes.add_type("model/gltf-binary", ".glb")
-mimetypes.add_type("image/webp", ".webp")       # the Assets pictures (older Pythons don't know it)
-
-
-# ---------------------------------------------------------------- data
-
-_fresh = dict(key=None)
-_fresh_lock = threading.Lock()
-
-
-def refresh_catalogues():
-    """Reload the modules that list sets, props, poses and creatures when their source changes, so new assets show
-    without restarting the dashboard (setinfo also reads render/setlib/*.json when it loads)."""
-    import setinfo
-    import propinfo
-    import act
-    mods = [setinfo, propinfo, act, AP]
-    files = [m.__file__ for m in mods] + glob.glob(os.path.join(AP.SETLIB, "*.json"))
-    key = tuple(sorted((f, os.path.getmtime(f)) for f in files if os.path.exists(f)))
-    with _fresh_lock:
-        if _fresh["key"] is None:
-            _fresh["key"] = key
-        elif _fresh["key"] != key:
-            for m in mods:
-                importlib.reload(m)
-            _fresh["key"] = key
-            _usage_cache.clear()
-            _model_cache.clear()
-
-
-def video_names():
-    names = set()
-    for b in BASES:
-        if os.path.isdir(b):
-            for n in os.listdir(b):
-                if NAME_RE.match(n) and os.path.isdir(os.path.join(b, n)) and not n.startswith("zz_cmp_"):
-                    names.add(n)                 # (zz_cmp_*: a comparison's throwaway copies, #81)
-    return names
-
-
-def find(name, rel):
-    """First existing path for <base>/<name>/<rel> across bounce/clips and Project."""
-    for b in BASES:
-        p = os.path.join(b, name, rel)
-        if os.path.exists(p):
-            return p
-    return None
-
-
-def find_all(name, pattern):
-    out = {}
-    for b in BASES:
-        for p in glob.glob(os.path.join(b, name, pattern)):
-            out.setdefault(os.path.basename(p), p)
-    return [out[k] for k in sorted(out)]
-
-
-def url_for(path):
-    rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-    return "/file/" + rel + "?v=%d" % int(os.path.getmtime(path))
-
-
-def read_ledger():
-    rows = {}
-    if not os.path.exists(LEDGER):
-        return rows
-    for line in open(LEDGER, encoding="utf8", errors="replace"):
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(cells) >= 5 and NAME_RE.match(cells[1]) and cells[1] != "name":
-            rows[cells[1]] = dict(date=cells[0], title=cells[2], status=cells[3], output=cells[4])
-    return rows
 
 
 def last_changed(name):
@@ -222,15 +134,6 @@ def out_kind(name):
     if pl:
         return "preview"
     return "video"
-
-
-def plan_doc(name):
-    """The video's planning doc: scripts/<name>.md (hyphens or underscores), written by the script skill."""
-    for n in (name, name.replace("_", "-"), name.replace("-", "_")):
-        p = os.path.join(ROOT, "scripts", n + ".md")
-        if os.path.exists(p):
-            return p
-    return None
 
 
 def stages(name):
@@ -311,15 +214,6 @@ def summary(name, ledger):
                 uploaded="uploaded" in row.get("status", "").lower(),
                 rendering=_render_active(video_dir(name)) is not None,
                 thumb=poster_url(name), changed=last_changed(name))
-
-
-def read_text(p, limit=200000):
-    with open(p, encoding="utf8", errors="replace") as f:
-        return f.read(limit)
-
-
-def tail(p, n=25):
-    return "".join(read_text(p, 2000000).splitlines(True)[-n:])
 
 
 def guessed_words(name):
@@ -2030,23 +1924,6 @@ def health():
     return dict(picture=pic, setup=setup_health(), moves=mv)
 
 
-def video_dir(name):
-    """The folder that holds the video's working files (bounce/clips first)."""
-    for b in BASES:
-        if os.path.isdir(os.path.join(b, name)):
-            return os.path.join(b, name)
-    return None
-
-
-def review_dir(name):
-    """The video's folder, after bringing over approvals/notes left in Project/<name>/ from before `new`."""
-    d = video_dir(name)
-    proj = os.path.join(BASES[1], name)
-    if d and os.path.normcase(d) != os.path.normcase(proj):
-        RV.adopt(d, proj)
-    return d
-
-
 # ---------------------------------------------------------------- start, duplicate, rename, delete (#35; video_admin)
 _admin_lock = threading.Lock()
 
@@ -2621,19 +2498,6 @@ def redo_info(name):
         return dict(ok=False, quality=None, reason="the frames on disk are from a draft: make a whole preview first, "
                                                    "then single beats can be redone")
     return dict(ok=True, quality="final" if w >= 1080 else "preview", reason="")
-
-
-def _kill_tree(proc):
-    if proc.poll() is not None:
-        return
-    if os.name == "nt":      # Blender runs in child processes: take the whole tree down
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
-    else:
-        import signal
-        try:
-            os.killpg(proc.pid, signal.SIGTERM)
-        except OSError:
-            proc.kill()
 
 
 def _run_render(job, steps):
