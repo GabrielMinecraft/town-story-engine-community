@@ -28,7 +28,7 @@ jobs:
                   'scripts/*' 'assets/music/*' \
                   my-notes/video-ledger.md my-notes/what-works.md my-notes/roadmap.md \
                   my-notes/channel-stats.json my-notes/reviewer-log.md my-notes/reviewer-rules.md \
-                  my-notes/user-taste.md my-notes/ideas.json my-notes/progress.json \
+                  my-notes/user-taste.md my-notes/ideas.json my-notes/sparks.json my-notes/progress.json \
                 | grep -v -x -e keys.example.env -e scripts/README.md -e assets/music/README.md || true)
           if [ -n "$bad" ]; then
             echo "::error::These files are private (see .gitignore) and must not be committed:"

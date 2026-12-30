@@ -21,6 +21,11 @@
     (ideas add ... --pitch: a pitch of a batch nobody requested; both save source "pitch" and the batch date)
     python make_video.py ideas still <id> | --all | --list [--force]   its first-frame still (tools/idea_stills.py)
     python make_video.py ideas make <id> [video_name]                 "Make this": start the video from the idea
+    python make_video.py ideas spark "Mama Mouse?"                    save a spark: a half-thought (#102)
+    python make_video.py ideas sparks [--all]                         the open sparks (--all: grown and dropped too)
+    python make_video.py ideas spark <drop|back> <n>                  drop a spark, or bring it back
+    python make_video.py ideas spark <link|unlink> <n> <id>           note that spark n goes with idea <id>
+    (ideas add ... --spark <n>: the idea grew from spark n; ideas pitch --spark <n>: a pitch request seeded by it)
 
 Where an idea came from ("source"): "you" (the user's own, from the dashboard), "pitch" (a pitch, with "batch": the
 day its batch was written, and "request" when it answered one), or "assistant" (saved before pitches were marked).
@@ -46,6 +51,11 @@ Pitch requests (#42, my-notes/pitch-requests.json): the Ideas page's "Pitch me i
 saves a request (how many, a theme, an idea to riff on) and the assistant picks it up: the SessionStart hook in
 .claude/settings.json runs `ideas requests --for-assistant`, or the user says "pitch". Once the 1.4 pipeline (#37)
 exists, the dashboard can call a model itself.
+
+Sparks (#102 step 1, my-notes/sparks.json): one-line half-thoughts from the Ideas page's quick box or `ideas spark`,
+each with its date. One grows into an idea (`add(spark=n)`), is linked to ideas (a note on both sides), is dropped
+(and can come back), or seeds a pitch request (its text as the theme). A file of their own so ideas.json stays the
+plain list of ideas it always was.
 """
 import datetime
 import functools
@@ -61,6 +71,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, "my-notes", "ideas.json")
 LEDGER = os.path.join(ROOT, "my-notes", "video-ledger.md")
 REQUESTS = os.path.join(ROOT, "my-notes", "pitch-requests.json")
+SPARKS = os.path.join(ROOT, "my-notes", "sparks.json")       # the Sparks inbox (#102): half-thoughts, not ideas yet
 STATUSES = ("new", "maybe", "next", "used", "dropped")
 _lock = threading.Lock()
 STOP = set("""a an the in this town world and or but of to for on at by with from into your you yours his her their
@@ -340,11 +351,17 @@ SOURCES = ("you", "pitch", "assistant")   # the user's own; a pitch from a batch
                                            # assistant ideas saved before pitches were marked
 
 
-def add(title, rule="", notes="", source="assistant", request=None, **fields):
+def add(title, rule="", notes="", source="assistant", request=None, spark=None, **fields):
     """A new idea; fields: the pitch lines (PITCH_FIELDS: first, frame, danger, why) and "for" (saved for a date,
     parse_for). request: the pitch request (its number) this idea answers; it's counted towards that request, and
-    the idea is a pitch. A pitch (source "pitch") carries "batch": the day its batch was written."""
+    the idea is a pitch. A pitch (source "pitch") carries "batch": the day its batch was written. spark: the spark
+    (#102) it grew from; the idea keeps "spark": n and the spark is marked grown into it."""
     parse_for(fields.get("for", ""))                 # ValueError before anything is saved
+    if spark is not None:
+        st = spark_state(get_spark(spark))
+        if st != "open":
+            raise ValueError("spark #%s is %s already" % (spark, "grown into an idea" if st == "grown" else
+                                                           "dropped (bring it back first)"))
     if source not in SOURCES:
         raise ValueError("source must be %s" % " | ".join(SOURCES))
     if request is not None and not any(r["id"] == request for r in load_requests()):
@@ -365,10 +382,17 @@ def add(title, rule="", notes="", source="assistant", request=None, **fields):
             idea["for"] = parse_for(fields["for"])
         if request is not None:
             idea["request"] = request
+        if spark is not None:
+            idea["spark"] = spark
         ideas.append(idea)
         _save(ideas)
     if request is not None:
         _link_request(request, nid)
+        seed = next((r.get("spark") for r in load_requests() if r["id"] == request), None)
+        if seed is not None and any(s["id"] == seed for s in load_sparks()):
+            link_spark(seed, nid)                    # a pitch from a spark goes with it
+    if spark is not None:
+        _spark_edit(spark, lambda s: s.__setitem__("grown", nid))
     return ideas
 
 
@@ -483,17 +507,24 @@ def _save_requests(L):
     os.replace(tmp, REQUESTS)
 
 
-def request_pitch(count=3, theme="", like=None):
+def request_pitch(count=3, theme="", like=None, spark=None):
     """Save a pitch request: count (a whole number, REQ_MIN to REQ_MAX), a theme or setting ("winter", "a horror one"), like: an idea's id to
-    riff on. Returns the request."""
+    riff on, spark: a spark (#102) to pitch from (its text is the theme unless one is given; saved as "spark").
+    Returns the request."""
     if isinstance(count, bool) or not isinstance(count, int) or not REQ_MIN <= count <= REQ_MAX:
         raise ValueError("how many pitches: a whole number from %d to %d, not %r" % (REQ_MIN, REQ_MAX, count))
     if like is not None and not any(i["id"] == like for i in load()):
         raise ValueError("no idea #%s to riff on" % like)
+    if spark is not None:
+        if isinstance(spark, bool) or not isinstance(spark, int):
+            raise ValueError("a spark is its number")
+        theme = (theme or "").strip() or get_spark(spark)["text"]
     with _lock:
         L = load_requests()
         r = dict(id=max([x["id"] for x in L] + [0]) + 1, count=count, theme=(theme or "").strip()[:REQ_THEME_MAX],
                  like=like, status="waiting", created=_stamp(), ideas=[])
+        if spark is not None:
+            r["spark"] = spark
         L.append(r)
         _save_requests(L)
         return r
@@ -536,6 +567,8 @@ def request_text(r, ideas=None):
     if r.get("like") is not None:
         i = next((x for x in ideas if x["id"] == r["like"]), None)
         s += ", riffing on #%d%s" % (r["like"], " " + i["title"] if i else "")
+    if r.get("spark") is not None:
+        s += " (from spark #%d)" % r["spark"]
     return s
 
 
@@ -561,6 +594,128 @@ def remind_requests():
                 "`python make_video.py ideas still --all`. Don't repeat this in the session." % what)
     except Exception:                                # noqa: BLE001
         return ""
+
+
+# ------------------------------------------------------------------ sparks (#102 step 1)
+# my-notes/sparks.json: [{id, text, created, grown (the idea it grew into), links: [idea ids], dropped}]. A spark is
+# a half-thought ("Mama Mouse?"), one line of text, not a pitch yet. It can grow into an idea (add(spark=n): the idea
+# keeps "spark": n), be linked to ideas (a note on both sides: the idea's "sparks"), be dropped (and brought back),
+# or seed a pitch request (request_pitch(spark=n): its text is the theme). Its own file, not ideas.json: ideas.json
+# stays the plain list of ideas everything else reads (the garden, Make this, the stills, the renamer).
+SPARK_MAX = REQ_THEME_MAX                  # a line; and it fits a pitch request's theme whole
+
+
+def load_sparks():
+    if os.path.exists(SPARKS):
+        try:
+            L = json.load(open(SPARKS, encoding="utf8"))
+            return L if isinstance(L, list) else []
+        except ValueError:
+            pass
+    return []
+
+
+def _save_sparks(L):
+    tmp = SPARKS + ".tmp"
+    json.dump(L, open(tmp, "w", encoding="utf8"), indent=1, ensure_ascii=False)
+    os.replace(tmp, SPARKS)
+
+
+def spark_state(s):
+    """"open", "grown" (into an idea) or "dropped"."""
+    return "dropped" if s.get("dropped") else "grown" if s.get("grown") is not None else "open"
+
+
+def _spark_text(text):
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t:
+        raise ValueError("a spark needs some text")
+    if len(t) > SPARK_MAX:
+        raise ValueError("a spark is one line: %d characters at most (this one is %d)" % (SPARK_MAX, len(t)))
+    return t
+
+
+def get_spark(sid):
+    s = next((x for x in load_sparks() if x.get("id") == sid), None)
+    if s is None:
+        raise ValueError("no spark #%s" % sid)
+    return s
+
+
+def add_spark(text):
+    """Save a spark: its text (one line, SPARK_MAX at most) and when. Returns it."""
+    t = _spark_text(text)
+    with _lock:
+        L = load_sparks()
+        s = dict(id=max([x["id"] for x in L] + [0]) + 1, text=t, created=_stamp())
+        L.append(s)
+        _save_sparks(L)
+        return s
+
+
+def _spark_edit(sid, f):
+    with _lock:
+        L = load_sparks()
+        s = next((x for x in L if x.get("id") == sid), None)
+        if s is None:
+            raise ValueError("no spark #%s" % sid)
+        f(s)
+        _save_sparks(L)
+        return s
+
+
+def drop_spark(sid, back=False):
+    """Drop a spark (it's kept, folded away), or bring it back (back=True: the undo)."""
+    def f(s):
+        if back:
+            s.pop("dropped", None)
+        else:
+            s.setdefault("dropped", _stamp())
+    return _spark_edit(sid, f)
+
+
+def link_spark(sid, nid, on=True):
+    """A note that spark sid goes with idea nid, saved on both: the spark's "links", the idea's "sparks".
+    on=False takes it off again."""
+    if on and not any(i["id"] == nid for i in load()):
+        raise ValueError("no idea #%s" % nid)
+    get_spark(sid)
+
+    def f(s):
+        L = [n for n in s.get("links", []) if n != nid] + ([nid] if on else [])
+        if L:
+            s["links"] = L
+        else:
+            s.pop("links", None)
+    s = _spark_edit(sid, f)
+    with _lock:
+        ideas = load()
+        for i in ideas:
+            if i["id"] == nid:
+                L = [n for n in i.get("sparks", []) if n != sid] + ([sid] if on else [])
+                if L:
+                    i["sparks"] = L
+                else:
+                    i.pop("sparks", None)
+        _save(ideas)
+    return s
+
+
+def spark_line(s, ideas=None, requests=None):
+    """'#3 Mama Mouse? (2026-12-30 03:12) -> grown into idea #12 Mama MOUSE; linked to #4; pitched: request #2'"""
+    ideas = load() if ideas is None else ideas
+    names = {i["id"]: i["title"] for i in ideas}
+    bits = []
+    if s.get("grown") is not None:
+        bits.append("grown into idea #%d %s" % (s["grown"], names.get(s["grown"], "(deleted)")))
+    if s.get("links"):
+        bits.append("linked to " + ", ".join("#%d %s" % (n, names.get(n, "(deleted)")) for n in s["links"]))
+    reqs = [r["id"] for r in (load_requests() if requests is None else requests) if r.get("spark") == s["id"]]
+    if reqs:
+        bits.append("pitched: request " + ", ".join("#%d" % n for n in reqs))
+    if s.get("dropped"):
+        bits.append("dropped %s" % s["dropped"])
+    return "#%d %s (%s)%s" % (s["id"], s["text"], s["created"], " -> " + "; ".join(bits) if bits else "")
 
 
 # ------------------------------------------------------------------ the pitch scorecard (#42)
@@ -1205,6 +1360,92 @@ def check_stills():
     print("ideas stills and Make this: ok")
 
 
+def check_sparks():
+    """python tools/ideas.py --check: the Sparks inbox (#102) on a temp folder (never the user's files): add and
+    list, grow (with the link back), link, drop and undo, a pitch request seeded by a spark, validation, and an old
+    ideas.json with no sparks file at all."""
+    import shutil
+    import tempfile
+    global PATH, LEDGER, REQUESTS, SPARKS
+    keep = PATH, LEDGER, REQUESTS, SPARKS
+    tmp = tempfile.mkdtemp(prefix="ideas_spark_")
+    PATH, LEDGER, REQUESTS, SPARKS = (os.path.join(tmp, f) for f in
+                                      ("ideas.json", "video-ledger.md", "pitch-requests.json", "sparks.json"))
+
+    def refused(f, what):
+        try:
+            f()
+        except ValueError:
+            return
+        raise AssertionError(what)
+    try:
+        # an old ideas.json (no sparks anywhere) and no sparks.json: everything reads as before
+        old = [dict(id=1, title="Old one", rule="In this town, socks run away.", status="new", created="2026-01-01")]
+        json.dump(old, open(PATH, "w", encoding="utf8"))
+        assert load_sparks() == [] and load() == old and not os.path.exists(SPARKS)
+        assert card(load()[0], load(), [])["gates"]["short"]["v"] == "pass"
+        # add, with its date and time; one line, whitespace folded
+        s1 = add_spark("  Mama\n Mouse?  ")
+        assert s1 == dict(id=1, text="Mama Mouse?", created=s1["created"]) and s1["created"][:10] == _now(), s1
+        s2 = add_spark("a town where the lunch lady is a dragon")
+        s3 = add_spark("x" * SPARK_MAX)
+        assert [s["id"] for s in load_sparks()] == [1, 2, 3] and spark_state(s2) == "open"
+        for bad in ("", "   \n ", "x" * (SPARK_MAX + 1), None):
+            refused(lambda: add_spark(bad), "a bad spark was saved: %r" % (bad,))
+        assert len(load_sparks()) == 3, "a refused spark saves nothing"
+        assert json.load(open(PATH, encoding="utf8")) == old, "a spark never touches ideas.json"
+        # grow: the idea remembers the spark, the spark shows the idea; only once, only an open one
+        add("Mama MOUSE", "In this town, the mice have a mama.", "from the spark", source="you", spark=1)
+        assert load()[-1]["spark"] == 1 and get_spark(1)["grown"] == 2 and spark_state(get_spark(1)) == "grown"
+        assert "grown into idea #2 Mama MOUSE" in spark_line(get_spark(1))
+        refused(lambda: add("Again", spark=1), "a spark grew twice")
+        refused(lambda: add("Nope", spark=99), "an unknown spark")
+        assert len(load()) == 2, "a refused grow saves nothing"
+        # link: a note on both sides; again is a no-op; unlink takes both off
+        link_spark(2, 1)
+        link_spark(2, 1)
+        assert get_spark(2)["links"] == [1] and load()[0]["sparks"] == [2], (get_spark(2), load()[0])
+        assert "linked to #1 Old one" in spark_line(get_spark(2))
+        refused(lambda: link_spark(2, 99), "a link to an unknown idea")
+        refused(lambda: link_spark(99, 1), "a link from an unknown spark")
+        link_spark(2, 1, on=False)
+        assert "links" not in get_spark(2) and "sparks" not in load()[0]
+        link_spark(2, 1)
+        # drop and undo
+        drop_spark(3)
+        assert spark_state(get_spark(3)) == "dropped" and get_spark(3)["dropped"]
+        refused(lambda: add("From a dropped one", spark=3), "a dropped spark grew")
+        drop_spark(3, back=True)
+        assert spark_state(get_spark(3)) == "open" and "dropped" not in get_spark(3)
+        refused(lambda: drop_spark(42), "dropped an unknown spark")
+        # a pitch request seeded by a spark: its text is the theme (or the one given), and the pitches link to it
+        r = request_pitch(2, spark=2)
+        assert r["theme"] == "a town where the lunch lady is a dragon" and r["spark"] == 2, r
+        assert request_text(r) == '2 pitches about "a town where the lunch lady is a dragon" (from spark #2)', request_text(r)
+        r2 = request_pitch(1, "  school  ", spark=3)
+        assert r2["theme"] == "school" and r2["spark"] == 3
+        assert request_pitch(1, spark=3)["theme"] == "x" * SPARK_MAX, "the longest spark fits a theme whole"
+        for bad in (dict(spark=99), dict(spark="2"), dict(spark=True)):
+            refused(lambda: request_pitch(1, **bad), "a request from a bad spark: %r" % (bad,))
+        assert "request #1: 2 pitches about" in remind_requests() and "(from spark #2)" in remind_requests()
+        add("Dragon Lunch", "In this town, the lunch lady breathes fire.", request=r["id"])
+        assert get_spark(2)["links"] == [1, 3] and load()[-1]["sparks"] == [2], "a spark's pitch goes with it"
+        assert "pitched: request #1" in spark_line(get_spark(2))
+        old_req = [x for x in load_requests() if x["id"] == r2["id"]][0]
+        assert "spark" in old_req and "spark" not in request_pitch(1), "a plain request carries no spark"
+        # an idea grown from a spark that's since deleted, and a deleted idea: nothing breaks
+        delete(2)
+        assert "grown into idea #2 (deleted)" in spark_line(get_spark(1))
+        open(SPARKS, "w").write("{broken")
+        assert load_sparks() == [], "a broken sparks.json reads as empty"
+        json.dump({"not": "a list"}, open(SPARKS, "w"))
+        assert load_sparks() == []
+    finally:
+        PATH, LEDGER, REQUESTS, SPARKS = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("ideas sparks: ok")
+
+
 def main(argv):
     if argv and argv[0] == "--check":
         check_garden()
@@ -1213,6 +1454,7 @@ def main(argv):
         check_pitch()
         check_requests()
         check_stills()
+        check_sparks()
         return
     if argv and argv[0] in ("score", "gate", "card", "confirm", "needs"):
         you = "--you" in argv
@@ -1256,10 +1498,14 @@ def main(argv):
                                        if x else "-"))
         return
     if argv and argv[0] == "add":
-        pos, fields, k, req, src = [], {}, 1, None, "assistant"
+        pos, fields, k, req, src, spk = [], {}, 1, None, "assistant", None
         while k < len(argv):                         # --first / --frame / --danger / --why "text", --request <n>
             if argv[k] == "--pitch":                 # a pitch of a batch nobody requested (#42): source "pitch"
                 src, k = "pitch", k + 1
+            elif argv[k] == "--spark" and k + 1 < len(argv):   # grown from a spark (#102)
+                if not argv[k + 1].lstrip("#").isdigit():
+                    raise SystemExit("--spark takes the spark's number (ideas sparks)")
+                spk, k = int(argv[k + 1].lstrip("#")), k + 2
             elif argv[k] == "--request" and k + 1 < len(argv):
                 if not argv[k + 1].isdigit():
                     raise SystemExit("--request takes the request's number (ideas requests)")
@@ -1273,14 +1519,16 @@ def main(argv):
                 k += 1
         if not pos:
             raise SystemExit('usage: make_video.py ideas add "Title" "In this town, ..." ["notes"] '
-                             + " ".join('[--%s "..."]' % f for f in FIELD_KEYS) + " [--request <n> | --pitch]")
+                             + " ".join('[--%s "..."]' % f for f in FIELD_KEYS) + " [--request <n> | --pitch] [--spark <n>]")
         try:
             ideas = add(pos[0], pos[1] if len(pos) > 1 else "", pos[2] if len(pos) > 2 else "", source=src,
-                        request=req, **fields)
+                        request=req, spark=spk, **fields)
         except ValueError as e:
             raise SystemExit(str(e))
         i = ideas[-1]
         print("added idea #%d %s" % (i["id"], i["title"]))
+        if spk is not None:
+            print("  grown from spark #%d" % spk)
         w = when(i)
         if w:
             print("  for %s, %s" % (w["label"], when_text(w)))
@@ -1313,19 +1561,22 @@ def main(argv):
             r["name"], nid, "; plan.json beat 1 staged from its still's plan" if r["seeded"] else ""))
         return
     if argv and argv[0] == "pitch":                  # a pitch request, like the dashboard's Pitch me ideas button
-        count, theme, like, k = 3, "", None, 1
+        count, theme, like, spk, k = 3, "", None, None, 1
         try:
             while k < len(argv):
                 if argv[k] == "--theme" and k + 1 < len(argv):
                     theme, k = argv[k + 1], k + 2
                 elif argv[k] == "--like" and k + 1 < len(argv):
                     like, k = int(argv[k + 1].lstrip("#")), k + 2
+                elif argv[k] == "--spark" and k + 1 < len(argv):   # seeded by a spark (#102): its text is the theme
+                    spk, k = int(argv[k + 1].lstrip("#")), k + 2
                 else:
                     count, k = int(argv[k]), k + 1
-            r = request_pitch(count, theme, like)
+            r = request_pitch(count, theme, like, spk)
         except ValueError as e:
             raise SystemExit(str(e) if str(e)[:1].isalpha() and "invalid" not in str(e) else
-                             'usage: make_video.py ideas pitch [%d-%d] [--theme "winter"] [--like <id>]' % (REQ_MIN, REQ_MAX))
+                             'usage: make_video.py ideas pitch [%d-%d] [--theme "winter"] [--like <id>] [--spark <n>]'
+                             % (REQ_MIN, REQ_MAX))
         print("pitch request #%d saved: %s" % (r["id"], request_text(r)))
         return
     if argv and argv[0] == "requests":
@@ -1352,6 +1603,36 @@ def main(argv):
                                                ", done %s" % r["done"] if r.get("done") else ""))
             for n in r["ideas"]:
                 print("    #%d %s" % (n, names.get(n, "(deleted)")))
+        return
+    if argv and argv[0] == "sparks":                 # the Sparks inbox (#102)
+        L, ideas, reqs = load_sparks(), load(), load_requests()
+        shown = [s for s in L if "--all" in argv or spark_state(s) == "open"]
+        if not shown:
+            print('no %ssparks (ideas spark "a half-thought")' % ("" if "--all" in argv else "open "))
+        for s in sorted(shown, key=lambda x: -x["id"]):
+            print(("  " if spark_state(s) == "open" else "  [%s] " % spark_state(s)) + spark_line(s, ideas, reqs))
+        hidden = len(L) - len(shown)
+        if hidden:
+            print("(%d grown or dropped: ideas sparks --all)" % hidden)
+        return
+    if argv and argv[0] == "spark":
+        a = argv[1:]
+        try:
+            if len(a) >= 2 and a[0] in ("drop", "back") and a[1].lstrip("#").isdigit():
+                s = drop_spark(int(a[1].lstrip("#")), back=a[0] == "back")
+                print("spark #%d %s" % (s["id"], "dropped (ideas spark back %d undoes it)" % s["id"]
+                                        if a[0] == "drop" else "is back"))
+            elif len(a) >= 3 and a[0] in ("link", "unlink") and a[1].lstrip("#").isdigit() and a[2].lstrip("#").isdigit():
+                s = link_spark(int(a[1].lstrip("#")), int(a[2].lstrip("#")), on=a[0] == "link")
+                print(spark_line(s))
+            elif len(a) == 1:
+                s = add_spark(a[0])
+                print("saved spark #%d (%s): %s" % (s["id"], s["created"], s["text"]))
+            else:
+                raise SystemExit('usage: make_video.py ideas spark "text" | spark <drop|back> <n> | '
+                                 'spark <link|unlink> <n> <idea id>')
+        except ValueError as e:
+            raise SystemExit(str(e))
         return
     if argv and argv[0] == "dates":                  # saved for a date (#80), soonest first
         ideas, rows = load(), []
@@ -1419,6 +1700,12 @@ def main(argv):
             print("    REPEAT? %s %s %s (both: %s)" % (s["how"], s["kind"], s["name"], ", ".join(s["shared"])))
         for r in i.get("refs", []):
             print("    look-alike: %s %s" % (r["url"], r.get("title", "")))
+        if i.get("spark") is not None or i.get("sparks"):
+            print("    sparks: %s" % ", ".join(["grew from #%d" % i["spark"]] * (i.get("spark") is not None)
+                                             + ["#%d" % n for n in i.get("sparks", [])]))
+    n = sum(1 for s in load_sparks() if spark_state(s) == "open")
+    if n:
+        print("%d open spark%s: half-thoughts to grow, link or pitch from (ideas sparks)" % (n, "" if n == 1 else "s"))
 
 
 if __name__ == "__main__":
