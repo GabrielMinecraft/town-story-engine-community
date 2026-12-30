@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 from dashsrv.common import (
     BASES, ROOT, find, plan_doc, read_ledger, read_text, refresh_catalogues, review_dir, url_for, video_dir,
     video_names)
-from dashsrv import health, prefs, videos
+from dashsrv import health, prefs, tools_runs, videos
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import asset_previews as AP
 import review as RV
@@ -382,7 +382,7 @@ def home():
                 items.append(dict(kind="approve", text="Ready for your OK: " + ", ".join(wait)))
             log, plan = os.path.join(d, "check_log.txt"), os.path.join(d, "plan.json")
             if os.path.exists(log) and videos.staged(n):
-                _per, total = dashboard.parse_check(read_text(log))
+                _per, total = tools_runs.parse_check(read_text(log))
                 if os.path.exists(plan) and os.path.getmtime(plan) > os.path.getmtime(log):
                     items.append(dict(kind="check", text="plan.json changed since the last check"))
                 elif total:

@@ -11,7 +11,7 @@ import sys
 from urllib.parse import parse_qs, urlparse
 
 from dashsrv.common import NAME_RE, ROOT, find, read_text, url_for, video_dir, video_names
-from dashsrv import stage
+from dashsrv import stage, tools_runs
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import asset_previews as AP
 import upload as UP
@@ -495,12 +495,12 @@ def save_script(name, text, mtime):
                 raise ValueError("script.txt changed since this page loaded it (the assistant or another tab?): "
                                  "reload the page to see it, then make your change again")
             if read_text(p) == text:
-                return dict(saved=False, mtime=os.path.getmtime(p), scriptcheck=dashboard.tool_result(name, "scriptcheck"))
+                return dict(saved=False, mtime=os.path.getmtime(p), scriptcheck=tools_runs.tool_result(name, "scriptcheck"))
             shutil.copy2(p, os.path.join(os.path.dirname(p), "script.prev.txt"))
         with open(p + ".tmp", "w", encoding="utf8", newline="\n") as f:
             f.write(text)
         os.replace(p + ".tmp", p)
-    r = dashboard.run_tool(name, "scriptcheck")
+    r = tools_runs.run_tool(name, "scriptcheck")
     return dict(saved=True, mtime=os.path.getmtime(p), scriptcheck=r, voice=bool(find(name, "timings.json")),
                 plan=bool(find(name, "plan.json")))
 

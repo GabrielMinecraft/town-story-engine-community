@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 from dashsrv.common import (
     BASES, BEAT_THUMBS, POSTERS, ROOT, find, find_all, plan_doc, read_ledger, read_text, review_dir, tail, url_for,
     video_dir, video_names)
-from dashsrv import prefs, studio
+from dashsrv import prefs, studio, tools_runs
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import review as RV
 import cleanup as CL
@@ -269,14 +269,14 @@ def detail(name, ledger):
     d["beats"] = beats_detail(name)
     d["redo"] = dashboard.redo_info(name) if d["beats"].get("beats") else dict(ok=False, quality=None, reason="")
     d["can_preview"] = bool(find(name, "story.py") and find(name, "timings.json") and find(name, "audio/vo.wav"))
-    d["pacing"] = dashboard.pacing_info(name)
-    d["scriptcheck"] = dict(can=bool(s or doc), last=dashboard.tool_result(name, "scriptcheck"))
-    d["verify"] = dict(can=bool(out), last=dashboard.tool_result(name, "verify"))
+    d["pacing"] = tools_runs.pacing_info(name)
+    d["scriptcheck"] = dict(can=bool(s or doc), last=tools_runs.tool_result(name, "scriptcheck"))
+    d["verify"] = dict(can=bool(out), last=tools_runs.tool_result(name, "verify"))
     d["build"] = dashboard.build_steps_info(name)
     d["vsettings"] = prefs.video_settings(name)
     d["music_sections"] = prefs.music_sections(name, d.get("beats"))      # #99: what music plays from when
     d["dub"] = dashboard.dub_info(name)
-    d["compare"] = dashboard.compare_info(name)
+    d["compare"] = tools_runs.compare_info(name)
     return d
 
 
@@ -305,7 +305,7 @@ def _busy(name):
         p = progress(name)
         if p.get("active") and not p.get("stalled"):
             return "it's rendering (started outside the dashboard)"
-    c = dashboard._checks.get(name)
+    c = tools_runs._checks.get(name)
     if c and "ended" not in c:
         return "its check is still running"
     return None
@@ -314,7 +314,7 @@ def _busy(name):
 def _forget(name):
     """Drop the caches kept under a name that's gone (its cover and beat pictures are made again on demand)."""
     studio._hist_cache.pop(name, None)
-    dashboard._checks.pop(name, None)
+    tools_runs._checks.pop(name, None)
     _beat_cache.clear()
     for p in (os.path.join(POSTERS, name + ".jpg"), os.path.join(BEAT_THUMBS, name)):
         try:
@@ -395,7 +395,7 @@ def beats_detail(name):
         nframes = sum(b.get("frames", 0) for b in info["beats"])
     fps = info["fps"]
     log = os.path.join(d, "check_log.txt")
-    per, total = dashboard.parse_check(read_text(log)) if os.path.exists(log) else ({}, None)
+    per, total = tools_runs.parse_check(read_text(log)) if os.path.exists(log) else ({}, None)
     plan = os.path.join(d, "plan.json")
     check = None
     if os.path.exists(log):
