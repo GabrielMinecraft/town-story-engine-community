@@ -1,6 +1,6 @@
 // The Home page: what needs you.
 
-import {S, $, esc, ic, setNav, gameOn} from "./core.js";
+import {S, $, esc, ic, setNav, gameOn, keepPlace} from "./core.js";
 import {splitTitle, titleOf, posterHtml, renderList, vcard} from "./list.js";
 import {healthBanner} from "./health.js";
 import {splash} from "./splash.js";
@@ -12,7 +12,7 @@ const HACT={stalled:["See what happened","render"],render:["Watch the render","r
   upload:["Upload it","upload"]};
 async function showHome(again){            // again: Home refreshing itself while a render runs
   S.current=null; setNav("home"); renderList(false);
-  const box=$("#main"); if(!box.querySelector(".homegrid")) box.innerHTML=`<div class="page"><div class="phead"><div><h1>Home</h1>
+  const box=$("#main"), shown=!!box.querySelector(".homegrid"); if(!shown) box.innerHTML=`<div class="page"><div class="phead"><div><h1>Home</h1>
     <p class="sub">Looking through your videos...</p></div></div></div>`;
   const [h,pg]=await Promise.all([fetch("/api/home").then(r=>r.json()),
     fetch("/api/progress-summary").then(r=>r.ok?r.json():null).catch(()=>null)]);
@@ -37,7 +37,7 @@ async function showHome(again){            // again: Home refreshing itself whil
   const yb=recap&&gameOn()?`<a class="ybanner" href="#@year/${ry}"><span class="ylantern sm" aria-hidden="true"></span>
       <span><b>Your ${ry} in the Studio is ready</b><small>Your year, added up: videos, best hook, your regulars.</small></span>
       <span class="btn">See your year ${ic("arrow",14)}</span></a>`:"";
-  box.innerHTML=`<div class="page">${hello}${yb}
+  const page=`<div class="page">${hello}${yb}
     <div class="stats">
       <div class="stat ${nItems?"hot":""}"><div class="k">${ic("bell",14)} Needs you</div><div class="v">${nItems}</div>
         <div class="s">${vids.length?`in ${vids.length} video${vids.length>1?"s":""}`:"all clear"}</div></div>
@@ -69,6 +69,9 @@ async function showHome(again){            // again: Home refreshing itself whil
       ${h.ideas.map(i=>`<a class="nx" href="#@ideas/next"><b><span class="iid">#${i.id}</span>${esc(i.title)}</b>${i.rule?`<span class="rl">${esc(i.rule)}</span>`:""}</a>`).join("")
         ||`<p class="note">No ideas marked "next". Pick some on the <a href="#@ideas/all">Ideas</a> page.</p>`}</div>
     </div></div>`;
+  // Home drawn again over itself (the refresh during a render, a break or a swapped challenge) keeps your place
+  // (#25): focus back on the same link or button, and the same scroll
+  if(again||shown) keepPlace(()=>{box.innerHTML=page},box); else box.innerHTML=page;
   box.querySelectorAll("[data-hidea]").forEach(a=>a.onclick=()=>{S.ideaJump=+a.dataset.hidea});   // opens that idea
   splash(box.querySelector(".hello"),h,pg);   // your own work joins the splash lines (game layer, tools/dash/splash.js)
   healthBanner();

@@ -5,7 +5,7 @@
  * after a browser refresh (no restart), exactly like the page itself.
  */
 
-import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn, smooth} from "./core.js";
+import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn, smooth, setHTML} from "./core.js";
 import {dialog} from "./dialog.js";
 import {renderList} from "./list.js";
 import {ISTL} from "./ideas.js";
@@ -763,11 +763,11 @@ function startStudio(){
         extra+=`<p class="role" style="margin:10px 0 0">The binders on the shelf are the ${tr.length} sections of the traps log, ${all} traps in all; the tallest is ${esc(big.title)} (${big.count}). <a href="#@notes">Open Notes</a>.</p>`;}
       extra+=`<p class="role" style="margin:10px 0 0">Traps go in <code>my-notes/staging-issues.md</code> and the rules in <code>bounce/STORY_PIPELINE.md</code>.</p>`;
     }
-    whoEl.innerHTML=`<h3>${esc(r.title)}</h3><div class="role">${esc(r.lead)}</div>
+    setHTML(whoEl,`<h3>${esc(r.title)}</h3><div class="role">${esc(r.lead)}</div>
      <div class="doing"><b>What this team does</b><ul style="margin:6px 0 0;padding-left:18px">${r.job.map(j=>`<li>${esc(j)}</li>`).join('')}</ul></div>
      ${rows?`<div class="doing"><b>In this room right now</b>${rows}</div>`:''}
      ${extra}
-     ${r.out.length?`<p class="role" style="margin:10px 0 0">Files: ${r.out.map(o=>`<code>${esc(o)}</code>`).join(' ')}</p>`:''}`;
+     ${r.out.length?`<p class="role" style="margin:10px 0 0">Files: ${r.out.map(o=>`<code>${esc(o)}</code>`).join(' ')}</p>`:''}`);
     whoEl.querySelectorAll('[data-stu-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuIdea;location.hash='#@ideas/all';});
     whoEl.querySelectorAll('[data-plan-go]').forEach(a=>a.onclick=e=>{const i=planItems().find(x=>planKey(x)===a.dataset.planGo);if(!i)return;e.preventDefault();planGo(i);});
     whoEl.querySelectorAll('[data-vault-clean]').forEach(b=>b.onclick=()=>{const v=(vaultBoxes()||[]).find(x=>x.name===b.dataset.vaultClean);if(v)vaultClean(v,b);});
@@ -825,7 +825,7 @@ function startStudio(){
       if(seq!==actSeq||actName!==name||!stuAlive) return;
       actD=d;
     }
-    whoEl.innerHTML=actHtml(d);
+    setHTML(whoEl,actHtml(d));
     whoEl.querySelectorAll('[data-sact]').forEach(b=>b.onclick=()=>runAct(b.dataset.sact));
   }
   async function openActions(name,go){
@@ -873,7 +873,7 @@ function startStudio(){
     const entries=Object.entries(RENDER).filter(([n,p])=>p&&(p.active||p.stalled||(p.job&&p.job.running)));
     if(!entries.length||OFFLINE){box.hidden=true;box.innerHTML='';return}
     box.hidden=false;
-    box.innerHTML=entries.map(([n,p])=>{
+    setHTML(box,entries.map(([n,p])=>{
       const pct=renderPct(p),secs=renderStartedSecs(p),job=p.job&&p.job.running?p.job:null;
       const phase=p.phase||(job&&job.label)||'rendering';
       const left=p.seconds_left!=null&&!p.stalled?` &middot; about ${dur(p.seconds_left)} left`:'';
@@ -882,7 +882,7 @@ function startStudio(){
         <div class="stu-rbar"><i style="width:${pct}%"></i></div>
         <small>${esc(phase)}${p.kind?` (${esc(p.kind)})`:''} &middot; ${secs!=null?esc(agoText(secs)):(job?'just started':'starting')}${left}${p.stalled?` &middot; <b style="color:var(--bad)">no new frames for ${Math.max(1,Math.round((p.quiet||0)/60))} min</b>`:''}${p.beats?` &middot; ${p.beats_done||0} / ${p.beats} beats`:''}</small>
       </a>`;
-    }).join('');
+    }).join(''));
   }
   function renderMobile(){
     const box=$('#stuMobile'); if(!box) return;
@@ -913,7 +913,7 @@ function startStudio(){
       ideas.forEach(i=>{h+=`<a class="stu-mob-row" href="#@ideas/all" data-stu-mob-idea="${i.id}"><span>#${i.id} ${esc(i.title)}</span><small>Idea</small></a>`});
     }
     if(!h) h='<p class="note" style="margin:8px 2px">Nothing in the works right now.</p>';
-    box.innerHTML=h;
+    setHTML(box,h);
     const all=box.querySelector('.stu-mob-all'); if(all) all.ontoggle=()=>{S.stuMobAllOpen=all.open;};
     box.querySelectorAll('[data-stu-mob-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuMobIdea;location.hash='#@ideas/all';});
     wireActLinks(box);
@@ -925,11 +925,11 @@ function startStudio(){
     const live=$('#stuLive');
     if(live){
       live.classList.toggle('idle',!waiting&&!Object.keys(renders).length);
-      live.innerHTML=`<span class="dot"></span><span>${Object.keys(renders).length?`<b>Rendering:</b> ${esc(Object.keys(renders).join(', '))}`:waiting?`<b>${waiting} thing${waiting===1?'':'s'}</b> waiting on you across ${needs.length} video${needs.length===1?'':'s'}`:'<b>All clear.</b> Nothing is waiting on you right now.'}${next?` &middot; <b>${next}</b> idea${next===1?'':'s'} up next`:''}</span>`;
+      setHTML(live,`<span class="dot"></span><span>${Object.keys(renders).length?`<b>Rendering:</b> ${esc(Object.keys(renders).join(', '))}`:waiting?`<b>${waiting} thing${waiting===1?'':'s'}</b> waiting on you across ${needs.length} video${needs.length===1?'':'s'}`:'<b>All clear.</b> Nothing is waiting on you right now.'}${next?` &middot; <b>${next}</b> idea${next===1?'':'s'} up next`:''}</span>`);
     }
     const box=$('#stuNeeds');
     if(box){
-      box.innerHTML=needs.length?needs.map(v=>`<div class="stu-need"><a href="#${esc(v.name)}">${esc(v.title||v.name)}</a>${v.items.map(i=>`<a class="it" href="#${esc(v.name)}?go=${encodeURIComponent(i.kind||'review')}" data-stu-act="${esc(v.name)}" data-stu-go="${esc(i.kind||'review')}" title="Deal with it here in the office (Ctrl-click to open the video page)">${ic(STU_ICON[i.kind]||'alert',13)}<span>${esc(i.text)}</span></a>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Nothing is waiting on you right now.</p>';
+      setHTML(box,needs.length?needs.map(v=>`<div class="stu-need"><a href="#${esc(v.name)}">${esc(v.title||v.name)}</a>${v.items.map(i=>`<a class="it" href="#${esc(v.name)}?go=${encodeURIComponent(i.kind||'review')}" data-stu-act="${esc(v.name)}" data-stu-go="${esc(i.kind||'review')}" title="Deal with it here in the office (Ctrl-click to open the video page)">${ic(STU_ICON[i.kind]||'alert',13)}<span>${esc(i.text)}</span></a>`).join('')}</div>`).join(''):'<p class="note" style="margin:0">Nothing is waiting on you right now.</p>');
       wireActLinks(box);
     }
     const nEl=$('#stuNeedsN'); if(nEl) nEl.textContent=waiting?String(waiting):'';   // the count, still there when it's folded
@@ -950,7 +950,7 @@ function startStudio(){
       (DATA.home.ideas||[]).forEach(i=>lines.push(['Idea #'+i.id,'marked next: '+i.title]));
       const top=lines.slice(0,filed?11:12);
       if(filed) top.push([`${filed} older upload${filed===1?'':'s'}`,'filed away']);
-      log.innerHTML=top.length?top.map(([n,t])=>`<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join(''):'<li>Quiet right now.</li>';
+      setHTML(log,top.length?top.map(([n,t])=>`<li><b>${esc(n)}</b><span>${esc(t)}</span></li>`).join(''):'<li>Quiet right now.</li>');
     }
     const flow=$('#stuFlow');
     if(flow){
@@ -963,18 +963,18 @@ function startStudio(){
           return roomOf(v)===rid;
         }).length;
       };
-      flow.innerHTML=STEPS.map(([label,rid,key],i)=>{
+      setHTML(flow,STEPS.map(([label,rid,key],i)=>{
         const n=countFor(rid,key);
         return `${i?'<span class="arw">&rarr;</span>':''}<button data-stu-room="${rid}">${esc(label)}${n?` <b>${n}</b>`:''}</button>`;
-      }).join('');
+      }).join(''));
       flow.querySelectorAll('[data-stu-room]').forEach(b=>b.onclick=()=>{const r=RM[b.dataset.stuRoom];if(r){closeActions();sel=null;selRoom=r;lastWho='';showRoom(r);}});
     }
     const rules=$('#stuRules');
-    if(rules) rules.innerHTML=RULES.map(t=>`<li>${t}</li>`).join('');
+    if(rules) setHTML(rules,RULES.map(t=>`<li>${t}</li>`).join(''));
     const today=$('#stuToday');
     if(today){
       const onDisk=(DATA.videos||[]).length,rend=Object.keys(RENDER).length,ideas=DATA.home.ideas_total||0;
-      today.innerHTML=`<b>Today at the studio</b><span>${onDisk} video${onDisk===1?'':'s'} on disk</span><span>&middot; ${rend} rendering</span><span>&middot; ${waiting} waiting on you</span><span>&middot; ${ideas} idea${ideas===1?'':'s'} saved</span>`;
+      setHTML(today,`<b>Today at the studio</b><span>${onDisk} video${onDisk===1?'':'s'} on disk</span><span>&middot; ${rend} rendering</span><span>&middot; ${waiting} waiting on you</span><span>&middot; ${ideas} idea${ideas===1?'':'s'} saved</span>`);
     }
     if(sel) showWho(sel);
     if(selRoom) showRoom(selRoom);

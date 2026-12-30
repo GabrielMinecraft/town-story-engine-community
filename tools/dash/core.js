@@ -72,6 +72,31 @@ document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closes
   if(!el||e.target.closest("a,button")) return;
   e.stopPropagation(); el.classList.toggle("open")},true);
 
+
+// ------------------------------------------------ refreshes that keep your place (#25). keepPlace(rebuild, root)
+// runs a rebuild of root (default #main) and then puts focus back on the same control if the rebuild took it away
+// (matched by id, else its tag with its data-* attributes, href and name, else its text) and keeps #main's scroll.
+// setHTML(el, html) does the same for one panel, and leaves it alone when nothing changed.
+const sigOf=el=>{if(el.id) return "#"+el.id;
+  const k=[...el.attributes].filter(a=>/^data-|^(href|name)$/.test(a.name)).map(a=>`|${a.name}=${a.value}`).sort().join("");
+  return el.tagName+(k||"|"+el.textContent.trim().slice(0,60))};
+function keepPlace(rebuild,root){
+  root=root||$("#main"); const m=$("#main"), top=m?m.scrollTop:0, a=document.activeElement;
+  const had=a&&a!==document.body&&a!==root&&root.contains(a), sig=had?sigOf(a):"";
+  const nth=had?[...root.querySelectorAll(a.tagName)].filter(e=>sigOf(e)===sig).indexOf(a):0;
+  rebuild();
+  if(m&&m.scrollTop!==top) m.scrollTop=top;
+  if(!had||a.isConnected) return;
+  const now=document.activeElement; if(now&&now!==document.body&&now!==document.documentElement) return;   // moved on
+  const same=[...root.querySelectorAll(a.tagName)].filter(e=>sigOf(e)===sig), t=same[nth]||same[0];
+  if(t) t.focus({preventScroll:true});
+}
+function setHTML(el,html){
+  if(!el) return false;
+  if(el._h===html&&el._n===el.innerHTML) return false;     // the same as last time (and nobody else changed it)
+  keepPlace(()=>{el.innerHTML=html},el); el._h=html; el._n=el.innerHTML; return true;
+}
+
 // ------------------------------------------------ formatters: 1:05.3 / 12 min / 1.2 GB / 5 min ago
 const fmt=s=>{s=Math.max(0,s);const m=Math.floor(s/60);return m+":"+(s-m*60).toFixed(1).padStart(4,"0")};
 const dur=s=>s>=3600?Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min":s>=60?Math.round(s/60)+" min":s+" s";
@@ -118,4 +143,4 @@ const chimeOn=()=>document.body.dataset.chime==="on";
 // opens simple for a beginner and folds Logs below advanced
 const userLevel=()=>["beginner","intermediate","advanced"].includes(document.body.dataset.level)?document.body.dataset.level:"beginner";
 
-export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth, userLevel};
+export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth, userLevel, keepPlace, setHTML};
