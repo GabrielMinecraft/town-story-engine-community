@@ -351,7 +351,7 @@ def home():
     Uploaded videos only show renders and open notes. Videos set aside (SET_ASIDE) are left out. Plus the ideas
     marked "next"."""
     ledger = read_ledger()
-    videos = []
+    waiting = []
     for n in video_names():
         if find(n, SET_ASIDE):                       # set aside for later: not waiting on anyone
             continue
@@ -397,10 +397,10 @@ def home():
             if os.path.exists(out) and dashboard.out_kind(n) == "final" and dashboard._render_active(d) is None:
                 items.append(dict(kind="upload", text="Final video ready to upload"))
         if items:
-            videos.append(dict(name=n, title=row.get("title", ""), status=row.get("status", ""), items=items,
+            waiting.append(dict(name=n, title=row.get("title", ""), status=row.get("status", ""), items=items,
                                thumb=dashboard.poster_url(n), changed=dashboard.last_changed(n)))
     order = dict(stalled=0, render=1, notes=2, approve=3, check=4, timing=4, upload=5)
-    videos.sort(key=lambda v: (min(order[i["kind"]] for i in v["items"]), -v["changed"]))
+    waiting.sort(key=lambda v: (min(order[i["kind"]] for i in v["items"]), -v["changed"]))
     all_ideas = ID.load()
     nxt = [dict(id=i["id"], title=i["title"], rule=i.get("rule", "")) for i in all_ideas if i.get("status") == "next"]
     counts = {}
@@ -408,7 +408,7 @@ def home():
         counts[i.get("status", "new")] = counts.get(i.get("status", "new"), 0) + 1
     dated = [dict(id=i["id"], title=i["title"], text=ID.due_line(i, w), days=w["days"])   # saved for a date (#80)
              for i, w in ID.due(all_ideas)]
-    return dict(videos=videos, ideas=nxt, idea_counts=counts, ideas_total=len(all_ideas), dated=dated)
+    return dict(videos=waiting, ideas=nxt, idea_counts=counts, ideas_total=len(all_ideas), dated=dated)
 
 
 # ---------------------------------------------------------------- the Studio's Machine room (#22): this PC
