@@ -11,6 +11,7 @@ import sys
 from urllib.parse import parse_qs, urlparse
 
 from dashsrv.common import NAME_RE, ROOT, find, read_text, url_for, video_dir, video_names
+from dashsrv import stage
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import asset_previews as AP
 import upload as UP
@@ -384,7 +385,7 @@ def video_settings(name):
                 outfit={r: list(outfit.get(r) or []) for r in (plan.get("cast") or {})},
                 other_outfit=sorted(set(outfit) - set(plan.get("cast") or {})), words=words,
                 tracks=music_tracks(), own_music=own_music, frames=dashboard.frames_kept(name)[0],
-                undo=dashboard._stage_undo_info(p))
+                undo=stage._stage_undo_info(p))
 
 
 def _clean_outfit(o, roles):
@@ -420,8 +421,8 @@ def save_video_settings(name, body):
     if not isinstance(want, dict) or not want:
         raise ValueError("nothing to save")
     fields = LOOK_KEYS + ("highlights", "outfit")
-    p = dashboard._plan(name)
-    with dashboard._plan_lock:
+    p = stage._plan(name)
+    with stage._plan_lock:
         text = read_text(p, 10 ** 7)
         plan = json.loads(text)
         same = lambda v: json.dumps(v, sort_keys=True)   # noqa: E731
@@ -465,7 +466,7 @@ def save_video_settings(name, body):
                 plan.pop("outfit", None)
         changed = [k for k in fields if same(plan.get(k)) != before[k]]
         if changed:
-            dashboard._save_plan(p, plan, text, dict(what="settings", keys=changed))
+            stage._save_plan(p, plan, text, dict(what="settings", keys=changed))
     r = video_settings(name)
     r["changed"] = changed
     r["next"] = ("preview" if "outfit" in changed else "post") if changed else None
@@ -488,7 +489,7 @@ def save_script(name, text, mtime):
     if not text.strip():
         raise ValueError("the script is empty")
     p = find(name, "script.txt") or os.path.join(d, "script.txt")
-    with dashboard._plan_lock:
+    with stage._plan_lock:
         if os.path.exists(p):
             if mtime is None or abs(os.path.getmtime(p) - float(mtime)) > 1e-6:
                 raise ValueError("script.txt changed since this page loaded it (the assistant or another tab?): "
@@ -528,7 +529,7 @@ def save_caption_times(name, body, undo=False):
     # A beat starts at its first word (plan_story.py _time_beats), so moving that word changes the beat's length:
     # the frames drawn no longer fit and post can't reuse them. post_before says whether it could before the save.
     before = dashboard.build_steps_info(name)["post"]
-    with dashboard._plan_lock:
+    with stage._plan_lock:
         s = CT.undo(os.path.dirname(tp)) if undo else CT.save(os.path.dirname(tp), body.get("changes"), body.get("mtime"))
     r = caption_times(name)
     r.update(moved=s.get("moved", []), unguessed=s.get("unguessed", []), undone=undo, post_before=before)
@@ -635,7 +636,7 @@ def post_video_settings(h, name, undo):              # #34: Video settings, and 
         return
     try:
         if undo:                                     # Video settings' Undo: the shared "Undo last save"
-            dashboard.stage_undo(name, None)
+            stage.stage_undo(name, None)
             return h._json(video_settings(name))
         return h._json(save_video_settings(name, body))
     except (ValueError, OSError) as e:
