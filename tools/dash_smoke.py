@@ -17,8 +17,9 @@ bounce/clips/ or settings.json. Then it calls:
   404, Range: bytes=0-99 -> 206 with Content-Range, a range past the end -> 416.
 
 For each answer it records the status, the content type, a few headers and the JSON's shape (keys and value types,
-never the values), and lists any route it finds in tools/dashboard.py that no call reached (a failure under --check,
-so a new route needs a call here). It never starts a render, Blender, a voice or a download: the routes that would
+never the values), and lists any route it finds in tools/dashboard.py or its package tools/dashsrv/ (the if-chains
+and the route tables) that no call reached (a failure under --check, so a new route needs a call here). It never
+starts a render, Blender, a voice or a download: the routes that would
 (setup check, set measure, previews, stills, renders) only get the refused calls, and the setup check's last answer is
 written fresh in the copy so the Machine room doesn't start one. The server and the temp folder go away at the end,
 on a failure or Ctrl+C too.
@@ -244,19 +245,68 @@ class Client:
         return r.status, data
 
 
-# ---------------------------------------------------------------- the routes in dashboard.py
+# ---------------------------------------------------------------- the routes in the dashboard's code
 
-def scan_routes(src):
-    """(method, kind, pattern) for each route in do_GET / do_POST: kind is exact, prefix, regex or a dict's keys."""
-    get = src[src.index("    def do_GET("):src.index("    def do_POST(")]
-    post = src[src.index("    def do_POST("):src.index("    def _body(")]
+# what a route table's placeholders stand for (the same as ROUTE_PARTS in the dashboard's server code)
+ROUTE_PARTS = {"<video>": r"(?P<video>[A-Za-z0-9_\-]+)", "<name>": r"([A-Za-z0-9_\-]+)", "<n>": r"(\d+)"}
+
+
+def route_sources(root):
+    """tools/dashboard.py and every module of its package, tools/dashsrv/ (#104)."""
+    files = [os.path.join(root, "tools", "dashboard.py")]
+    pkg = os.path.join(root, "tools", "dashsrv")
+    if os.path.isdir(pkg):
+        files += [os.path.join(pkg, f) for f in sorted(os.listdir(pkg)) if f.endswith(".py")]
+    return [open(f, encoding="utf8").read() for f in files]
+
+
+def table_routes(src, regexes):
+    """(method, kind, pattern) for each row of the route tables in src: a list assigned to GET or POST (or a name
+    ending _GET / _POST), each row (path, function, ...). A path starting "^" is a pattern with ROUTE_PARTS in it,
+    a name is a compiled pattern from `regexes`, anything else an exact path."""
+    import ast
+    out = []
+    for node in ast.parse(src).body:
+        if not (isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name)):
+            continue
+        method = node.targets[0].id.rsplit("_", 1)[-1]
+        if method not in ("GET", "POST") or not isinstance(node.value, ast.List):
+            continue
+        for row in node.value.elts:
+            if not isinstance(row, ast.Tuple) or not row.elts:
+                continue
+            first = row.elts[0]
+            if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                pat = first.value
+                if pat.startswith("^"):
+                    for k, v in ROUTE_PARTS.items():
+                        pat = pat.replace(k, v)
+                    out.append((method, "regex", pat))
+                else:
+                    out.append((method, "exact", pat))
+            elif isinstance(first, ast.Name) and first.id in regexes:
+                out.append((method, "regex", regexes[first.id]))
+            else:
+                raise ValueError("a route table row the smoke test can't read: " + ast.unparse(row))
+    return out
+
+
+def scan_routes(srcs):
+    """(method, kind, pattern) for each route: the ones in do_GET / do_POST (kind exact, prefix, regex or a dict's
+    keys) and the rows of the route tables."""
+    src = "\n".join(srcs)
     consts = {}
     for name in ("STATIC", "FONTS"):
         m = re.search(r"^%s = \{(.*?)\}\s*(#.*)?$" % name, src, re.M | re.S)
         consts[name] = re.findall(r'"(/[^"]+)":', m.group(1)) if m else []
-    m = re.search(r'^SET3D_RE = re\.compile\(r"([^"]+)"\)', src, re.M)
-    set3d = m.group(1) if m else None
+    regexes = dict(re.findall(r'^(\w+_RE) = re\.compile\(r"([^"]+)"\)', src, re.M))
+    set3d = regexes.get("SET3D_RE")
+    handler = [s for s in srcs if "    def do_GET(" in s][0]
+    get = handler[handler.index("    def do_GET("):handler.index("    def do_POST(")]
+    post = handler[handler.index("    def do_POST("):handler.index("    def _body(")]
     routes = []
+    for s in srcs:
+        routes += table_routes(s, regexes)
     for method, body in (("GET", get), ("POST", post)):
         for p in re.findall(r'path == "([^"]+)"', body):
             routes.append((method, "exact", p))
@@ -512,8 +562,7 @@ def main():
             raise RuntimeError("the dashboard did not start:\n" + open(os.path.join(tmp, "server.log"),
                                                                           encoding="utf8").read()[-2000:])
         bad_imports = run_calls(cl, root)
-        left = uncovered(scan_routes(open(os.path.join(root, "tools", "dashboard.py"), encoding="utf8").read()),
-                         cl.called)
+        left = uncovered(scan_routes(route_sources(root)), cl.called)
         if proc.poll() is not None:
             raise RuntimeError("the dashboard stopped during the test")
     finally:
@@ -533,7 +582,7 @@ def main():
     if bad_imports:
         problems += ["JS import: " + x for x in bad_imports]
     if left:
-        problems += ["route in dashboard.py that no call reached (add a call to tools/dash_smoke.py): " + x
+        problems += ["route in the dashboard that no call reached (add a call to tools/dash_smoke.py): " + x
                      for x in left]
     if blender_count() > blenders:
         problems.append("a Blender process started during the test")
@@ -557,8 +606,8 @@ def main():
                 problems.append("%s: new call (run --record if it's meant)" % k)
             else:
                 problems += ["%s: %s" % (k, d) for d in diff(old[k], results[k])]
-    routes = len(scan_routes(open(os.path.join(REPO, "tools", "dashboard.py"), encoding="utf8").read()))
-    print("dash_smoke: %d calls, %d routes in dashboard.py, %d not reached, %.1f s" % (
+    routes = len(scan_routes(route_sources(REPO)))
+    print("dash_smoke: %d calls, %d routes in the dashboard, %d not reached, %.1f s" % (
         len(results), routes, len(left), time.time() - t0))
     for p in problems:
         print("  " + p)
