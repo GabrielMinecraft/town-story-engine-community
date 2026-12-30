@@ -209,6 +209,72 @@ def new_video(root, name, script="", idea=None):
     return dict(name=name, idea=linked, output=r.stdout.strip()[-1000:])
 
 
+def idea_script(idea, still_plan=None):
+    """The script a video made from an idea starts with: its first sentence (the pitch line "first"), else the
+    still plan's beat text, else its rule. The rest (frame, danger, why, notes) stays on the idea, linked by name."""
+    beat = (still_plan or {}).get("beats", [{}])[0] if still_plan else {}
+    for t in (idea.get("first"), beat.get("text"), idea.get("rule")):
+        if isinstance(t, str) and t.strip():
+            return re.sub(r"\s+", " ", t).strip()
+    return ""
+
+
+def seed_plan(plan, still_plan):
+    """plan.json (make_video.py new's skeleton) with beat 1 staged from the idea's still plan (#42): the still's
+    cast and top-level fields, and its beat with the skeleton's own words (so it matches script.txt)."""
+    out = dict(plan)
+    for k, v in still_plan.items():
+        if k not in ("beats",):
+            out[k] = json.loads(json.dumps(v))
+    beats = list(plan.get("beats") or [])
+    sb = json.loads(json.dumps(still_plan["beats"][0]))
+    if beats:
+        sb["text"] = beats[0]["text"]
+        beats[0] = sb
+    elif sb.get("text"):
+        beats = [sb]
+    out["beats"] = beats
+    return out
+
+
+def make_from_idea(root, iid, name=None):
+    """"Make this" on an idea (#42): make_video.py new with the name (default: the title as a name), the script seeded
+    from the idea (idea_script()), plan.json's first beat from my-notes/idea_stills/<id>.plan.json when there is one,
+    and the idea set to used <name>. Never overwrites: refuses a name a video already has (check_name), and an idea
+    that already became a video. -> dict(name, idea, seeded, script, output)."""
+    if isinstance(iid, bool) or not isinstance(iid, int):
+        raise ValueError("which idea? (its number)")
+    ideas = _load_json(_notes(root, "ideas.json"), [])
+    idea = next((i for i in ideas if i.get("id") == iid), None)
+    if idea is None:
+        raise ValueError("no idea #%s" % iid)
+    if idea.get("video"):
+        raise ValueError("idea #%d is already the video %s" % (iid, idea["video"]))
+    name = (name if name is not None else slug(idea.get("title", ""))).strip()
+    if not name:
+        raise ValueError("give the video a name (lowercase letters, digits, _ and -)")
+    check_name(root, name, new=True)                     # ValueError: the name is taken (never overwrite)
+    sp = _notes(root, "idea_stills", "%d.plan.json" % iid)
+    still_plan = None
+    if os.path.exists(sp):
+        try:
+            still_plan = json.load(open(sp, encoding="utf-8-sig"))
+            if not (isinstance(still_plan, dict) and isinstance(still_plan.get("beats"), list)
+                    and len(still_plan["beats"]) == 1 and isinstance(still_plan["beats"][0], dict)):
+                still_plan = None
+        except ValueError:
+            still_plan = None                            # a broken still plan never stops the video starting
+    script = idea_script(idea, still_plan)
+    r = new_video(root, name, script, iid)
+    seeded = False
+    pp = os.path.join(bases(root)[0], name, "plan.json")
+    if still_plan:
+        plan = _load_json(pp, dict(cast={}, beats=[])) if os.path.exists(pp) else dict(cast={}, beats=[])
+        _save_json(pp, seed_plan(plan, still_plan), 2)
+        seeded = True
+    return dict(r, seeded=seeded, script=script)
+
+
 def _link_idea(root, iid, name):
     p = _notes(root, "ideas.json")
     ideas = _load_json(p, [])
