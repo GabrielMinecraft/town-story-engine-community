@@ -462,6 +462,22 @@ label.mini{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(-
 .card .looks button.nopic{border-style:dashed}
 .card .looks button .u{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin:0 0 1px 5px;vertical-align:middle}
 .card .looks button.on .u{background:var(--accent-ink)}
+/* a creature's / prop's options (#95): one row per option group, the same buttons; Try a spec above the grid */
+.card .looks.opts{margin:4px 0 0;gap:3px}
+.card .looks.vchips{margin:6px 0 2px;padding-bottom:6px;border-bottom:var(--bw) dashed var(--border2)}
+.card .looks.opts button{font-size:11px;padding:1px 7px}
+.tryspec{margin:0 0 16px}
+.tsrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tsrow label{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.tsrow input{flex:0 1 300px;min-width:180px;font-family:var(--mono,monospace)}
+.tsmsg{font-size:12.5px;color:var(--faint)}.tsmsg.bad{color:var(--bad,var(--warn))}
+.tsout{display:flex;gap:16px;align-items:flex-start;margin-top:12px;padding:12px;background:var(--surface);
+  border:var(--bw) solid var(--border);border-radius:var(--r,10px);max-width:640px}
+.tsout .pic{width:170px;aspect-ratio:1/1;flex:none;display:flex;align-items:center;justify-content:center;
+  background:var(--sunk) center/cover no-repeat;border-radius:8px;color:var(--faint);font-size:12.5px}
+.tsout.drawing .pic{opacity:.6}
+.tsinfo{min-width:0}.tsinfo code{overflow-wrap:anywhere}.tsinfo .sub{margin:6px 0 10px;font-size:12.5px;color:var(--dim)}
+.tsinfo .acts{display:flex;flex-wrap:wrap;gap:6px}
 .used{font-size:12px;color:var(--ok);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .used a{color:var(--ok)}.used.none{color:var(--faint)}
 /* the collection: what no video uses yet is greyed out (hover brings it back) */

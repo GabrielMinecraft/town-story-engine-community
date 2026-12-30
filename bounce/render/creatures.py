@@ -84,6 +84,40 @@ STYLES = ("beetle", "ladybug", "firefly", "cootie", "queen", "dog", "gatekeeper"
 STYLES += ("moss_bear", "paper_moth", "glass_tiger", "storm_jelly", "magnet_giant")   # ypv6wbr4mt-a11y's fork
 STYLES += ("trex", "stego", "longneck", "ghost", "snowman")      # fork review round 2: negro0935, Ricky-001-2
 
+# Each style's options (#95): the Assets page's option buttons and tools/asset_previews.py's spec check read this
+# from the source without Blender (ast.literal_eval), so keep it a plain literal and in step with build() below.
+# A style, or a style and its mode words ("giant:old_year"), -> option groups. A group of one word is on/off; a
+# longer group is pick one, its first word the default (left out of a spec; "" = none of them). "#hex" = any colour
+# #rrggbb. ":shadow" (a black silhouette) goes with every style. turkey / pigeon are drawn by sets_school.turkey().
+VARIANTS = {
+    "turkey": [], "pigeon": [["hat"]],
+    "beetle": [["#hex"]], "ladybug": [["sash"]], "firefly": [], "housefly": [],
+    "cootie": [["sleep"], ["blanket"]], "queen": [["open"], ["sleep"], ["blanket"]],
+    "dog": [["", "lie", "buff", "plank"], ["talk"], ["#hex"]], "goat": [], "parrot": [],
+    "chicken": [["white", "brown", "black"], ["angry"], ["rooster"]],
+    "mouse": [["grey", "brown", "white"], ["angry"], ["stand"]],
+    "bunny": [["white", "brown", "grey", "black"], ["angry"], ["stand"], ["lop"]],
+    "cat": [["orange", "grey", "black", "white", "tabby", "#hex"], ["", "sit", "stand"], ["angry"]],
+    "present": [["red", "blue", "green", "purple", "pink", "orange"], ["open"], ["hat"], ["holes"]],
+    "moon_face": [["smug", "open", "grin", "pout"], ["", "bright", "dim"], ["people"], ["level"]],
+    "egg": [["hat"], ["grandma"], ["nostink"], ["#hex"]],
+    "board": [["plank", "surf", "snow", "skate", "keys"], ["mustache"], ["cap"], ["flat"], ["sad"]],
+    "gatekeeper": [["down", "reach", "wide", "brace"], ["red"], ["v2"]],
+    "monster": [["down", "up", "reach", "point"], ["amber", "red", "green", "blue"], ["calm"], ["#hex"]],
+    "clock_man": [["down", "reach", "grip"], ["red"], ["frozen"], ["open"], ["kid"]],
+    "clock_man:arm": [["red"], ["grip"]],
+    "giant": [["down", "grab", "lift", "up", "yank", "low"], ["open"], ["tape"], ["frozen"], ["joe"], ["sleep"],
+              ["cry"]],
+    "giant:old_year": [["", "pinch", "carry", "fist"], ["down"], ["empty"]], "giant:old_year:hand": [],
+    "fish": [["orange", "blue", "pink", "gold"], ["crown"]], "donkey": [["scarf"], ["snow"]],
+    "doodle_dog": [["pee"]], "stickman": [["0", "1", "2", "3"], ["roll"]], "dragon": [["cry"]],
+    "potato_cat": [["scream"]],
+    "moss_bear": [], "paper_moth": [], "glass_tiger": [], "storm_jelly": [], "magnet_giant": [],
+    "trex": [["open"]], "stego": [], "longneck": [],
+    "ghost": [["", "cap", "beanie", "bow"], ["sad"], ["#hex"]],
+    "snowman": [["evil"], ["melt"], ["nohat"], ["#hex"]],
+}
+
 # hungry giant: where its right fist is (x, y, z at scale 1, creature facing +y)
 GIANT_FIST = {"grab": (2.3, 3.2, 4.4), "lift": (0.9, 3.1, 8.9),
               "up": (4.3, 1.6, 8.4), "yank": (3.4, -1.9, 9.2), "low": (3.9, 2.9, 2.7),

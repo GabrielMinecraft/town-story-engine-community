@@ -4025,6 +4025,24 @@ OPTS.add("glow_eyes")
 OPTS.add("map_paper")
 OPTS.add("maze_slab")
 OPTS.add("maze_door")
+
+# Each OPTS builder's options (#95), like render/creatures.py VARIANTS: read from the source without Blender
+# (ast.literal_eval) by tools/asset_previews.py, so keep it a plain literal and in step with the builders. A group of
+# one word is on/off; a longer group is pick one, its first word the default ("" = none of them). Tokens: "H:MM" = a
+# time anywhere (the clocks), "#hex" = a colour #rrggbb, "sN" = a seed (s3, s12).
+OPT_VARIANTS = {
+    "house_clock": [["", "mantel", "pendulum"], ["cracked"], ["H:MM"]],
+    "alarm_clock": [["H:MM"]], "tower_clock": [["H:MM"]], "microwave": [["H:MM"]],
+    "wristwatch": [["digital"], ["H:MM"]],
+    "party_hat": [["gold", "pink", "blue", "green", "purple", "red"], ["crooked"]],
+    "armchair": [["olive", "rose", "blue", "brown"]], "party_horn": [["out"]],
+    "dinner_plate": [["", "food", "bite", "mound", "half", "pea", "licked"]],
+    "giant_spoon": [["full"]], "fork": [["bite"]], "pie_tin": [["", "full", "bite"], ["first"]],
+    "crumb_banner": [["strip"]], "plate_stack": [["peas"]], "cookie_plate": [["one"]],
+    "glow_eyes": [["red", "blue", "green", "purple", "yellow", "white", "orange", "#hex"], ["one"]],
+    "map_paper": [["v2"], ["upside"]],
+    "maze_slab": [["overgrown"], ["v2"], ["sN"]], "maze_door": [["overgrown"], ["v2"], ["sN"]],
+}
 BUILDERS.update(dinner_plate=dinner_plate, giant_spoon=giant_spoon, fork=fork, pie_tin=pie_tin,
                 crumb_banner=crumb_banner, cardigan_button=cardigan_button, pie_table=pie_table)
 

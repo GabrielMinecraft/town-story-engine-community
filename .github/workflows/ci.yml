@@ -57,6 +57,9 @@ jobs:
       - name: Compare two looks, its rules and numbers (bounce/tools/compare_looks.py --check)
         run: python bounce/tools/compare_looks.py --check
 
+      - name: Creature and prop options match their builders (tools/asset_previews.py --check)
+        run: python tools/asset_previews.py --check
+
       - name: FFmpeg (the sound mix's loudness pass)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 

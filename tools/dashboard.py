@@ -958,20 +958,36 @@ def assets():
     def studs(d):
         return " x ".join("%.1f" % v if v < 10 else "%.0f" % v for v in d) + " studs" if d else ""
     measured = AP.object_sizes(AP.PROPS_OUT)
+    # creatures and props (#95): one card per builder; the other specs drawn up front (the variants stories have
+    # used) are its quick picks ("variants"), and its option buttons reach every other combination
+    def family_cards(kind, specs, pic_of):
+        fams = {}
+        for s in specs:
+            fams.setdefault(s.split(":")[0], []).append(s)
+        out = []
+        for base, ss in fams.items():
+            own = base if base in ss else ss[0]        # a builder only listed in variants (board:surf) shows its first
+            vs = []
+            for s in ss:
+                p = pic_of(s)
+                vs.append(dict(spec=s, pic=url_for(p) if p else ""))
+            out.append((own, base, vs if len(vs) > 1 else []))
+        return out
     props = []
-    for n in AP.prop_names():
+    for n, base, vs in family_cards("props", AP.prop_names(), AP.prop_picture):
         info = propinfo.PROPS.get(n, {})
         size = info.get("size") or measured.get("prop:" + n)
         p = AP.prop_picture(n)
-        props.append(dict(name=n, sub=studs(size) + (" · can be held" if info.get("hand") else ""),
-                          pics=[url_for(p)] if p else []))
+        props.append(dict(name=n, family=base, sub=studs(size) + (" · can be held" if info.get("hand") else ""),
+                          pics=[url_for(p)] if p else [], opts=AP.option_groups("props", n), variants=vs))
     notes, measured = AP.creature_notes(), AP.object_sizes(AP.CREATURES_OUT)
     creatures = []
-    for c in AP.CREATURES:
+    for c, base, vs in family_cards("creatures", AP.CREATURES, AP.creature_picture):
         d = measured.get("creature:" + c)
         p = AP.creature_picture(c)
-        creatures.append(dict(name=c, sub=("%.1f studs tall at scale 1. " % d[2] if d else "") +
-                              notes.get(c.split(":")[0], ""), pics=[url_for(p)] if p else []))
+        creatures.append(dict(name=c, family=base, sub=("%.1f studs tall at scale 1. " % d[2] if d else "") +
+                              notes.get(base, ""), pics=[url_for(p)] if p else [],
+                              opts=AP.option_groups("creatures", c), variants=vs))
     # faces and poses live on the Moves page (moves_payload): they're used by name in plan.json. Assets only counts
     # the pose pictures still to draw, for its "Draw missing pictures" button (which draws them too)
     poses_missing = sum(1 for n in AP.pose_names() if not (AP.pose_picture(n) and os.path.exists(AP.pose_picture(n))))
@@ -992,6 +1008,16 @@ def assets():
     for kind, items in (("characters", chars), ("sets", sets), ("props", props), ("creatures", creatures)):
         for a in items:
             a["used"] = idx[kind].get(a["name"], [])
+    # a creature / prop card counts every spec of its builder (creatures are indexed by style too; props by spec)
+    prop_fam = {}
+    for spec, users in idx["props"].items():
+        prop_fam.setdefault(str(spec).split(":")[0], set()).update(users)
+    for kind, items in (("props", props), ("creatures", creatures)):
+        for a in items:
+            fam = prop_fam.get(a["family"], set()) if kind == "props" else idx["creatures"].get(a["family"], [])
+            a["used"] = sorted(set(a["used"]) | set(fam))
+            for v in a["variants"]:
+                v["used"] = idx[kind].get(v["spec"], [])
     for a in sounds:
         a["used"] = sound_used(idx, a["name"])
     try:                                           # in the background crowd? shared (crowd.py) or yours (Settings > Crowd)
@@ -1278,9 +1304,47 @@ def redraw_args(kind, name):
         if sn not in AP.set_names() or s not in ["default"] + [x for _l, _k, x in AP.set_looks(sn) if x]:
             raise ValueError("no look %s for the set %s" % (s, sn))
         return ["--only", kind, "--names", name]
+    if kind in ("creatures", "props"):           # any spec the builder takes (#95: option buttons, Try a spec)
+        if "," in name:
+            raise ValueError("one spec at a time")
+        return ["--only", kind, "--names", AP.known_spec(kind, name)]
     if name not in known[kind]():
         raise ValueError("no %s called %s" % (kind.rstrip("s"), name))
     return ["--only", kind, "--names", name]
+
+
+def spec_info(kind, spec):
+    """Assets > a creature / prop in any combination of options, or Try a spec (#95): the spec as drawn (checked,
+    in order, the listed spelling when it's one of those), its picture and size if drawn, its 8-view sheet if made.
+    ValueError in plain words for a spec the builder doesn't take."""
+    if kind not in ("creatures", "props"):
+        raise ValueError("specs are for creatures and props")
+    s = AP.known_spec(kind, spec)
+    pre = "creature:" if kind == "creatures" else "prop:"
+    pic = AP.creature_picture(s) if kind == "creatures" else AP.prop_picture(s)
+    d = AP.object_sizes(AP.CREATURES_OUT if kind == "creatures" else AP.PROPS_OUT).get(pre + s)
+    if kind == "props" and not d:
+        import propinfo
+        d = propinfo.PROPS.get(s, {}).get("size")
+    orbit = AP.orbit_picture(kind, s)
+    return dict(kind=kind, spec=s, full=pre + s, listed=s in AP.listed_specs(kind), pic=url_for(pic) if pic else "",
+                size=" x ".join("%.1f" % v if v < 10 else "%.0f" % v for v in d) + " studs" if d else "",
+                orbit=url_for(orbit) if orbit else "", opts=AP.option_groups(kind, s))
+
+
+def start_orbit(kind, spec):
+    """Try a spec > All around: bounce/tools/prop_orbit.py's 8-view sheet, in the pictures' job slot (one Blender
+    job at a time, the same progress log)."""
+    if previews_status()["running"]:
+        return dict(previews_status(), error="Pictures are already being drawn; try again when that's done.")
+    s = spec_info(kind, spec)["full"]
+    f = open(PREVIEW_LOG, "w", encoding="utf8")
+    f.write("All around: %s (8 views, one Blender run)\n" % s)
+    f.flush()
+    _job["proc"] = subprocess.Popen([sys.executable, "-u", os.path.join(ROOT, "bounce", "tools", "prop_orbit.py"), s],
+                                    cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
+    f.close()
+    return previews_status()
 
 
 def start_previews(kind=None, name=None):
@@ -3549,6 +3613,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(vids)
         if path == "/api/assets":
             return self._json(assets())
+        if path == "/api/spec":                      # ?kind=creatures|props&spec=bunny:brown:lop (#95)
+            q = parse_qs(urlparse(self.path).query)
+            try:
+                return self._json(spec_info(q.get("kind", [""])[0], q.get("spec", [""])[0]))
+            except ValueError as e:
+                return self._json(dict(error=str(e)))
         if path == "/api/previews":
             return self._json(previews_status())
         if path == "/api/character":                   # what the New character form can pick from
@@ -3681,6 +3751,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 return self._json(start_previews(body.get("kind"), body.get("name")))
+            except ValueError as e:
+                return self._json(dict(error=str(e)))
+        if path == "/api/orbit":                     # {kind, spec}: the 8-view sheet (Assets > Try a spec, #95)
+            body = self._body()
+            if body is None:
+                return
+            try:
+                return self._json(start_orbit(body.get("kind"), body.get("spec") or ""))
             except ValueError as e:
                 return self._json(dict(error=str(e)))
         if path == "/api/previews/clear":            # delete every drawn picture (Assets > Delete pictures)

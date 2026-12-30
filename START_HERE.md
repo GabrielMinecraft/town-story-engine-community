@@ -91,7 +91,7 @@ make_video.py verify   tools/verify.py                  -> checks the out.mp4 fi
 |---|---|---|
 | add a set (a place) | `bounce/render/setlib/` (`<name>.py` + `<name>.json`) | the "Making and keeping new sets" part of STORY_PIPELINE.md; `make_video.py previews --only sets` |
 | add a prop | `bounce/render/proplib.py`, `bounce/core/propinfo.py` | `python bounce/tools/prop_orbit.py prop:<name>` to look at it from every side |
-| add a creature | `bounce/render/creatures.py` | add it to `CREATURES` in `tools/asset_previews.py` so it shows on the dashboard |
+| add a creature | `bounce/render/creatures.py` | its options in `VARIANTS` there (the dashboard's option buttons), and `CREATURES` in `tools/asset_previews.py` to draw it up front |
 | add a verb (something a character does) | `bounce/tools/plan_story.py` | its docstring, and `tools/moves.py` for the Moves page |
 | change the camera | `bounce/camera/shots.py`, `bounce/camera/tracking.py` | `shot_check.py` for the angle checks |
 | change what `check` flags | `bounce/tools/picture_check.py`, `bounce/core/picture_words.json` | `make_video.py checkall` (it compares every video against the saved baseline) |

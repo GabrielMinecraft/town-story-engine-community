@@ -6,7 +6,11 @@
     python make_video.py previews --clear [--yes]     delete every drawn picture to free space (lists them without --yes)
     python tools/asset_previews.py --only sets --names school_front,bedroom    redraw just these (always redrawn;
                                                       models by id, creatures by spec, e.g. giant:grab; a set in
-                                                      every look it lists, or one look: maze_hall@v2, maze_hall@default)
+                                                      every look it lists, or one look: maze_hall@v2, maze_hall@default;
+                                                      props and creatures: any spec the builder takes, e.g.
+                                                      --only creatures --names bunny:brown:lop)
+    python tools/asset_previews.py --check            CI: the creature / prop option tables (render/creatures.py
+                                                      VARIANTS, render/proplib.py OPT_VARIANTS) match the builders
 
 Where the pictures go (all ignored by git, safe to delete; they are rebuilt next time):
     characters  avatars_classic/previews/<name>_full.webp    (tools/avatar_previews.py; + <name>_close.webp)
@@ -31,6 +35,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -318,6 +323,209 @@ def object_sizes(outdir):
     return json.load(open(p, encoding="utf8")) if os.path.exists(p) else {}
 
 
+# ------------------------------------------------ any spec a builder takes (#95): render/creatures.py VARIANTS and
+# render/proplib.py OPT_VARIANTS (option groups, see there), read from the source without Blender
+TOKENS = {"#hex": re.compile(r"#[0-9a-fA-F]{6}$"), "sN": re.compile(r"s\d+$")}
+TIME = re.compile(r"(?<!\d)\d{1,2}:\d{2}(?!\d)")
+ORBIT_OUT = os.path.join(B, "out", "orbit")          # bounce/tools/prop_orbit.py's default folder
+_VAR = {}
+
+
+def _literal(path, name):
+    import ast
+    for node in ast.parse(open(path, encoding="utf8").read()).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    return {}
+
+
+def variants(kind):
+    """{key: option groups} for "creatures" (VARIANTS) or "props" (OPT_VARIANTS), read again when the file changes."""
+    path, name = (CREATURES_PY, "VARIANTS") if kind == "creatures" else (PROPLIB, "OPT_VARIANTS")
+    m = _mtime(path)
+    if kind not in _VAR or _VAR[kind][0] != m:
+        _VAR[kind] = (m, _literal(path, name))
+    return _VAR[kind][1]
+
+
+def _token(w, g):
+    return next((t for t in TOKENS if t in g and TOKENS[t].match(w)), None)
+
+
+def spec_options(kind, spec):
+    """(key, groups) of a spec's builder: the most specific key whose words the spec has ("giant:old_year:pinch" ->
+    "giant:old_year"); a prop without options -> (name, []). ValueError for an unknown name."""
+    words = [w for w in TIME.sub("", spec).split(":") if w]
+    if not words:
+        raise ValueError("type a %s's name" % kind.rstrip("s"))
+    table, best = variants(kind), None
+    for key in table:
+        kw = key.split(":")
+        if kw[0] == words[0] and set(kw[1:]) <= set(words[1:]) and (not best or len(kw) > len(best.split(":"))):
+            best = key
+    if best is not None:
+        return best, table[best]
+    if kind == "props" and words[0] in {n.split(":")[0] for n in prop_names()}:
+        return words[0], []
+    raise ValueError("no %s called %s" % (kind.rstrip("s"), words[0]))
+
+
+def _says(groups):
+    return ", ".join(" / ".join(w or "(none)" for w in g) for g in groups) or "no options"
+
+
+def canon_spec(kind, spec):
+    """A creature or prop spec, checked, in its builder's own order with the defaults left out: "bunny:lop:brown" ->
+    "bunny:brown:lop", "bunny:white" -> "bunny". "creature:" / "prop:" in front is fine. ValueError, in plain
+    words, for anything the builder doesn't take."""
+    spec = str(spec).strip()
+    for pre in ("creature:", "prop:"):
+        if spec.startswith(pre):
+            spec = spec[len(pre):]
+    key, groups = spec_options(kind, spec)
+    times = TIME.findall(spec) if kind == "props" else []
+    if len(times) > 1:
+        raise ValueError("one time at most (%s)" % ", ".join(times))
+    if times and not any("H:MM" in g for g in groups):
+        raise ValueError("%s doesn't take a time" % key)
+    mode = key.split(":")[1:]
+    opts = [w for w in TIME.sub("", spec).split(":")[1:] if w]
+    for w in mode:
+        opts.remove(w)
+    shadow = kind == "creatures" and "shadow" in opts
+    picked = [None] * len(groups)
+    for w in opts:
+        if shadow and w == "shadow":
+            continue
+        i = next((i for i, g in enumerate(groups) if (w and w in g) or _token(w, g)), None)
+        if i is None:
+            raise ValueError("%s doesn't take \"%s\" (it takes: %s)" % (key, w, _says(groups)))
+        if picked[i] not in (None, w):
+            raise ValueError("\"%s\" and \"%s\" are one choice: pick one" % (picked[i], w))
+        picked[i] = w
+    out = [key]
+    for g, w in zip(groups, picked):
+        if w is not None and not (len(g) > 1 and w == g[0]):
+            out.append(w)
+    return ":".join(out + times + (["shadow"] if shadow else []))
+
+
+def listed_specs(kind):
+    return list(CREATURES) if kind == "creatures" else prop_names()
+
+
+def known_spec(kind, spec):
+    """canon_spec(), but the spec as the drawn-up-front list writes it when it's one of those ("gatekeeper:red:v2"
+    -> "gatekeeper:v2:red"), so its picture is found."""
+    c = canon_spec(kind, spec)
+    for s in listed_specs(kind):
+        try:
+            if canon_spec(kind, s) == c:
+                return s
+        except ValueError:
+            pass
+    return c
+
+
+def option_groups(kind, spec):
+    """For a card's option buttons: dict(key, groups = the word groups, picked = the word picked in each group
+    (None = the default or off), extra = colours / a time / a seed / shadow, which have no buttons), or None for a
+    builder without options."""
+    try:
+        key, groups = spec_options(kind, spec)
+        c = canon_spec(kind, spec)
+    except ValueError:
+        return None
+    words = [w for w in TIME.sub("", c).split(":")[len(key.split(":")):] if w]
+    shown, picked, extra = [], [], [w for w in words if w == "shadow"] + TIME.findall(c)
+    for g in groups:
+        ws = [w for w in g if w not in TOKENS and w != "H:MM"]
+        w = next((x for x in words if x in ws and x), None)
+        tok = next((x for x in words if _token(x, g)), None)
+        if tok:
+            extra.append(tok)
+        if len(ws) > 1 or (len(ws) == 1 and len(g) == 1):
+            shown.append(ws)
+            picked.append(w)
+    return dict(key=key, groups=shown, picked=picked, extra=extra) if shown else None
+
+
+def orbit_picture(kind, spec):
+    """bounce/tools/prop_orbit.py's 8-view sheet of a spec, if drawn (bounce/out/orbit/, git-ignored)."""
+    import object_preview
+    p = os.path.join(ORBIT_OUT, object_preview.file_name(("creature:" if kind == "creatures" else "prop:") + spec)[:-4]
+                     + ".jpg")
+    return p if os.path.exists(p) else None
+
+
+def check_variants():
+    """CI (--check): every creature style and options builder has its option groups, every word is in its builder's
+    source, every spec drawn up front reads, and the spec rules hold."""
+    import ast
+    bad = []
+    styles = set()
+    src = open(CREATURES_PY, encoding="utf8").read()
+    for node in ast.parse(src).body:               # STYLES = (...) + doodles.STYLES; STYLES += (...)
+        if isinstance(node, (ast.Assign, ast.AugAssign)):
+            tg = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(t, ast.Name) and t.id == "STYLES" for t in tg):
+                styles |= {n.value for n in ast.walk(node.value) if isinstance(n, ast.Constant)
+                           and isinstance(n.value, str)}
+    styles |= set(_literal(os.path.join(B, "render", "doodles.py"), "STYLES")) | {"turkey", "pigeon"}
+    cv = variants("creatures")
+    bad += ["creature style %s has no VARIANTS entry" % s for s in sorted(styles - {k.split(":")[0] for k in cv})]
+    bad += ["VARIANTS %s: no such style" % k for k in cv if k.split(":")[0] not in styles]
+    texts = {"creatures": src + "".join(open(os.path.join(B, "render", f), encoding="utf8").read()
+                                         for f in ("doodles.py", "donkey.py", "sets_school.py")),
+             "props": open(PROPLIB, encoding="utf8").read()}
+    for kind in ("creatures", "props"):
+        for key, groups in variants(kind).items():
+            for w in [w for g in groups for w in g if w and w not in TOKENS and w != "H:MM"] + key.split(":")[1:]:
+                if '"%s"' % w not in texts[kind] and not w.isdigit():
+                    bad.append("%s %s: \"%s\" isn't in the builder's source" % (kind, key, w))
+    opts = set()
+    for node in ast.walk(ast.parse(texts["props"])):   # OPTS = {...}; OPTS.update({...}); OPTS.add("x")
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "OPTS" for t in node.targets):
+            opts |= set(ast.literal_eval(node.value))
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "OPTS" and node.func.attr in ("add", "update")):
+            v = ast.literal_eval(node.args[0])
+            opts |= {v} if isinstance(v, str) else set(v)
+    bad += ["proplib OPTS builder %s has no OPT_VARIANTS entry" % n for n in sorted(opts - set(variants("props")))]
+    bad += ["OPT_VARIANTS %s isn't an OPTS builder" % n for n in sorted(set(variants("props")) - opts)]
+    for kind in ("creatures", "props"):
+        for s in listed_specs(kind):
+            try:
+                canon_spec(kind, s)
+            except ValueError as e:
+                bad.append("drawn up front, but doesn't read: %s (%s)" % (s, e))
+    cases = [("creatures", "bunny:lop:brown", "bunny:brown:lop"), ("creatures", "creature:bunny:white", "bunny"),
+             ("creatures", "giant:pinch:old_year", "giant:old_year:pinch"), ("creatures", "dog:shadow:talk", "dog:talk:shadow"),
+             ("creatures", "cat:#94745e:sit", "cat:#94745e:sit"), ("props", "house_clock:7:40:cracked", "house_clock:cracked:7:40"),
+             ("props", "prop:maze_slab:v2:s12:overgrown", "maze_slab:overgrown:v2:s12"), ("props", "saucepan", "saucepan")]
+    for kind, s, want in cases:
+        try:
+            got = canon_spec(kind, s)
+        except ValueError as e:
+            got = "error: %s" % e
+        if got != want:
+            bad.append("canon_spec(%s) = %s, not %s" % (s, got, want))
+    if known_spec("creatures", "gatekeeper:red:v2") != "gatekeeper:v2:red":
+        bad.append("known_spec doesn't find the listed gatekeeper:v2:red")
+    for kind, s in (("creatures", "bunny:purple"), ("creatures", "bunny:brown:grey"), ("creatures", "unicorn"),
+                    ("props", "saucepan:big"), ("props", "house_clock:1:00:2:00"), ("props", "fork:7:40")):
+        try:
+            canon_spec(kind, s)
+            bad.append("canon_spec(%s) should be refused" % s)
+        except ValueError:
+            pass
+    for b in bad:
+        print("FAIL", b)
+    print("variants: %d creature keys, %d prop builders%s" % (len(cv), len(variants("props")),
+                                                               ", all good" if not bad else ""))
+    return not bad
+
+
 def creature_notes():
     """{style: first line of its description} from the render/creatures.py docstring."""
     import re
@@ -519,8 +727,15 @@ def draw_set_looks(pairs, log=print, force=False):
 
 def _render_objects(kind, outdir, specs, src, force, log):
     stale = [s for s in specs if force or _mtime(_pic(outdir, s) or "") < _mtime(src)]
-    if PICK is not None:
-        stale = _pick(specs, key=lambda s: s.split(":", 1)[1])
+    if PICK is not None:                 # any spec the builder takes, not only the listed ones (#95)
+        pre, stale = specs[0].split(":", 1)[0] + ":" if specs else "", []
+        for n in sorted(PICK):
+            try:
+                s = pre + known_spec(kind, n)
+            except ValueError:
+                continue
+            if s not in stale:
+                stale.append(s)
     if not stale:
         log("%s: all %d have pictures" % (kind, len(specs)))
         return True
@@ -596,7 +811,10 @@ def main():
     ap.add_argument("--names", help="comma-separated: redraw only these (always), e.g. --only sets --names bedroom")
     ap.add_argument("--clear", action="store_true", help="delete every drawn picture instead (asks first: see --yes)")
     ap.add_argument("--yes", action="store_true", help="--clear: really delete")
+    ap.add_argument("--check", action="store_true", help="check the creature / prop option tables (CI), draw nothing")
     a = ap.parse_args()
+    if a.check:
+        sys.exit(0 if check_variants() else 1)
     if a.clear:
         return clear_cli(a.yes)
 

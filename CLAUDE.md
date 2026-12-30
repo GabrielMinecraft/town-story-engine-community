@@ -374,7 +374,11 @@ final). Fix each open note, then mark it with
 `python make_video.py review <name> --done <id> --reply "what changed"` (one short plain sentence; they see it on the
 dashboard). Don't mark a note done that you couldn't fix: tell them why instead. After building a new set, model or character,
 run `python make_video.py previews` so it shows up on the Assets page (a new creature variant worth showing: add it
-to `CREATURES` in `tools/asset_previews.py`); for stage 3B, show the set's pictures from
+to `CREATURES` in `tools/asset_previews.py`: it's drawn up front and shows as a quick pick on its creature's one
+card, like `PROP_VARIANTS` on a prop's; a new creature style or option goes in `VARIANTS` in
+`render/creatures.py`, a prop option in `OPT_VARIANTS` in `render/proplib.py`, which give every creature / prop card
+its option buttons, any combination drawn on demand, and the Assets page's Try a spec box, with the 8-view
+`prop_orbit.py` sheet; `asset_previews.py --check` in CI holds them to the builders); for stage 3B, show the set's pictures from
 `bounce/out/previews/sets/<set>_front|back|wide.jpg` (a grey 5-stud stand-in at the origin shows the scale), in the
 look the video uses: `<set>_<view>__<look>.jpg`, and `tools/sets_sheet.py --looks set=v2+dusk,...` puts them on the
 Sets sheet (with a plan.json it reads the beats' looks itself). A set lists its looks in its `setlib/<set>.json`

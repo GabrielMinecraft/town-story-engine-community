@@ -27,8 +27,9 @@ director) shows your pictures to the user for approval; you don't need the user'
    - a set: `bounce/render/setlib/<name>.py` (`build(rng, lk)`) + `<name>.json`. Copy the shape of `north_pole`.
      Actors stand around the origin and the camera comes from +y: keep that side clear.
    - a prop: `bounce/render/proplib.py` + its entry in `bounce/core/propinfo.py`.
-   - a creature: `bounce/render/creatures.py`, plus `CREATURES` in `tools/asset_previews.py` if it should show on
-     the dashboard.
+   - a creature: `bounce/render/creatures.py` with its options in `VARIANTS` there (and a prop's options in
+     `OPT_VARIANTS` in `proplib.py`), plus `CREATURES` in `tools/asset_previews.py` if it should be drawn up front
+     (`python tools/asset_previews.py --check` says what's missing).
    - picture words the asset should count for: `bounce/core/picture_words.json`.
 4. Look at it:
    - a set: `SET=<name> python bounce/run.py bounce/scenes/settest.py --sheet-only --out <tmp>` and check the 6
