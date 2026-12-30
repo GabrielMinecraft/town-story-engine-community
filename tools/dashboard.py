@@ -3612,7 +3612,890 @@ def script_lab(body):
                             reveal=list(SCK.REVEAL_AIM), hook_secs=3))
 
 
+# ---------------------------------------------------------------- routes: assets
+
+def get_set3d(h, key):                               # /api/set3d/<set> or /api/set3d/<set>@<look slug>
+    refresh_catalogues()
+    try:
+        return h._json(set3d_status(key))
+    except ValueError as e:
+        return h._send(404, str(e))
+
+
+def get_assets(h):
+    return h._json(assets())
+
+
+def get_spec(h):                                     # ?kind=creatures|props&spec=bunny:brown:lop (#95)
+    q = parse_qs(urlparse(h.path).query)
+    try:
+        return h._json(spec_info(q.get("kind", [""])[0], q.get("spec", [""])[0]))
+    except ValueError as e:
+        return h._json(dict(error=str(e)))
+
+
+def get_previews(h):
+    return h._json(previews_status())
+
+
+def get_character(h):                                # what the New character form can pick from
+    return h._json(character_form())
+
+
+def post_previews(h):                                # {} = draw what's missing; {kind} = that kind's missing ones;
+    body = h._body()                                 # {kind, name} = redraw one asset
+    if body is None:
+        return
+    try:
+        return h._json(start_previews(body.get("kind"), body.get("name")))
+    except ValueError as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_orbit(h):                                   # {kind, spec}: the 8-view sheet (Assets > Try a spec, #95)
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(start_orbit(body.get("kind"), body.get("spec") or ""))
+    except ValueError as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_previews_clear(h):                          # delete every drawn picture (Assets > Delete pictures)
+    return h._json(clear_previews())
+
+
+def post_character(h):                               # make a character, then draw its pictures (like Redraw)
+    body = h._body(8192)
+    if body is None:
+        return
+    try:
+        return h._json(make_character(body))
+    except ValueError as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_set3d(h, key):                              # {} = build if missing or out of date; {force: true} = rebuild
+    body = h._body()
+    if body is None:
+        return
+    refresh_catalogues()
+    try:
+        return h._json(start_set3d(key, bool(body.get("force"))))
+    except ValueError as e:
+        return h._send(404, str(e))
+
+
+ASSETS_GET = [
+    (SET3D_RE, get_set3d),
+    ("/api/assets", get_assets),
+    ("/api/spec", get_spec),
+    ("/api/previews", get_previews),
+    ("/api/character", get_character),
+]
+ASSETS_POST = [
+    ("/api/previews", post_previews),
+    ("/api/orbit", post_orbit),
+    ("/api/previews/clear", post_previews_clear),
+    ("/api/character", post_character),
+    (SET3D_RE, post_set3d, "unquote"),               # (a look's "@" comes in as %40)
+]
+
+
+# ---------------------------------------------------------------- routes: videos
+
+def get_videos(h):
+    ledger = read_ledger()
+    vids = sorted((summary(n, ledger) for n in video_names()), key=lambda v: -v["changed"])
+    return h._json(vids)
+
+
+def get_bin(h):                                      # History's bin: deleted videos, to restore or empty
+    return h._json(dict(items=VA.bin_list(ROOT)))
+
+
+def get_newname(h):                                  # the New video form: is this name free? (+ an idea's slug)
+    q = parse_qs(urlparse(h.path).query)
+    n = q.get("name", [""])[0]
+    try:
+        return h._json(dict(name=VA.check_name(ROOT, n, new=True), ok=True))
+    except ValueError as e:
+        return h._json(dict(name=n, ok=False, error=str(e)))
+
+
+def get_videoadmin(h, name):
+    return h._json(admin_info(name))
+
+
+def get_progress(h, name):                           # a render's progress (/api/progress-summary is Golden Lantern)
+    p = progress(name)
+    job = render_status()["job"]
+    p["job"] = job if job and job["name"] == name else None
+    return h._json(p)
+
+
+def get_video(h, name):
+    return h._json(detail(name, read_ledger()))
+
+
+def get_poster(h, name):
+    if name in video_names():
+        p = poster(name)
+        if p:
+            return h._file(os.path.relpath(p, ROOT))
+    h._send(404, "not found")
+
+
+def get_thumb(h, name, n):
+    if name in video_names():
+        p = beat_thumb(name, int(n))
+        if p:
+            return h._file(os.path.relpath(p, ROOT))
+    h._send(404, "not found")
+
+
+def post_videos_new(h):                              # {name, script, idea?}: make_video.py new, then link the idea
+    body = h._body(131072)
+    if body is None:
+        return
+    try:
+        return h._json(new_video(body))
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_videoadmin(h, name):                        # {action: duplicate|rename (to), delete}
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(video_admin(name, body))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_bin(h):                                     # {action: restore (id) | empty (id = just that one)}
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(bin_action(body))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_score(h, name):
+    doc = plan_doc(name)
+    if name not in video_names() or not doc:
+        return h._send(404, "no planning doc for that video")
+    body = h._body()
+    if body is None:
+        return
+    n, s = body.get("n"), body.get("score")
+    if not isinstance(n, int) or (s is not None and s not in (0, 1, 2)):
+        return h._send(400, "bad request")
+    try:
+        note = body.get("note")
+        return h._json(SC.set_score(doc, n, s, None if note is None else str(note)))
+    except ValueError as e:
+        return h._send(400, str(e))
+
+
+def post_cleanup_upload(h, what, name):
+    d = video_dir(name)
+    if what == "cleanup":
+        try:
+            freed = CL.clean(d)
+        except RuntimeError as e:
+            return h._json(dict(error=str(e)))
+        _hist_cache.pop(name, None)
+        vault_cleaned(name, freed)
+        return h._json(dict(freed=freed))
+    body = h._body()
+    if body is None:
+        return
+    try:
+        act = body.get("action")
+        if act == "save":
+            UP.save(d, body.get("title", ""), body.get("description", ""), body.get("tags", ""),
+                    body.get("tiktok_caption"))
+        elif act == "status":            # the ledger's status: uploaded or scheduled for a date, + a note
+            if body.get("platforms") is not None:
+                CH.set_platforms(name, body.get("platforms"))
+            st = UP.set_status(name, str(body.get("kind", "")), body.get("date"), str(body.get("note", "")),
+                               str(body.get("title") or name))
+            return h._json(dict(ok=True, status=st))
+        elif act == "thumb":             # frame + title (tools/thumbnail.py); t None = the saved frame
+            t = body.get("t")
+            TH.make(d, name, None if t is None else "auto" if t == "auto" else float(t),
+                    str(body.get("text", "")),
+                    body.get("pos") or None, body.get("accent") or None, body.get("zoom") or None)
+        elif act == "picks":             # the best frames as small finished thumbnails to choose from
+            best = TH.picks(d, name, str(body.get("text", "")), body.get("pos") or None,
+                            body.get("accent") or None, body.get("zoom") or None)
+            return h._json(dict(picks=[dict(t=c["t"], who=c.get("who"), face=c.get("face"),
+                                             url=url_for(c["path"])) for c in best]))
+        elif act == "uploaded":
+            if body.get("platforms") is not None:   # the ticks for where it went, saved first
+                CH.set_platforms(name, body.get("platforms"))
+            UP.mark_uploaded(name, str(body.get("title", name)))
+        else:
+            return h._send(400, "bad request")
+    except (RuntimeError, ValueError) as e:
+        return h._json(dict(error=str(e)))
+    return h._json(dict(ok=True))
+
+
+def post_review(h, name):
+    body = h._body()
+    if body is None:
+        return
+    d, act = review_dir(name), body.get("action")
+    stages = [k for k, _ in RV.STAGES]
+    beat = body.get("beat")
+    beat = int(beat) if isinstance(beat, (int, float)) or (isinstance(beat, str) and beat.isdigit()) else None
+    stage = body.get("stage") if body.get("stage") in stages else None
+    t = body.get("t")                       # the moment in the video the player was paused at, in seconds
+    try:
+        t = None if t is None else max(0.0, float(t))
+    except (TypeError, ValueError):
+        return h._send(400, "bad time")
+    if act == "add" and str(body.get("text", "")).strip():
+        r = RV.add_note(d, str(body["text"]), beat=beat, stage=stage, t=t)
+    elif act in ("done", "open") and isinstance(body.get("id"), int):
+        r = RV.set_status(d, body["id"], act)
+    elif act == "delete" and isinstance(body.get("id"), int):
+        r = RV.delete_note(d, body["id"])
+    elif act in ("approve", "unapprove") and stage:
+        r = RV.approve(d, stage, act == "approve")
+    elif act == "unskip" and stage:                 # "show me anyway": a stop checked for you waits again
+        r = RV.skip(d, stage, on=False)
+    else:
+        return h._send(400, "bad request")
+    return h._json(r)
+
+
+VIDEOS_GET = [
+    ("/api/videos", get_videos),
+    ("/api/bin", get_bin),
+    ("/api/newname", get_newname),
+    ("^/api/videoadmin/<video>$", get_videoadmin),
+    ("^/api/progress/<video>$", get_progress),
+    ("^/api/video/<video>$", get_video),
+    ("^/poster/<name>$", get_poster),
+    ("^/thumb/<name>/<n>$", get_thumb),
+]
+VIDEOS_POST = [
+    ("/api/videos/new", post_videos_new),
+    ("^/api/videoadmin/<video>$", post_videoadmin),
+    ("/api/bin", post_bin),
+    ("^/api/score/<name>$", post_score),
+    ("^/api/(cleanup|upload)/<video>$", post_cleanup_upload),
+    ("^/api/review/<video>$", post_review),
+]
+
+
+# ---------------------------------------------------------------- routes: the Studio
+
+def get_history(h):
+    return h._json(history())
+
+
+def get_machine(h):                                  # the Studio's Machine room: disk, folder sizes, setup
+    return h._json(machine())
+
+
+def get_screening(h):                                # the Studio's Screening room: every video's comparisons (#92)
+    return h._json(screening())
+
+
+def get_planning(h):                                 # the Studio's Planning office: what's coming (#91)
+    return h._json(planning())
+
+
+def get_progress_summary(h):                         # Golden Lantern: tools/progress.py, worked out fresh
+    import progress as PG                            # (/api/progress/<name> is a render's progress)
+    q = parse_qs(urlparse(h.path).query)
+    if q.get("year"):
+        try:
+            y = int(q["year"][0])
+        except ValueError:
+            return h._send(400, "year must be a number")
+        return h._json(year_payload(y))
+    PG.seed_start()                                  # once per install: first steps done go on quietly
+    PG.settle_challenges()                           # this week's challenge holds all week
+    r = PG.compute()
+    up = any(x["key"] == "upload" and x["done"] for x in r["start"]["steps"])
+    r["start"]["show"] = getting_started() and not up    # Home's card, until the first upload
+    return h._json(r)
+
+
+def get_agents(h):                                   # the real team, for the Studio's workers
+    return h._json(dict(agents=agents()))
+
+
+def get_credits(h):                                  # the Studio's wall of fame, from CREDITS.md
+    return h._json(dict(credits=credits()))
+
+
+def get_agent_work(h):                               # which agents' files just changed: busy in the Studio
+    return h._json(dict(work=agent_work(), busy_for=BUSY_FOR))
+
+
+def get_home(h):
+    return h._json(home())
+
+
+def get_channel(h):
+    return h._json(channel_payload())
+
+
+def get_moves(h):
+    return h._json(moves_payload())
+
+
+def post_progress_break(h):                          # {week, on}: plan a break this week or next, or take it back
+    import datetime
+    import progress as PG
+    body = h._body()
+    if body is None:
+        return
+    today = datetime.date.today()
+    ok_weeks = (PG.week_of(today), PG.week_of(today + datetime.timedelta(days=7)))
+    wk = str(body.get("week", ""))
+    if wk not in ok_weeks:
+        return h._json(dict(error="a break can be planned for this week or next (%s or %s)" % ok_weeks))
+    try:
+        (PG.mark_break if body.get("on", True) else PG.unmark_break)(wk)
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+    return h._json(dict(ok=True))
+
+
+def post_challenge_reroll(h):                        # swap this week's challenge, once a week
+    import progress as PG
+    if h._body() is None:
+        return
+    try:
+        c = PG.reroll()
+    except ValueError as e:
+        return h._json(dict(error=str(e)))
+    return h._json(dict(ok=True, challenge=c))
+
+
+def post_progress_seen(h):                           # {ids: [...]}: the Studio celebrated these unlocks
+    import progress as PG
+    body = h._body()
+    if body is None:
+        return
+    ids = body.get("ids")
+    if not isinstance(ids, list):
+        return h._json(dict(error="ids should be a list"))
+    earned = {u["id"]: u for u in PG.compute()["unlocks"]}
+    fresh = [i for i in ids if isinstance(i, str) and i in earned and earned[i]["new"]]
+    if fresh:
+        PG.mark_seen(fresh)
+    return h._json(dict(ok=True, seen=fresh))
+
+
+def post_channel(h):                                 # {action: add | hook | delete, name, ...}
+    body = h._body()
+    if body is None:
+        return
+    name, act = str(body.get("name", "")), body.get("action")
+    if name not in video_names() and name not in read_ledger():
+        return h._json(dict(error="no video called %r" % name))
+    try:
+        if act == "add":                 # the length for TikTok's watch time comes from timings.json here
+            data = CH.add_reading(name, body.get("date"), body.get("views"), body.get("stayed"),
+                                  body.get("retention"), str(body.get("source", "")), str(body.get("note", "")),
+                                  bool(body.get("to_works")), str(body.get("platform") or "youtube"),
+                                  body.get("watch"), body.get("full"), video_length(name)[0],
+                                  CH.platforms(ST.load()))
+        elif act == "platforms":         # where the video went
+            data = CH.set_platforms(name, body.get("platforms"))
+        elif act == "hook":
+            data = CH.set_hook(name, str(body.get("hook", "")))
+        elif act == "delete" and isinstance(body.get("index"), int):
+            data = CH.delete_reading(name, body["index"])
+        else:
+            return h._send(400, "bad request")
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+    return h._json(channel_payload(data))
+
+
+STUDIO_GET = [
+    ("/api/history", get_history),
+    ("/api/machine", get_machine),
+    ("/api/screening", get_screening),
+    ("/api/planning", get_planning),
+    ("/api/progress-summary", get_progress_summary),
+    ("/api/agents", get_agents),
+    ("/api/credits", get_credits),
+    ("/api/agent-work", get_agent_work),
+    ("/api/home", get_home),
+    ("/api/channel", get_channel),
+    ("/api/moves", get_moves),
+]
+STUDIO_POST = [
+    ("/api/progress-break", post_progress_break),
+    ("/api/challenge-reroll", post_challenge_reroll),
+    ("/api/progress-seen", post_progress_seen),
+    ("/api/channel", post_channel),
+]
+
+
+# ---------------------------------------------------------------- routes: ideas
+
+def get_ideas(h):
+    return h._json(ideas_payload())
+
+
+def get_stills(h):                                   # the idea stills job (#42): progress, log, how many to draw
+    return h._json(stills_status())
+
+
+def post_stills(h):                                  # {id} = draw that idea's still again; {} = every one missing
+    body = h._body()
+    if body is None:
+        return
+    iid = body.get("id")
+    try:
+        return h._json(start_stills(iid if isinstance(iid, int) and not isinstance(iid, bool) else None))
+    except ValueError as e:
+        return h._json(dict(stills_status(), error=str(e)))
+
+
+def post_stills_stop(h):
+    return h._json(stop_stills())
+
+
+def post_make(h):                                    # {id, name}: "Make this" (#42), never over an existing video
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(make_from_idea(body))
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_ideas(h):
+    body = h._body()
+    if body is None:
+        return
+    act, iid = body.get("action"), body.get("id")
+    isint = lambda v: isinstance(v, int) and not isinstance(v, bool)
+    if act == "add" and str(body.get("title", "")).strip():
+        spark = body.get("spark")                # grown from a spark (#102)
+        try:
+            ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you",
+                   spark=spark if isint(spark) else None,
+                   **{k: str(body[k]) for k in (*ID.FIELD_KEYS, "for") if k in body})
+        except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
+            return h._send(400, str(e))
+    elif act in ("spark", "spark_drop", "spark_back", "spark_link", "spark_unlink"):   # the Sparks inbox
+        idea = body.get("idea")
+        try:
+            if act == "spark":
+                ID.add_spark(body.get("text") if isinstance(body.get("text"), str) else "")
+            elif not isint(iid):
+                raise ValueError("which spark?")
+            elif act in ("spark_drop", "spark_back"):
+                ID.drop_spark(iid, back=act == "spark_back")
+            elif not isint(idea):
+                raise ValueError("which idea?")
+            else:
+                ID.link_spark(iid, idea, on=act == "spark_link")
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "update" and isinstance(iid, int):
+        try:
+            ID.update(iid, **{k: str(body[k]) for k in ("title", "rule", "notes", "status", "video", "for",
+                                                         *ID.FIELD_KEYS) if k in body})
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "delete" and isinstance(iid, int):
+        ID.delete(iid)
+    elif act == "pitch":                         # Pitch me ideas (#42): a request the assistant picks up
+        like, spark = body.get("like"), body.get("spark")
+        try:
+            ID.request_pitch(body.get("count", 3),          # request_pitch checks it: a whole number, 1-10
+                             str(body.get("theme") or ""),
+                             like if isint(like) else None,
+                             spark if isint(spark) else None)  # Pitch from this spark (#102)
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act in ("pitch_cancel", "pitch_seen") and isinstance(iid, int):
+        try:
+            ID.set_request(iid, "cancelled" if act == "pitch_cancel" else "seen")
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "ref" and isinstance(iid, int):
+        try:
+            ID.add_ref(iid, str(body.get("url", "")), str(body.get("title", "")))
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "unref" and isinstance(iid, int):
+        ID.remove_ref(iid, str(body.get("url", "")))
+    elif act in ("score", "gate", "needs", "confirm") and isinstance(iid, int):   # the pitch card (#42): always
+        try:                                                             # the user's own answer
+            if act == "score":
+                v = body.get("v")
+                ID.set_score(iid, body.get("q"), v if isinstance(v, int) and not isinstance(v, bool)
+                             else None if v is None else -1, str(body.get("note") or ""), by="user")
+            elif act == "gate":
+                ID.set_gate(iid, str(body.get("gate", "")), body.get("v"), str(body.get("note") or ""),
+                            by="user")
+            elif act == "needs":
+                ID.set_needs(iid, body.get("text"), by="user")
+            else:
+                ID.confirm(iid)
+        except (TypeError, ValueError) as e:
+            return h._send(400, str(e))
+    else:
+        return h._send(400, "bad request")
+    return h._json(ideas_payload())
+
+
+IDEAS_GET = [
+    ("/api/ideas", get_ideas),
+    ("/api/ideas/stills", get_stills),
+]
+IDEAS_POST = [
+    ("/api/ideas/stills", post_stills),
+    ("/api/ideas/stills-stop", post_stills_stop),
+    ("/api/ideas/make", post_make),
+    ("/api/ideas", post_ideas),
+]
+
+
+# ---------------------------------------------------------------- routes: health and notes
+
+def get_health(h):
+    return h._json(health())
+
+
+def get_notes(h):
+    return h._json(notes())
+
+
+def get_version(h):                                  # the sidebar's version line and help links
+    return h._json(version_info())
+
+
+def post_health_setup(h):                            # run setup_check.py (look only) in the background
+    return h._json(start_setup_check())
+
+
+def post_health_baseline(h):                         # checkall --save: accept today's picture check as the baseline
+    return h._json(save_picture_baseline())
+
+
+def post_notes_trap(h):                              # {section, lead, detail, videos}: a new staging trap
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(add_trap(str(body.get("section", "")), body.get("lead", ""),
+                                body.get("detail", ""), body.get("videos", "")))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_notes_save(h):                              # {key, text, mtime}: the Notes page's Edit
+    body = h._body(limit=1100000)
+    if body is None:
+        return
+    try:
+        return h._json(save_note(str(body.get("key", "")), body.get("text", ""), body.get("mtime")))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+HEALTH_GET = [
+    ("/api/health", get_health),
+    ("/api/notes", get_notes),
+    ("/api/version", get_version),
+]
+HEALTH_POST = [
+    ("/api/health/setup", post_health_setup),
+    ("/api/health/baseline", post_health_baseline),
+    ("/api/notes/trap", post_notes_trap),
+    ("/api/notes/save", post_notes_save),
+]
+
+
+# ---------------------------------------------------------------- routes: settings, script and captions
+
+def get_captions(h, name):                           # #28: the caption word editor
+    return h._json(caption_times(name))
+
+
+def get_settings(h):
+    return h._json(settings_payload())
+
+
+def get_caption_preview(h):                          # ?mode=word|group|caps_top|lower_mid&color=%23FFE600&mark=...
+    q = parse_qs(urlparse(h.path).query)
+    mode, color = (q.get("mode") or ["word"])[0], (q.get("color") or [""])[0]
+    mark = " ".join((q.get("mark") or [""])[0].split())[:40]
+    if mode not in CAPTION_MODES or (color and not HEX.match(color)):
+        return h._send(400, "bad caption preview")
+    return h._send(200, caption_preview(mode, color, mark), "image/jpeg")
+
+
+def post_settings(h):
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(save_settings(body))
+    except ValueError as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_scriptlab(h):                               # #32: the script lab's live check (writes nothing)
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(script_lab(body))
+    except ValueError as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_captions(h, name, undo):                    # #28: save or undo caption word times
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(save_caption_times(name, body, undo=bool(undo)))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_video_settings(h, name, undo):              # #34: Video settings, and its Undo
+    body = h._body()
+    if body is None:
+        return
+    try:
+        if undo:                                     # Video settings' Undo: the shared "Undo last save"
+            stage_undo(name, None)
+            return h._json(video_settings(name))
+        return h._json(save_video_settings(name, body))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_script(h, name):                            # the script editor (no undo: /api/script/<v>/undo is no route)
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(save_script(name, body.get("text"), body.get("mtime")))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+PREFS_GET = [
+    ("^/api/captions/<name>$", get_captions),
+    ("/api/settings", get_settings),
+    ("/api/caption-preview", get_caption_preview),
+]
+PREFS_POST = [
+    ("/api/settings", post_settings),
+    ("/api/scriptlab", post_scriptlab),
+    ("^/api/captions/<video>(/undo)?$", post_captions),
+    ("^/api/video-settings/<video>(/undo)?$", post_video_settings),
+    ("^/api/script/<video>$", post_script),
+]
+
+
+# ---------------------------------------------------------------- routes: the stage editor
+
+def get_stage(h, name, n):
+    try:
+        return h._json(stage_beat(name, int(n)))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def get_setgeo(h, set_name):
+    return h._json(set_plan(set_name))
+
+
+def post_stage_undo(h, name, n):                     # "Undo last save"; the number is the beat on screen, to send
+    try:                                             # back fresh
+        return h._json(stage_undo(name, int(n)))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_stage(h, name, n):
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(stage_save(name, int(n), body.get("edits")))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_setgeo(h, set_name):                        # the editor's "measure this set" button: the one place Blender
+    return h._json(set_plan(set_name, build=True))   # is run
+
+
+STAGE_GET = [
+    ("^/api/stage/<video>/<n>$", get_stage),
+    ("^/api/setgeo/<name>$", get_setgeo),
+]
+STAGE_POST = [
+    ("^/api/stage/<video>/<n>/undo$", post_stage_undo),       # before /api/stage/<v>/<n>, as it always was
+    ("^/api/stage/<video>/<n>$", post_stage),
+    ("^/api/setgeo/<name>$", post_setgeo),
+]
+
+
+# ---------------------------------------------------------------- routes: compare, pacing, Fewer cuts, check
+
+def get_check(h, name):
+    return h._json(check_status(name))
+
+
+def post_compare(h, name):                           # delete a comparison (#81); making one goes through /api/render
+    if not video_dir(name):
+        return h._send(404, "no such video")
+    body = h._body()
+    if body is None:
+        return
+    if body.get("action") != "delete":
+        return h._send(400, "bad request")
+    try:
+        return h._json(delete_compare(name, body.get("id")))
+    except ValueError as e:
+        return h._send(400, str(e))
+
+
+def post_pacing(h, name):
+    if name not in video_names() or not pacing_info(name)["can"]:
+        return h._send(404, "no such video, or it has no plan.json + timings.json yet")
+    return h._json(run_pacing(name))
+
+
+def post_fewercuts(h, name):                         # Fewer cuts (#79): a preview, or apply with the same options
+    body = h._body()
+    if body is None:
+        return
+    if name not in video_names() or not pacing_info(name)["can"]:
+        return h._send(404, "no such video, or it has no plan.json + timings.json yet")
+    return h._json(run_fewercuts(name, body.get("apply") is True, body.get("two_shots") is True))
+
+
+def post_tool(h, tool, name):                        # the Script check and Verify buttons: report, never approve
+    try:
+        return h._json(run_tool(name, tool))
+    except (ValueError, OSError, subprocess.TimeoutExpired) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_check(h, name):
+    h._json(start_check(name))
+
+
+RUNS_GET = [
+    ("^/api/check/<video>$", get_check),
+]
+RUNS_POST = [
+    ("^/api/compare/<video>$", post_compare),
+    ("^/api/pacing/<name>$", post_pacing),
+    ("^/api/fewercuts/<name>$", post_fewercuts),
+    ("^/api/(scriptcheck|verify)/<video>$", post_tool),
+    ("^/api/check/<video>$", post_check),
+]
+
+
+# ---------------------------------------------------------------- routes: renders
+
+def get_render(h):
+    return h._json(render_status())
+
+
+def post_render_stop(h):
+    return h._json(stop_render())
+
+
+def post_dub(h, name):                               # {lang, beats, signs, voice}: save the dub, then make it
+    body = h._body(262144)
+    if body is None:
+        return
+    try:
+        return h._json(save_dub(name, body))
+    except (ValueError, OSError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_render(h, name):
+    if not video_dir(name):
+        return h._send(404, "no such video")
+    body = h._body()
+    if body is None:
+        return
+    kind = body.get("kind")
+    if kind == "compare":                        # Compare two looks (#81): checks what it needs itself
+        return h._json(start_render(name, "compare", compare=body))
+    tool = kind in ONE_SHOT or kind in ONE_SHOT_UNDO      # these check what they need themselves
+    if kind != "beat" and kind not in BUILD_STEPS and not tool:
+        return h._send(400, "bad request")
+    if kind not in NO_STORY_KINDS and not tool and not find(name, "story.py"):
+        return h._send(404, "no such video")
+    beat, words, target = body.get("beat"), body.get("words"), body.get("target")
+    words = [str(w) for w in words] if isinstance(words, list) else None
+    target = float(target) if isinstance(target, (int, float)) and not isinstance(target, bool) else None
+    return h._json(start_render(name, kind, beat if isinstance(beat, int) else None, words, target))
+
+
+RENDER_GET = [
+    ("/api/render", get_render),
+]
+RENDER_POST = [
+    ("/api/render-stop", post_render_stop),
+    ("^/api/dub/<video>$", post_dub),
+    ("^/api/render/<video>$", post_render),
+]
+
+
 # ---------------------------------------------------------------- server
+
+# a route table row is (path, function) or (path, function, "unquote"): an exact path, a compiled pattern, or a
+# "^...$" pattern with these in it. <video> must be a video (else 404 "no such video", the check about 20 routes
+# share); the function gets the handler and the pattern's groups. Exact paths are looked up first, then the patterns
+# in table order (they don't overlap, except where a table says so).
+ROUTE_PARTS = {"<video>": r"(?P<video>[A-Za-z0-9_\-]+)", "<name>": r"([A-Za-z0-9_\-]+)", "<n>": r"(\d+)"}
+
+
+def route_tables(*tables):
+    exact, patterns = {}, []
+    for table in tables:
+        for pat, fn, *opts in table:
+            if isinstance(pat, str) and not pat.startswith("^"):
+                exact[pat] = fn
+                continue
+            if isinstance(pat, str):
+                for k, v in ROUTE_PARTS.items():
+                    pat = pat.replace(k, v)
+                pat = re.compile(pat)
+            patterns.append((pat, fn, "unquote" in opts))
+    return exact, patterns
+
+
+ROUTES = dict(GET=route_tables(ASSETS_GET, VIDEOS_GET, STUDIO_GET, IDEAS_GET, HEALTH_GET, PREFS_GET, STAGE_GET,
+                               RUNS_GET, RENDER_GET),
+              POST=route_tables(ASSETS_POST, VIDEOS_POST, STUDIO_POST, IDEAS_POST, HEALTH_POST, PREFS_POST,
+                                STAGE_POST, RUNS_POST, RENDER_POST))
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "TownDashboard"
@@ -3652,6 +4535,19 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, obj):
         self._send(200, json.dumps(obj), "application/json")
 
+    def _route(self, method, path, missing):
+        """Answer from the route tables; `missing` is the 404's text when no route matches."""
+        exact, patterns = ROUTES[method]
+        if path in exact:
+            return exact[path](self)
+        for pat, fn, unquoted in patterns:
+            m = pat.match(unquote(path) if unquoted else path)
+            if m:
+                if "video" in pat.groupindex and m.group("video") not in video_names():
+                    return self._send(404, "no such video")
+                return fn(self, *m.groups())
+        self._send(404, missing)
+
     def do_GET(self):
         if not self._host_ok():
             return self._send(403, "forbidden")
@@ -3683,144 +4579,9 @@ class Handler(BaseHTTPRequestHandler):
             with open(full, "rb") as f:
                 return self._send(200, f.read(), "text/javascript; charset=utf-8" if full.endswith(".js")
                                   else "text/plain; charset=utf-8")
-        m = SET3D_RE.match(path)                     # /api/set3d/<set> or /api/set3d/<set>@<look slug>
-        if m:
-            refresh_catalogues()
-            try:
-                return self._json(set3d_status(m.group(1)))
-            except ValueError as e:
-                return self._send(404, str(e))
-        if path == "/api/videos":
-            ledger = read_ledger()
-            vids = sorted((summary(n, ledger) for n in video_names()), key=lambda v: -v["changed"])
-            return self._json(vids)
-        if path == "/api/assets":
-            return self._json(assets())
-        if path == "/api/spec":                      # ?kind=creatures|props&spec=bunny:brown:lop (#95)
-            q = parse_qs(urlparse(self.path).query)
-            try:
-                return self._json(spec_info(q.get("kind", [""])[0], q.get("spec", [""])[0]))
-            except ValueError as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/previews":
-            return self._json(previews_status())
-        if path == "/api/character":                   # what the New character form can pick from
-            return self._json(character_form())
-        if path == "/api/history":
-            return self._json(history())
-        if path == "/api/machine":                      # the Studio's Machine room: disk, folder sizes, setup
-            return self._json(machine())
-        if path == "/api/screening":                    # the Studio's Screening room: every video's comparisons (#92)
-            return self._json(screening())
-        if path == "/api/planning":                     # the Studio's Planning office: what's coming (#91)
-            return self._json(planning())
-        if path == "/api/bin":                          # History's bin: deleted videos, to restore or empty
-            return self._json(dict(items=VA.bin_list(ROOT)))
-        if path == "/api/newname":                      # the New video form: is this name free? (+ an idea's slug)
-            q = parse_qs(urlparse(self.path).query)
-            n = q.get("name", [""])[0]
-            try:
-                return self._json(dict(name=VA.check_name(ROOT, n, new=True), ok=True))
-            except ValueError as e:
-                return self._json(dict(name=n, ok=False, error=str(e)))
-        m = re.match(r"^/api/videoadmin/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            return self._json(admin_info(m.group(1)))
-        if path == "/api/progress-summary":             # Golden Lantern: tools/progress.py, worked out fresh
-            import progress as PG                        # (/api/progress/<name> is a render's progress)
-            q = parse_qs(urlparse(self.path).query)
-            if q.get("year"):
-                try:
-                    y = int(q["year"][0])
-                except ValueError:
-                    return self._send(400, "year must be a number")
-                return self._json(year_payload(y))
-            PG.seed_start()                              # once per install: first steps done go on quietly
-            PG.settle_challenges()                       # this week's challenge holds all week
-            r = PG.compute()
-            up = any(x["key"] == "upload" and x["done"] for x in r["start"]["steps"])
-            r["start"]["show"] = getting_started() and not up    # Home's card, until the first upload
-            return self._json(r)
-        m = re.match(r"^/api/captions/([A-Za-z0-9_\-]+)$", path)   # #28: the caption word editor
-        if m:
-            return self._json(caption_times(m.group(1)))
-        if path == "/api/ideas":
-            return self._json(ideas_payload())
-        if path == "/api/ideas/stills":                # the idea stills job (#42): progress, log, how many to draw
-            return self._json(stills_status())
-        if path == "/api/agents":                       # the real team, for the Studio's workers
-            return self._json(dict(agents=agents()))
-        if path == "/api/credits":                      # the Studio's wall of fame, from CREDITS.md
-            return self._json(dict(credits=credits()))
-        if path == "/api/agent-work":                   # which agents' files just changed: busy in the Studio
-            return self._json(dict(work=agent_work(), busy_for=BUSY_FOR))
-        if path == "/api/home":
-            return self._json(home())
-        if path == "/api/health":
-            return self._json(health())
-        if path == "/api/notes":
-            return self._json(notes())
-        if path == "/api/version":                     # the sidebar's version line and help links
-            return self._json(version_info())
-        if path == "/api/channel":
-            return self._json(channel_payload())
-        if path == "/api/moves":
-            return self._json(moves_payload())
-        m = re.match(r"^/api/check/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            return self._json(check_status(m.group(1)))
-        m = re.match(r"^/api/progress/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            p = progress(m.group(1))
-            job = render_status()["job"]
-            p["job"] = job if job and job["name"] == m.group(1) else None
-            return self._json(p)
-        if path == "/api/render":
-            return self._json(render_status())
-        if path == "/api/settings":
-            return self._json(settings_payload())
-        if path == "/api/caption-preview":           # ?mode=word|group|caps_top|lower_mid&color=%23FFE600&mark=...
-            q = parse_qs(urlparse(self.path).query)
-            mode, color = (q.get("mode") or ["word"])[0], (q.get("color") or [""])[0]
-            mark = " ".join((q.get("mark") or [""])[0].split())[:40]
-            if mode not in CAPTION_MODES or (color and not HEX.match(color)):
-                return self._send(400, "bad caption preview")
-            return self._send(200, caption_preview(mode, color, mark), "image/jpeg")
-        m = re.match(r"^/api/stage/([A-Za-z0-9_\-]+)/(\d+)$", path)
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            try:
-                return self._json(stage_beat(m.group(1), int(m.group(2))))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/setgeo/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            return self._json(set_plan(m.group(1)))
-        m = re.match(r"^/api/video/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            return self._json(detail(m.group(1), read_ledger()))
         if path.startswith("/file/"):
             return self._file(path[len("/file/"):])
-        m = re.match(r"^/poster/([A-Za-z0-9_\-]+)$", path)
-        if m and m.group(1) in video_names():
-            p = poster(m.group(1))
-            if p:
-                return self._file(os.path.relpath(p, ROOT))
-        m = re.match(r"^/thumb/([A-Za-z0-9_\-]+)/(\d+)$", path)
-        if m and m.group(1) in video_names():
-            p = beat_thumb(m.group(1), int(m.group(2)))
-            if p:
-                return self._file(os.path.relpath(p, ROOT))
-        self._send(404, "not found")
+        self._route("GET", path, "not found")
 
     def do_POST(self):
         if not self._host_ok():
@@ -3828,478 +4589,7 @@ class Handler(BaseHTTPRequestHandler):
         # a custom header forces a CORS preflight, so other websites can't trigger this
         if self.headers.get("X-Dashboard") != "1":
             return self._send(403, "forbidden")
-        path = urlparse(self.path).path
-        if path == "/api/previews":                  # {} = draw what's missing; {kind} = that kind's missing ones;
-                                                     # {kind, name} = redraw one asset
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(start_previews(body.get("kind"), body.get("name")))
-            except ValueError as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/orbit":                     # {kind, spec}: the 8-view sheet (Assets > Try a spec, #95)
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(start_orbit(body.get("kind"), body.get("spec") or ""))
-            except ValueError as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/previews/clear":            # delete every drawn picture (Assets > Delete pictures)
-            return self._json(clear_previews())
-        if path == "/api/character":                 # make a character, then draw its pictures (like Redraw)
-            body = self._body(8192)
-            if body is None:
-                return
-            try:
-                return self._json(make_character(body))
-            except ValueError as e:
-                return self._json(dict(error=str(e)))
-        m = SET3D_RE.match(unquote(path))           # (a look's "@" comes in as %40)
-        if m:                                        # {} = build if missing or out of date; {force: true} = rebuild
-            body = self._body()
-            if body is None:
-                return
-            refresh_catalogues()
-            try:
-                return self._json(start_set3d(m.group(1), bool(body.get("force"))))
-            except ValueError as e:
-                return self._send(404, str(e))
-        if path == "/api/settings":
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(save_settings(body))
-            except ValueError as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/render-stop":
-            return self._json(stop_render())
-        if path == "/api/health/setup":                # run setup_check.py (look only) in the background
-            return self._json(start_setup_check())
-        if path == "/api/health/baseline":             # checkall --save: accept today's picture check as the baseline
-            return self._json(save_picture_baseline())
-        if path == "/api/notes/trap":                  # {section, lead, detail, videos}: a new staging trap
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(add_trap(str(body.get("section", "")), body.get("lead", ""),
-                                           body.get("detail", ""), body.get("videos", "")))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/notes/save":                  # {key, text, mtime}: the Notes page's Edit
-            body = self._body(limit=1100000)
-            if body is None:
-                return
-            try:
-                return self._json(save_note(str(body.get("key", "")), body.get("text", ""), body.get("mtime")))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/progress-break":              # {week, on}: plan a break this week or next, or take it back
-            import datetime
-            import progress as PG
-            body = self._body()
-            if body is None:
-                return
-            today = datetime.date.today()
-            ok_weeks = (PG.week_of(today), PG.week_of(today + datetime.timedelta(days=7)))
-            wk = str(body.get("week", ""))
-            if wk not in ok_weeks:
-                return self._json(dict(error="a break can be planned for this week or next (%s or %s)" % ok_weeks))
-            try:
-                (PG.mark_break if body.get("on", True) else PG.unmark_break)(wk)
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-            return self._json(dict(ok=True))
-        if path == "/api/challenge-reroll":            # swap this week's challenge, once a week
-            import progress as PG
-            if self._body() is None:
-                return
-            try:
-                c = PG.reroll()
-            except ValueError as e:
-                return self._json(dict(error=str(e)))
-            return self._json(dict(ok=True, challenge=c))
-        if path == "/api/progress-seen":               # {ids: [...]}: the Studio celebrated these unlocks
-            import progress as PG
-            body = self._body()
-            if body is None:
-                return
-            ids = body.get("ids")
-            if not isinstance(ids, list):
-                return self._json(dict(error="ids should be a list"))
-            earned = {u["id"]: u for u in PG.compute()["unlocks"]}
-            fresh = [i for i in ids if isinstance(i, str) and i in earned and earned[i]["new"]]
-            if fresh:
-                PG.mark_seen(fresh)
-            return self._json(dict(ok=True, seen=fresh))
-        if path == "/api/channel":                     # {action: add | hook | delete, name, ...}
-            body = self._body()
-            if body is None:
-                return
-            name, act = str(body.get("name", "")), body.get("action")
-            if name not in video_names() and name not in read_ledger():
-                return self._json(dict(error="no video called %r" % name))
-            try:
-                if act == "add":                 # the length for TikTok's watch time comes from timings.json here
-                    data = CH.add_reading(name, body.get("date"), body.get("views"), body.get("stayed"),
-                                          body.get("retention"), str(body.get("source", "")), str(body.get("note", "")),
-                                          bool(body.get("to_works")), str(body.get("platform") or "youtube"),
-                                          body.get("watch"), body.get("full"), video_length(name)[0],
-                                          CH.platforms(ST.load()))
-                elif act == "platforms":         # where the video went
-                    data = CH.set_platforms(name, body.get("platforms"))
-                elif act == "hook":
-                    data = CH.set_hook(name, str(body.get("hook", "")))
-                elif act == "delete" and isinstance(body.get("index"), int):
-                    data = CH.delete_reading(name, body["index"])
-                else:
-                    return self._send(400, "bad request")
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-            return self._json(channel_payload(data))
-        if path == "/api/ideas/stills":                # {id} = draw that idea's still again; {} = every one missing
-            body = self._body()
-            if body is None:
-                return
-            iid = body.get("id")
-            try:
-                return self._json(start_stills(iid if isinstance(iid, int) and not isinstance(iid, bool) else None))
-            except ValueError as e:
-                return self._json(dict(stills_status(), error=str(e)))
-        if path == "/api/ideas/stills-stop":
-            return self._json(stop_stills())
-        if path == "/api/ideas/make":                  # {id, name}: "Make this" (#42), never over an existing video
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(make_from_idea(body))
-            except (ValueError, OSError, subprocess.SubprocessError) as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/videos/new":                # {name, script, idea?}: make_video.py new, then link the idea
-            body = self._body(131072)
-            if body is None:
-                return
-            try:
-                return self._json(new_video(body))
-            except (ValueError, OSError, subprocess.SubprocessError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/videoadmin/([A-Za-z0-9_\-]+)$", path)
-        if m:                                        # {action: duplicate|rename (to), delete}
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(video_admin(m.group(1), body))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        if path == "/api/bin":                       # {action: restore (id) | empty (id = just that one)}
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(bin_action(body))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/dub/([A-Za-z0-9_\-]+)$", path)
-        if m:                                        # {lang, beats, signs, voice}: save the dub, then make it
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            body = self._body(262144)
-            if body is None:
-                return
-            try:
-                return self._json(save_dub(m.group(1), body))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/compare/([A-Za-z0-9_\-]+)$", path)
-        if m:                                            # delete a comparison (#81); making one goes through /api/render
-            if m.group(1) not in video_names() or not video_dir(m.group(1)):
-                return self._send(404, "no such video")
-            body = self._body()
-            if body is None:
-                return
-            if body.get("action") != "delete":
-                return self._send(400, "bad request")
-            try:
-                return self._json(delete_compare(m.group(1), body.get("id")))
-            except ValueError as e:
-                return self._send(400, str(e))
-        m = re.match(r"^/api/render/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            if m.group(1) not in video_names() or not video_dir(m.group(1)):
-                return self._send(404, "no such video")
-            body = self._body()
-            if body is None:
-                return
-            kind = body.get("kind")
-            if kind == "compare":                        # Compare two looks (#81): checks what it needs itself
-                return self._json(start_render(m.group(1), "compare", compare=body))
-            tool = kind in ONE_SHOT or kind in ONE_SHOT_UNDO      # these check what they need themselves
-            if kind != "beat" and kind not in BUILD_STEPS and not tool:
-                return self._send(400, "bad request")
-            if kind not in NO_STORY_KINDS and not tool and not find(m.group(1), "story.py"):
-                return self._send(404, "no such video")
-            beat, words, target = body.get("beat"), body.get("words"), body.get("target")
-            words = [str(w) for w in words] if isinstance(words, list) else None
-            target = float(target) if isinstance(target, (int, float)) and not isinstance(target, bool) else None
-            return self._json(start_render(m.group(1), kind, beat if isinstance(beat, int) else None, words, target))
-        if path == "/api/ideas":
-            body = self._body()
-            if body is None:
-                return
-            act, iid = body.get("action"), body.get("id")
-            isint = lambda v: isinstance(v, int) and not isinstance(v, bool)
-            if act == "add" and str(body.get("title", "")).strip():
-                spark = body.get("spark")                # grown from a spark (#102)
-                try:
-                    ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you",
-                           spark=spark if isint(spark) else None,
-                           **{k: str(body[k]) for k in (*ID.FIELD_KEYS, "for") if k in body})
-                except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
-                    return self._send(400, str(e))
-            elif act in ("spark", "spark_drop", "spark_back", "spark_link", "spark_unlink"):   # the Sparks inbox
-                idea = body.get("idea")
-                try:
-                    if act == "spark":
-                        ID.add_spark(body.get("text") if isinstance(body.get("text"), str) else "")
-                    elif not isint(iid):
-                        raise ValueError("which spark?")
-                    elif act in ("spark_drop", "spark_back"):
-                        ID.drop_spark(iid, back=act == "spark_back")
-                    elif not isint(idea):
-                        raise ValueError("which idea?")
-                    else:
-                        ID.link_spark(iid, idea, on=act == "spark_link")
-                except ValueError as e:
-                    return self._send(400, str(e))
-            elif act == "update" and isinstance(iid, int):
-                try:
-                    ID.update(iid, **{k: str(body[k]) for k in ("title", "rule", "notes", "status", "video", "for",
-                                                                 *ID.FIELD_KEYS) if k in body})
-                except ValueError as e:
-                    return self._send(400, str(e))
-            elif act == "delete" and isinstance(iid, int):
-                ID.delete(iid)
-            elif act == "pitch":                         # Pitch me ideas (#42): a request the assistant picks up
-                like, spark = body.get("like"), body.get("spark")
-                try:
-                    ID.request_pitch(body.get("count", 3),          # request_pitch checks it: a whole number, 1-10
-                                     str(body.get("theme") or ""),
-                                     like if isint(like) else None,
-                                     spark if isint(spark) else None)  # Pitch from this spark (#102)
-                except ValueError as e:
-                    return self._send(400, str(e))
-            elif act in ("pitch_cancel", "pitch_seen") and isinstance(iid, int):
-                try:
-                    ID.set_request(iid, "cancelled" if act == "pitch_cancel" else "seen")
-                except ValueError as e:
-                    return self._send(400, str(e))
-            elif act == "ref" and isinstance(iid, int):
-                try:
-                    ID.add_ref(iid, str(body.get("url", "")), str(body.get("title", "")))
-                except ValueError as e:
-                    return self._send(400, str(e))
-            elif act == "unref" and isinstance(iid, int):
-                ID.remove_ref(iid, str(body.get("url", "")))
-            elif act in ("score", "gate", "needs", "confirm") and isinstance(iid, int):   # the pitch card (#42): always
-                try:                                                             # the user's own answer
-                    if act == "score":
-                        v = body.get("v")
-                        ID.set_score(iid, body.get("q"), v if isinstance(v, int) and not isinstance(v, bool)
-                                     else None if v is None else -1, str(body.get("note") or ""), by="user")
-                    elif act == "gate":
-                        ID.set_gate(iid, str(body.get("gate", "")), body.get("v"), str(body.get("note") or ""),
-                                    by="user")
-                    elif act == "needs":
-                        ID.set_needs(iid, body.get("text"), by="user")
-                    else:
-                        ID.confirm(iid)
-                except (TypeError, ValueError) as e:
-                    return self._send(400, str(e))
-            else:
-                return self._send(400, "bad request")
-            return self._json(ideas_payload())
-        m = re.match(r"^/api/score/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            doc = plan_doc(m.group(1))
-            if m.group(1) not in video_names() or not doc:
-                return self._send(404, "no planning doc for that video")
-            body = self._body()
-            if body is None:
-                return
-            n, s = body.get("n"), body.get("score")
-            if not isinstance(n, int) or (s is not None and s not in (0, 1, 2)):
-                return self._send(400, "bad request")
-            try:
-                note = body.get("note")
-                return self._json(SC.set_score(doc, n, s, None if note is None else str(note)))
-            except ValueError as e:
-                return self._send(400, str(e))
-        m = re.match(r"^/api/(cleanup|upload)/([A-Za-z0-9_\-]+)$", path)
-        if m:
-            name = m.group(2)
-            if name not in video_names():
-                return self._send(404, "no such video")
-            d = video_dir(name)
-            if m.group(1) == "cleanup":
-                try:
-                    freed = CL.clean(d)
-                except RuntimeError as e:
-                    return self._json(dict(error=str(e)))
-                _hist_cache.pop(name, None)
-                vault_cleaned(name, freed)
-                return self._json(dict(freed=freed))
-            body = self._body()
-            if body is None:
-                return
-            try:
-                act = body.get("action")
-                if act == "save":
-                    UP.save(d, body.get("title", ""), body.get("description", ""), body.get("tags", ""),
-                            body.get("tiktok_caption"))
-                elif act == "status":            # the ledger's status: uploaded or scheduled for a date, + a note
-                    if body.get("platforms") is not None:
-                        CH.set_platforms(name, body.get("platforms"))
-                    st = UP.set_status(name, str(body.get("kind", "")), body.get("date"), str(body.get("note", "")),
-                                       str(body.get("title") or name))
-                    return self._json(dict(ok=True, status=st))
-                elif act == "thumb":             # frame + title (tools/thumbnail.py); t None = the saved frame
-                    t = body.get("t")
-                    TH.make(d, name, None if t is None else "auto" if t == "auto" else float(t),
-                            str(body.get("text", "")),
-                            body.get("pos") or None, body.get("accent") or None, body.get("zoom") or None)
-                elif act == "picks":             # the best frames as small finished thumbnails to choose from
-                    best = TH.picks(d, name, str(body.get("text", "")), body.get("pos") or None,
-                                    body.get("accent") or None, body.get("zoom") or None)
-                    return self._json(dict(picks=[dict(t=c["t"], who=c.get("who"), face=c.get("face"),
-                                                       url=url_for(c["path"])) for c in best]))
-                elif act == "uploaded":
-                    if body.get("platforms") is not None:   # the ticks for where it went, saved first
-                        CH.set_platforms(name, body.get("platforms"))
-                    UP.mark_uploaded(name, str(body.get("title", name)))
-                else:
-                    return self._send(400, "bad request")
-            except (RuntimeError, ValueError) as e:
-                return self._json(dict(error=str(e)))
-            return self._json(dict(ok=True))
-        if path == "/api/scriptlab":                      # #32: the script lab's live check (writes nothing)
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(script_lab(body))
-            except ValueError as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/captions/([A-Za-z0-9_\-]+)(/undo)?$", path)   # #28: save or undo caption word times
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(save_caption_times(m.group(1), body, undo=bool(m.group(2))))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/(video-settings|script)/([A-Za-z0-9_\-]+)(/undo)?$", path)   # #34: Video settings, script
-        if m and not (m.group(1) == "script" and m.group(3)):
-            if m.group(2) not in video_names():
-                return self._send(404, "no such video")
-            body = self._body()
-            if body is None:
-                return
-            try:
-                if m.group(3):                                   # Video settings' Undo: the shared "Undo last save"
-                    stage_undo(m.group(2), None)
-                    return self._json(video_settings(m.group(2)))
-                if m.group(1) == "script":
-                    return self._json(save_script(m.group(2), body.get("text"), body.get("mtime")))
-                return self._json(save_video_settings(m.group(2), body))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/stage/([A-Za-z0-9_\-]+)/(\d+)/undo$", path)   # "Undo last save"; the number is the
-        if m:                                                                # beat on screen, to send back fresh
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            try:
-                return self._json(stage_undo(m.group(1), int(m.group(2))))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/stage/([A-Za-z0-9_\-]+)/(\d+)$", path)
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            body = self._body()
-            if body is None:
-                return
-            try:
-                return self._json(stage_save(m.group(1), int(m.group(2)), body.get("edits")))
-            except (ValueError, OSError) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/setgeo/([A-Za-z0-9_\-]+)$", path)
-        if m:                                # the editor's "measure this set" button: the one place Blender is run
-            return self._json(set_plan(m.group(1), build=True))
-        m = re.match(r"^/api/review/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
-        if m:
-            if m.group(1) not in video_names():
-                return self._send(404, "no such video")
-            body = self._body()
-            if body is None:
-                return
-            d, act = review_dir(m.group(1)), body.get("action")
-            stages = [k for k, _ in RV.STAGES]
-            beat = body.get("beat")
-            beat = int(beat) if isinstance(beat, (int, float)) or (isinstance(beat, str) and beat.isdigit()) else None
-            stage = body.get("stage") if body.get("stage") in stages else None
-            t = body.get("t")                       # the moment in the video the player was paused at, in seconds
-            try:
-                t = None if t is None else max(0.0, float(t))
-            except (TypeError, ValueError):
-                return self._send(400, "bad time")
-            if act == "add" and str(body.get("text", "")).strip():
-                r = RV.add_note(d, str(body["text"]), beat=beat, stage=stage, t=t)
-            elif act in ("done", "open") and isinstance(body.get("id"), int):
-                r = RV.set_status(d, body["id"], act)
-            elif act == "delete" and isinstance(body.get("id"), int):
-                r = RV.delete_note(d, body["id"])
-            elif act in ("approve", "unapprove") and stage:
-                r = RV.approve(d, stage, act == "approve")
-            elif act == "unskip" and stage:                 # "show me anyway": a stop checked for you waits again
-                r = RV.skip(d, stage, on=False)
-            else:
-                return self._send(400, "bad request")
-            return self._json(r)
-        m = re.match(r"^/api/pacing/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
-        if m:
-            if m.group(1) not in video_names() or not pacing_info(m.group(1))["can"]:
-                return self._send(404, "no such video, or it has no plan.json + timings.json yet")
-            return self._json(run_pacing(m.group(1)))
-        m = re.match(r"^/api/fewercuts/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
-        if m:                                            # Fewer cuts (#79): a preview, or apply with the same options
-            body = self._body()
-            if body is None:
-                return
-            if m.group(1) not in video_names() or not pacing_info(m.group(1))["can"]:
-                return self._send(404, "no such video, or it has no plan.json + timings.json yet")
-            return self._json(run_fewercuts(m.group(1), body.get("apply") is True, body.get("two_shots") is True))
-        m = re.match(r"^/api/(scriptcheck|verify)/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
-        if m:                                            # the Script check and Verify buttons: report, never approve
-            if m.group(2) not in video_names():
-                return self._send(404, "no such video")
-            try:
-                return self._json(run_tool(m.group(2), m.group(1)))
-            except (ValueError, OSError, subprocess.TimeoutExpired) as e:
-                return self._json(dict(error=str(e)))
-        m = re.match(r"^/api/check/([A-Za-z0-9_\-]+)$", urlparse(self.path).path)
-        if not m or m.group(1) not in video_names():
-            return self._send(404, "no such video")
-        self._json(start_check(m.group(1)))
+        self._route("POST", urlparse(self.path).path, "no such video")   # (POST paths aren't unquoted)
 
     def _body(self, limit=65536):
         """JSON request body (max 64 KB unless a route allows more); None after sending an error."""
