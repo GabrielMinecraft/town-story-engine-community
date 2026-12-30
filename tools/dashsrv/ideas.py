@@ -1,0 +1,244 @@
+"""The Ideas page and the Studio's idea garden (#42, #102): pitch requests, the ideas' first-frame stills job,
+Make this, the ideas and sparks payloads, and their routes. The ideas themselves are tools/ideas.py (ID)."""
+import os
+import subprocess
+import sys
+import threading
+import time
+
+from dashsrv.common import ROOT, _kill_tree, tail, url_for
+import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
+import ideas as ID
+import idea_stills as IS
+import video_admin as VA
+
+
+def pitch_requests(ideas):
+    """The Pitch me ideas requests the Ideas page shows (#42): waiting and done ones, newest first, with what each asks
+    for in words and the ideas saved for it."""
+    names = {i["id"]: i["title"] for i in ideas}
+    return [dict(r, text=ID.request_text(r, ideas),
+                 made=[dict(id=n, title=names[n]) for n in r.get("ideas", []) if n in names])
+            for r in sorted(ID.load_requests(), key=lambda x: -x["id"]) if r.get("status") in ("waiting", "done")]
+
+
+def idea_pic(idea):
+    """The Ideas card's first-frame still (#42, tools/idea_stills.py info()): state, url (when drawn), missing, error."""
+    s = IS.info(idea)
+    return dict(state=s["state"], url=url_for(s["file"]) if s.get("file") else "", missing=s.get("missing") or [],
+                error=s.get("error", ""))
+
+
+# The idea stills job (#42): `make_video.py ideas still <id> | --all` in its own slot, run like a render (_run_render:
+# a log, Stop ends the whole Blender tree). One Blender job at a time: it waits for a render or Assets pictures.
+STILLS_LOG = os.path.join(ROOT, "bounce", "out", "idea_stills_log.txt")
+_stills = dict(job=None)
+
+
+def stills_status():
+    job = _stills["job"]
+    if not job:
+        return dict(job=None, todo=len(IS.todo()))
+    running = "ended" not in job
+    return dict(job=dict(kind=job["kind"], label=job["label"], ids=job["ids"], running=running,
+                         stopped=bool(job.get("stopped")), rc=job.get("rc"),
+                         seconds=int((time.time() if running else job["ended"]) - job["started"]),
+                         log=tail(job["log"], 30) if os.path.exists(job["log"]) else ""), todo=len(IS.todo()))
+
+
+def start_stills(iid=None):
+    """Draw one idea's still (iid) or every one missing (None): ValueError in plain words when it can't start."""
+    job = _stills["job"]
+    if job and "ended" not in job:
+        raise ValueError("Stills are already being drawn; wait for them or press Stop.")
+    if dashboard._render["job"] and "ended" not in dashboard._render["job"]:
+        raise ValueError("A render is running (%s); draw the stills when it's done." % dashboard._render["job"]["name"])
+    if dashboard.previews_status()["running"]:
+        raise ValueError("Assets pictures are being drawn; try again when that's done.")
+    if iid is None:
+        ids = IS.todo()
+        if not ids:
+            raise ValueError("Every idea with a still plan already has an up-to-date still.")
+        arg, label = ["--all"], "Stills for %d idea%s" % (len(ids), "" if len(ids) == 1 else "s")
+    else:
+        if not any(i["id"] == iid for i in ID.load()):
+            raise ValueError("no idea #%s" % iid)
+        if IS.info(next(i for i in ID.load() if i["id"] == iid))["state"] in ("none", "bad"):
+            raise ValueError("Idea #%d has no still plan yet: ask the assistant for its first-frame still." % iid)
+        ids, arg, label = [iid], [str(iid), "--force"], "Still for idea #%d" % iid
+    os.makedirs(os.path.dirname(STILLS_LOG), exist_ok=True)
+    with open(STILLS_LOG, "w", encoding="utf8") as f:
+        f.write("%s (preview quality, one frame each)\n" % label)
+    job = dict(name="", kind="idea_stills", ids=ids, label=label, started=time.time(), log=STILLS_LOG)
+    _stills["job"] = job
+    steps = [[sys.executable, "-u", os.path.join(ROOT, "make_video.py"), "ideas", "still"] + arg]
+    threading.Thread(target=dashboard._run_render, args=(job, steps), daemon=True).start()
+    return stills_status()
+
+
+def stop_stills():
+    job = _stills["job"]
+    if job and "ended" not in job:
+        job["stopped"] = True
+        if job.get("proc"):
+            _kill_tree(job["proc"])
+    return stills_status()
+
+
+def make_from_idea(body):
+    """"Make this" (#42): the video from the idea (video_admin.make_from_idea), never over an existing one."""
+    iid, name = body.get("id"), body.get("name")
+    with dashboard._admin_lock, ID._lock:
+        return VA.make_from_idea(ROOT, iid, str(name) if isinstance(name, str) else None)
+
+
+def ideas_payload():
+    ideas, rows = ID.load(), ID.ledger_rows()
+    cards = {}
+    for i in ideas:
+        i["pic"] = idea_pic(i)                                          # the first-frame still (#42)
+        i["similar"] = ID.similar(i, ideas, rows)
+        i["card"] = cards[i["id"]] = ID.card(i, sim=i["similar"])      # the pitch card (#42)
+        w = ID.when(i)                                                  # saved for a date (#80)
+        i["when"] = dict(w, text=ID.when_text(w)) if w else None
+    card_def = dict(max=ID.IDEA_MAX, gates=[dict(key=k, q=q, how=h) for k, q, h in ID.IDEA_GATES],
+                    questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
+    return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
+                fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
+                requests=pitch_requests(ideas), req_min=ID.REQ_MIN, req_max=ID.REQ_MAX, lead_days=ID.LEAD_DAYS,
+                seasons=[dict(key=k, label=v[0]) for k, v in ID.SEASONS.items()],
+                garden=ID.garden(ideas, cards=cards), sparks=sparks_payload(ideas), spark_max=ID.SPARK_MAX)
+
+
+def sparks_payload(ideas):
+    """The Sparks inbox (#102), newest first: each with its state (open / grown / dropped) and the pitch requests
+    it seeded, and the titles of the ideas it grew into or goes with (None once deleted)."""
+    names, reqs = {i["id"]: i["title"] for i in ideas}, ID.load_requests()
+    return [dict(s, state=ID.spark_state(s), requests=[r["id"] for r in reqs if r.get("spark") == s["id"]],
+                 titles={str(n): names.get(n) for n in [s.get("grown")] + s.get("links", []) if n is not None})
+            for s in sorted(ID.load_sparks(), key=lambda s: -s["id"])]
+
+
+# ---------------------------------------------------------------- routes: ideas
+
+def get_ideas(h):
+    return h._json(ideas_payload())
+
+
+def get_stills(h):                                   # the idea stills job (#42): progress, log, how many to draw
+    return h._json(stills_status())
+
+
+def post_stills(h):                                  # {id} = draw that idea's still again; {} = every one missing
+    body = h._body()
+    if body is None:
+        return
+    iid = body.get("id")
+    try:
+        return h._json(start_stills(iid if isinstance(iid, int) and not isinstance(iid, bool) else None))
+    except ValueError as e:
+        return h._json(dict(stills_status(), error=str(e)))
+
+
+def post_stills_stop(h):
+    return h._json(stop_stills())
+
+
+def post_make(h):                                    # {id, name}: "Make this" (#42), never over an existing video
+    body = h._body()
+    if body is None:
+        return
+    try:
+        return h._json(make_from_idea(body))
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        return h._json(dict(error=str(e)))
+
+
+def post_ideas(h):
+    body = h._body()
+    if body is None:
+        return
+    act, iid = body.get("action"), body.get("id")
+    isint = lambda v: isinstance(v, int) and not isinstance(v, bool)
+    if act == "add" and str(body.get("title", "")).strip():
+        spark = body.get("spark")                # grown from a spark (#102)
+        try:
+            ID.add(str(body["title"]), str(body.get("rule", "")), str(body.get("notes", "")), source="you",
+                   spark=spark if isint(spark) else None,
+                   **{k: str(body[k]) for k in (*ID.FIELD_KEYS, "for") if k in body})
+        except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
+            return h._send(400, str(e))
+    elif act in ("spark", "spark_drop", "spark_back", "spark_link", "spark_unlink"):   # the Sparks inbox
+        idea = body.get("idea")
+        try:
+            if act == "spark":
+                ID.add_spark(body.get("text") if isinstance(body.get("text"), str) else "")
+            elif not isint(iid):
+                raise ValueError("which spark?")
+            elif act in ("spark_drop", "spark_back"):
+                ID.drop_spark(iid, back=act == "spark_back")
+            elif not isint(idea):
+                raise ValueError("which idea?")
+            else:
+                ID.link_spark(iid, idea, on=act == "spark_link")
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "update" and isinstance(iid, int):
+        try:
+            ID.update(iid, **{k: str(body[k]) for k in ("title", "rule", "notes", "status", "video", "for",
+                                                         *ID.FIELD_KEYS) if k in body})
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "delete" and isinstance(iid, int):
+        ID.delete(iid)
+    elif act == "pitch":                         # Pitch me ideas (#42): a request the assistant picks up
+        like, spark = body.get("like"), body.get("spark")
+        try:
+            ID.request_pitch(body.get("count", 3),          # request_pitch checks it: a whole number, 1-10
+                             str(body.get("theme") or ""),
+                             like if isint(like) else None,
+                             spark if isint(spark) else None)  # Pitch from this spark (#102)
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act in ("pitch_cancel", "pitch_seen") and isinstance(iid, int):
+        try:
+            ID.set_request(iid, "cancelled" if act == "pitch_cancel" else "seen")
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "ref" and isinstance(iid, int):
+        try:
+            ID.add_ref(iid, str(body.get("url", "")), str(body.get("title", "")))
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act == "unref" and isinstance(iid, int):
+        ID.remove_ref(iid, str(body.get("url", "")))
+    elif act in ("score", "gate", "needs", "confirm") and isinstance(iid, int):   # the pitch card (#42): always
+        try:                                                             # the user's own answer
+            if act == "score":
+                v = body.get("v")
+                ID.set_score(iid, body.get("q"), v if isinstance(v, int) and not isinstance(v, bool)
+                             else None if v is None else -1, str(body.get("note") or ""), by="user")
+            elif act == "gate":
+                ID.set_gate(iid, str(body.get("gate", "")), body.get("v"), str(body.get("note") or ""),
+                            by="user")
+            elif act == "needs":
+                ID.set_needs(iid, body.get("text"), by="user")
+            else:
+                ID.confirm(iid)
+        except (TypeError, ValueError) as e:
+            return h._send(400, str(e))
+    else:
+        return h._send(400, "bad request")
+    return h._json(ideas_payload())
+
+
+GET = [
+    ("/api/ideas", get_ideas),
+    ("/api/ideas/stills", get_stills),
+]
+POST = [
+    ("/api/ideas/stills", post_stills),
+    ("/api/ideas/stills-stop", post_stills_stop),
+    ("/api/ideas/make", post_make),
+    ("/api/ideas", post_ideas),
+]
