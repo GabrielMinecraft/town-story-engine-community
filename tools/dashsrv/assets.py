@@ -1,5 +1,6 @@
 """The Assets page: which videos use each set, prop and creature, the model sets, assets(), the Assets pictures job
-(previews, Redraw, Try a spec and its orbit sheet), New character, the 3D set viewer's models (#95), and their routes."""
+(previews, Redraw, Try a spec and its orbit sheet), New character, the 3D set viewer's models (#95), and their
+routes."""
 import glob
 import json
 import os

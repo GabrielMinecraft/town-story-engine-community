@@ -1,6 +1,6 @@
 """The video page's tools that report on a video: Compare two looks (#81: its box and deleting a comparison; making
-one is a render), the pacing report, Fewer cuts (#79), the Script check and Verify buttons, the check job (make_video.py
-check in the background, one per video, its output streamed), and their routes."""
+one is a render), the pacing report, Fewer cuts (#79), the Script check and Verify buttons, the check job
+(make_video.py check in the background, one per video, its output streamed), and their routes."""
 import glob
 import json
 import os

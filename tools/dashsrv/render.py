@@ -1,6 +1,6 @@
-"""Renders from the dashboard: the one render job at a time (_render: a preview, a final, redo one beat, the other build
-steps, the one-shot tools and their undo, voice redo / fit, dubs (#33), Compare two looks), its log and Stop (_kill_tree:
-the whole process tree), verify after a final, and their routes."""
+"""Renders from the dashboard: the one render job at a time (_render: a preview, a final, redo one beat, the other
+build steps, the one-shot tools and their undo, voice redo / fit, dubs (#33), Compare two looks), its log and Stop
+(_kill_tree: the whole process tree), verify after a final, and their routes."""
 import glob
 import json
 import os

@@ -1,6 +1,6 @@
-"""A video's own pages: the Videos list (summary, stages, cover pictures), the video page (detail, its beats and key-frame
-thumbnails, a render's progress, the stops waiting for you), start / duplicate / rename / bin a video (tools/video_admin.py),
-the scorecard, clean-up and upload, review notes, and their routes."""
+"""A video's own pages: the Videos list (summary, stages, cover pictures), the video page (detail, its beats and
+key-frame thumbnails, a render's progress, the stops waiting for you), start / duplicate / rename / bin a video
+(tools/video_admin.py), the scorecard, clean-up and upload, review notes, and their routes."""
 import glob
 import json
 import os
