@@ -83,9 +83,9 @@ def refresh_catalogues():
             for m in mods:
                 importlib.reload(m)
             _fresh["key"] = key
-            import dashboard                 # (the asset caches haven't moved to tools/dashsrv/ yet, #104)
-            dashboard._usage_cache.clear()
-            dashboard._model_cache.clear()
+            from dashsrv import assets       # (here, not at the top: assets imports common first)
+            assets._usage_cache.clear()
+            assets._model_cache.clear()
 
 
 def video_names():

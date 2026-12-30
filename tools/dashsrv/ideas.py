@@ -7,6 +7,7 @@ import threading
 import time
 
 from dashsrv.common import ROOT, _kill_tree, tail, url_for
+from dashsrv import assets
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import ideas as ID
 import idea_stills as IS
@@ -53,7 +54,7 @@ def start_stills(iid=None):
         raise ValueError("Stills are already being drawn; wait for them or press Stop.")
     if dashboard._render["job"] and "ended" not in dashboard._render["job"]:
         raise ValueError("A render is running (%s); draw the stills when it's done." % dashboard._render["job"]["name"])
-    if dashboard.previews_status()["running"]:
+    if assets.previews_status()["running"]:
         raise ValueError("Assets pictures are being drawn; try again when that's done.")
     if iid is None:
         ids = IS.todo()
