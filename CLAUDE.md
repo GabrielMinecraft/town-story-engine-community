@@ -195,8 +195,8 @@ there to avoid.
 `ideas edit <id> <field> "text"`. `ideas add` and `ideas` print `REPEAT? same idea` (drop it or rework it) or
 `same rule` (a new setting on an old rule) for each video or idea it repeats.
 
-**Answer pitch requests** (#42): a request from the Ideas page's Pitch me ideas button (`ideas requests`) asks for 3, 5
-or 10 pitches, maybe on a theme or riffing on one idea. Keep to its theme and the batch rules, and add `--request <n>`
+**Answer pitch requests** (#42): a request from the Ideas page's Pitch me ideas button (`ideas requests`) asks for 1
+to 10 pitches, maybe on a theme or riffing on one idea. Keep to its theme and the batch rules, and add `--request <n>`
 to each `ideas add` so it counts; `ideas requests --done <n>` closes one you finished short (say why).
 
 **Save timely ideas for their date** (#80): an idea that only works at one time of year gets `--for "christmas"`

@@ -15,7 +15,7 @@
     python make_video.py ideas gate <id> <new|short> <pass|fail|-> ["note"] [--you]   judge a gate
     python make_video.py ideas needs <id> "a dragon, its nest" [--you]   what it needs built ("" = nothing, - clears)
     python make_video.py ideas confirm <id>                           the user agrees with every guess on its card
-    python make_video.py ideas pitch [3|5|10] [--theme "winter"] [--like <id>]   ask for a batch of pitches (a request)
+    python make_video.py ideas pitch [1-10] [--theme "winter"] [--like <id>]   ask for a batch of pitches (a request)
     python make_video.py ideas requests [--done <n>] [--cancel <n>] [--for-assistant]   the pitch requests
     (ideas add ... --request <n> saves a pitch for request n; the request is done once it has its count)
 
@@ -416,7 +416,7 @@ def remove_ref(nid, url):
 # my-notes/pitch-requests.json: [{id, count, theme, like, status, created, ideas: [idea ids], done}]. status:
 # "waiting" (for the assistant), "done" (has its count, or marked done), "seen" (the user closed the banner),
 # "cancelled". The dashboard shows waiting and done ones; the session-start hook tells the assistant the waiting ones.
-REQ_COUNTS = (3, 5, 10)
+REQ_MIN, REQ_MAX = 1, 10                   # how many pitches a request can ask for (any whole number)
 REQ_THEME_MAX = 200
 
 
@@ -441,10 +441,10 @@ def _save_requests(L):
 
 
 def request_pitch(count=3, theme="", like=None):
-    """Save a pitch request: count (3, 5 or 10), a theme or setting ("winter", "a horror one"), like: an idea's id to
+    """Save a pitch request: count (a whole number, REQ_MIN to REQ_MAX), a theme or setting ("winter", "a horror one"), like: an idea's id to
     riff on. Returns the request."""
-    if count not in REQ_COUNTS:
-        raise ValueError("how many: %s" % " / ".join(map(str, REQ_COUNTS)))
+    if isinstance(count, bool) or not isinstance(count, int) or not REQ_MIN <= count <= REQ_MAX:
+        raise ValueError("how many pitches: a whole number from %d to %d, not %r" % (REQ_MIN, REQ_MAX, count))
     if like is not None and not any(i["id"] == like for i in load()):
         raise ValueError("no idea #%s to riff on" % like)
     with _lock:
@@ -487,7 +487,7 @@ def _link_request(rid, nid):
 def request_text(r, ideas=None):
     """'5 pitches about "winter", riffing on #70 Hold That THOUGHT'"""
     ideas = load() if ideas is None else ideas
-    s = "%d pitches" % r["count"]
+    s = "%d pitch%s" % (r["count"], "" if r["count"] == 1 else "es")
     if r.get("theme"):
         s += ' about "%s"' % r["theme"]
     if r.get("like") is not None:
@@ -997,7 +997,8 @@ def check_requests():
     try:
         assert remind_requests() == "" and load_requests() == []
         add("Hold That THOUGHT", "In this town, say 'hold that thought' and they freeze.")
-        for bad in (dict(count=4), dict(count=3, like=99)):
+        for bad in (dict(count=0), dict(count=11), dict(count=True), dict(count=2.0), dict(count="3"),
+                     dict(count=3, like=99)):
             try:
                 request_pitch(**bad)
                 raise AssertionError("should refuse %s" % bad)
@@ -1026,6 +1027,11 @@ def check_requests():
         assert r2["id"] == 2 and request_text(r2) == "5 pitches"
         set_request(2, "cancelled")
         assert remind_requests() == "" and [x["status"] for x in load_requests()] == ["seen", "cancelled"]
+        r3, r4 = request_pitch(1), request_pitch(10)          # the ends of the range
+        assert request_text(r3) == "1 pitch" and request_text(r4) == "10 pitches", (request_text(r3), request_text(r4))
+        assert "request #3: 1 pitch (asked" in remind_requests(), remind_requests()
+        set_request(3, "cancelled")
+        set_request(4, "cancelled")
         try:
             set_request(9, "done")
             raise AssertionError("an unknown request is refused")
@@ -1137,7 +1143,7 @@ def main(argv):
             r = request_pitch(count, theme, like)
         except ValueError as e:
             raise SystemExit(str(e) if str(e)[:1].isalpha() and "invalid" not in str(e) else
-                             'usage: make_video.py ideas pitch [3|5|10] [--theme "winter"] [--like <id>]')
+                             'usage: make_video.py ideas pitch [%d-%d] [--theme "winter"] [--like <id>]' % (REQ_MIN, REQ_MAX))
         print("pitch request #%d saved: %s" % (r["id"], request_text(r)))
         return
     if argv and argv[0] == "requests":

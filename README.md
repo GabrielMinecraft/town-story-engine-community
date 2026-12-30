@@ -86,7 +86,7 @@ straight to any video.
   two gates (not already made, the rule in 12 words), four questions scored 0, 1 or 2, out of 8, and what it would
   need built (just so you know: building never fails an idea). The assistant's scores show as guesses until you confirm or change them; sort by score, or show only the
   ideas not scored yet or failing a gate. **Start a video** on an idea makes the video and marks the idea used.
-  **Pitch me ideas** asks the assistant for a batch (3, 5 or 10, with a theme or an idea to riff on if you like):
+  **Pitch me ideas** asks the assistant for a batch (any number from 1 to 10, with a theme or an idea to riff on if you like):
   the next time you start the assistant in this folder it offers to write them (or tell it "pitch"), and they show up
   on the page with their pitch lines and a guessed pitch card.
   An idea that only works at one time of year can be **saved for a date**: a season (Thanksgiving, Christmas,

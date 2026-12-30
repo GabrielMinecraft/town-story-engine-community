@@ -805,7 +805,7 @@ def ideas_payload():
                     questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
     return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
                 fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
-                requests=pitch_requests(ideas), req_counts=list(ID.REQ_COUNTS), lead_days=ID.LEAD_DAYS,
+                requests=pitch_requests(ideas), req_min=ID.REQ_MIN, req_max=ID.REQ_MAX, lead_days=ID.LEAD_DAYS,
                 seasons=[dict(key=k, label=v[0]) for k, v in ID.SEASONS.items()],
                 garden=ID.garden(ideas, cards=cards))
 
@@ -3967,7 +3967,7 @@ class Handler(BaseHTTPRequestHandler):
             elif act == "pitch":                         # Pitch me ideas (#42): a request the assistant picks up
                 like = body.get("like")
                 try:
-                    ID.request_pitch(body.get("count") if isinstance(body.get("count"), int) else 0,
+                    ID.request_pitch(body.get("count", 3),          # request_pitch checks it: a whole number, 1-10
                                      str(body.get("theme") or ""),
                                      like if isinstance(like, int) and not isinstance(like, bool) else None)
                 except ValueError as e:

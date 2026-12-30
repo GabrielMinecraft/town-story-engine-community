@@ -131,7 +131,7 @@ function pitchFormHtml(data){
     <p class="note">The assistant writes them, checks each one for repeats and saves them here with their pitch lines and a
       guessed pitch card. It picks this up the next time you start it in this folder, or when you tell it "pitch".</p>
     <div class="pform-grid">
-      <label><span>How many</span><div class="seg" id="pcount">${(data.req_counts||[3,5,10]).map(n=>`<a href="#" data-n="${n}" class="${n===pitchN?"on":""}">${n}</a>`).join("")}</div></label>
+      <label><span>How many <small>(${data.req_min||1}-${data.req_max||10})</small></span><input type="number" id="pcount" min="${data.req_min||1}" max="${data.req_max||10}" step="1" value="${pitchN}" style="width:5em"></label>
       <label><span>A theme or setting <small>(optional)</small></span><input id="ptheme" maxlength="200" placeholder="school, winter, a horror one..."></label>
       <label><span>Riff on an idea <small>(optional)</small></span><select id="plike"><option value="">None</option>${live.map(i=>
         `<option value="${i.id}">#${i.id} ${esc(i.title)}${i.status==="used"?" (made)":""}</option>`).join("")}</select></label>
@@ -141,9 +141,11 @@ function pitchFormHtml(data){
 function wirePitchForm(){
   const f=$("#pform"), show=on=>{pitchForm=on; f.hidden=!on; if(on) $("#ptheme").focus()};
   $("#ipitch").onclick=()=>show(f.hidden); $("#pcancel").onclick=()=>show(false);
-  f.querySelectorAll("[data-n]").forEach(a=>a.onclick=e=>{e.preventDefault(); pitchN=+a.dataset.n;
-    f.querySelectorAll("[data-n]").forEach(x=>x.classList.toggle("on",x===a))});
-  $("#psend").onclick=()=>{pitchForm=false; const like=$("#plike").value;
+  const n=$("#pcount"), lo=+n.min, hi=+n.max;
+  n.oninput=()=>{const v=+n.value; if(Number.isInteger(v)&&v>=lo&&v<=hi) pitchN=v};   // kept for the next time it opens
+  $("#psend").onclick=()=>{const v=n.value.trim()===""?NaN:+n.value;
+    if(!Number.isInteger(v)||v<lo||v>hi){alert("How many pitches: a whole number from "+lo+" to "+hi+"."); n.focus(); return}
+    pitchN=v; pitchForm=false; const like=$("#plike").value;
     ideaPost({action:"pitch",count:pitchN,theme:$("#ptheme").value,like:like?+like:null},true)};
 }
 function renderRequests(){
