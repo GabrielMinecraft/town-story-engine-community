@@ -516,7 +516,27 @@ async function runTool(name,kind){
 }
 let progT=null, wasActive=false;
 // the render progress bar, readable by screen readers (a progressbar with its percent)
-const bar=(pct,label)=>`<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(label)}"><i style="width:${pct}%"></i></div>`;
+const bar=(pct,label)=>`<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(label)}" data-up="bar"><i style="width:${pct}%"></i></div>`;
+// what the screen reader hears (#25): a polite status that changes with the step, the beats done and the minutes
+// left, never with each frame (the numbers on screen change every 3 s)
+const minsLeft=s=>{if(s==null) return ""; const m=Math.max(1,Math.round(s/60)); return ` About ${m>10?Math.round(m/5)*5:m} min left.`};
+const sayBox=t=>`<span class="vh" role="status" data-up="say">${esc(t)}</span>`;
+// the progress box is updated in place while it shows the same thing (data-key), so focus on Stop, an open log and
+// the screen reader's place survive the 3 s refresh; anything else (it started, stopped, failed) builds it again
+function putProg(box,h){
+  const t=document.createElement("div"); t.innerHTML=h;
+  const nu=t.firstElementChild, old=box.firstElementChild;
+  if(!nu||!old||!nu.dataset.key||nu.dataset.key!==old.dataset.key){box.innerHTML=h; return}
+  if(old.className!==nu.className) old.className=nu.className;
+  nu.querySelectorAll("[data-up]").forEach(n=>{
+    const o=old.querySelector(`[data-up="${n.dataset.up}"]`); if(!o) return;
+    if(n.dataset.up==="bar"){const v=n.getAttribute("aria-valuenow"); if(o.getAttribute("aria-valuenow")!==v){
+      o.setAttribute("aria-valuenow",v); o.firstElementChild.style.width=n.firstElementChild.style.width} return}
+    if(n.dataset.up==="pb"){[...n.children].forEach((c,i)=>{const oc=o.children[i]; if(!oc) return;
+      if(oc.className!==c.className) oc.className=c.className; if(oc.title!==c.title) oc.title=c.title}); return}
+    if(n.tagName==="PRE"||n.dataset.up==="say"){if(o.textContent!==n.textContent) o.textContent=n.textContent; return}
+    if(o.innerHTML!==n.innerHTML) o.innerHTML=n.innerHTML});
+}
 async function pollProgress(name){
   clearTimeout(progT);
   if(S.current!==name) return;
@@ -529,31 +549,34 @@ async function pollProgress(name){
     const pct=p.active&&p.expected?Math.round(100*p.done/p.expected):0, beat=j.kind==="beat"&&p.active;
     const bdone=beat?p.per_beat[j.beat]||0:0, bexp=beat&&V&&V.beats&&V.beats.beats?V.beats.beats[j.beat].frames:0;
     const noFrames=/^voice|^post$|^dub$|^tool_|^undo_|^compare$/.test(j.kind)&&!(p.active&&p.phase.startsWith("joining"));
-    h=`<div class="prog"><b>${esc(j.label)}</b> (${j.quality?esc(j.quality)+" quality, ":""}started here ${dur(j.seconds)} ago)
+    const say=`${j.label}: ${p.active&&!noFrames?p.phase+"."+(beat?` Beat ${j.beat}.`:p.beats?` ${p.beats_done||0} of ${p.beats} beats done.`:""):noFrames?"working.":"getting ready."}${!beat?minsLeft(p.seconds_left):""}`;
+    h=`<div class="prog" data-key="run|${esc(j.label)}|${noFrames?1:0}"><b>${esc(j.label)}</b> <span data-up="nums">(${j.quality?esc(j.quality)+" quality, ":""}started here ${dur(j.seconds)} ago)
       ${p.active&&!noFrames?` &middot; ${esc(p.phase)} &middot; ${beat&&bexp?`${bdone} / ${bexp} frames`:`${p.done} / ${p.expected} frames (${pct}%)`}`:noFrames?" &middot; working (no frames to count; see the last lines below)...":" &middot; getting ready..."}
-      ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}
-      <button class="sm ghost" id="rstop" style="margin-left:8px">Stop</button>
+      ${!beat&&p.seconds_left!=null?` &middot; about ${dur(p.seconds_left)} left`:""}</span>
+      <button class="sm ghost" id="rstop" style="margin-left:8px">Stop</button>${sayBox(say)}
       ${noFrames?"":bar(p.active&&p.phase.startsWith("joining")?100:beat&&bexp?Math.round(100*bdone/bexp):pct,j.label)}
-      <details ${logOpen||noFrames?"open":""}><summary>what it's doing (last lines)</summary><pre>${esc(j.log)}</pre></details></div>`;
+      <details ${logOpen||noFrames?"open":""}><summary>what it's doing (last lines)</summary><pre data-up="log">${esc(j.log)}</pre></details></div>`;
   } else if(j&&j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
     h=`<div class="prog"><b>${esc(j.label)} stopped.</b> ${j.kind==="compare"?"Your video is as it was; the comparison's copies were deleted."
       :"The video is as it was before; the half-drawn frames stay until the next render."}
       <button class="sm ghost" id="rdismiss" style="margin-left:8px">OK</button></div>`;
   } else if(p.active&&!(j&&j.stopped)){
     const pct=p.expected?Math.round(100*p.done/p.expected):0;
-    h=`<div class="prog ${p.stalled?"stalled":""}"><b>${p.stalled?"Render stopped?":"Rendering"}${p.kind?" ("+p.kind+")":""}</b>
-    &middot; ${esc(p.phase)} &middot; ${p.done} / ${p.expected} frames (${pct}%) &middot; ${p.beats_done} / ${p.beats} beats done
+    const say=p.stalled?`The render may have stopped: no new frames for ${dur(p.quiet)}.`
+      :`Rendering: ${p.phase}. ${p.beats_done} of ${p.beats} beats done.${minsLeft(p.seconds_left)}`;
+    h=`<div class="prog ${p.stalled?"stalled":""}" data-key="watch|${p.stalled?1:0}|${esc(p.kind||"")}|${p.per_beat.length}"><b>${p.stalled?"Render stopped?":"Rendering"}${p.kind?" ("+esc(p.kind)+")":""}</b>
+    <span data-up="nums">&middot; ${esc(p.phase)} &middot; ${p.done} / ${p.expected} frames (${pct}%) &middot; ${p.beats_done} / ${p.beats} beats done
     ${p.seconds_left!=null&&!p.stalled?` &middot; about ${dur(p.seconds_left)} left`:""}
-    ${p.stalled?`<br><small>No new frames for ${dur(p.quiet)}. It may have failed or been stopped; make a new preview, or ask the assistant to look.</small>`:""}
+    ${p.stalled?`<br><small>No new frames for ${dur(p.quiet)}. It may have failed or been stopped; make a new preview, or ask the assistant to look.</small>`:""}</span>${sayBox(say)}
     ${bar(p.phase.startsWith("joining")?100:pct,"Render")}
-    <div class="pb">${p.per_beat.map((n,i)=>`<i class="${n>=(V&&V.beats&&V.beats.beats?V.beats.beats[i].frames:1e9)?"full":n?"part":""}" title="beat ${i}: ${n} frames"></i>`).join("")}</div>
+    <div class="pb" data-up="pb">${p.per_beat.map((n,i)=>`<i class="${n>=(V&&V.beats&&V.beats.beats?V.beats.beats[i].frames:1e9)?"full":n?"part":""}" title="beat ${i}: ${n} frames"></i>`).join("")}</div>
     <small style="color:var(--dim)">Read from the frame files; a render of only some beats counts the others as not done.</small></div>`;
   } else if(j&&j.rc&&!j.stopped&&store.get("dismiss:"+j.ended)!=="1"){
     h=`<div class="prog stalled"><b>${esc(j.label)} failed</b>${j.quality?` (${esc(j.quality)} quality)`:""}. The last lines of its log are below; ask the
       assistant to look if it isn't clear. <button class="sm ghost" id="rdismiss" style="margin-left:8px">Dismiss</button>
       <pre style="margin-top:8px">${esc(j.log)}</pre></div>`;
   }
-  box.innerHTML=h;
+  putProg(box,h);
   if($("#rstop")) $("#rstop").onclick=async()=>{if(!confirm(j&&/^voice/.test(j.kind)?"Stop making the voice? It may be left half made: the old one is in voice_prev/ if you started over."
       :"Stop this render? The video stays as it was before it started.")) return;
     await fetch("/api/render-stop",{method:"POST",headers:{"X-Dashboard":"1"}}); pollProgress(name)};
