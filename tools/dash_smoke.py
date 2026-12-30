@@ -220,7 +220,13 @@ class Client:
             if r.getheader(k):
                 rec[k] = r.getheader(k)
         if r.getheader("Content-Range"):
-            rec["Content-Range"] = re.sub(r"\d+$", "<size>", r.getheader("Content-Range"))
+            cr = r.getheader("Content-Range")
+            m = re.match(r"bytes (\d+)-(\d+)/(\d+)$", cr)
+            if m and int(m.group(2)) == int(m.group(3)) - 1 and int(m.group(1)) > 0:
+                # a range to the end ("the last N bytes"): its offsets follow the file's size, which differs
+                # between a Windows checkout (CRLF) and Linux (LF), so record it from the end
+                cr = "bytes <size-%d>-<end>/<size>" % (int(m.group(3)) - int(m.group(1)))
+            rec["Content-Range"] = re.sub(r"\d+$", "<size>", cr)
         if rec["type"].startswith("application/json") and shapes:
             try:
                 rec["shape"] = shape(json.loads(data))

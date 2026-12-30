@@ -281,7 +281,7 @@
   "status": 206,
   "type": "application/json",
   "Accept-Ranges": "bytes",
-  "Content-Range": "bytes 3600-3609/<size>",
+  "Content-Range": "bytes <size-10>-<end>/<size>",
   "length": 10
  },
  "file: Range past the end": {
