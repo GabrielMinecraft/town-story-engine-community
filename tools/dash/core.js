@@ -72,6 +72,13 @@ document.addEventListener("click",e=>{const el=e.target.closest&&e.target.closes
   if(!el||e.target.closest("a,button")) return;
   e.stopPropagation(); el.classList.toggle("open")},true);
 
+// ------------------------------------------------ keyboard (#25): anything with role="button" that isn't a real
+// <button> (a picture, a beat in the strip, a thumbnail pick) works with Enter and Space like one. Its own handler
+// can take the key first (preventDefault), as the idea rows do.
+document.addEventListener("keydown",e=>{
+  if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||(e.key!=="Enter"&&e.key!==" ")) return;
+  const t=e.target; if(!t.matches||!t.matches('[role="button"]:not(button)')) return;
+  e.preventDefault(); t.click()});
 
 // ------------------------------------------------ refreshes that keep your place (#25). keepPlace(rebuild, root)
 // runs a rebuild of root (default #main) and then puts focus back on the same control if the rebuild took it away

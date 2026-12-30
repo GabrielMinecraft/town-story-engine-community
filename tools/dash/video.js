@@ -122,9 +122,10 @@ async function show(name,keep,to){
       <div class="beats">${B.beats.map(b=>{
         const bn=(byBeat[b.i]||[]), bad=badAt(b), fps=B.fps||24, t=(Math.round(b.t0*fps)+0.5)/fps;
         return `<div class="beat ${bad?"bad":""} ${openAt(b.i)?"hasnote":""}" id="beat-${b.i}" data-bi="${b.i}" data-t="${t}" data-f="${bad?"bad":""} ${openAt(b.i)?"note":""}">
-          <div class="bthumb">${b.frames.length?`<img loading="lazy" src="${b.frames[0]}" data-beatimg="${b.i}" data-k="0" alt="beat ${b.i}" title="Look through this beat's frames">`
+          <div class="bthumb">${b.frames.length?`<img loading="lazy" src="${b.frames[0]}" data-beatimg="${b.i}" data-k="0" alt="beat ${b.i}" title="Look through this beat's frames"
+              role="button" tabindex="0" aria-label="Beat ${b.i}: look through its frames">`
             :b.sheets.length?`<a href="#" class="ph" data-beatimg="${b.i}" data-k="0">frames</a>`:`<span class="ph">not drawn</span>`}</div>
-          <div class="bn">${b.i}</div>
+          <button type="button" class="bn" data-gobeat="${b.i}" title="Pick this beat and jump the video to it" aria-label="Beat ${b.i}: pick it and jump the video to ${fmt(b.t0)}">${b.i}</button>
           <div class="bt"><div class="bmeta"><span>${fmt(b.t0)} &ndash; ${fmt(b.t1)}</span><span class="tag">${esc(b.set)}</span>
               <span class="acts">${v.video?`<button class="sm ghost" data-play="${t}" title="Play from here (Enter)">${ic("play",12)} play</button>`:""}
               ${v.redo.ok?`<button class="sm ghost" data-redo="${b.i}" data-rbtn title="Render this beat again (${v.redo.quality} quality), then re-join the video (R)">${ic("redo",12)} redo</button>`:""}
@@ -162,13 +163,13 @@ async function show(name,keep,to){
   else if(v.build&&v.build.voice) pane.script+=`<section id="s-voice"><h3>Voice</h3>${voiceRedoHtml(v)}</section>`;
   pane.script+=dubHtml(v);
   pane.script+=scoreHtml(v);
-  if(v.cast_sheet) pane.pictures+=`<section id="s-cast"><h3>Cast sheet</h3><img class="big" data-single="${v.cast_sheet}" src="${v.cast_sheet}" alt="cast sheet"></section>`;
+  if(v.cast_sheet) pane.pictures+=`<section id="s-cast"><h3>Cast sheet</h3><img class="big" data-single="${v.cast_sheet}" src="${v.cast_sheet}" alt="cast sheet" role="button" tabindex="0" aria-label="Cast sheet: see it big"></section>`;
   if(v.sets_sheet) pane.pictures+=`<section id="s-sets"><h3>Sets &amp; props</h3><p class="note">The places, creatures and props built for this video
     (front / wide / back views of each set; a grey stand-in shows the scale). Click to enlarge.</p>
-    <img class="big" data-single="${v.sets_sheet}" src="${v.sets_sheet}" alt="sets sheet"></section>`;
+    <img class="big" data-single="${v.sets_sheet}" src="${v.sets_sheet}" alt="sets sheet" role="button" tabindex="0" aria-label="Sets and props sheet: see it big"></section>`;
   pane.pictures+=pacingHtml(v);                     // one page that sums up the timing, so above the storyboard
   if(v.sheets.length) pane.pictures+=`<section id="s-board"><div class="sh"><h3>Storyboard <span class="n">${v.sheets.length} sheets</span></h3></div>
-    <div class="sheets">${v.sheets.map((s,i)=>`<img loading="lazy" data-i="${i}" src="${s}" alt="storyboard sheet ${i+1}">`).join("")}</div></section>`;
+    <div class="sheets">${v.sheets.map((s,i)=>`<img loading="lazy" data-i="${i}" src="${s}" alt="storyboard sheet ${i+1}" role="button" tabindex="0" aria-label="Storyboard sheet ${i+1}: see it big">`).join("")}</div></section>`;
   pane.upload+=uploadHtml(v);
   if(v.preprod.length||v.plan_doc) pane.planning+=`<section id="s-preprod"><h3>Pre-production</h3>
     ${v.plan_doc?`<details ${v.preprod.length?"":"open"}><summary>Planning doc <code>${esc(v.plan_doc.path)}</code></summary><div class="md">${md(v.plan_doc.text)}</div></details>`:""}
@@ -210,8 +211,10 @@ async function show(name,keep,to){
   const steps=v.stages.map(s=>`<li class="${s.done?"done":""} ${s.key===nowKey?"now":""}"><a href="#" data-go="${s.key}"
       title="${esc(s.label)}: ${s.done?"done":"not yet"}">${s.done?ic("check",13):""}<span>${esc(s.label)}</span></a></li>`).join("");
   const mus=(v.music_sections||[]).filter((m,k)=>k&&m.t!=null), endT=B.beats&&B.beats.length?B.beats[B.beats.length-1].t1:0;
-  const strip=v.video&&B.beats?`<div class="bstripw"><div class="bstrip">${B.beats.map(b=>`<i data-sb="${b.i}" style="flex-grow:${Math.max(.3,b.t1-b.t0).toFixed(2)}"
-        class="${badAt(b)?"bad":openAt(b.i)?"note":""}" title="beat ${b.i} &middot; ${fmt(b.t0)}"></i>`).join("")}
+  // the strip is one Tab stop (a toolbar): the arrow keys move along the beats, Enter or Space jumps to one
+  const strip=v.video&&B.beats?`<div class="bstripw"><div class="bstrip" role="toolbar" aria-label="Beats along the video (arrow keys move, Enter jumps)">${B.beats.map((b,n)=>`<i data-sb="${b.i}" style="flex-grow:${Math.max(.3,b.t1-b.t0).toFixed(2)}"
+        class="${badAt(b)?"bad":openAt(b.i)?"note":""}" title="beat ${b.i} &middot; ${fmt(b.t0)}" role="button" tabindex="${n?-1:0}"
+        aria-label="Beat ${b.i} at ${fmt(b.t0)}${badAt(b)?", has a problem":openAt(b.i)?", has an open note":""}"></i>`).join("")}
         ${endT?mus.map(m=>`<b class="mchg" style="left:${(100*m.t/endT).toFixed(2)}%" title="music: ${esc(musicName(m.label))} from ${fmt(m.t)}"></b>`).join(""):""}</div>
       <div class="blegend"><span><i style="background:var(--bad)"></i>problem</span><span><i style="background:var(--warn)"></i>open note</span>
         <span class="grow"></span><span id="bwhere"></span></div></div>`:"";
@@ -264,7 +267,9 @@ async function show(name,keep,to){
   if($("#vfull")) $("#vfull").onclick=()=>{store.set("vfull",1); show(name,true)};
   if($("#vsimple")) $("#vsimple").onclick=()=>{store.set("vfull",null); show(name,true)};
   const hk=$(".vhead .hook");                       // a long ledger hook shows 2 lines; click for the rest
-  if(hk&&hk.scrollHeight>hk.clientHeight+8){hk.classList.add("more"); hk.title="Click to show all"; hk.onclick=()=>hk.classList.toggle("open")}
+  if(hk&&hk.scrollHeight>hk.clientHeight+8){hk.classList.add("more"); hk.title="Click to show all";   // a button for the keyboard too
+    hk.setAttribute("role","button"); hk.tabIndex=0; hk.setAttribute("aria-expanded","false");
+    hk.onclick=()=>hk.setAttribute("aria-expanded",String(hk.classList.toggle("open")))}
   $("#vidprev").onclick=()=>stepVideo(-1); $("#vidnext").onclick=()=>stepVideo(1);
   wireManage(v);
   if($("#tocompare")) $("#tocompare").onclick=e=>{e.preventDefault(); const d=$("#s-compare"); if(d){d.open=true; flash(d.closest("section"))}};
@@ -300,6 +305,12 @@ async function show(name,keep,to){
     selectBeat([...document.querySelectorAll(".beat")].indexOf(el),true);
     if(mv) mv.currentTime=+el.dataset.t};
   document.querySelectorAll("[data-sb]").forEach(s=>s.onclick=()=>goBeat(+s.dataset.sb));
+  const bs=$(".bstrip"); if(bs) bs.onkeydown=e=>{             // the strip's arrow keys: one beat along (Home / End: the ends)
+    const all=[...bs.querySelectorAll("[data-sb]")], i=all.indexOf(e.target); if(i<0) return;
+    const to={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:all.length-1}[e.key]; if(to==null) return;
+    e.preventDefault(); const n=all[Math.max(0,Math.min(all.length-1,to))];
+    all.forEach(x=>x.tabIndex=x===n?0:-1); n.focus()};
+  document.querySelectorAll("[data-gobeat]").forEach(b=>b.onclick=()=>goBeat(+b.dataset.gobeat));
   document.querySelectorAll("[data-gseek]").forEach(b=>b.onclick=()=>{   // a guessed caption word: play from just before it
     if($("#s-capt")) return;                         // (or, with the caption editor there, open it at that word)
     const at=parseFloat(b.dataset.gseek); if(isNaN(at)) return;

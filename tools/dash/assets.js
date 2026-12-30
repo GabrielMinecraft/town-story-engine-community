@@ -1,7 +1,7 @@
 // The Assets page: characters, sets, models, props, creatures, sounds, music, kits, and their previews. Faces and
 // poses are on the Moves page (they're used by name in plan.json); the old #@assets/faces and /poses links go there.
 
-import {S, $, esc, ic, gb, setNav} from "./core.js";
+import {S, $, esc, ic, gb, setNav, keepPlace} from "./core.js";
 import {loadList} from "./list.js";
 import {openLb} from "./lightbox.js";
 
@@ -203,7 +203,10 @@ function renderGrid(){
              :ps?`${si&&si.size?esc(si.size)+(assetTab==="creatures"?" at scale 1":""):"the size shows once it's drawn"} &middot; <a href="#" data-own="1" title="Back to ${esc(a.name)}">back to ${esc(a.name)}</a>`:esc(a.sub);
     const r=role[i]||"", open=openFam.has(a.name), n=r==="fam"?kids[a.name].length:0;
     if(r==="fam") pic=pic.replace(/<\/div>$/,`${a.pics[0]?`<button class="zoom" title="Enlarge the picture">&#x2922;</button>`:""}</div>`);
-    const badge=r==="fam"?`<span class="tag vtag">${open?"hide variants &#9652;":`+${n} variant${n>1?"s":""} &#9662;`}</span>`
+    // the keyboard way in (#25): a card's picture opens the viewer, a family's "+n variants" tag opens or shuts it
+    const big=lk?lk.pics:cp;
+    if(r!=="fam"&&big.length) pic=pic.replace(/^<div class="(strip|pic[^"]*)"/,m=>`${m} role="button" tabindex="0" aria-label="${esc(ps||a.name)}: see the picture${big.length>1?"s":""} big"`);
+    const badge=r==="fam"?`<span class="tag vtag" data-fam="${esc(a.name)}" role="button" tabindex="0" aria-expanded="${open}" aria-label="${open?"Hide":"Show"} the ${n} variant${n>1?"s":""} of ${esc(a.name)}">${open?"hide variants &#9652;":`+${n} variant${n>1?"s":""} &#9662;`}</span>`
                :r==="var"?`<span class="tag vtag">variant of ${esc(a.variant_of)}</span>`:"";
     const key=assetTab==="models"?a.id:lk?`${a.name}@${lk.slug||"default"}`:ps||a.name;
     const busy=redrawing&&redrawing.tab===assetTab&&(redrawing.name===key||redrawing.name===a.name);
@@ -253,7 +256,8 @@ function renderGrid(){
   if($("#pvbtn")) g.querySelectorAll("[data-redraw]").forEach(b=>b.disabled=$("#pvbtn").disabled);
   const mc=g.querySelector(".card.made"); if(mc&&ncScroll){ncScroll=false; mc.scrollIntoView({block:"center"})}
   g.querySelectorAll(".card").forEach(c=>c.onclick=e=>{const a=items[+c.dataset.i];
-    if(c.classList.contains("fam")&&!e.target.closest(".zoom")){openFam.has(a.name)?openFam.delete(a.name):openFam.add(a.name); renderGrid(); return}
+    if(c.classList.contains("fam")&&!e.target.closest(".zoom")){openFam.has(a.name)?openFam.delete(a.name):openFam.add(a.name);
+      keepPlace(renderGrid,g); return}                     // focus stays on the variants tag
     const lk=assetTab==="sets"?shownLook(a):null, pics=lk?lk.pics:cardPics(a);
     if(!pics.length) return;
     S.gallery=pics; S.caps=pics.map((_,k)=>(cardSpec(a).ps||a.name)+(lk&&lk.slug?" ("+lk.label+")":"")+(assetTab==="sets"?" - "+VIEWS[k]:assetTab==="characters"?(k?" - close-up":" - full body"):""));

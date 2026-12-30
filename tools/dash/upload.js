@@ -45,7 +45,7 @@ function uploadHtml(v){
       <small class="note">A scheduled video counts for the streak from its date. ${lg.kind===""&&lg.in_ledger?"Saving replaces the status above.":""}</small>
       <span id="ulmsg" class="note" role="status"></span></div></section>
     <section id="s-thumb"><h3>Thumbnail</h3>
-    <div class="ut"><div class="tprev">${u.thumbnail?`<img src="${u.thumbnail}" class="thumbimg" data-single="${u.thumbnail}" alt="thumbnail">
+    <div class="ut"><div class="tprev">${u.thumbnail?`<img src="${u.thumbnail}" class="thumbimg" data-single="${u.thumbnail}" alt="thumbnail" role="button" tabindex="0" aria-label="Thumbnail: see it big">
         <a href="${u.thumbnail}" download="${esc(v.name)}_thumbnail.jpg" class="note">download full size</a>`
         :`<div class="poster ph">${ic("image",24)}</div><span class="note">No thumbnail yet.</span>`}</div>
       <div class="topts"><label>Title on the thumbnail</label>
@@ -128,7 +128,7 @@ function wireUpload(v,name){
     if(!r.picks.length){box.innerHTML=`<p class="note">No frames found.</p>`; return}
     box.innerHTML=`<p class="note" style="margin-top:12px"><b>Best frames</b>, best first. Click one to make it the thumbnail
         (uses the title / position / colour / zoom above; change them and click "Show the best frames" again to compare).</p>
-      <div class="pickgrid">${r.picks.map((p,i)=>`<figure data-t="${p.t}"><img src="${p.url}" loading="lazy">
+      <div class="pickgrid">${r.picks.map((p,i)=>`<figure data-t="${p.t}" role="button" tabindex="0" aria-label="Make frame ${i+1}, at ${p.t.toFixed(2)} s, the thumbnail"><img src="${p.url}" loading="lazy" alt="">
         <figcaption>#${i+1} · ${p.t.toFixed(2)}s${p.who?` · ${esc(p.who)}${p.face?" "+esc(p.face):""}`:""}</figcaption></figure>`).join("")}</div>`;
     box.querySelectorAll("figure").forEach(f=>f.onclick=async()=>{
       box.querySelectorAll("figure").forEach(x=>x.classList.remove("on")); f.classList.add("on");
