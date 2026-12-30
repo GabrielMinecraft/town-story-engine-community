@@ -317,6 +317,9 @@ python make_video.py dashboard [--lan]               local review page (http://1
                                                      Notes), Track (History, Channel, Health), plus Settings (the page
                                                      is tools/dashboard_page.html, its code tools/dash/*.js; its
                                                      looks, tools/themes.css)
+python tools/dash_smoke.py --check                   every dashboard route against tools/dash_smoke.json (status,
+                                                     type, JSON shape) on a temp copy with sample data, ~10 s, no
+                                                     Blender (#104); --record after a change that's meant; CI runs it
 python make_video.py previews [--only sets] [--force]  pictures for the Assets page (only missing/out-of-date;
                                                      saved as WebP)
 python make_video.py previews --clear [--yes]        free disk space: delete every drawn Assets picture

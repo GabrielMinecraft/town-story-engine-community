@@ -1,0 +1,3255 @@
+{
+ "GET /": {
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "Cache-Control": "no-store",
+  "theme_put_in": true
+ },
+ "GET /dash/assets.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/captions.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/channel.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/core.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/dialog.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/health.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/help.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/history.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/home.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/ideas.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/keys.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/lightbox.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/list.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/main.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/manage.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/moves.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/notes.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/scriptedit.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/scriptlab.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/settings.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/splash.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/stage.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/studio.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/studio_look.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/upload.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/video.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/vsettings.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/year.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /dash/splashes.json": {
+  "status": 200,
+  "type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /themes.css": {
+  "status": 200,
+  "type": "text/css; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /studio.css": {
+  "status": 200,
+  "type": "text/css; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /stage.css": {
+  "status": 200,
+  "type": "text/css; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /set3d.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /fonts/Fredoka-var.ttf": {
+  "status": 200,
+  "type": "font/ttf",
+  "Cache-Control": "no-store"
+ },
+ "GET /vendor/three/addons/controls/OrbitControls.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /vendor/three/addons/loaders/GLTFLoader.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /vendor/three/addons/utils/BufferGeometryUtils.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /vendor/three/addons/utils/SkeletonUtils.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /vendor/three/three.core.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "GET /vendor/three/three.module.min.js": {
+  "status": 200,
+  "type": "text/javascript; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
+ "guard: GET with a foreign Host": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "guard: GET with a private-IP Host, no --lan": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "guard: POST with a foreign Host": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "guard: /file/../": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "guard: /file/%2e%2e/": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "guard: /file/ outside the served folders": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "guard: /dash/../": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "guard: /dash/%2e%2e/": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "guard: /dash/ missing file": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "guard: /vendor/../": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "file: whole": {
+  "status": 200,
+  "type": "application/json",
+  "Accept-Ranges": "bytes"
+ },
+ "file: Range 0-99": {
+  "status": 206,
+  "type": "application/json",
+  "Accept-Ranges": "bytes",
+  "Content-Range": "bytes 0-99/<size>",
+  "length": 100
+ },
+ "file: Range last 10": {
+  "status": 206,
+  "type": "application/json",
+  "Accept-Ranges": "bytes",
+  "Content-Range": "bytes 3600-3609/<size>",
+  "length": 10
+ },
+ "file: Range past the end": {
+  "status": 416,
+  "type": "",
+  "Content-Range": "bytes */<size>"
+ },
+ "file: video Range": {
+  "status": 206,
+  "type": "video/mp4",
+  "Accept-Ranges": "bytes",
+  "Content-Range": "bytes 0-1023/<size>",
+  "length": 1024
+ },
+ "unknown GET": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "GET /api/videos": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": [
+   "list",
+   {
+    "changed": "num",
+    "date": "str",
+    "name": "str",
+    "open_notes": "num",
+    "rendering": "bool",
+    "stage": "str",
+    "stages": [
+     "list",
+     {
+      "done": "bool",
+      "key": "str",
+      "label": "str"
+     }
+    ],
+    "status": "str",
+    "thumb": "str",
+    "title": "str",
+    "uploaded": "bool"
+   }
+  ]
+ },
+ "GET /api/assets": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "characters": [
+    "list",
+    {
+     "crowd": {
+      "|": [
+       "null",
+       "str"
+      ]
+     },
+     "family": "str",
+     "name": "str",
+     "own_faces": "bool",
+     "pics": [
+      "list"
+     ],
+     "sub": "str",
+     "used": [
+      "list",
+      "str"
+     ],
+     "variant_of": "str"
+    }
+   ],
+   "creatures": [
+    "list",
+    {
+     "family": "str",
+     "name": "str",
+     "opts": {
+      "|": [
+       "null",
+       {
+        "extra": [
+         "list"
+        ],
+        "groups": [
+         "list",
+         [
+          "list",
+          "str"
+         ]
+        ],
+        "key": "str",
+        "picked": [
+         "list",
+         {
+          "|": [
+           "null",
+           "str"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     "pics": [
+      "list"
+     ],
+     "sub": "str",
+     "used": [
+      "list"
+     ],
+     "variants": [
+      "list",
+      {
+       "pic": "str",
+       "spec": "str",
+       "used": [
+        "list"
+       ]
+      }
+     ]
+    }
+   ],
+   "kits": [
+    "list",
+    {
+     "by": {},
+     "name": "str",
+     "pics": [
+      "list"
+     ],
+     "pieces": {
+      "beat": [
+       "list",
+       "str"
+      ],
+      "creatures": [
+       "list",
+       "str"
+      ],
+      "looks": [
+       "list",
+       "str"
+      ],
+      "plan": [
+       "list",
+       "str"
+      ],
+      "props": [
+       "list",
+       "str"
+      ],
+      "sets": [
+       "list",
+       "str"
+      ],
+      "sounds": [
+       "list",
+       "str"
+      ],
+      "verbs": [
+       "list",
+       "str"
+      ]
+     },
+     "sub": "str",
+     "used": [
+      "list"
+     ]
+    }
+   ],
+   "models": [
+    "list",
+    {
+     "id": "str",
+     "in_sets": [
+      "list",
+      "str"
+     ],
+     "name": "str",
+     "pics": [
+      "list"
+     ],
+     "sub": "str",
+     "used": [
+      "list",
+      "str"
+     ]
+    }
+   ],
+   "music": [
+    "list",
+    {
+     "audio": "str",
+     "default": "bool",
+     "mode": "bool",
+     "name": "str",
+     "pics": [
+      "list"
+     ],
+     "sub": "str",
+     "used": [
+      "list",
+      "str"
+     ],
+     "what": "str"
+    }
+   ],
+   "pictures_size": "num",
+   "poses_missing": "num",
+   "props": [
+    "list",
+    {
+     "family": "str",
+     "name": "str",
+     "opts": {
+      "|": [
+       "null",
+       {
+        "extra": [
+         "list"
+        ],
+        "groups": [
+         "list",
+         [
+          "list",
+          "str"
+         ]
+        ],
+        "key": "str",
+        "picked": [
+         "list",
+         "null"
+        ]
+       }
+      ]
+     },
+     "pics": [
+      "list"
+     ],
+     "sub": "str",
+     "used": [
+      "list"
+     ],
+     "variants": [
+      "list",
+      {
+       "pic": "str",
+       "spec": "str",
+       "used": [
+        "list"
+       ]
+      }
+     ]
+    }
+   ],
+   "sets": [
+    "list",
+    {
+     "look": "str",
+     "looks": [
+      "list",
+      {
+       "label": "str",
+       "look": {
+        "base": "str",
+        "claw_marks": "bool",
+        "overgrown": "bool",
+        "v2": "bool"
+       },
+       "pics": [
+        "list"
+       ],
+       "slug": "str",
+       "used": [
+        "list"
+       ]
+      }
+     ],
+     "name": "str",
+     "pics": [
+      "list"
+     ],
+     "source": "str",
+     "sub": "str",
+     "used": [
+      "list",
+      "str"
+     ]
+    }
+   ],
+   "sounds": [
+    "list",
+    {
+     "audio": "str",
+     "name": "str",
+     "pics": [
+      "list"
+     ],
+     "sub": "str",
+     "used": [
+      "list"
+     ]
+    }
+   ]
+  }
+ },
+ "GET /api/previews": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "log": "str",
+   "running": "bool"
+  }
+ },
+ "GET /api/character": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "cast": [
+    "list",
+    "str"
+   ],
+   "height": [
+    "list",
+    "num"
+   ],
+   "heights": {
+    "ben": "num",
+    "coach": "num",
+    "dad": "num",
+    "dex": "num",
+    "doctor": "num",
+    "fogg": "num",
+    "gary": "num",
+    "grandma": "num",
+    "holly": "num",
+    "ivy": "num",
+    "jax": "num",
+    "kai": "num",
+    "lily": "num",
+    "lunchlady": "num",
+    "mayor": "num",
+    "mia": "num",
+    "milo": "num",
+    "mom": "num",
+    "mrsclaus": "num",
+    "nora": "num",
+    "pip": "num",
+    "pizza_guy": "num",
+    "principal": "num",
+    "red": "num",
+    "remy": "num",
+    "rosa": "num",
+    "santa": "num",
+    "shadow": "num",
+    "skye": "num",
+    "teacher": "num",
+    "tess": "num",
+    "theo": "num",
+    "yura": "num",
+    "zoe": "num"
+   },
+   "roblox_key": "bool",
+   "skins": {
+    "blue": "str",
+    "brown": "str",
+    "dark": "str",
+    "fair": "str",
+    "green": "str",
+    "grey": "str",
+    "light": "str",
+    "tan": "str",
+    "white": "str",
+    "yellow": "str"
+   },
+   "variant_of": {}
+  }
+ },
+ "GET /api/history": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": [
+   "list",
+   {
+    "date": "str",
+    "has_video": "bool",
+    "leftovers": "num",
+    "name": "str",
+    "on_disk": "bool",
+    "rendering": "bool",
+    "size": "num",
+    "status": "str",
+    "title": "str"
+   }
+  ]
+ },
+ "GET /api/machine": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "disk": {
+    "free": "num",
+    "level": "str",
+    "low": "num",
+    "tight": "num",
+    "total": "num",
+    "used": "num"
+   },
+   "setup": "null",
+   "setup_at": "null",
+   "setup_running": "bool",
+   "sizes": "null",
+   "sizes_at": "null",
+   "vault": "null"
+  }
+ },
+ "GET /api/screening": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "made": [
+    "list"
+   ],
+   "poster": {
+    "name": "str",
+    "url": "str"
+   },
+   "running": "null",
+   "total": "num"
+  }
+ },
+ "GET /api/planning": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "end": "str",
+   "items": [
+    "list"
+   ],
+   "months": "num",
+   "start": "str",
+   "today": "str"
+  }
+ },
+ "GET /api/bin": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "items": [
+    "list"
+   ]
+  }
+ },
+ "GET /api/progress-summary": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "backlog": {
+    "by_status": {
+     "new": "num"
+    },
+    "total": "num"
+   },
+   "challenges": {
+    "current": {
+     "can_reroll": "bool",
+     "done": "bool",
+     "gentle": "bool",
+     "how": "str",
+     "id": "str",
+     "key": "str",
+     "kind": "str",
+     "level": "str",
+     "name": "str",
+     "open": "bool",
+     "rerolled": "bool",
+     "stored": "bool",
+     "text": "str",
+     "video": "null",
+     "week": "str",
+     "why": "str"
+    },
+    "done": "num",
+    "history": [
+     "list"
+    ],
+    "learned": "null",
+    "pool_open": "num"
+   },
+   "clean": {
+    "blocked_renders": "num",
+    "captions_fixed": "num",
+    "checks": "num",
+    "clean_scripts": [
+     "list"
+    ],
+    "first_try_versions": "num",
+    "plan_versions": "num",
+    "problems_fixed": "num",
+    "redone_beats": "num",
+    "script_ok_before_voice": [
+     "list"
+    ],
+    "verified_clean": [
+     "list"
+    ],
+    "videos_logged": "num"
+   },
+   "hooks": {
+    "big": {
+     "avg": "null",
+     "channel": "null",
+     "hook": "str",
+     "lead": "null",
+     "metal": "null",
+     "readings": "num",
+     "tier": "num",
+     "videos": "num"
+    },
+    "quiet": {
+     "avg": "null",
+     "channel": "null",
+     "hook": "str",
+     "lead": "null",
+     "metal": "null",
+     "readings": "num",
+     "tier": "num",
+     "videos": "num"
+    }
+   },
+   "next": {
+    "all": [
+     "list",
+     {
+      "earned": "bool",
+      "have": "num",
+      "id": "str",
+      "left": "str",
+      "need": "num",
+      "new": "bool",
+      "piece": "str",
+      "series": "str",
+      "theme": "str",
+      "what": "str"
+     }
+    ],
+    "closest": [
+     "list",
+     {
+      "earned": "bool",
+      "have": "num",
+      "id": "str",
+      "left": "str",
+      "need": "num",
+      "new": "bool",
+      "piece": "str",
+      "series": "str",
+      "what": "str"
+     }
+    ],
+    "earned": "num",
+    "total": "num"
+   },
+   "readings": {
+    "current": "num",
+    "due": [
+     "list"
+    ],
+    "last": "null",
+    "overdue": [
+     "list"
+    ],
+    "platforms": [
+     "list",
+     "str"
+    ],
+    "unsettled": [
+     "list"
+    ],
+    "unsettled_by": {
+     "youtube": [
+      "list"
+     ]
+    }
+   },
+   "records": {
+    "best_retention": "null",
+    "best_retention_of": "num",
+    "best_script": "null",
+    "cleanest_check": "null",
+    "first_try_checks": "num",
+    "list": [
+     "list"
+    ],
+    "longest_streak": "num",
+    "quickest_idea": "null"
+   },
+   "rewards": {
+    "certificates": [
+     "list",
+     {
+      "done": "bool",
+      "ids": [
+       "list",
+       "str"
+      ],
+      "key": "str",
+      "new": "bool",
+      "what": "str"
+     }
+    ],
+    "lanterns": [
+     "list"
+    ],
+    "medals": [
+     "list"
+    ],
+    "plaque": "null",
+    "trophies": [
+     "list"
+    ]
+   },
+   "scripts": {
+    "scores": {},
+    "write_at": "num"
+   },
+   "shipped": "num",
+   "start": {
+    "done": "num",
+    "path": "num",
+    "path_done": "bool",
+    "seeded": "bool",
+    "show": "bool",
+    "steps": [
+     "list",
+     {
+      "done": "bool",
+      "id": "str",
+      "key": "str",
+      "new": "bool",
+      "next": "str",
+      "say": "str",
+      "title": "str"
+     }
+    ]
+   },
+   "streak": {
+    "breaks": [
+     "list"
+    ],
+    "current": "num",
+    "forgiven": [
+     "list"
+    ],
+    "longest": "num",
+    "shipped_this_week": "bool",
+    "this_week": "str",
+    "weeks": [
+     "list",
+     {
+      "mark": "str",
+      "monday": "str",
+      "now": "bool",
+      "week": "str"
+     }
+    ]
+   },
+   "themes": {
+    "copper_wire": {
+     "earned": "bool",
+     "left": "str",
+     "new": "bool",
+     "what": "str"
+    },
+    "golden_lantern": {
+     "earned": "bool",
+     "left": "str",
+     "new": "bool",
+     "what": "str"
+    },
+    "neon_circuit": {
+     "earned": "bool",
+     "left": "str",
+     "new": "bool",
+     "what": "str"
+    },
+    "silver_screen": {
+     "earned": "bool",
+     "left": "str",
+     "new": "bool",
+     "what": "str"
+    }
+   },
+   "this_week": {
+    "breaks_ahead": [
+     "list"
+    ],
+    "challenge": {
+     "can_reroll": "bool",
+     "done": "bool",
+     "gentle": "bool",
+     "how": "str",
+     "id": "str",
+     "key": "str",
+     "kind": "str",
+     "level": "str",
+     "name": "str",
+     "open": "bool",
+     "rerolled": "bool",
+     "stored": "bool",
+     "text": "str",
+     "video": "null",
+     "week": "str",
+     "why": "str"
+    },
+    "days_left": "num",
+    "free_week_left": "bool",
+    "goal": {
+     "kind": "str",
+     "link": "str",
+     "text": "str",
+     "why": "str"
+    },
+    "is_break": "bool",
+    "next_is_break": "bool",
+    "next_week": "str",
+    "shipped": "bool",
+    "streak": "num",
+    "week": "str"
+   },
+   "tidy": "num",
+   "today": "str",
+   "unlocks": [
+    "list",
+    {
+     "id": "str",
+     "new": "bool",
+     "what": "str"
+    }
+   ],
+   "upkeep": {
+    "current": "num",
+    "grace": "num",
+    "overdue": [
+     "list"
+    ],
+    "streak_on_time": "num",
+    "streak_weeks": "num",
+    "this_week": "null",
+    "weeks_kept": "num"
+   },
+   "variety": {
+    "characters": "num",
+    "creatures": "num",
+    "kits_total": "num",
+    "kits_tried": [
+     "list"
+    ],
+    "looks": "num",
+    "props": "num",
+    "sets": "num",
+    "verbs": "num"
+   }
+  }
+ },
+ "GET /api/ideas": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "card": {
+    "gates": [
+     "list",
+     {
+      "how": "str",
+      "key": "str",
+      "q": "str"
+     }
+    ],
+    "max": "num",
+    "questions": [
+     "list",
+     {
+      "n": "num",
+      "opts": [
+       "list",
+       "str"
+      ],
+      "q": "str"
+     }
+    ]
+   },
+   "fields": [
+    "list",
+    {
+     "hint": "str",
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "garden": {
+    "compost": "num",
+    "heap": "num",
+    "more": "num",
+    "plants": [
+     "list",
+     {
+      "failed": "bool",
+      "id": "num",
+      "score": "null",
+      "slot": "num",
+      "stage": "str",
+      "status": "str",
+      "title": "str",
+      "when": "null"
+     }
+    ],
+    "slots": "num"
+   },
+   "ideas": [
+    "list",
+    {
+     "batch": "str",
+     "card": {
+      "answered": "num",
+      "complete": "bool",
+      "failed": [
+       "list"
+      ],
+      "gates": {
+       "new": {
+        "by": "str",
+        "v": "str",
+        "why": "str"
+       },
+       "short": {
+        "by": "str",
+        "v": "str",
+        "why": "str"
+       }
+      },
+      "guess": "bool",
+      "max": "num",
+      "needs": "null",
+      "open": [
+       "list"
+      ],
+      "passed": "bool",
+      "score": {},
+      "total": "num"
+     },
+     "created": "str",
+     "danger": "str",
+     "first": "str",
+     "frame": "str",
+     "id": "num",
+     "notes": "str",
+     "pic": {
+      "error": "str",
+      "missing": [
+       "list"
+      ],
+      "state": "str",
+      "url": "str"
+     },
+     "rule": "str",
+     "similar": [
+      "list"
+     ],
+     "source": "str",
+     "status": "str",
+     "title": "str",
+     "when": "null",
+     "why": "str"
+    }
+   ],
+   "lead_days": "num",
+   "req_max": "num",
+   "req_min": "num",
+   "requests": [
+    "list",
+    {
+     "count": "num",
+     "created": "str",
+     "id": "num",
+     "ideas": [
+      "list"
+     ],
+     "like": "null",
+     "made": [
+      "list"
+     ],
+     "status": "str",
+     "text": "str",
+     "theme": "str"
+    }
+   ],
+   "seasons": [
+    "list",
+    {
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "spark_max": "num",
+   "sparks": [
+    "list",
+    {
+     "created": "str",
+     "id": "num",
+     "requests": [
+      "list"
+     ],
+     "state": "str",
+     "text": "str",
+     "titles": {}
+    }
+   ],
+   "statuses": [
+    "list",
+    "str"
+   ]
+  }
+ },
+ "GET /api/ideas/stills": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "job": "null",
+   "todo": "num"
+  }
+ },
+ "GET /api/agents": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "agents": [
+    "list",
+    {
+     "job": "str",
+     "model": "str",
+     "name": "str"
+    }
+   ]
+  }
+ },
+ "GET /api/credits": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "credits": [
+    "list",
+    {
+     "name": "str",
+     "original": "bool",
+     "url": "str",
+     "what": "str"
+    }
+   ]
+  }
+ },
+ "GET /api/agent-work": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "busy_for": "num",
+   "work": {
+    "asset-builder": {
+     "ago": "num",
+     "file": "str",
+     "video": "null",
+     "what": "str"
+    },
+    "character-builder": {
+     "ago": "num",
+     "file": "str",
+     "video": "null",
+     "what": "str"
+    },
+    "engine-dev": {
+     "ago": "num",
+     "file": "str",
+     "video": "null",
+     "what": "str"
+    },
+    "reviewer": {
+     "ago": "num",
+     "file": "str",
+     "video": "null",
+     "what": "str"
+    },
+    "scriptwriter": {
+     "ago": "num",
+     "file": "str",
+     "video": "str",
+     "what": "str"
+    },
+    "stager": {
+     "ago": "num",
+     "file": "str",
+     "video": "str",
+     "what": "str"
+    }
+   }
+  }
+ },
+ "GET /api/home": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "dated": [
+    "list"
+   ],
+   "idea_counts": {
+    "new": "num"
+   },
+   "ideas": [
+    "list"
+   ],
+   "ideas_total": "num",
+   "videos": [
+    "list",
+    {
+     "changed": "num",
+     "items": [
+      "list",
+      {
+       "kind": "str",
+       "text": "str"
+      }
+     ],
+     "name": "str",
+     "status": "str",
+     "thumb": "str",
+     "title": "str"
+    }
+   ]
+  }
+ },
+ "GET /api/health": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "moves": {
+    "gaps": {
+     "beat": [
+      "list"
+     ],
+     "creature": [
+      "list"
+     ],
+     "faces": [
+      "list"
+     ],
+     "looks": [
+      "list"
+     ],
+     "plan": [
+      "list"
+     ],
+     "shots": [
+      "list"
+     ],
+     "verbs": [
+      "list"
+     ]
+    }
+   },
+   "picture": {
+    "added": [
+     "list"
+    ],
+    "baseline": "null",
+    "beats": "num",
+    "broken": [
+     "list"
+    ],
+    "changes": {},
+    "fixed": "num",
+    "new": "num",
+    "removed": [
+     "list"
+    ],
+    "status": "str",
+    "totals": {
+     "missing": "num",
+     "waived": "num",
+     "warn": "num"
+    },
+    "videos": "num",
+    "vocab": {
+     "entries": "num",
+     "sha": "str"
+    }
+   },
+   "setup": {
+    "last": "null",
+    "running": "bool"
+   }
+  }
+ },
+ "GET /api/notes": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "files": [
+    "list",
+    {
+     "file": "str",
+     "key": "str",
+     "mtime": "num",
+     "sections": [
+      "list",
+      "str"
+     ],
+     "text": "str",
+     "title": "str"
+    }
+   ]
+  }
+ },
+ "GET /api/version": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "behind": "num",
+   "commit": "str",
+   "date": "str",
+   "version": "str",
+   "web": "str"
+  }
+ },
+ "GET /api/channel": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "all_platforms": [
+    "list",
+    "str"
+   ],
+   "file": "str",
+   "hooks": [
+    "list",
+    "str"
+   ],
+   "labels": {
+    "tiktok": "str",
+    "youtube": "str"
+   },
+   "platforms": [
+    "list",
+    "str"
+   ],
+   "sources": [
+    "list",
+    "str"
+   ],
+   "sources_by": {
+    "tiktok": [
+     "list",
+     "str"
+    ],
+    "youtube": [
+     "list",
+     "str"
+    ]
+   },
+   "studio": {
+    "tiktok": "str",
+    "youtube": "str"
+   },
+   "videos": [
+    "list"
+   ]
+  }
+ },
+ "GET /api/moves": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "beat": [
+    "list",
+    {
+     "count": "num",
+     "name": "str",
+     "opts": "str",
+     "videos": [
+      "list",
+      "str"
+     ],
+     "what": "str"
+    }
+   ],
+   "creature": [
+    "list",
+    {
+     "count": "num",
+     "name": "str",
+     "opts": "str",
+     "videos": [
+      "list"
+     ],
+     "what": "str"
+    }
+   ],
+   "face_styles": [
+    "list",
+    {
+     "key": "str",
+     "label": "str",
+     "pics": {
+      "angry": "str",
+      "blank": "str",
+      "blushing": "str",
+      "confused": "str",
+      "cry": "str",
+      "cry_laugh": "str",
+      "determined": "str",
+      "disgusted": "str",
+      "dizzy": "str",
+      "evil": "str",
+      "furious": "str",
+      "grin": "str",
+      "happy": "str",
+      "joy": "str",
+      "laugh": "str",
+      "love": "str",
+      "nervous": "str",
+      "neutral": "str",
+      "pain": "str",
+      "relief": "str",
+      "sad": "str",
+      "scream": "str",
+      "shock": "str",
+      "shush": "str",
+      "silly": "str",
+      "sleep": "str",
+      "smug": "str",
+      "sneeze": "str",
+      "sob": "str",
+      "sus": "str",
+      "talk": "str",
+      "teary": "str",
+      "terror": "str",
+      "wink": "str",
+      "worried": "str",
+      "yawn": "str"
+     }
+    }
+   ],
+   "faces": [
+    "list",
+    {
+     "count": "num",
+     "name": "str",
+     "pic": "str",
+     "videos": [
+      "list",
+      "str"
+     ]
+    }
+   ],
+   "groups": [
+    "list",
+    "str"
+   ],
+   "looks": [
+    "list",
+    {
+     "count": "num",
+     "example": {
+      "beat": "null",
+      "json": {
+       "look": "str"
+      },
+      "video": "null"
+     },
+     "name": "str",
+     "opts": "str",
+     "sets": [
+      "list",
+      "str"
+     ],
+     "videos": [
+      "list"
+     ],
+     "what": "str"
+    }
+   ],
+   "loops": [
+    "list",
+    {
+     "count": "num",
+     "example": "null",
+     "name": "str",
+     "videos": [
+      "list"
+     ],
+     "what": "str"
+    }
+   ],
+   "poses": [
+    "list",
+    {
+     "count": "num",
+     "example": "null",
+     "name": "str",
+     "pic": "null",
+     "pics": [
+      "list"
+     ],
+     "videos": [
+      "list"
+     ]
+    }
+   ],
+   "shots": [
+    "list",
+    {
+     "count": "num",
+     "example": {
+      "|": [
+       "null",
+       {
+        "beat": {
+         "|": [
+          "null",
+          "num"
+         ]
+        },
+        "json": {
+         "at": {
+          "|": [
+           "num",
+           "str"
+          ]
+         },
+         "az": "num",
+         "cam": {
+          "fov": "num",
+          "look": [
+           "list",
+           "num"
+          ],
+          "pos": [
+           "list",
+           "num"
+          ]
+         },
+         "distance": "num",
+         "drift": "num",
+         "height": "str",
+         "move": "str",
+         "on": {
+          "|": [
+           "str",
+           [
+            "list",
+            "str"
+           ]
+          ]
+         },
+         "orbit_drift": "num",
+         "over": "str",
+         "reveal": {
+          "at": "str",
+          "until": "str",
+          "who": "str"
+         },
+         "side": "str",
+         "size": "str",
+         "track": "str",
+         "world_az": "bool"
+        },
+        "video": {
+         "|": [
+          "null",
+          "str"
+         ]
+        }
+       }
+      ]
+     },
+     "name": "str",
+     "opts": "str",
+     "videos": [
+      "list",
+      "str"
+     ],
+     "what": "str"
+    }
+   ],
+   "styles": [
+    "list",
+    {
+     "name": "str",
+     "opts": "str",
+     "what": "str"
+    }
+   ],
+   "timing": "str",
+   "top": [
+    "list",
+    {
+     "count": "num",
+     "name": "str",
+     "opts": "str",
+     "videos": [
+      "list",
+      "str"
+     ],
+     "what": "str"
+    }
+   ],
+   "undocumented": {
+    "beat": [
+     "list"
+    ],
+    "creature": [
+     "list"
+    ],
+    "faces": [
+     "list"
+    ],
+    "looks": [
+     "list"
+    ],
+    "plan": [
+     "list"
+    ],
+    "shots": [
+     "list"
+    ],
+    "verbs": [
+     "list"
+    ]
+   },
+   "verbs": [
+    "list",
+    {
+     "count": "num",
+     "example": {
+      "|": [
+       "null",
+       {
+        "beat": "num",
+        "json": {
+         "at": {
+          "|": [
+           "num",
+           "str"
+          ]
+         },
+         "do": "str",
+         "face": "str",
+         "to": [
+          "list",
+          "num"
+         ],
+         "turn": "num",
+         "who": "str",
+         "xy": [
+          "list",
+          "num"
+         ]
+        },
+        "video": "str"
+       }
+      ]
+     },
+     "group": "str",
+     "name": "str",
+     "opts": "str",
+     "videos": [
+      "list",
+      "str"
+     ],
+     "what": "str"
+    }
+   ]
+  }
+ },
+ "GET /api/render": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "job": "null"
+  }
+ },
+ "GET /api/settings": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "blender_found": "str",
+   "caption_modes": [
+    "list",
+    "str"
+   ],
+   "cpus": "num",
+   "crowd": [
+    "list",
+    {
+     "name": "str",
+     "pic": "str",
+     "shared": "bool"
+    }
+   ],
+   "gpu_backends": [
+    "list",
+    "str"
+   ],
+   "keys": [
+    "list",
+    {
+     "label": "str",
+     "name": "str",
+     "set": "bool"
+    }
+   ],
+   "kokoro_ready": "bool",
+   "levels": [
+    "list",
+    "str"
+   ],
+   "music_tracks": [
+    "list"
+   ],
+   "providers": [
+    "list",
+    "str"
+   ],
+   "theme_locks": {
+    "copper_wire": "str",
+    "golden_lantern": "str",
+    "neon_circuit": "str",
+    "silver_screen": "str"
+   },
+   "themes": [
+    "list",
+    "str"
+   ],
+   "values": {
+    "blender": "str",
+    "caption_color": "str",
+    "captions": "str",
+    "clear": "bool",
+    "crowd_extras": "str",
+    "edge_voice": "str",
+    "elevenlabs_voice": "str",
+    "gamify": "bool",
+    "getting_started": "bool",
+    "gpu_backend": "str",
+    "kokoro_voice": "str",
+    "level": "str",
+    "loudness": "str",
+    "music": "str",
+    "music_db": "str",
+    "numbers_reminder": "bool",
+    "pitch": "num",
+    "platforms": "str",
+    "provider": "str",
+    "render_jobs": "num",
+    "speed": "num",
+    "stability": "num",
+    "style": "num",
+    "theme": "str",
+    "unlock_sound": "bool",
+    "upload": {
+     "footer": "str",
+     "hashtags": "str",
+     "tags": "str",
+     "tiktok_hashtags": "str",
+     "title_pattern": "str"
+    },
+    "watermark": "str"
+   },
+   "voices": {
+    "edge": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "elevenlabs": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "kokoro": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ]
+   }
+  }
+ },
+ "GET /api/spec?kind=creatures&spec=bunny": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "full": "str",
+   "kind": "str",
+   "listed": "bool",
+   "opts": {
+    "extra": [
+     "list"
+    ],
+    "groups": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "key": "str",
+    "picked": [
+     "list",
+     "null"
+    ]
+   },
+   "orbit": "str",
+   "pic": "str",
+   "size": "str",
+   "spec": "str"
+  }
+ },
+ "GET /api/spec?kind=nope&spec=x": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ },
+ "GET /api/newname?name=fresh_video": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "name": "str",
+   "ok": "bool"
+  }
+ },
+ "GET /api/newname?name=demo": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str",
+   "name": "str",
+   "ok": "bool"
+  }
+ },
+ "GET /api/newname?name=bad%20name!": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str",
+   "name": "str",
+   "ok": "bool"
+  }
+ },
+ "GET /api/progress-summary?year=2025": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "beats": "num",
+   "best_video": "null",
+   "busiest_month": "null",
+   "cast_pics": {},
+   "cast_used": "num",
+   "dates": {},
+   "first": "null",
+   "hooks": {},
+   "host": {
+    "faces": {
+     "determined": "str",
+     "grin": "str",
+     "happy": "str",
+     "joy": "str",
+     "laugh": "str",
+     "love": "str",
+     "shock": "str",
+     "wink": "str"
+    },
+    "label": "str",
+    "name": "str",
+    "pic": "null",
+    "skin": "str"
+   },
+   "ideas": {
+    "dropped": "num",
+    "made": "num",
+    "saved": "num"
+   },
+   "latest": "null",
+   "longest_streak": "num",
+   "minutes": "num",
+   "names": [
+    "list"
+   ],
+   "posters": {},
+   "set_pics": {},
+   "sets_used": "num",
+   "titles": {},
+   "top_cast": [
+    "list"
+   ],
+   "top_sets": [
+    "list"
+   ],
+   "videos": "num",
+   "words": "num",
+   "year": "num"
+  }
+ },
+ "GET /api/progress-summary?year=soon": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "year must be a number"
+ },
+ "GET /api/caption-preview?mode=word": {
+  "status": 200,
+  "type": "image/jpeg",
+  "Cache-Control": "no-store"
+ },
+ "GET /api/caption-preview?mode=nope": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad caption preview"
+ },
+ "GET /api/caption-preview?mode=word&color=red": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad caption preview"
+ },
+ "GET /api/set3d/apartment_bedroom": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "state": "str"
+  }
+ },
+ "GET /api/set3d/apartment_bedroom@no-such-look": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such look"
+ },
+ "GET /api/set3d/no_such_set": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such set"
+ },
+ "GET /api/setgeo/apartment_bedroom": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "can_build": "bool",
+   "measured": "bool",
+   "set": "str",
+   "why": "str"
+  }
+ },
+ "GET /api/setgeo/no_such_set": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "can_build": "bool",
+   "measured": "bool",
+   "set": "str",
+   "why": "str"
+  }
+ },
+ "GET /api/videoadmin/demo": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "busy": "null",
+   "contents": [
+    "list",
+    {
+     "bytes": "num",
+     "files": "num",
+     "folder": "str",
+     "has": [
+      "list",
+      "str"
+     ]
+    }
+   ],
+   "links": [
+    "list",
+    "str"
+   ],
+   "suggest": "str",
+   "uploaded": "bool"
+  }
+ },
+ "GET /api/captions/demo": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ },
+ "GET /api/check/demo": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "beats": "num",
+   "output": "str",
+   "running": "bool",
+   "seconds": "null"
+  }
+ },
+ "GET /api/progress/demo": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "active": "bool",
+   "job": "null"
+  }
+ },
+ "GET /api/video/demo": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "audio": [
+    "list"
+   ],
+   "beats": {
+    "beats": [
+     "list",
+     {
+      "check": [
+       "list"
+      ],
+      "frames": [
+       "list"
+      ],
+      "i": "num",
+      "name": "str",
+      "set": "str",
+      "sheets": [
+       "list"
+      ],
+      "t0": "num",
+      "t1": "num",
+      "text": "str"
+     }
+    ],
+    "check": "null",
+    "fps": "num"
+   },
+   "build": {
+    "fit": "bool",
+    "has_voice": "bool",
+    "jobs": "num",
+    "post": "bool",
+    "post_why": "str",
+    "prev_voice": "bool",
+    "render": "bool",
+    "seconds": "null",
+    "staged": "bool",
+    "tools": {
+     "camfeel": {
+      "at": "null",
+      "done": "bool",
+      "label": "str",
+      "ok": "bool",
+      "why": "str"
+     },
+     "music": {
+      "at": "null",
+      "done": "bool",
+      "label": "str",
+      "ok": "bool",
+      "why": "str"
+     },
+     "stills": {
+      "at": "null",
+      "done": "bool",
+      "label": "str",
+      "ok": "bool",
+      "sheet": "null",
+      "why": "str"
+     },
+     "tape": {
+      "at": "null",
+      "done": "bool",
+      "label": "str",
+      "ok": "bool",
+      "why": "str"
+     }
+    },
+    "voice": "bool"
+   },
+   "can_preview": "bool",
+   "cast_sheet": "null",
+   "changed": "num",
+   "compare": {
+    "can": "bool",
+    "made": [
+     "list"
+    ],
+    "max_beats": "num",
+    "numbers": [
+     "list",
+     {
+      "fmt": "str",
+      "key": "str",
+      "label": "str"
+     }
+    ],
+    "presets": [
+     "list",
+     {
+      "label": "str",
+      "over": {
+       "anim_style": "str",
+       "camera": "str",
+       "grade": "str",
+       "walk_style": "str"
+      }
+     }
+    ]
+   },
+   "date": "str",
+   "dub": "null",
+   "folders": [
+    "list",
+    "str"
+   ],
+   "level": "str",
+   "level_words": "str",
+   "logs": [
+    "list"
+   ],
+   "music_sections": [
+    "list"
+   ],
+   "name": "str",
+   "open_notes": "num",
+   "pacing": {
+    "can": "bool",
+    "made": "null",
+    "sheet": "null"
+   },
+   "plan_doc": "null",
+   "preprod": [
+    "list"
+   ],
+   "redo": {
+    "ok": "bool",
+    "quality": "null",
+    "reason": "str"
+   },
+   "rendering": "bool",
+   "review": {
+    "approved": {},
+    "notes": [
+     "list"
+    ]
+   },
+   "review_stages": [
+    "list",
+    [
+     "list",
+     "str"
+    ]
+   ],
+   "scorecard": "null",
+   "script": "str",
+   "script_mtime": "num",
+   "scriptcheck": {
+    "can": "bool",
+    "last": "null"
+   },
+   "sets_sheet": "null",
+   "sheets": [
+    "list"
+   ],
+   "stage": "str",
+   "stages": [
+    "list",
+    {
+     "done": "bool",
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "status": "str",
+   "stills": "null",
+   "stops": [
+    "list",
+    {
+     "approved": "null",
+     "label": "str",
+     "ready": "bool",
+     "skipped": "null",
+     "stage": "str",
+     "waiting": "bool",
+     "when": "str"
+    }
+   ],
+   "thumb": "str",
+   "title": "str",
+   "upload": {
+    "description": "str",
+    "from_defaults": [
+     "list"
+    ],
+    "labels": {
+     "tiktok": "str",
+     "youtube": "str"
+    },
+    "ledger": {
+     "date": "null",
+     "in_ledger": "bool",
+     "kind": "str",
+     "note": "str",
+     "status": "str"
+    },
+    "limits": {
+     "description": "num",
+     "tags": "num",
+     "tiktok_caption": "num",
+     "title": "num"
+    },
+    "platforms": [
+     "list",
+     "str"
+    ],
+    "posted": [
+     "list",
+     "str"
+    ],
+    "saved": "bool",
+    "srt": "null",
+    "tag_hashtags": "bool",
+    "tags": "str",
+    "thumb_accent": "str",
+    "thumb_accents": [
+     "list",
+     "str"
+    ],
+    "thumb_pos": "str",
+    "thumb_text": "str",
+    "thumb_zoom": "str",
+    "thumb_zooms": [
+     "list",
+     "str"
+    ],
+    "thumbnail": "null",
+    "tiktok_caption": "str",
+    "title": "str"
+   },
+   "uploaded": "bool",
+   "verify": {
+    "can": "bool",
+    "last": "null"
+   },
+   "video": {
+    "kind": "str",
+    "mb": "num",
+    "url": "str"
+   },
+   "video_prev": "null",
+   "vsettings": {
+    "defaults": {
+     "caption_color": "str",
+     "captions": "str",
+     "loudness": "str",
+     "music": "str",
+     "music_db": "str",
+     "watermark": "str"
+    },
+    "frames": "bool",
+    "highlights": {
+     "gold": [
+      "list"
+     ],
+     "red": [
+      "list"
+     ]
+    },
+    "music_changes": [
+     "list"
+    ],
+    "other_outfit": [
+     "list"
+    ],
+    "outfit": {
+     "leo": [
+      "list"
+     ],
+     "mia": [
+      "list"
+     ]
+    },
+    "own_music": [
+     "list"
+    ],
+    "tracks": [
+     "list"
+    ],
+    "undo": "null",
+    "values": {
+     "caption_color": "null",
+     "captions": "null",
+     "loudness": "null",
+     "music": "null",
+     "music_db": "null",
+     "watermark": "null"
+    },
+    "words": [
+     "list"
+    ]
+   }
+  }
+ },
+ "GET /api/stage/demo/1": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "auto_shots": "bool",
+   "beat": "num",
+   "beats": "num",
+   "cast": {
+    "leo": "str",
+    "mia": "str"
+   },
+   "moves": [
+    "list"
+   ],
+   "name": "str",
+   "place": {
+    "leo": [
+     "list",
+     "num"
+    ]
+   },
+   "set": "str",
+   "shots": [
+    "list"
+   ],
+   "text": "str",
+   "undo": "null"
+  }
+ },
+ "GET /poster/demo": {
+  "status": 200,
+  "type": "image/jpeg",
+  "Accept-Ranges": "bytes"
+ },
+ "GET /thumb/demo/1": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "GET /api/videoadmin/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "GET /api/captions/zz_no_such_video": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ },
+ "GET /api/check/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "GET /api/progress/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "GET /api/video/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "GET /api/stage/zz_no_such_video/1": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "GET /poster/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "GET /thumb/zz_no_such_video/1": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "GET /api/stage/demo/0": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "auto_shots": "bool",
+   "beat": "num",
+   "beats": "num",
+   "cast": {
+    "leo": "str",
+    "mia": "str"
+   },
+   "moves": [
+    "list",
+    {
+     "at": "num",
+     "do": "str",
+     "i": "num",
+     "to": [
+      "list",
+      "num"
+     ],
+     "who": "str"
+    }
+   ],
+   "name": "str",
+   "place": {
+    "leo": [
+     "list",
+     "num"
+    ],
+    "mia": [
+     "list",
+     "num"
+    ]
+   },
+   "set": "str",
+   "shots": [
+    "list"
+   ],
+   "text": "str",
+   "undo": "null"
+  }
+ },
+ "GET /api/stage/demo/99": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ },
+ "guard: POST without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST json that isn't an object": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST too big (64 KB)": {
+  "status": 413,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "too big"
+ },
+ "POST /api/previews/clear without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/render-stop without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/health/setup without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/health/baseline without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/ideas/stills-stop without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/setgeo/apartment_bedroom without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/cleanup/demo without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/pacing/demo without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/scriptcheck/demo without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/verify/demo without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/check/demo without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/challenge-reroll without X-Dashboard": {
+  "status": 403,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "forbidden"
+ },
+ "POST /api/previews bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/orbit bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/character bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/set3d/apartment_bedroom bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/settings bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/notes/trap bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/notes/save bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/progress-break bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/challenge-reroll bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/progress-seen bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/channel bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/ideas/stills bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/ideas/make bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/videos/new bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/videoadmin/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/bin bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/dub/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/compare/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/render/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/upload/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/scriptlab bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/captions/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/captions/demo/undo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/video-settings/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/video-settings/demo/undo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/script/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/stage/demo/1 bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/review/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/fewercuts/demo bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/character too big (8 KB)": {
+  "status": 413,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "too big"
+ },
+ "POST /api/notes/save too big (1.1 MB)": {
+  "status": 413,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "too big"
+ },
+ "POST /api/videos/new too big (128 KB)": {
+  "status": 413,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "too big"
+ },
+ "POST /api/dub too big (256 KB)": {
+  "status": 413,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "too big"
+ },
+ "POST /api/videoadmin/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/dub/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/compare/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/render/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/score/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no planning doc for that video"
+ },
+ "POST /api/cleanup/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/upload/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/captions/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/captions/zz_no_such_video/undo": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/video-settings/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/video-settings/zz_no_such_video/undo": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/script/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/stage/zz_no_such_video/1/undo": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/stage/zz_no_such_video/1": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/review/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/pacing/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video, or it has no plan.json + timings.json yet"
+ },
+ "POST /api/fewercuts/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video, or it has no plan.json + timings.json yet"
+ },
+ "POST /api/scriptcheck/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/verify/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/check/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/script/<v>/undo (no such route)": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "unknown POST": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
+ },
+ "POST /api/set3d/no_such_set": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such set"
+ },
+ "POST /api/score/<v> with no planning doc": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no planning doc for that video"
+ },
+ "POST /api/pacing/<v> with no timings": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video, or it has no plan.json + timings.json yet"
+ },
+ "POST /api/fewercuts/<v> with no timings": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video, or it has no plan.json + timings.json yet"
+ },
+ "POST /api/compare bad action": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad request"
+ },
+ "POST /api/render bad kind": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad request"
+ },
+ "POST /api/upload bad action": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad request"
+ },
+ "POST /api/review bad action": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad request"
+ },
+ "POST /api/review bad time": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad time"
+ },
+ "POST /api/channel unknown video": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ },
+ "POST /api/channel bad action": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad request"
+ },
+ "POST /api/progress-break bad week": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ },
+ "POST /api/progress-seen ids not a list": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ },
+ "POST /api/ideas {\"action\": \"nope\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad request"
+ },
+ "POST /api/ideas {\"action\": \"add\", \"title\": \"\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad request"
+ },
+ "POST /api/ideas {\"action\": \"pitch\", \"count\": 99}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "how many pitches: a whole number from 1 to 10, not 99"
+ },
+ "POST /api/ideas {\"action\": \"spark\", \"text\": \"\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "a spark needs some text"
+ },
+ "POST /api/ideas {\"action\": \"spark_drop\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "which spark?"
+ },
+ "POST /api/ideas {\"action\": \"spark_link\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "which idea?"
+ },
+ "POST /api/ideas {\"action\": \"update\", \"for\": \"never\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "\"never\" isn't a date (2027-11-25) or a season (new-year, valentines, summer, bac"
+ },
+ "POST /api/ideas {\"action\": \"add\", \"for\": \"never\", \"title\": \"x\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "\"never\" isn't a date (2027-11-25) or a season (new-year, valentines, summer, bac"
+ },
+ "POST /api/scriptlab a script": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "budget": "num",
+   "fails": "num",
+   "from_doc": "bool",
+   "info": {
+    "real_times": "bool",
+    "seconds": "num",
+    "sentences": "num",
+    "target": "num",
+    "words": "num"
+   },
+   "limits": {
+    "danger_by": "num",
+    "first_max": "num",
+    "hook_secs": "num",
+    "reveal": [
+     "list",
+     "num"
+    ],
+    "sent_long": "num",
+    "sent_max": "num"
+   },
+   "lines": [
+    "list",
+    {
+     "detail": "str",
+     "level": "str",
+     "what": "str"
+    }
+   ],
+   "looks": "num",
+   "sentences": [
+    "list",
+    {
+     "at": "num",
+     "text": "str",
+     "words": "num"
+    }
+   ],
+   "warns": "num",
+   "wps": "num"
+  }
+ },
+ "POST /api/scriptlab for a video": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "budget": "num",
+   "fails": "num",
+   "from_doc": "bool",
+   "info": {
+    "real_times": "bool",
+    "seconds": "num",
+    "sentences": "num",
+    "target": "num",
+    "words": "num"
+   },
+   "limits": {
+    "danger_by": "num",
+    "first_max": "num",
+    "hook_secs": "num",
+    "reveal": [
+     "list",
+     "num"
+    ],
+    "sent_long": "num",
+    "sent_max": "num"
+   },
+   "lines": [
+    "list",
+    {
+     "detail": "str",
+     "level": "str",
+     "what": "str"
+    }
+   ],
+   "looks": "num",
+   "sentences": [
+    "list",
+    {
+     "at": "num",
+     "text": "str",
+     "words": "num"
+    }
+   ],
+   "warns": "num",
+   "wps": "num"
+  }
+ },
+ "POST /api/scriptlab bad target": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  }
+ }
+}

@@ -69,6 +69,10 @@ jobs:
       - name: Music changes partway through a video (audio_tools/mix_check.py --check)
         run: python audio_tools/mix_check.py --check
 
+      # after FFmpeg: the sample video's cover picture and size come from ffmpeg / ffprobe
+      - name: Every dashboard route answers as recorded (tools/dash_smoke.py --check)
+        run: python tools/dash_smoke.py --check
+
       - name: Starter notes are copied in (settings.seed_notes)
         run: |
           python -c "import settings, sys; made = settings.seed_notes(); print('seeded:', made); sys.exit(0 if 'video-ledger.md' in made else 1)"
