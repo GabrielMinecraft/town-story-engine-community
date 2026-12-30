@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 from dashsrv.common import (
     BASES, ROOT, find, plan_doc, read_ledger, read_text, refresh_catalogues, review_dir, url_for, video_dir,
     video_names)
-from dashsrv import health, videos
+from dashsrv import health, prefs, videos
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import asset_previews as AP
 import review as RV
@@ -526,7 +526,7 @@ def get_progress_summary(h):                         # Golden Lantern: tools/pro
     PG.settle_challenges()                           # this week's challenge holds all week
     r = PG.compute()
     up = any(x["key"] == "upload" and x["done"] for x in r["start"]["steps"])
-    r["start"]["show"] = dashboard.getting_started() and not up    # Home's card, until the first upload
+    r["start"]["show"] = prefs.getting_started() and not up    # Home's card, until the first upload
     return h._json(r)
 
 

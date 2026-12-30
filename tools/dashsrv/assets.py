@@ -11,7 +11,7 @@ import threading
 from urllib.parse import parse_qs, urlparse
 
 from dashsrv.common import BASES, ROOT, refresh_catalogues, tail, url_for
-import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
+from dashsrv import prefs
 import asset_previews as AP
 import kits as KT
 import settings as ST
@@ -246,8 +246,8 @@ def assets():
     for a in sounds:
         a["used"] = sound_used(idx, a["name"])
     try:                                           # in the background crowd? shared (crowd.py) or yours (Settings > Crowd)
-        shared = dashboard.crowd_shared()
-        mine = set(dashboard.crowd_payload(ST.load())[1].split(",")) - {""}
+        shared = prefs.crowd_shared()
+        mine = set(prefs.crowd_payload(ST.load())[1].split(",")) - {""}
     except Exception:                              # noqa: BLE001  (a broken crowd list mustn't break the Assets page)
         shared, mine = set(), set()
     for a in chars:
@@ -460,7 +460,7 @@ def character_args(body):
         args += ["--role", role]
     skin = s("skin")
     if skin:
-        if skin.lower() not in NC.SKINS and not dashboard.HEX.match(skin):
+        if skin.lower() not in NC.SKINS and not prefs.HEX.match(skin):
             raise ValueError("The skin must be one of %s, or a colour like #E0AC86." % ", ".join(NC.SKINS))
         args += ["--skin", skin.lower() if skin.lower() in NC.SKINS else skin.upper()]
     if body.get("height") not in (None, ""):

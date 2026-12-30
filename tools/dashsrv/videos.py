@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 from dashsrv.common import (
     BASES, BEAT_THUMBS, POSTERS, ROOT, find, find_all, plan_doc, read_ledger, read_text, review_dir, tail, url_for,
     video_dir, video_names)
-from dashsrv import studio
+from dashsrv import prefs, studio
 import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
 import review as RV
 import cleanup as CL
@@ -273,8 +273,8 @@ def detail(name, ledger):
     d["scriptcheck"] = dict(can=bool(s or doc), last=dashboard.tool_result(name, "scriptcheck"))
     d["verify"] = dict(can=bool(out), last=dashboard.tool_result(name, "verify"))
     d["build"] = dashboard.build_steps_info(name)
-    d["vsettings"] = dashboard.video_settings(name)
-    d["music_sections"] = dashboard.music_sections(name, d.get("beats"))      # #99: what music plays from when
+    d["vsettings"] = prefs.video_settings(name)
+    d["music_sections"] = prefs.music_sections(name, d.get("beats"))      # #99: what music plays from when
     d["dub"] = dashboard.dub_info(name)
     d["compare"] = dashboard.compare_info(name)
     return d
