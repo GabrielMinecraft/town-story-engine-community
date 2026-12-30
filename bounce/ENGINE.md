@@ -1,24 +1,33 @@
-# Bounce engine — how to work in it (for animators, critics and the camera/look team)
+# Bounce engine — how to work in it (for changing the engine itself)
 
 Folder: `bounce/`. The style to hit is in `STYLE.md` (read it first). This file is for people changing the engine
 itself; to make videos you only need `STORY_PIPELINE.md` and `plan.json`.
 
 ## Layout
-| path | what | owner |
-|---|---|---|
-| `core/ease.py` | easing curves + named presets | instructor (main session) |
-| `core/anim.py` | Actor / Channel / Camera / Scene, spring follow, bake | instructor |
-| `moves/<move>.py` | one move family per file (walk, jump, fall, sit, act) | that move's animator |
-| `moves/basic.py` | first-draft moves (legacy reference; do not import in new work) | nobody |
-| `camera/shots.py` | camera helpers that key `Camera` channels | camera animator |
-| `render/blender_render.py`, `render/sets.py` | Blender renderer, sets, lighting, effects | look team |
-| `scenes/*.py` | scene scripts (`build()` returns `anim.Scene`) | whoever made it |
-| `tools/` | post (captions, sheets, mp4), plot_curves, compare | instructor |
-| `out/<scene>/` | renders | whoever ran it |
+| path | what |
+|---|---|
+| `core/anim.py` | Actor / Channel / Camera / Scene, spring follow, ground contact, pivots, events, bake |
+| `core/ease.py` | easing curves + named presets |
+| `core/fx.py`, `core/extra_arms.py` | a plan's beat effects; a second pair of arms |
+| `core/propinfo.py`, `core/setinfo.py`, `core/setlooks.py` | props, sets and set looks as plain data (no Blender) |
+| `moves/<family>.py` | one move family per file: walk, jump, fall, sit, act (measured); fight, use, chain, crowd, donkey_moves (later) |
+| `moves/style_smooth.py` | the opt-in smooth animation profile (plan `"anim_style": "smooth"`) |
+| `moves/basic.py` | first-draft moves (legacy reference; do not import in new work) |
+| `camera/shots.py`, `camera/tracking.py` | camera helpers that key `Camera` channels; tracking shots and sight lines |
+| `render/blender_render.py`, `render/sets.py` | Blender renderer, looks, lighting, effects |
+| `render/sets_school.py`, `render/setlib/`, `render/*_kit.py` | story sets and their shared pieces |
+| `render/proplib.py`, `render/creatures.py`, `render/aura.py`, `fxlib.py`, `lightshow.py` | props, creatures, auras, weather, light shows |
+| `tools/plan_story.py` | the stager: plan.json → `anim.Scene` segments (every plan key is in its docstring) |
+| `tools/story_render.py`, `post.py`, `grade.py` | render a video's segments, join, captions, grade, MP4 |
+| `tools/*_check.py`, `frame_qc.py` | what `make_video.py check` runs |
+| `tools/compare.py`, `plot_curves.py` | tuning against the reference |
+| `scenes/*.py` | hand-written test scenes (`build()` returns `anim.Scene`) |
+| `out/<scene>/` | renders of test scenes (git-ignored) |
 
-**Only edit files you own.** If you need a core change (new channel, new ease, spring behaviour), describe
-it exactly in your final report; the instructor applies it. You may add new scenes and new files under your
-own name.
+A change to `core/` affects every video: run `python make_video.py checkall` (picture check on every video) and
+look at a preview of an old video before and after. A new move a plan can use needs three things: the move in
+`moves/`, its verb in `tools/plan_story.py`, and its entry in `tools/moves.py` (the dashboard's Moves page;
+`python tools/moves.py --check` in CI fails without it).
 
 ## Model in one paragraph
 Time is in **seconds** (1 reference frame `F = 1/30`). An `Actor` has channels (`root.x/y/z/yaw/ground`,
@@ -45,7 +54,8 @@ silly sleep smug sneeze sob sus talk teary terror wink worried yawn).
 Camera: `S.cam = anim.Camera(tx, ty, tz, dist, az, el, roll, fov, sx, sy)`; `cam.move(t, dur, ease="cam", dist=..)`
 (ease "cam" = exponential ease-out like the reference); `cam.follow(actor, lag)`; layers `anim.drift(...)`,
 `anim.shake(...)`; cuts `S.cut(t, **camera init)` returns a new Camera used from t.
-Captions: `S.caption(t0, t1, "text", "title"|"sub")`. Effects: `S.effect(t, "dust", pos=(x,y,0))`.
+Captions: `S.caption(t0, t1, "text", "title"|"sub")` (test scenes; a video's word captions come from
+`story_render.py` and `post.py`). Effects: `S.effect(t, "dust", pos=(x,y,0))`.
 Props: `S.props.append(dict(kind="box", pos=(x,y,z_bottom), size=(sx,sy,sz), color="#hex"))`.
 
 ## Running
@@ -59,7 +69,7 @@ About 25 s per 100 frames at 540x960. Render at **30 fps** while tuning (frame-f
 reference); the final deliverable is 24 fps. Look at the sheets and the curves image every iteration (Read
 the .jpg/.png). Keep iterations small: change, render, look, compare.
 
-## Core additions (round 1 requests)
+## Core additions (from the tuning rounds)
 - `root.pivot` channel (0..1, default 0): 1 = torso pitch/roll/twist pivots at the hips (bottom centre) instead
   of the torso centre, so leans and tilts no longer slide the feet. Key it like any channel. The pivot point is
   `a.pivot_z` (torso-local height: -1 hips, default; -3 feet, for falls).
@@ -71,7 +81,7 @@ the .jpg/.png). Keep iterations small: change, render, look, compare.
 - Rule for lying bodies (ground contact lifts the whole body to the lowest point of ANY part): while face-down,
   no positive leg/arm swing and no positive head nod; land limb keys 1 fr early because arms lag +1 fr.
 
-## Camera: use camera/shots.py (camera animator, round 1)
+## Camera: use camera/shots.py
 Prefer `from camera import shots` helpers over raw `cam.move`: `shots.shot(S, t, subject, ...)` (opens at full
 speed, x0.85-0.88/fr decay into a constant drift; returns the new camera), `shots.punch`, `shots.shout`,
 `shots.kick`, `shots.whip`, `shots.fly`, `shots.shake`, `shots.dutch`, `shots.handheld`, `shots.crash`,

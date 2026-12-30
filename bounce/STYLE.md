@@ -1,10 +1,11 @@
 # The bounce style — replication bible (v1, 2026-11-17)
 
 Reverse-engineered from three Potemer Roblox Shorts (Shower Curtain, Family Groceries, Forsaken Slap — 85M
-views), 967 frames at 30 fps plus 60 fps checks. Sources: `analysis/motion_*.md`, `analysis/camera_look.md`,
-`analysis/curves.md`. Frame counts are **30 fps frames (fr)**; the engine works in seconds, so 1 fr = 1/30 s.
-This file is the single source of truth: the engine defaults (`core/anim.py`, `moves/`, `camera/`) implement it,
-and every tuning round updates it.
+views), 967 frames at 30 fps plus 60 fps checks (the analysis notes from that study weren't kept; every number
+they produced is here or in `BOUNCE_ANIMATION_GUIDE.md`, the long version with the frame-by-frame tables). Frame
+counts are **30 fps frames (fr)**; the engine works in seconds, so 1 fr = 1/30 s. The engine defaults
+(`core/anim.py`, `moves/`, `camera/`) implement this; a tuning round that changes them updates it. Last checked
+against the code on 2026-12-29.
 
 ## 1. The one idea
 
@@ -36,15 +37,16 @@ through a damped spring (`Actor.spring`). Overshoot, settle and most of the over
 |---|---|---|
 | torso, root.z | 5 fr | 0.50 |
 | head | 5 fr | 0.40 |
-| arms | 5 fr | 0.45 (gestures that "throw": 10 fr, 0.4; angry insistent point: 10.5 fr, 0.05 = sustained wobble) |
+| arms | 5 fr | 0.45 (a thrown gesture settles like 10 fr, 0.4: set it with `a.spring_at`; the angry point's lasting wobble is keyed by hand, 10.5-fr period) |
 | legs | 5 fr | 0.55 |
 | root.yaw | 5 fr | 0.55 |
 | root.x/y | none (positions follow keys; vehicles: 6-fr ease-out stop, no overshoot) | |
-| pivoting props, hanging bags | 10–17 fr | 0.6 / pendulum, decay 0.45 per half swing |
+| pivoting props, hanging bags | 10–17 fr | 0.6 / pendulum, decay 0.45 per half swing (measured; not built into the engine) |
 
-**Measured spring classes** (`analysis/curves.md`: 12 moves tracked on the 60 fps originals, one model fits
+**Measured spring classes** (the curve-fitting pass: 12 moves tracked on the 60 fps originals, one model fits
 all within 0.07 RMS: a spring chasing a target that first steps to −antic, then to 1, with a launch-velocity
-"kick" at release). Engine names: `a.spring[part] = "light" | "pop" | "heavy" | "std"`.
+"kick" at release). Engine names: `a.spring[part] = "light" | "pop" | "heavy" | "std"` ("use for" is what each
+matched in the reference: `std` is the default, only `get_up` picks `pop`, the others are there for new moves).
 
 | class | freq | ζ | kick | result (fast key) | use for |
 |---|---|---|---|---|---|
@@ -96,7 +98,7 @@ anticipation); hands to head in 2.5 fr with 8–10 % overshoot; body bounce +0.0
 
 **Loops:** trapezoid waves, not sines: each half = 2 fr travel + 2–3 fr hold with a 1-fr 10–20 % bounce.
 Scrub period 8 fr with the arms in anti-phase; aggressive swat 5 fr (square wave); tantrum torso roll ±15° on
-11 fr. Carry bob 13 → 10 fr, deepening 0.5 → 0.7.
+11 fr. Carry bob 13 → 10 fr, deepening 0.5 → 0.7 (reference; the engine's carry uses the walk's bob).
 
 **Weight:** every load change dips the body 0.06–0.1 stud in 1–1.5 fr, recovers in 2–3 fr. Lift up fast (2 fr),
 sag slow (6–7 fr).
@@ -134,19 +136,26 @@ background blur 8–12 px at 540 wide. Distance haze from ~60 studs by day. **No
 
 ## 6. Text and effects
 
-Title: white semibold (Builder Sans-like), 3 px black stroke at 540, ~5.5 % of width, centred **20 % from
-the top**, on screen the whole video, no animation. Speaker line `Name: two words` at 0.65× directly under,
-hard switch 0–5 fr before the camera lands on that character (15–35 fr before their showcase action).
+**Our story videos:** one lowercase word at a time, Fredoka Bold, white, thick black outline, soft shadow,
+baseline 61 % down, popping in 0.78 → 1.0 (`tools/post.py` `"word"`; the other modes and the hook banner:
+STORY_PIPELINE.md 0 and BOUNCE_ANIMATION_GUIDE.md 8.1).
+
+**The reference skits** (the `title` / `sub` styles, which story videos don't use): title white semibold (Builder
+Sans-like), 3 px black stroke at 540, ~5.5 % of width, centred **20 % from the top**, on screen the whole video,
+no animation. Speaker line `Name: two words` at 0.65× directly under, hard switch 0–5 fr before the camera lands
+on that character (15–35 fr before their showcase action).
 Faces: hard 1-frame swaps, 1 fr before the body moves. Sparkles: white 4-point stars, hold 2–4 fr. Impact
 lines 2 fr. Shock flash: 1 full white frame, half-life 3 fr.
 
 ## 7. The engine implementation (how to make a clip in this style)
 
-Everything above is implemented and tuned in `bounce/` (guide: `ENGINE.md`). A clip is one scene script:
+Everything above is implemented and tuned in `bounce/` (guide: `ENGINE.md`). A video is a `plan.json` that
+`tools/plan_story.py` stages into these moves and shots (STORY_PIPELINE.md; BOUNCE_ANIMATION_GUIDE.md 9). For
+tuning a move against the reference, a hand-written scene script still works:
 
 ```python
-S = anim.Scene("my_clip", duration=10, set_name="baseplate")      # baseplate | baseplate_night | driveway
-red = S.actor("red", avatar="red", x=-11, y=0, yaw=-90)              # any avatar in assets/avatars/
+S = anim.Scene("my_clip", duration=10, set_name="baseplate")      # any set (render/sets.py, setlib)
+red = S.actor("red", avatar="red", x=-11, y=0, yaw=-90)              # assets/avatars_classic/<avatar>
 t = W.walk(red, 0.15, -4, 0, scene=S)                                # moves return their end time
 t = J.jump(red, t + 0.2, dx=5, scene=S)
 C.shot(S, 0.0, red, size="wide", height="high", az=35, move="push", amount=0.45)
@@ -164,11 +173,12 @@ Render: `python bounce/run.py <scene> --fps 24 --res 1080x1920 --quality final` 
 | acting | `moves/act.py` | pose (≈20 named), point, wave, shock, slap, lift, weight, loop, nod, look | Mom arm swaps 6B f178-194, shock 6B f373-381, scrub/swat 0I | 1 |
 | camera | `camera/shots.py` | shot, punch, shout, kick, slap, jolt, whip, fly, shake, dutch, handheld, ots, on, check | per-frame zoom curves of 6B S1, wQ S3, wQ f117-130 | 2 |
 | look | `render/*.py`, `tools/post.py` | sets, lighting presets, DOF, haze, effects, captions | night/driveway/floor side-by-sides | 1 |
+| later (not measured) | `moves/fight.py`, `use.py`, `chain.py`, `crowd.py`, `style_smooth.py`; `camera/tracking.py` | fights, using the set, ropes, extras, the smooth profile, tracking shots | built to these rules | — |
 
 Rules every new move must follow: keys are targets (1.5-3 fr travel), springs make the bounce; record the key
 moment with `a.event(t, name)`; faces swap 1 fr before the body; living characters never hold exactly still,
 dead ones exactly still; call `walk.release` before jump/fall/sit and `fall.cancel` before other moves after a fall.
 
-Known gaps: R6 has no knees, so crouches sink the feet slightly; slap has no smear frame; the fly-through is not
-render-verified; no bathroom/interior set; acting and look had one critique-free round only (critics stopped for
-budget). Per-family details, numbers and remaining differences: `analysis/notes_*.md` and `analysis/critique_*_r1.md`.
+Known gaps: R6 has no knees, so crouches sink the feet slightly; the slap has no smear frame (the fight kit's
+uppercut and kick do); the fly-through is not render-verified; acting and look had one critique round only.
+Per-family details and the full list: BOUNCE_ANIMATION_GUIDE.md 5 and 12.

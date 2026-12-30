@@ -6,6 +6,9 @@ rebuilt, rendered, critiqued and re-tuned until our renders matched the referenc
 
 Read section 1 first: it is the whole style in one paragraph. Everything after it is the exact numbers.
 
+Last checked against the code on 2026-12-29. Where the engine differs from the reference, or grew past it, the
+section says so; section 9 is how a video is actually made today.
+
 Units used throughout:
 - **fr** = one frame at **30 fps** (1 fr = 0.0333 s). The reference timings were measured at 30 fps (and checked
   on the 60 fps originals). If you animate at 60 fps, double every frame count. The final videos are rendered at
@@ -42,7 +45,8 @@ completely still **3–6 frames later**. Then it holds again until the next pose
 snap), the **spring landing** (overshoot + one wobble), and **overlap** (face first, then body, then head, then arms,
 each about one frame later; the head arrives last and overshoots most). The **camera never bounces**: it opens
 every shot already moving, eases out, and keeps drifting slowly forever. The look is clean, bright Roblox "Future"
-lighting with no motion blur, and a white semibold title at the top.
+lighting with no motion blur, and a white semibold title at the top (our story videos caption one word at a time
+instead, 8.1).
 
 ---
 
@@ -97,6 +101,8 @@ and no knees: every part is a rigid block.
 | arm & leg swing | forward + (rotation about the side-to-side axis) |
 | arm & leg raise | sideways outward + (rotation about the forward axis, hinging at the shoulder/hip pivot) |
 | arm & leg twist | turn about the limb's **own long axis** |
+| root ground | 1 (default) = automatic ground contact on; 0 = `root z` is the plain height (flying, hanging) |
+| root pivot | where the torso rotates: 0 = its centre, 1 = the hips (3.4); switch it with `a.set_pivot(t, v)` |
 
 ### 3.3 Rotation order — the shoulder rule (important)
 Limbs must rotate the way Roblox does: `Transform = CFrame.Angles(raise, twist, swing)` in the joint frame, i.e.
@@ -119,7 +125,7 @@ and the arm looks like it grows out from behind the head. Roblox reaches high ar
 | wave arm (up, tilted out 25°, leaning 18° toward camera) | 162 | −25 |
 | both arms up / ta-da | 168 | −45 |
 | hands on head (beside the head) | 175 | +10 |
-| flex | 160 | −42 |
+| flex (`flex_r` / `flex_l`) | 160 | −42 |
 | tantrum V | 170 | −60 ±15 |
 
 The inner corner of the raised arm then tucks into the torso's top corner, exactly like Roblox Studio.
@@ -130,8 +136,8 @@ The inner corner of the raised arm then tucks into the torso's top corner, exact
   negative `root z` (the soles sink slightly into the floor, since R6 has no knees).
 - **Torso pivot.** By default R6 rotates the torso about its centre, which slides the feet when you lean. Use a
   **hip pivot** for leans, tilts, hits and sits (the hips stay put) and a **feet pivot** for falls (the body
-  tips over its feet). Switch pivots only while the torso is upright, or compensate the root position at the switch
-  (otherwise the body jumps).
+  tips over its feet). Switch with `a.set_pivot(t, value)` (1 = hips, 3 = feet, 0 = centre): it shifts the later
+  root keys so the body doesn't jump. Keying `root.pivot` directly only works while the torso is upright.
 - **Lying-body rule.** While face-down: no positive leg/arm swing and no positive head nod (they would dig into the
   floor and lift the whole body). Land limb keys 1 frame early, because arms lag 1 frame.
 - **Planted feet.** When a standing character leans or pitches, counter-swing the legs by the torso pitch (legs
@@ -163,6 +169,10 @@ to −anticipation for a moment, then to 1, with a launch kick at release.
 | **pop** | 0.31 s (3.2 Hz) | 0.55 | 1.8 | ~47 % overshoot, −5 % rebound, still ~0.37 s | pop-ups into frame (49 %), thrown gestures, drop into a sit |
 | **heavy** | 0.46 s (2.2 Hz) | 1.28 | 4.55 | ~55 % overshoot that sinks back slowly, no rebound, ~0.63 s | big wind-up moves (a leg/pillar shooting up 46 %) |
 
+The "use for" column is what each class matched in the reference. In the engine, `std` is the default everywhere,
+only `get_up` picks `pop` by name, and `light` and `heavy` are there for a new move to pick
+(`a.spring[part] = "light"`; switch mid-move with `a.spring_at(t, part, spec)`).
+
 Default springs per body part:
 | part | period | ζ |
 |---|---|---|
@@ -172,9 +182,10 @@ Default springs per body part:
 | legs | 5 fr | 0.55 |
 | root yaw (turns) | 5 fr (4 fr, 0.62 for snap turns) | 0.55 |
 | root x, y | none (positions follow keys exactly) | — |
-| thrown point / slap arm | 10 fr | 0.40 |
-| angry insistent wobble | 10.5 fr | 0.05 (keeps wobbling ±10°) |
-| hanging prop / bag | 10–17 fr | pendulum, each half-swing 0.45 of the last |
+
+Measured in the reference but not engine springs: a thrown arm settles like a 10 fr / ζ 0.40 spring (set one with
+`a.spring_at` if a move needs it); the angry point's lasting wobble is keyed by hand on the normal arm spring
+(5.12); hanging props swing as a pendulum, each half-swing 0.45 of the last (nothing in the engine builds that yet).
 
 Moves take 0.08–0.16 s regardless of distance: **speed does not scale with the size of the move**, so all timings
 are absolute.
@@ -212,7 +223,8 @@ On gestures the order reverses: the arm drives, the torso follows 1 fr later, th
 ### 4.6 Holds
 - **Living characters never hold exactly still.** "Alive" hold: smooth drift of ±1–2° on torso roll, head
   tilt/nod/turn and arms, on long incommensurate periods (47 / 71 / 89 fr), faded in over 4 fr. Standing bodies do
-  not travel (feet planted); seated ones drift ≤0.03 stud. **No breathing loop**: this style does not use one.
+  not travel (feet planted); seated ones drift ≤0.03 stud. **No breathing loop** in the bounce style (the opt-in smooth profile adds one,
+  5.13). `use.alive_layer` is a gentler drift (1.6°, 0.2 s fade) that is safe under any action.
 - **Dead bodies hold exactly still**: zero change frame to frame. The contrast sells the death.
 - **Attitude**: characters settle into a stance with the whole body rolled ~10° about the hips, head rolled about
   the same, legs ±5° apart, flat-footed, arms hanging slightly out. Travel 2.5 fr, ~10 % overshoot, still ~5 fr
@@ -223,16 +235,20 @@ Each half: 2 fr travel → 2–3 fr hold at the extreme with a 1-frame 10–20 %
 | loop | period | notes |
 |---|---|---|
 | scrub (torso or head) | 8 fr | arms offset 4 fr; shoulder swing ~45° peak-to-peak; head sways ±2–3° |
-| swat / push away | 5 fr | square wave: 1-fr transitions, 2 fr out, 3 fr back; other arm counter-tilts 12–15° half a period later |
-| tantrum | 11 fr (8 frantic) | torso roll ±15°, arms in a V pumping 10–20°, legs kick at the roll extremes |
-| carry bob | 13 → 10 fr | dips deepen 0.5 → 0.7 stud as the load gets "heavier" |
+| swat / push away | 5 fr | square wave: 1-fr transitions, 2 fr out, 3 fr back; other arm counter-tilts ±7° half a period later |
+| tantrum | 11 fr | torso roll ±15°, arms in a V pumping 10–20°, legs kick at the roll extremes |
+| carry bob | 13 → 10 fr | measured in the reference (dips deepen 0.5 → 0.7 stud as the load gets "heavier"); the engine's carry uses the walk's bob |
 | sitting sway | 22 fr (9 + 13 uneven halves) | torso roll ±5° about the hips (head ±0.25 stud), head counter-tilts 30 % 2 fr later |
 
 A spring smooths a fast loop into a sine, so loops are added as exact (unsprung) wave layers on top of a sprung
-base pose.
+base pose. The tantrum is the exception: it is keyed and sprung.
+
+`act.loop` kinds today: scrub, headscrub, swat, tantrum, sway, shave, draw, pinch, whisper / whisper_l, beg,
+knuckles, knock, shush / shush_l, clap, talk, strain, shake, shiver (`moves/act.py`).
 
 ### 4.8 The 24 fps rule
-The final render is 24 fps. Every cyclic step length must be a whole number of 24-fps frames, or the cycle hitches:
+Videos render at 24 fps by default (a plan's `"fps"` or the `STORY_FPS` variable can set 12–60, but the house style
+is 24, and foot contacts are snapped to the 24 fps grid either way). Every cyclic step length must be a whole number of 24-fps frames, or the cycle hitches:
 walk/carry/stagger step 5 fr@30 = 4 frames@24 (good), run 3.75 fr@30 = 3@24, scurry 2.5 fr@30 = 2@24. Snap foot
 contacts onto the 1/24 s grid so the full-split contact pose is always rendered. Hard contacts (feet landing, legs
 flopping) are placed on whole frames so the "thud" frame is actually seen.
@@ -313,11 +329,13 @@ Chained jumps: stop in the landing crouch and use it as the next jump's anticipa
 | 10–13 | legs flop down one after the other (1 fr apart, contacts on whole frames), each holds on the floor 1.25 fr (a visible "thud"), then rests at −8° |
 | rest | arms splayed forward beside the head (asymmetric), dead still or alive hold |
 
-Fall onto the back: same timings mirrored, no slip.
+Fall onto the back: `trip_fall(direction=-1)` is the same timings mirrored, no slip; `fall_back()` is the slip
+(the feet shoot out first and the legs lead by 1.5 fr).
 
 ### 5.7 Death drop
-2.5-fr slump (0.2 stud down, torso 22°, head 32°), then a **1.5-fr decelerating drop** (not gravity: 60° → 20° →
-10° per half frame, power 2.5) with a 20° twist, a 4° rebound, and then **exactly zero motion** from 2 fr after
+2.5-fr slump (0.2 stud down, torso 22° with a 10° roll, head 32°, one arm raised 50°), then a **1.5-fr
+decelerating drop** (not gravity: an ease-out of power 2.5, 64 / 94 / 100 % of the way at each half frame, about
+57° → 27° → 5°) with a 20° twist, a 4° rebound, and then **exactly zero motion** from 2 fr after
 contact.
 
 ### 5.8 Hit reaction (getting slapped)
@@ -366,14 +384,41 @@ by ~9 fr; a small 0.22 bounce. Then the sitting sway (4.5°, 22-fr cycle).
 - **Shock**: face swap at t; the body keys start 1 fr before t so the visible sink starts at t: sink ~0.22 stud
   bottoming at t+1.5–2 with the arms swung down/out ~45° (the only real anticipation); hands up to the head by
   t+1.5–4 (+10 %); body rebound +0.03 at t+3.5, dip 0.15 at t+5.5, still at t+7.5.
-- **Slap**: wind-up 1.5 fr + hold 1.5 fr (arm 150° behind the side, torso twisted 20° away, 0.4 stud crouch); strike
-  ~150–200° in 1–2 fr at hand-to-head height (elevation 104°) with a 26° lunge and a 0.5 stud slide; contact ~3 fr
-  after the strike starts; follow-through 20–30° past the front, held 10+ fr; body springs up ~+0.07.
+- **Slap**: wind-up 1.5 fr + hold 1.5 fr (arm keyed 150° behind the side, about 135° visible; torso twisted 20°
+  away, 0.4 stud crouch); strike ~150–200° in 1–2 fr at hand-to-head height (elevation 104°) with a 26° lunge and a
+  0.5 stud slide; contact ~3 fr after the strike starts; follow-through keyed 28° past the front (the spring carries
+  it to ~40°), held 12 fr; body springs up ~+0.07.
 - **Weight**: lift up 2 fr, sag down 6.5 fr; every load change dips the body 0.06–0.12 stud.
 - **Nod**: 2 fr down 12°, hold 3, 3 fr up, overshoot 25 % above the start.
 - **Look**: head turns/nods in 3 fr (~15 % overshoot, still ~5 fr later), torso twists 25 % of the turn 1 fr later.
-- Named poses: point, both_arms_up / ta-da, hands_on_head, hands_on_face, facepalm, shrug, arms_crossed, hips,
-  think, flex, wave, hold_forward / carry, scrub, headscrub, cover, rest, neutral.
+- Named poses (`moves/act.py` POSES; the Moves page shows each one): point, both_arms_up / tada, hands_on_head,
+  hands_on_face, facepalm, shrug, arms_crossed, hips, think, flex_r / flex_l, wave, hold_forward / carry, scrub,
+  headscrub, cover, rest, neutral, and since: pinch, whisper / whisper_l, beg, shove, knuckles, knock, shush /
+  shush_l, clap, fists_down, tie_shoe, check_watch, cross_heart, fist_up, wall_hand_l / wall_hand_r, bow, strain.
+- **Lift**: `act.lift(up=True)` snaps into a carry; `up=False` sags the load out of it.
+
+### 5.13 More moves (added after the reference study)
+These follow the same rules (keys are targets, springs make the bounce) but weren't measured from the reference.
+Their numbers are in each file's docstring; the plan.json verbs that reach them are in `tools/plan_story.py` and on
+the dashboard's Moves page.
+- **Fight kit** (`moves/fight.py`): `guard` (box or brawler stance), `punch`, `high_kick`, and the other side of a
+  hit: `stagger`, `knockback`, `block`, `dodge`; plus `double_take`.
+- **Using the set** (`moves/use.py`): `lie` / sleep (with `sleep_layer`), `eat`, `ride` a bike, `drive` a car with
+  riders, `give` an item, `hold_ropes`, and statue windows (`frozen_amount`).
+- **Ropes and chains** (`moves/chain.py`): hanging chains and ankle grabs (`Chain`), ropes with a length limit
+  (`Tether`), and scooting along a couch (`scoot`).
+- **Background life** (`moves/crowd.py`): extras walking the set's lanes (`walkers`) and idle chatting groups
+  (`groups`).
+- **The donkey** (`moves/donkey_moves.py`): a cue list for a four-legged actor (walk, run, slide, splat, rear...).
+- **More options on the core moves**: `jump.land(heavy=...)` sinks deeper and longer, `jump(lead=...)` picks the
+  arm that goes highest; `fall.get_up` also gets up from the back and from sitting, `fall.cancel` / `fall.rigid`;
+  `sit.attitude`, `sit.sit_idle`, `sit.turn`, `sit.hold(kind="dead")`.
+- **Moves built in the stager** (`tools/plan_story.py`): `stomp`, `kick_ball`, and growing or shrinking a body
+  (`girth_to`, `size_keys` in `core/anim.py`). Each character's head size and scale come from its recipe.
+- **The smooth profile** (`moves/style_smooth.py`, plan `"anim_style": "smooth"`, opt-in per video): Roblox Studio
+  timing instead of the snappy cartoon. Springs about 2x slower with ζ 0.6–0.78, head lag 3 fr and arm lag 2 fr,
+  acting timings x3, loop periods x1.8, a slow breathing loop with a weight shift, and walk steps of 7 / 5 / 4 frames
+  at 24 fps (`"walk_style": "big"`: 8). Everything above in this guide is the default bounce style.
 
 ---
 
@@ -393,14 +438,24 @@ by ~9 fr; a small 0.22 bounce. Then the sitting sway (4.5°, 22-fr cycle).
 | close | 0.85 |
 | extreme close | 1.45 (overfill is fine) |
 - **Head placement**: the head top (including hair/hat) sits **30–41 % from the top** of the frame (medium 34 %,
-  close 35 %), never inside the caption band (15–28 % from the top). The face lands ~45 % (medium) to ~53 % (close).
+  close 35 %), clear of the top caption band (15–28 % from the top, used by the `title` and `caps_top` captions; the
+  default word captions sit 61 % down, 8.1). The face lands ~45 % (medium) to ~53 % (close).
 - **Aim at the face and place it with lens shift**, so every zoom scales about the face. If you aim at the frame
   centre, punch-ins push the head up into the caption.
 - **Frame the posed body**, not a standing 5-stud assumption: a sitting body is ~3.4 studs, a lying one ~1 stud tall
   (frame lying bodies from above, sized by body length).
 - Groups / two-shots span 85–95 % of the frame width.
 - About 40 % of reference shots use a foreground occluder (a character's back or a prop) covering 20–50 % of the
-  frame.
+  frame (in the engine: over-the-shoulder shots, `ots`, below).
+- Other sizes: `"group"` frames several people at once, a number is a custom size, and `"width"` frames by width.
+
+**In plan.json** (`tools/plan_story.py` docstring): a beat's `"shots"` take `size`, `height`, `az`, `follow`, `side`,
+`aim`; over-the-shoulder `{"on": "mia", "over": "leo", "side": "right"}` with `ots_size` / `ots_lateral` /
+`ots_height`; an exact camera `"cam": {"pos", "look", "fov"}` (and `"cam_floor"`); `"crash": "wN"` for a crash zoom
+on a word. Tracking shots follow something that moves (`{"track": "creature:..." | "prop:..." | "actor:...", "az",
+"el", "distance", "lead", "lift", "reveal"}`, `camera/tracking.py`), and the `watch` verb makes an actor's eyes and
+head follow it. Plan top level `"camera": "measured"` is a second camera style: a constant 0.40 %/fr dolly-in with
+no opening ease, lens 62° (wide 76°, close 52°), a 2–5° roll on one shot in three, crash zooms +80 %.
 
 ### 6.3 Heights, angles and lenses
 | preset | camera height | pitch |
@@ -409,9 +464,10 @@ by ~9 fr; a small 0.22 bounce. Then the sitting sway (4.5°, 22-fr cycle).
 | shoulder | 4 studs | −6 … +6° |
 | ground (hero / POV) | 0.6 stud (0.3–1) | looking up 8–22° (15–35° with a skybox) |
 | high | head + 1.5–2 studs | looking down 25–35° |
-| top-down | above | 70–85° down, with a slow spin |
+| raised | above the head | 20° down |
+| top-down (`"top"`) | above | 78° down |
 Lens (vertical FOV): **50°** default; **70–80°** low hero shots, POV through props, foreground framing; **30–35°**
-flat side-on group wides.
+flat side-on group wides. A lens per size can be set (`fov_size`).
 
 ### 6.4 Shot opening ease-out + drift (every shot)
 - Starts at **full speed on frame 1** of the shot. Velocity × **0.85 per frame** (0.80–0.89) — the same as
@@ -434,19 +490,24 @@ flat side-on group wides.
 | **counter** | push in 2.4 % for 0.13 s, then pull out 4.5 % and glide to rest | a big beat (camera anticipation) |
 | **dutch** | snap to 7–9° in 1–2 fr and hold (no spring back), or creep 0.2°/fr | tension, chaos |
 | **handheld float** | roll ±1° sine, 20–25 fr period, ±1 % bob | calm shots |
-| **scream shake** | new random offset every 1–2 fr, horizontal 0.2–2.4 % of width, vertical ±1.1 %, flips 60 % of the time, no roll, no decay while the scream lasts (~17 fr); shake the caption too | screams and rage only |
+| **scream shake** | new random offset every 1–2 fr, horizontal 0.2–2.4 % of width, vertical ±1.1 %, flips 60 % of the time, no roll, no decay while the scream lasts (~17 fr) | screams and rage only (plan fx `shake`: light / medium / big) |
+| **jerk** | a sideways pan, held | a sudden look |
+
+Punches and shouts take an `anchor` (what stays put while the lens zooms); `punch` also has a `spring` style.
 
 ### 6.6 Transitions
-- **Hard cuts** are the norm, no fades. Shots last **0.5–1.8 s, median 1.1 s**, with an occasional 4–5 s continuous
-  camera (orbit → travel → hero angle).
+- **Hard cuts** are the norm, no fades. Reference shots last **0.5–1.8 s, median 1.1 s**, with an occasional 4–5 s
+  continuous camera (orbit → travel → hero angle). The stager's automatic coverage cuts at least every 2.2 s, and
+  the house rule is a cut or camera change at least every 3 s (STORY_PIPELINE.md 0).
 - **Cut on the action**: shots start mid-anticipation or mid-move and end mid-move, or 5–10 fr after a settle.
-  Walks start 3–5 fr before their first shot.
+  Walks start 3–5 fr before their first shot (reference).
 - **Whip**: the outgoing shot accelerates over its last 3 frames (0.25, 0.70, 1.0 × 0.38 frame heights per frame),
-  the cut sits on the fastest frame, the new shot lands with one 0.33 step and stops dead. Whip sideways, or down
-  from a high camera; never up from a camera already looking up (all sky).
+  the cut sits on the fastest frame, the new shot lands with one 0.33 step and stops dead. Whip sideways or down; a
+  whip up only from a camera looking down more than 20° (from a level or upward camera it would show all sky, so
+  the engine turns it into a whip right).
 - **Fly-through** between two characters: ~11 fr: approach 4 fr at head height, wrap around the arriving
   character's head (radius ~2 studs, aim locked on that head, ≤40°/fr turning), release 2 fr into the arrival
-  shot's drift. Switch the speaker caption when the head fills the frame.
+  shot's drift.
 - **Damped follow** for walks and jumps: the camera chases the subject's head by 0.15 per frame, height weighted
   0.35 outside a ±0.5 stud dead zone, with 12 % of the frame width of lead room in the direction of travel; it eases
   out when the subject stops (no dead stop).
@@ -467,7 +528,7 @@ shadows, bloom on bright and emissive things, saturated plastic colours, clean a
 | bloom (intensity, threshold, size) | 0.3, 0.9, 0.55 | 0.6, 0.9, 0.6 | 0.4, 0.85 |
 | grade | saturation 1.1, contrast +4 % | saturation 1.12, contrast +10 % | saturation 0.85, contrast −6 %, warm-pink lift |
 | haze | #cfe6f4 from 60 studs (max 0.72) | #0f2029 from 30 studs (max 0.85), floor exempt | none |
-| motion blur | **off** | off | off |
+| motion blur | **off** (run.py renders with blur 0) | off | off |
 
 - The sun is kept **front-lit** so faces read. The camera sees a vivid sky, but the light the sky casts is near
   neutral, so faces in shadow never turn blue-grey.
@@ -475,6 +536,17 @@ shadows, bloom on bright and emissive things, saturated plastic colours, clean a
 - **Measured trap**: the night reference *looks* hugely saturated, but the floor pixel is the plain baseplate green
   fully lit (88, 196, 72) against a near-black sky (3, 12, 22). It is saturated colours against dark, not a heavy
   grade. A real 1.5× saturation grade ruins it. Night = strong key + dark sky + navy ambient + mild grade.
+
+**More looks.** Those three are the measured ones; `render/sets.py` LOOKS has about 35 more built the same way,
+including dusk, dawn, golden, hall / hall_night, room / room_night, cozy / cozy_night, kitchen_night, winter /
+winter_dusk, cabin, neon / neon_room, cavern, city_dusk, town_night, night_sky, storm / purple_storm, underwater,
+forest, library, fog / fogfloor, tower, sky_high, aerial, academy_sunset, spring, xmas_night and black. A beat picks
+one with `"look"` (a name, or a dict with `"base"` plus a set's own options like `"overgrown"` or `"v2"`); each set
+has a default look (`SET_LOOK`, or `"look"` in its `setlib/<set>.json`) and can list named looks
+(`core/setlooks.py`). Per beat, `"lights"` places extra lamps (with `at` / `until`), `"lightshow"` flickers, switches
+off or pulses the set's lamps, `"sun_az"` turns the sun and `"dof"` sets the blur; colour keys are `"aura"`,
+`"grey"` / `"world_grey"` and `"fade_in"` / `"fade_out"`. Every frame then gets the `vivid` grade in post
+(`tools/grade.py`).
 
 ### 7.2 Depth of field
 Focus on the camera target (the face) every frame. Background blur at 540 px wide, by how tall the framed area is:
@@ -497,23 +569,41 @@ Focus on the camera target (the face) every frame. Background blur at 540 px wid
   concrete driveway (187, 177, 190), lawn, mulch beds and bushes, sidewalks, road with double yellow lines,
   neighbouring houses and far rows, street lamps, low-poly cone pines to 320 studs, cloud sky, pale cyan haze.
 - **Interior (pastel)**: overexposed +0.7 EV, saturation 0.85, warm-pink cast.
+- **Story sets**: those were the reference sets. Videos use the story sets: the school sets (`render/sets_school.py`:
+  school_hall, cafeteria, bedroom, park, school_front) and 77 sets in `render/setlib/` (homes, shops, the maze,
+  winter, pirate, neon and more), all on the dashboard's Assets page. The same rule holds: no dead sky, no empty
+  floor, and extras walk the lanes (`moves/crowd.py`). How to make one: STORY_PIPELINE.md 0d.
 
 ---
 
 ## 8. Text, faces and effects
 
 ### 8.1 Captions
+**What story videos use** (`tools/post.py`, drawn by `story_render.py`; the house rule is in STORY_PIPELINE.md 0):
+- **Word captions** (the default, `"word"`): one lowercase word at a time, Fredoka Bold, white with a thick black
+  outline (5 px at 540 wide) and a soft shadow, cap height 4.17 % of the width, baseline **61 % down** the frame,
+  popping in 0.78 → 1.0. A word too wide for the frame shrinks to fit; in a pause of over 0.5 s it clears 0.35 s
+  after it's said.
+- Other modes, plan `"captions"`: `"group"` (2–4 word phrases, the word being said in yellow), `"caps_top"`,
+  `"lower_mid"`. `"caption_color"` changes the colour; `"highlights": {"gold": [...], "red": [...]}` puts chosen words
+  in capitals, a size up, gold or red; a beat's `"caption_y"` moves them for that beat.
+- **The hook banner** (plan `"hook"`): the rule in big yellow Fredoka near the top (12 %) through the first beat.
+- Signs: screen signs and 3D `"signs"` in the set (`tools/plan_story.py`).
+
+**The reference's skit captions** (`title`, `sub`, `voice`, `scream` styles in `post.py`; story videos don't use
+them):
 - **Title** (the skit's premise): white semibold sans (Builder Sans SemiBold look; on Windows, Segoe UI Variable
   Semibold Display, tracking −3.5 %), **3 px black stroke at 540 wide** (0.55 % of width) with all strokes drawn
-  before the fills so neighbouring letters' outlines merge, faint soft shadow. Cap height ~22.5 px at 540 (~5.5 % of
-  the width per line height), first baseline **20 % from the top**, wrap at ~70–72 % of the width. On screen the
+  before the fills so neighbouring letters' outlines merge, faint soft shadow. Line pitch ~5.5 % of the width,
+  first baseline **20 % from the top**, wrap at ~70–72 % of the width. On screen the
   whole video, no animation.
 - **Speaker line** (`Name: two words`): same style at ~0.65–0.7× size, directly under the title. Hard switch, no
   animation, 0–5 fr before the camera lands on that character (15–35 fr before their showcase action).
-- **Spoken-word captions** (dialogue skits): Arial Bold style, white (screams red #e8303a), size scales with loudness
-  (13 % of the width for a whisper up to 74 % for a shout), centred ~22 % from the top, pop in 0.78 → 1.0 scale
-  over 3 fr (ease-out, no overshoot), hard cut out, shake with the camera on screams.
-- Keep the caption band (15–28 % from the top) clear of faces.
+- **Spoken-word captions** (dialogue skits): Arial Bold style, white (screams red #e8303a), centred ~22 % from the
+  top, pop in 0.78 → 1.0 scale over 3 fr (ease-out, no overshoot), hard cut out. In the reference the size scales
+  with loudness (13 % of the width for a whisper up to 74 % for a shout) and screams shake with the camera; the
+  engine's `voice` / `scream` styles use fixed sizes (30/540 and 34/540 of the width) and don't shake.
+- Keep the caption band (15–28 % from the top) clear of faces when these top captions are used (`shots.check`).
 
 ### 8.2 Faces
 Hard one-frame swaps, never blended, **1 fr before the body moves** (the face is the anticipation for reactions).
@@ -523,42 +613,76 @@ trip, pain on a stagger, scream on a tantrum, smug after a gag.
 ### 8.3 Effects
 | effect | spec |
 |---|---|
-| dust puffs | ~7 soft off-white puffs, burst outward and rise, full size by 25 % of the life, shrink after 45 %, ~0.45 s; placed **beside** the body (±2.2 studs), never on it |
+| dust puffs | ~7 soft off-white puffs, burst outward and rise, full size by 25 % of the life, shrink after 45 %, ~0.45 s; placed **beside** the body (spread 2 studs by default), never on it |
 | impact strokes | 7 white radial strokes facing the camera, expanding, **2 frames** (or thin white arcs on the floor) |
 | sparkles | white 4-point stars, pop in at full size, hold 2–4 fr, shrink out; 1–3 at a time; they bloom |
 | flash | one full-screen white frame, fading with a half-life of 3 fr |
-| rage backdrop | flat colour backdrop decaying pink-red → dark maroon over ~7 fr |
-| finale impact frames | 6 single frames alternating lilac-white, magenta, black, dark purple, dark purple, magenta, with a white scribble outline of the figures |
-| bubbles / water | iridescent rings drifting up (~1 s life), cyan streaks |
+| rage backdrop | (reference only, not built) flat colour backdrop decaying pink-red → dark maroon over ~7 fr |
+| finale impact frames | (reference only, not built) 6 single frames alternating lilac-white, magenta, black, dark purple, dark purple, magenta, with a white scribble outline of the figures |
+| bubbles / water | (reference only; the engine has `splash` and `ripple`) iridescent rings drifting up (~1 s life), cyan streaks |
+
+Effects the engine has beyond the reference: in the render (`render/sets.py`) burst, hair_burst, confetti,
+firework, zzz, frost / shatter, ripple, gust, splash, smear; auras (`render/aura.py`) and weather that fills the view
+(`render/fxlib.py`); and the plan's beat `"fx"` (`core/fx.py`): flash, tint, vignette, debris, crack, glitch,
+snow / rain, shake.
 
 ---
 
-## 9. The engine: how a clip is built and rendered
+## 9. The engine: how a video is built and rendered
 
-The engine (folder `bounce/`) does all of the above automatically. It is pure Python for the animation, and
-Blender 5.2 (EEVEE) for rendering, using real Roblox R6 avatar meshes.
+The engine (folder `bounce/`) does all of the above automatically: pure Python for the animation, and Blender
+(4.2 or newer; tested on 5.3) with EEVEE for rendering, using real Roblox R6 avatar meshes. This section is the map;
+the full reference for making a video is `STORY_PIPELINE.md`, and for changing the engine `ENGINE.md`.
 
-### 9.1 Folder map
+### 9.1 From a script to a video
+Nobody writes animation code for a video. A video is a folder `bounce/clips/<name>/` with `script.txt` and a
+`plan.json`, and `make_video.py` runs each step (the dashboard and the make-town-video skill drive the same
+commands):
+
+1. `python make_video.py new <name>`: the folder and its script.
+2. `python make_video.py voice <name>`: the narration (`audio/vo.wav`) and every word's time (`timings.json`).
+3. **plan.json**: the cast, then one beat per line of the script: its exact words, the set (and look), where
+   everyone stands, what they do and at which word (`"do": [{"who": "leo", "do": "fall", "at": "w9"}]`), and
+   optionally the shots. Every key is in the `tools/plan_story.py` docstring and on the dashboard's Moves page.
+4. `python make_video.py check <name>`: the picture matches each line, nobody walks through anything, the camera
+   sees what it should, the hook moves from frame 1.
+5. `draft` (tiny, a minute or two), `preview` (540x960 + contact sheets) and `final` (1080x1920): each beat is
+   staged by `tools/plan_story.py` into an `anim.Scene` (the moves and camera helpers in sections 3–6),
+   `tools/story_render.py` renders it with `run.py` (only the beats that changed), joins them, grades them, adds
+   captions and mixes the sound into `out.mp4`.
+6. `python make_video.py verify <name>`: checks the file itself (size, 24 fps, sound, loudness, length).
+
+### 9.2 Folder map
 | path | what |
 |---|---|
 | `core/anim.py` | Actor / Channel / Camera / Scene, the spring model, ground contact, pivots, events, bake |
-| `core/ease.py` | easing curves (sine, quad, expo camera ease, bell, Roblox Back/Elastic for A/B tests) |
-| `moves/walk.py` | walk (walk, carry, stagger, scurry, run), turn, stop, release |
-| `moves/jump.py` | jump, land, hop, tantrum_hops, pop_up |
-| `moves/fall.py` | trip_fall, fall_back, death_drop, hit_react, collapse_sit, get_up, cancel |
-| `moves/sit.py` | sit (floor/box), stand_up, sit_idle, hold (alive/dead), attitude |
-| `moves/act.py` | pose (~20 named poses), point, wave, shock, slap, lift, weight, loop, nod, look, overhead |
-| `camera/shots.py` | shot, punch, shout, kick, slap, jolt, crash, counter, dutch, handheld, shake, whip, fly, ots, on, check |
-| `render/blender_render.py`, `render/sets.py` | Blender scene, sets, lighting presets, DOF, haze, effects |
-| `tools/post.py` | captions, flash, contact sheets, MP4 encode |
-| `tools/compare.py` | side-by-side strip: reference frames on top, ours below, same timing |
-| `run.py` | one command: scene → bake → render → captions → MP4 |
-| `STYLE.md`, `ENGINE.md` | short style bible and engine API guide |
+| `core/ease.py` | easing curves |
+| `core/fx.py`, `core/extra_arms.py` | a plan's beat effects; a second pair of arms |
+| `core/propinfo.py`, `core/setinfo.py`, `core/setlooks.py` | props, sets and set looks as plain data (no Blender) |
+| `moves/walk.py`, `jump.py`, `fall.py`, `sit.py`, `act.py` | the measured move families (section 5) |
+| `moves/fight.py`, `use.py`, `chain.py`, `crowd.py`, `donkey_moves.py` | later moves (5.13) |
+| `moves/style_smooth.py` | the opt-in smooth profile |
+| `moves/basic.py` | the first prototype; nothing imports it, don't take numbers from it |
+| `camera/shots.py`, `camera/tracking.py` | the camera helpers (section 6); tracking shots and sight lines |
+| `render/blender_render.py`, `render/sets.py` | the Blender side: scene, looks, lighting, DOF, haze, effects |
+| `render/sets_school.py`, `render/setlib/`, `render/*_kit.py` | the story sets and the pieces they share |
+| `render/proplib.py`, `render/creatures.py` | props and creatures built from code |
+| `render/aura.py`, `fxlib.py`, `lightshow.py` | auras, weather, light shows |
+| `tools/plan_story.py` | the stager: plan.json → segments |
+| `tools/story_render.py`, `tools/post.py`, `tools/grade.py` | render, join, captions, colour grade, MP4 |
+| `tools/picture_check.py`, `shot_check.py`, `clip_check.py`, `frame_qc.py`, `continuity_check.py` | what `check` runs |
+| `tools/plan_punchup.py`, `plan_fewercuts.py`, `plan_camfeel.py` | passes that rework a staged plan's shots |
+| `tools/compare.py`, `plot_curves.py`, `camera/measure_cam.py` | tuning: side-by-side with the reference, curves, camera |
+| `run.py` | one scene: bake → Blender frames → captions → MP4 + sheet |
+| `scenes/*.py` | hand-written test scenes (9.3) |
+| `STYLE.md`, `ENGINE.md`, `STORY_PIPELINE.md` | the short style bible, the engine guide, the video pipeline |
 
-### 9.2 A scene script
+### 9.3 A hand-written scene (for tuning moves)
+Tuning a move against the reference, or testing a new one, still uses a scene script (`bounce/scenes/` has the
+test scenes):
 ```python
-S = anim.Scene("my_clip", duration=10, set_name="baseplate")      # baseplate | baseplate_night | driveway
-hero = S.actor("hero", avatar="red", x=-11, y=0, yaw=-90)
+S = anim.Scene("my_clip", duration=10, set_name="baseplate")      # any set name (render/sets.py, setlib)
+hero = S.actor("hero", avatar="red", x=-11, y=0, yaw=-90)         # assets/avatars_classic/<avatar>
 friend = S.actor("friend", avatar="ben", x=9, y=7, yaw=200)
 
 t = W.walk(hero, 0.15, -4, 0, scene=S)           # every move returns the time it ends
@@ -575,21 +699,16 @@ A.shock(friend, 3.5)
 C.shot(S, 0.0, hero, size="wide", height="high", az=35, move="push", amount=0.45)
 C.shot(S, 0.55, hero, size="medium", height="ground", az=55, move="pull", amount=0.15, follow=True)
 C.on(S, "impact", C.punch, 0.14)                 # camera beats hook onto events the moves record
-S.caption(0, S.duration, "Your title here", "title")
 C.check(S)                                       # warns: head in caption band, out of frame, sky, fast turns
 ```
 Moves record their key moments as events (`impact`, `flop`, `hit`, `sit`, `dead`, `up`), so camera beats and
 effects attach to the exact frame.
-
-### 9.3 Commands
 ```
 python bounce/run.py <scene.py> --fps 30 --sheet-only --out bounce/out/<name>     # tuning preview + sheets
 python bounce/run.py <scene.py> --curves                                          # plot every channel, no render
 python bounce/run.py <scene.py> --fps 24 --res 1080x1920 --samples 32 --quality final --out bounce/out/<name>
 python bounce/tools/compare.py <ref id> <ref f0> <ref f1> <our frames dir> <our f0> <out.jpg>
 ```
-Preview 540x960 ≈ 0.2 s/frame; final 1080x1920 ≈ 5 s/frame (EEVEE, 32 samples, raytracing, Standard view
-transform, no motion blur).
 
 ### 9.4 Rules for writing new moves
 - Keys are targets travelling 1.5–3 fr; the springs make the bounce.
@@ -599,6 +718,8 @@ transform, no motion blur).
 - Release planted feet before jumps/falls/sits; cancel a fall's leftover stagger before the next move.
 - Cycle steps on the 24 fps grid; hard contacts on whole frames.
 - Arms above the shoulder: overhead rule (3.3).
+- A move a plan can use also needs its verb in `tools/plan_story.py` and its entry in `tools/moves.py` (the Moves
+  page; `python tools/moves.py --check` in CI fails without it).
 
 ---
 
@@ -657,8 +778,13 @@ You do not need the engine to get this style. Translate the spring into keys:
 ---
 
 ## 12. Known gaps
+Where the engine still differs from the reference (updated 2026-12-29; the day-to-day staging traps are in
+`my-notes/staging-issues.md`):
 - R6 has no knees: crouches and landings sink the soles slightly into the floor (hidden by dust and pose).
-- The slap has no smear frame yet.
-- The camera fly-through is checked numerically but not yet in a final render.
-- No bathroom/interior set; the driveway has no car or tall grass.
-- Gestures and lighting had one critique round; walk, jump, fall, sit and camera had two.
+- The slap has no smear frame (the fight kit's uppercut and kick do: `"smear"`, `tools/plan_story.py`).
+- The camera fly-through is checked numerically but not in a final render.
+- Not built from the reference: the rage backdrop, the finale impact frames, the bubbles, hanging props swinging as
+  a pendulum, and captions that scale with loudness (8.1, 8.3, 4.2).
+- The later moves (5.13) and the ~35 extra looks (7.1) were built to the same rules but never measured against a
+  reference; the measured families had one critique round (gestures, lighting) or two (walk, jump, fall, sit,
+  camera).
