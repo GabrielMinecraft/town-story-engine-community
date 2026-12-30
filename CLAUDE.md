@@ -197,7 +197,24 @@ there to avoid.
 
 **Answer pitch requests** (#42): a request from the Ideas page's Pitch me ideas button (`ideas requests`) asks for 1
 to 10 pitches, maybe on a theme or riffing on one idea. Keep to its theme and the batch rules, and add `--request <n>`
-to each `ideas add` so it counts; `ideas requests --done <n>` closes one you finished short (say why).
+to each `ideas add` so it counts; `ideas requests --done <n>` closes one you finished short (say why). A batch nobody
+requested (3 when the user didn't say how many) gets `--pitch` instead. Either way the idea is saved as a pitch
+(`source: "pitch"`, `batch`: the day), and the Ideas page marks a request's ideas "new pitch" and jumps to them. The
+user's own ideas from the dashboard are `source: "you"`; ideas from before this are `"assistant"`.
+
+**Give every pitch a first-frame still** (#42): after `ideas add`, stage its `--frame` line as a one-beat plan in
+`my-notes/idea_stills/<id>.plan.json` (a plan.json with exactly one beat; format in `tools/idea_stills.py`, skill
+section 6), then `python make_video.py ideas still --all` once for the batch (preview quality, one frame, a few
+seconds each; one background command, wait once). It saves `my-notes/idea_stills/<id>.jpg` and records it on the idea
+(`still`). A plan that names a set, character, creature or prop that doesn't exist yet isn't drawn: the idea records
+what's missing (and gets it as its guessed To build line when it has none). `ideas still <id> [--force]` redraws
+one, `ideas still --list` shows each one's state. The Ideas page has a **Draw the stills** button that runs the same
+command as a job (progress, Stop), so the user can redraw them, but only you write the plans.
+
+**Make this** (the Ideas card, or `python make_video.py ideas make <id> [name]`) starts the video from an idea after
+the user confirms on the page: `make_video.py new` with the title as the name, the `first` line as the script and
+plan.json's beat 1 staged from the still's plan when there is one, then the idea set `used <name>`. It never
+overwrites a video folder or makes an idea twice. When the user asks you to make an idea, use it too.
 
 **Save timely ideas for their date** (#80): an idea that only works at one time of year gets `--for "christmas"`
 on `ideas add`, or `ideas edit <id> for "thanksgiving 2027"` (a season every year, a season in one year, or
@@ -295,6 +312,8 @@ python make_video.py review <name> [--done 3 --reply "..."] [--approve <stop>]  
                                                      notes; mark one fixed; record a chat approval
 python make_video.py ideas [add "Title" "In this town, ..." "notes" | set <id> <status> [video] | ref <id> <url> ["title"]]  ideas backlog
 python make_video.py ideas edit <id> for "thanksgiving 2027" | ideas dates   saved for a date (#80): due 3 weeks before
+python make_video.py ideas still <id> | --all | --list   a pitch's first-frame still from my-notes/idea_stills/<id>.plan.json
+python make_video.py ideas make <id> [name]          Make this: the video from the idea (never over an existing one)
 python make_video.py cleanup <name> [--yes]          free disk space: delete a finished video's render leftovers
 python make_video.py cleanup --all [--yes]           the same for every finished video
 python new_character.py ...                          make a character (see CHARACTERS.md)
@@ -363,9 +382,10 @@ edited in place: Save refuses if script.txt changed since the page loaded it, ke
 and warns that the voice (`voice --redo`) and plan.json's beat lines still have the old words.
 
 Videos can be started, copied, renamed and deleted from the dashboard too (`tools/video_admin.py`, buttons in
-`tools/dash/manage.js`). **New video** (Videos page, or **Start a video** on an idea's card) runs
+`tools/dash/manage.js`). **New video** (Videos page) runs
 `make_video.py new <name> --text <script>` (the script may be empty; `Project/<name>/` and `scripts/<name>.md` may
-exist already) and links the idea (`video`, status `used`). On a video's page: **Duplicate** (a v2: `script.txt`,
+exist already); **Make this** on an idea's card (`make_from_idea()`, `POST /api/ideas/make`) does the same from the
+idea and links it (`video`, status `used`; see "Keep the ideas backlog"). On a video's page: **Duplicate** (a v2: `script.txt`,
 `plan.json`, `story.py`, `amb.json`, `sfx.json`, `preprod/` and the planning doc, no voice, frames, renders or
 review), **Rename** (both folders, the ledger row's name and output cells, ideas' `video`, `channel-stats.json`,
 `scripts/<name>.md`, `progress.json` records and challenges, dubs' `source`; the folders move first and go back if
