@@ -138,7 +138,14 @@ when it has gone quiet for 5 minutes or more (the provider's cache runs out). So
 
 `python tools/token_report.py [--days N]` shows, per session, how many steps there were, how big the history got,
 the spend by kind and how much was written again after the agent waited (and after the user was away, which can't
-be helped). Run it after a big job, not to watch one.
+be helped). Run it after a big job, not to watch one, and run it detached with no window, writing to a file you
+read once when it's done (it starts a fresh `opencode api` for every page, which would tie up the session and
+flash a console window each time on Windows):
+
+```powershell
+Start-Process python -ArgumentList 'tools/token_report.py','--days','2' -WindowStyle Hidden `
+  -RedirectStandardOutput $env:TEMP\opencode\token_report.txt -RedirectStandardError $env:TEMP\opencode\token_report.err
+```
 
 ## Commits
 
