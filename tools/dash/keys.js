@@ -2,8 +2,12 @@
 
 import {S, $, smooth} from "./core.js";
 import {reveal} from "./video.js";
+import {dialog, dialogOpen} from "./dialog.js";
 
-$("#keysbtn").onclick=()=>{$("#keys").style.display="flex"};
+// the ? box is a dialog (tools/dash/dialog.js): Esc or ? closes it, and focus goes back to where it was
+const keysD=dialog($("#keys"),{box:$("#keys>div"),labelledby:"keysh",focus:"#keysclose"});
+$("#keysbtn").onclick=()=>keysD.open();
+$("#keysclose").onclick=()=>keysD.close();
 
 function selectBeat(i,near,dir){                    // near: scroll only as far as needed; dir: skip filtered-out beats
   const els=[...document.querySelectorAll(".beat")]; if(!els.length) return;
@@ -22,6 +26,7 @@ function stepVideo(d){
   if(n&&n.name!==S.current) location.hash=n.name;
 }
 document.addEventListener("keydown",e=>{
+  if(e.defaultPrevented) return;                       // a control took the key (role="button", an idea row)
   const t=e.target, typing=t.closest&&t.closest("input,textarea,select");
   if(typing){
     if(e.key==="Escape") t.blur();
@@ -30,12 +35,11 @@ document.addEventListener("keydown",e=>{
     return;
   }
   if(e.ctrlKey||e.metaKey||e.altKey) return;
-  const keys=$("#keys");
-  if(keys.style.display==="flex"){if(e.key==="Escape"||e.key==="?"){keys.style.display="none"; e.preventDefault()} return}
-  if($("#lb").style.display==="flex") return;           // the picture viewer has its own keys
+  if(keysD.isOpen()){if(e.key==="?"){keysD.close(); e.preventDefault()} return}   // (Esc: dialog.js)
+  if(dialogOpen()) return;                              // the picture viewer, Help, the player: their own keys
   const k=e.key;
-  if(k==="?"){keys.style.display="flex"; e.preventDefault(); return}
-  if(k==="Escape"){if($("#mini").style.display==="block") $("#miniclose").click(); return}
+  if(k==="?"){keysD.open(); e.preventDefault(); return}
+  if(k==="Enter"&&t.closest&&t.closest("a,button,summary,[role=button],video,audio")) return;   // Enter presses that, not the beat
   if(k==="/"){e.preventDefault(); $("#lq").focus(); $("#lq").select(); return}
   if(k==="j"||k==="J"){stepVideo(1); return}
   if(k==="k"||k==="K"){stepVideo(-1); return}
@@ -54,6 +58,6 @@ document.addEventListener("keydown",e=>{
     const g=$("#gnote"); if(g){reveal(g); g.focus(); g.scrollIntoView({behavior:smooth(),block:"center"})}
   }
 });
-$("#keys").onclick=e=>{if(e.target.id==="keys") e.target.style.display="none"};
+$("#keys").onclick=e=>{if(e.target.id==="keys") keysD.close()};
 
 export {selectBeat, stepVideo};

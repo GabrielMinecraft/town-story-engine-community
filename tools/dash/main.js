@@ -17,13 +17,15 @@ import {showStudio} from "./studio.js";
 import {showYear} from "./year.js";
 import {showScriptLab} from "./scriptlab.js";
 import {pageSplash} from "./splash.js";
+import {lb} from "./lightbox.js";
+import {mini} from "./video.js";
 import "./keys.js";                        // the keyboard shortcuts (they wire themselves up)
 import "./help.js";                        // the Help box and version line
 
-$("#miniclose").onclick=()=>{$("#minivid").pause();$("#mini").style.display="none"};
+$("#miniclose").onclick=()=>mini.close();
 // the skip link moves focus to the page without touching the address (the hash is the router)
 $("#skip").onclick=e=>{e.preventDefault(); $("#main").focus()};
-window.onhashchange=()=>{$("#minivid").pause();$("#mini").style.display="none";const n=decodeURIComponent(location.hash.slice(1)); $("#lb").style.display="none";
+window.onhashchange=()=>{mini.close({restore:false}); lb.close({restore:false}); const n=decodeURIComponent(location.hash.slice(1));
   clearTimeout(S.pollT);
   if(S.studioStop){S.studioStop();S.studioStop=null}
   if(n.startsWith("@")) $("#main").scrollTop=0;

@@ -412,7 +412,10 @@ label.mini{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(-
 #lb{position:fixed;inset:0;background:rgba(5,6,9,.94);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
 #lb img{max-width:94vw;max-height:92vh;border-radius:6px}
 #lb .lbnav{position:fixed;top:50%;transform:translateY(-50%);width:54px;height:54px;margin:0 14px;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:32px;display:grid;place-items:center;cursor:pointer;user-select:none}
+#lb .lbnav,#lbclose{border:0;padding:0;box-shadow:none;font-weight:400;line-height:1}
 #lb .lbnav:hover{background:rgba(255,255,255,.16)}
+#lbclose{position:fixed;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:18px;cursor:pointer}
+#lbclose:hover{background:rgba(255,255,255,.16)}
 #lbcap{position:fixed;bottom:16px;left:0;right:0;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
 /* Help and version (tools/dash/help.js): a box like the shortcuts one, and a small version line in the rail */
 #help{position:fixed;inset:0;background:rgba(5,6,9,.72);display:none;align-items:center;justify-content:center;z-index:20}
@@ -980,9 +983,9 @@ button.theme.locked{cursor:default}.theme.locked small b{color:var(--text)}
   </nav>
 </aside>
 <main id="main" tabindex="-1"><div class="empty">Loading...</div></main>
-<div id="help" role="dialog" aria-modal="true" aria-labelledby="helph"><div><h3 id="helph">Help</h3><div id="helpbody"></div>
+<div id="help"><div><h3 id="helph">Help</h3><div id="helpbody"></div>
   <p style="margin:14px 0 0"><button class="sm ghost" id="helpclose">Close</button></p></div></div>
-<div id="keys"><div><h3>Keyboard shortcuts</h3><table>
+<div id="keys"><div><h3 id="keysh">Keyboard shortcuts</h3><table>
   <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>next / previous video</td></tr>
   <tr><td><kbd>]</kbd> / <kbd>[</kbd></td><td>next / previous beat (on a video page)</td></tr>
   <tr><td><kbd>Enter</kbd></td><td>play the video from the selected beat</td></tr>
@@ -995,8 +998,9 @@ button.theme.locked{cursor:default}.theme.locked small b{color:var(--text)}
   <tr><td><kbd>Esc</kbd></td><td>close the picture / player / this box, leave a text box</td></tr>
   <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd></td><td>previous / next picture (when a picture is open)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>save the note you're writing</td></tr>
-</table><p class="note" style="margin:12px 0 0">Shortcuts are off while you type in a box.</p></div></div>
-<div id="mini"><button type="button" id="miniclose" aria-label="Close the player" title="Close the player">&#10005;</button><video id="minivid" controls></video></div>
-<div id="lb"><span class="lbnav" style="left:0" id="lbprev">&#8249;</span><img id="lbimg" alt=""><span class="lbnav" style="right:0" id="lbnext">&#8250;</span><div id="lbcap"></div></div>
+</table><p class="note" style="margin:12px 0 0">Shortcuts are off while you type in a box.</p>
+  <p style="margin:12px 0 0"><button class="sm ghost" id="keysclose">Close</button></p></div></div>
+<div id="mini"><button type="button" id="miniclose" aria-label="Close the player" title="Close the player">&#10005;</button><video id="minivid" controls aria-label="The video, from the beat you picked"></video></div>
+<div id="lb"><button type="button" class="lbnav" style="left:0" id="lbprev" aria-label="Previous picture" title="Previous picture (&larr;)">&#8249;</button><img id="lbimg" alt=""><button type="button" class="lbnav" style="right:0" id="lbnext" aria-label="Next picture" title="Next picture (&rarr;)">&#8250;</button><button type="button" id="lbclose" aria-label="Close the picture" title="Close (Esc)">&#10005;</button><div id="lbcap"></div></div>
 <script type="module" src="/dash/main.js"></script>   <!-- the page's code: tools/dash/*.js (ES modules, no build step) -->
 </body></html>

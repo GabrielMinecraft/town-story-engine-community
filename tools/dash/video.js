@@ -4,6 +4,7 @@ import {S, $, esc, store, ic, fmt, dur, md, smooth, userLevel} from "./core.js";
 import {splitTitle, loadList} from "./list.js";
 import {uploadHtml, scoreHtml, wireScore, compareHtml, wireUpload} from "./upload.js";
 import {openLb} from "./lightbox.js";
+import {dialog} from "./dialog.js";
 import {selectBeat, stepVideo} from "./keys.js";
 import {stageOpen} from "./stage.js";
 import {manageButtons, wireManage} from "./manage.js";
@@ -784,9 +785,12 @@ function playAt(url,t){
   const mv=$("#mainvid"), box=mv&&mv.getBoundingClientRect();
   const onScreen=box&&box.height>0&&box.top>-box.height/2&&box.bottom<innerHeight+box.height/2;
   const vid=onScreen?mv:$("#minivid");
-  if(!onScreen){if(!vid.src.endsWith(url)) vid.src=url; $("#mini").style.display="block"}
+  if(!onScreen){if(!vid.src.endsWith(url)) vid.src=url; mini.open()}
   const go=()=>{vid.currentTime=t; vid.play()};
   if(vid.readyState>=1) go(); else vid.addEventListener("loadedmetadata",go,{once:true});
 }
+// the small corner player is a dialog (tools/dash/dialog.js): focus goes to its video, Esc or the x closes it
+// and focus goes back to the play button that opened it
+const mini=dialog($("#mini"),{label:"Video player",display:"block",focus:"#minivid",onClose:()=>$("#minivid").pause()});
 
-export {reveal, flash, show};
+export {reveal, flash, show, mini};

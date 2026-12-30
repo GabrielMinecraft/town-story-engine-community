@@ -6,6 +6,7 @@
  */
 
 import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn, smooth} from "./core.js";
+import {dialog} from "./dialog.js";
 import {renderList} from "./list.js";
 import {ISTL} from "./ideas.js";
 import {makeLook} from "./studio_look.js";
@@ -3076,17 +3077,20 @@ function startStudio(){
   const pauseBtn=$('#stuPause'),spd=$('#stuSpeed'),sndBtn=$('#stuSound'),fitBtn=$('#stuFit'),guideBtn=$('#stuGuideBtn');
   const guide=$('#stuGuide'),guideOk=$('#stuGuideOk');
   const guideSeen=()=>{try{return !!store.get('studioGuideSeen')}catch(e){return true}};
+  // a dialog (tools/dash/dialog.js): focus on its button, Tab kept inside, Esc closes it (and only it: the office
+  // doesn't also zoom out), and focus goes back to the Guide button, or the office when it opened by itself
+  const guideD=guide&&dialog(guide,{box:guide.querySelector('.stu-guide-card'),labelledby:'stuGuideH',
+    show:()=>{guide.hidden=false},hide:()=>{guide.hidden=true},shown:()=>!guide.hidden,focus:()=>guideOk,back:()=>cv,
+    onClose:()=>{
+      try{store.set('studioGuideSeen','1')}catch(e){}
+      if(cheerLater){const f=cheerLater;cheerLater=null;setTimeout(()=>celebrate(f));}   // after focus is back
+    }});
   function openGuide(){
-    if(!guide) return;
-    guide.hidden=false;
-    if(guideOk){guideOk.textContent=guideSeen()?'Close':"Got it, let's look";guideOk.focus();}
+    if(!guideD) return;
+    if(guideOk) guideOk.textContent=guideSeen()?'Close':"Got it, let's look";
+    guideD.open();
   }
-  function closeGuide(){
-    if(guide) guide.hidden=true;
-    try{store.set('studioGuideSeen','1')}catch(e){}
-    cv.focus();
-    if(cheerLater){const f=cheerLater;cheerLater=null;celebrate(f);}
-  }
+  const closeGuide=()=>{if(guideD) guideD.close();};
   if(guideOk) guideOk.onclick=closeGuide;
   if(guideBtn) guideBtn.onclick=openGuide;
   if(guide&&!guideSeen()) openGuide();

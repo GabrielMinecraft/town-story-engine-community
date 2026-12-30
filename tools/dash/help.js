@@ -3,6 +3,7 @@
 // "an update is waiting" means the upstream the user last fetched is ahead, and nothing is ever fetched from here.
 
 import {$, esc} from "./core.js";
+import {dialog} from "./dialog.js";
 
 let V=null;
 const GUIDES=[["START_HERE.md","Start here","what to install and your first video"],["TUTORIAL.md","Tutorial","a whole video, step by step"],
@@ -19,12 +20,11 @@ function body(){
     <p class="note" style="margin:6px 0 0">Stuck? Ask the assistant in plain words; it can run every step for you. Keyboard shortcuts: press <kbd>?</kbd>.</p>
     <div class="hv">${ver}${up}</div>`;
 }
-function open(){ $("#helpbody").innerHTML=body(); $("#help").style.display="flex"; $("#helpclose").focus() }
-function close(){ $("#help").style.display="none"; $("#helpbtn").focus() }
-$("#helpbtn").onclick=open;
-$("#helpclose").onclick=close;
-$("#help").onclick=e=>{if(e.target.id==="help") close()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#help").style.display==="flex"){e.stopPropagation(); close()}},true);
+// a dialog (tools/dash/dialog.js): focus in, Tab kept inside, Esc closes, focus back to the Help button
+const help=dialog($("#help"),{box:$("#help>div"),labelledby:"helph",focus:"#helpclose",back:()=>$("#helpbtn")});
+$("#helpbtn").onclick=()=>{ $("#helpbody").innerHTML=body(); help.open() };
+$("#helpclose").onclick=()=>help.close();
+$("#help").onclick=e=>{if(e.target.id==="help") help.close()};
 fetch("/api/version").then(r=>r.ok?r.json():null).then(v=>{
   if(!v) return; V=v;
   $("#ver").textContent=v.commit?`${v.commit}${v.date?" · "+v.date:""}`:v.version||"";
