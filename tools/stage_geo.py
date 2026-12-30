@@ -10,7 +10,7 @@ space you are trying to put people in). A section at body height draws only what
 railings, desks, walls - which is also exactly what the editor warns about, so the warnings always match the picture.
 Each segment carries the height it was cut at, so a chest-height camera can be blocked by a wall and ignore a bench.
 
-Run by tools/dashboard.py as a subprocess (like tools/beat_info.py), because set_geo needs numpy and the dashboard
+Run by tools/dashsrv/stage.py as a subprocess (like tools/beat_info.py), because set_geo needs numpy and the dashboard
 itself stays standard-library only. Never builds unless asked: shot_check.py reads the cache with
 build_missing=False too, so neither one quietly starts Blender.
 """

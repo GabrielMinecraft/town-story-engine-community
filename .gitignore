@@ -42,7 +42,7 @@ my-notes/idea_stills/
 my-notes/progress.json
 my-notes/progress.json.tmp
 
-# the Notes page's copies of a notes file before each edit (tools/dashboard.py save_note)
+# the Notes page's copies of a notes file before each edit (tools/dashsrv/health.py save_note)
 my-notes/.backups/
 
 # your own notes: your videos, channel numbers and the reviewer's lessons. Blank starters are in my-notes/templates/

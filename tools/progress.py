@@ -63,7 +63,7 @@ Rules: reward quality, not speed or volume.
   time. Each is a theme_<name> unlock in the ladder, so it's in
   "what's next", celebrated once (with a "Try it" button in the Studio) and picked in Settings > Appearance.
   compute()["themes"] = {theme: dict(earned, what, left)}. With the gamify switch off every theme is open
-  (dashboard.py theme_locks()).
+  (tools/dashsrv/prefs.py theme_locks()).
 
 Everything takes root= (the repo folder), so a small sample folder can test each reward without touching real data.
 """
