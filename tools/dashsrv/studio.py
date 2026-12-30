@@ -13,8 +13,7 @@ from urllib.parse import parse_qs, urlparse
 from dashsrv.common import (
     BASES, ROOT, find, plan_doc, read_ledger, read_text, refresh_catalogues, review_dir, url_for, video_dir,
     video_names)
-from dashsrv import health, prefs, tools_runs, videos
-import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
+from dashsrv import health, prefs, render, tools_runs, videos
 import asset_previews as AP
 import review as RV
 import cleanup as CL
@@ -47,7 +46,7 @@ def screening(limit=6):
                              url=url_for(os.path.join(d, "compare", r["mp4"])),
                              still_url=url_for(still) if os.path.isfile(still) else None))
     made.sort(key=lambda m: m["at"], reverse=True)
-    job = dashboard._render["job"]
+    job = render._render["job"]
     running = dict(name=job["name"], label=job["label"]) if job and job["kind"] == "compare" and "ended" not in job \
         else None
     poster = None
@@ -139,7 +138,7 @@ def history():
                 _hist_cache[n] = c
             row["size"], row["leftovers"] = c[1], c[2]
             row["has_video"] = os.path.exists(os.path.join(d, "out.mp4"))
-            row["rendering"] = dashboard._render_active(d) is not None
+            row["rendering"] = render._render_active(d) is not None
         rows.append(row)
     rows.sort(key=lambda r: (r.get("date") or "9999", r["name"]), reverse=True)
     return rows
@@ -359,7 +358,7 @@ def home():
         row = ledger.get(n, {})
         uploaded = "uploaded" in row.get("status", "").lower()
         items = []
-        if dashboard._render_active(d) is not None:
+        if render._render_active(d) is not None:
             p = videos.progress(n)
             if p.get("active"):
                 pct = round(100 * p["done"] / p["expected"]) if p["expected"] else 0
@@ -394,7 +393,7 @@ def home():
                     len(gw), "" if len(gw) == 1 else "s", " (first at %.1f s)" % first if first is not None else "",
                     "it" if len(gw) == 1 else "them"), count=len(gw), words=[g["word"] for g in gw[:12]]))
             out = os.path.join(d, "out.mp4")
-            if os.path.exists(out) and videos.out_kind(n) == "final" and dashboard._render_active(d) is None:
+            if os.path.exists(out) and videos.out_kind(n) == "final" and render._render_active(d) is None:
                 items.append(dict(kind="upload", text="Final video ready to upload"))
         if items:
             waiting.append(dict(name=n, title=row.get("title", ""), status=row.get("status", ""), items=items,

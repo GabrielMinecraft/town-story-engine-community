@@ -11,8 +11,7 @@ import sys
 from urllib.parse import parse_qs, urlparse
 
 from dashsrv.common import NAME_RE, ROOT, find, read_text, url_for, video_dir, video_names
-from dashsrv import stage, tools_runs
-import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
+from dashsrv import render, stage, tools_runs
 import asset_previews as AP
 import upload as UP
 import scriptcheck as SCK
@@ -384,7 +383,7 @@ def video_settings(name):
                 highlights=dict(gold=list(hl.get("gold") or []), red=list(hl.get("red") or [])),
                 outfit={r: list(outfit.get(r) or []) for r in (plan.get("cast") or {})},
                 other_outfit=sorted(set(outfit) - set(plan.get("cast") or {})), words=words,
-                tracks=music_tracks(), own_music=own_music, frames=dashboard.frames_kept(name)[0],
+                tracks=music_tracks(), own_music=own_music, frames=render.frames_kept(name)[0],
                 undo=stage._stage_undo_info(p))
 
 
@@ -517,7 +516,7 @@ def caption_times(name):
         r = CT.load(os.path.dirname(tp))
     except (OSError, ValueError) as e:
         return dict(error="timings.json doesn't read: %s" % e)
-    info = dashboard.build_steps_info(name)
+    info = render.build_steps_info(name)
     r.update(voice=url_for(vo), post=info["post"], post_why=info["post_why"])
     return r
 
@@ -528,7 +527,7 @@ def save_caption_times(name, body, undo=False):
         raise ValueError("this video's word times aren't in its own folder")
     # A beat starts at its first word (plan_story.py _time_beats), so moving that word changes the beat's length:
     # the frames drawn no longer fit and post can't reuse them. post_before says whether it could before the save.
-    before = dashboard.build_steps_info(name)["post"]
+    before = render.build_steps_info(name)["post"]
     with stage._plan_lock:
         s = CT.undo(os.path.dirname(tp)) if undo else CT.save(os.path.dirname(tp), body.get("changes"), body.get("mtime"))
     r = caption_times(name)

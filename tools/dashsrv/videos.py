@@ -14,8 +14,7 @@ from urllib.parse import parse_qs, urlparse
 from dashsrv.common import (
     BASES, BEAT_THUMBS, POSTERS, ROOT, find, find_all, plan_doc, read_ledger, read_text, review_dir, tail, url_for,
     video_dir, video_names)
-from dashsrv import prefs, studio, tools_runs
-import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
+from dashsrv import prefs, render, studio, tools_runs
 import review as RV
 import cleanup as CL
 import ideas as ID
@@ -169,7 +168,7 @@ def summary(name, ledger):
     return dict(name=name, title=row.get("title", ""), status=row.get("status", ""), date=row.get("date", ""),
                 stage=done[-1]["label"] if done else "Empty", stages=st, open_notes=notes,
                 uploaded="uploaded" in row.get("status", "").lower(),
-                rendering=dashboard._render_active(video_dir(name)) is not None,
+                rendering=render._render_active(video_dir(name)) is not None,
                 thumb=poster_url(name), changed=last_changed(name))
 
 
@@ -267,15 +266,15 @@ def detail(name, ledger):
     d["level_words"] = ST.LEVEL_WORDS[d["level"]]
     d["stops"] = video_stops(name, d["review"], {s["key"]: s["done"] for s in d["stages"]} if d.get("stages") else None)
     d["beats"] = beats_detail(name)
-    d["redo"] = dashboard.redo_info(name) if d["beats"].get("beats") else dict(ok=False, quality=None, reason="")
+    d["redo"] = render.redo_info(name) if d["beats"].get("beats") else dict(ok=False, quality=None, reason="")
     d["can_preview"] = bool(find(name, "story.py") and find(name, "timings.json") and find(name, "audio/vo.wav"))
     d["pacing"] = tools_runs.pacing_info(name)
     d["scriptcheck"] = dict(can=bool(s or doc), last=tools_runs.tool_result(name, "scriptcheck"))
     d["verify"] = dict(can=bool(out), last=tools_runs.tool_result(name, "verify"))
-    d["build"] = dashboard.build_steps_info(name)
+    d["build"] = render.build_steps_info(name)
     d["vsettings"] = prefs.video_settings(name)
     d["music_sections"] = prefs.music_sections(name, d.get("beats"))      # #99: what music plays from when
-    d["dub"] = dashboard.dub_info(name)
+    d["dub"] = render.dub_info(name)
     d["compare"] = tools_runs.compare_info(name)
     return d
 
@@ -298,7 +297,7 @@ _admin_lock = threading.Lock()
 
 def _busy(name):
     """Why a video's folder can't be moved right now (a render or check is using it), or None."""
-    job = dashboard._render["job"]
+    job = render._render["job"]
     if job and "ended" not in job and job["name"] == name:
         return "it's rendering here (stop it first)"
     if video_dir(name):
@@ -419,7 +418,7 @@ def beats_detail(name):
 def progress(name):
     """Render progress from the frame files: per beat done/expected, phase, speed, time left, stalled."""
     d = video_dir(name)
-    out_m = dashboard._render_active(d) if d else None
+    out_m = render._render_active(d) if d else None
     if out_m is None:
         return dict(active=False)
     info, _err = beat_list(name)
@@ -523,7 +522,7 @@ def get_videoadmin(h, name):
 
 def get_progress(h, name):                           # a render's progress (/api/progress-summary is Golden Lantern)
     p = progress(name)
-    job = dashboard.render_status()["job"]
+    job = render.render_status()["job"]
     p["job"] = job if job and job["name"] == name else None
     return h._json(p)
 

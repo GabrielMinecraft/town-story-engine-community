@@ -7,8 +7,7 @@ import threading
 import time
 
 from dashsrv.common import ROOT, _kill_tree, tail, url_for
-from dashsrv import assets, videos
-import dashboard              # what hasn't moved to tools/dashsrv/ yet (#104)
+from dashsrv import assets, render, videos
 import ideas as ID
 import idea_stills as IS
 import video_admin as VA
@@ -52,8 +51,8 @@ def start_stills(iid=None):
     job = _stills["job"]
     if job and "ended" not in job:
         raise ValueError("Stills are already being drawn; wait for them or press Stop.")
-    if dashboard._render["job"] and "ended" not in dashboard._render["job"]:
-        raise ValueError("A render is running (%s); draw the stills when it's done." % dashboard._render["job"]["name"])
+    if render._render["job"] and "ended" not in render._render["job"]:
+        raise ValueError("A render is running (%s); draw the stills when it's done." % render._render["job"]["name"])
     if assets.previews_status()["running"]:
         raise ValueError("Assets pictures are being drawn; try again when that's done.")
     if iid is None:
@@ -73,7 +72,7 @@ def start_stills(iid=None):
     job = dict(name="", kind="idea_stills", ids=ids, label=label, started=time.time(), log=STILLS_LOG)
     _stills["job"] = job
     steps = [[sys.executable, "-u", os.path.join(ROOT, "make_video.py"), "ideas", "still"] + arg]
-    threading.Thread(target=dashboard._run_render, args=(job, steps), daemon=True).start()
+    threading.Thread(target=render._run_render, args=(job, steps), daemon=True).start()
     return stills_status()
 
 
