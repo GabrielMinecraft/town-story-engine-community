@@ -155,6 +155,11 @@
   "type": "text/css; charset=utf-8",
   "Cache-Control": "no-store"
  },
+ "GET /dashboard.css": {
+  "status": 200,
+  "type": "text/css; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
  "GET /studio.css": {
   "status": 200,
   "type": "text/css; charset=utf-8",

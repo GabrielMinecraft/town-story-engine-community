@@ -387,7 +387,7 @@ def run_calls(cl, root):
     for f in sorted(os.listdir(os.path.join(root, "tools", "dash"))):
         if f.endswith(".json"):
             G("/dash/" + f, shapes=False)
-    for p in ("/themes.css", "/studio.css", "/stage.css", "/set3d.js", "/fonts/Fredoka-var.ttf"):
+    for p in ("/themes.css", "/dashboard.css", "/studio.css", "/stage.css", "/set3d.js", "/fonts/Fredoka-var.ttf"):
         G(p)
     for url in vendor:
         G(url)

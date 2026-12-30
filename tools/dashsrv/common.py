@@ -49,7 +49,8 @@ POSTERS = os.path.join(AP.OUT, "posters")           # one small 9:16 cover pictu
 LEDGER = os.path.join(ROOT, "my-notes", "video-ledger.md")
 PAGE_FILE = os.path.join(TOOLS, "dashboard_page.html")                                      # read on every load
 STATIC = {"/studio.css": "text/css", "/stage.css": "text/css",                               # ditto: the files the
-          "/set3d.js": "text/javascript", "/themes.css": "text/css"}                          # page loads for itself
+          "/set3d.js": "text/javascript", "/themes.css": "text/css",                          # page loads for itself
+          "/dashboard.css": "text/css"}
 DASH = os.path.join(TOOLS, "dash")                                # the page's ES modules, at /dash/ (ditto)
 FONTS = {"/fonts/Fredoka-var.ttf": os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf")}  # the Block Party theme's font
 VENDOR = os.path.join(TOOLS, "vendor")                            # three.js (the 3D set viewer), at /vendor/
