@@ -10,6 +10,7 @@ Usage:
       runs both judges and writes judge-claude.json and judge-codex.json to the output folder;
   python check_script.py check <script> [--bible B] [--out FOLDER]
       checks the reports and the script's content; exits with code 1 if it fails.
+A judge whose CLI isn't installed is skipped (said so in the output); with neither installed, both stages fail.
 Default output folder: outputs/<episode name>/.
 """
 
@@ -17,6 +18,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import unicodedata
@@ -35,6 +37,12 @@ def normalize(text):
     text = "".join(c for c in text if not unicodedata.combining(c)).lower()
     text = re.sub(r"[*\"'“”‘’«»—–\-]", " ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def installed():
+    """{judge: path to its CLI} for the judges whose CLI is on PATH. A missing one is skipped, not a failure."""
+    found = {name: shutil.which(name) for name in JUDGES}
+    return {name: path for name, path in found.items() if path}
 
 
 def default_folder(script):
@@ -81,6 +89,16 @@ def run_judges(script, bible, out, language=None):
                   "--ephemeral", "--skip-git-repo-check", "-o", str(out / "judge-codex.txt"), "-"],
     }
 
+    found = installed()
+    for name in commands:
+        (out / f"judge-{name}.json").unlink(missing_ok=True)    # an old report would be checked against this script
+        if name not in found:
+            print(f"JUDGE {name}: '{name}' is not installed, skipped")
+    if not found:
+        print("NO JUDGE INSTALLED: install the claude or codex CLI")
+        return False
+    commands = {name: [found[name]] + cmd[1:] for name, cmd in commands.items() if name in found}
+
     def start(name):
         if name == "codex":
             (out / "judge-codex.txt").unlink(missing_ok=True)
@@ -96,8 +114,6 @@ def run_judges(script, bible, out, language=None):
         file = out / ("judge-codex.txt" if name == "codex" else "judge-claude.log")
         return file.read_text(encoding="utf-8", errors="replace") if file.exists() else ""
 
-    for name in commands:
-        (out / f"judge-{name}.json").unlink(missing_ok=True)
     processes = {name: start(name) for name in commands}
     valid = True
     for name in commands:
@@ -171,8 +187,15 @@ def check(script, out, bible=None):
     failed = not any(line.strip() and not line.lstrip().startswith("#") for line in text.splitlines())
     if failed:
         print("SCRIPT HAS NO CONTENT")
+    found = installed()
+    if not found:
+        print("NO JUDGE INSTALLED: install the claude or codex CLI")
+        failed = True
     for name in JUDGES:
         file = out / f"judge-{name}.json"
+        if name not in found:
+            print(f"JUDGE {name}: '{name}' is not installed, skipped")
+            continue
         if not file.exists():
             print(f"JUDGE {name}: report missing ({file}). Run the judges subcommand.")
             failed = True
