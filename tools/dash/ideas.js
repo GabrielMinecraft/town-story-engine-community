@@ -170,6 +170,16 @@ let ideaGrow=null, pitchSpark=null, sparkDoneOpen=false;
 // the order (#102): newest or oldest first, remembered; the pinned open ones stay on top either way
 let sparkSort=store.get("sparkSort")==="old"?"old":"new";
 const sparkOrder=(a,b)=>sparkSort==="old"?a.id-b.id:b.id-a.id;
+// keep the user's place after a click (#102): the browser's own focus() scroll centres a control that's out of view,
+// in the list's box and on the page, which hid the top of the list or the section. So focus without it, then scroll
+// the least that shows it, or its whole row (nothing when it's already in view)
+const sparkFocus=el=>{if(!el) return; el.focus({preventScroll:true}); (el.closest("li.spk")||el).scrollIntoView({block:"nearest",inline:"nearest"})};
+// scroll only the list's own box to show a row (the page stays where it is)
+function showInList(li){
+  const l=li&&li.closest(".isplist"); if(!l) return;
+  const r=li.getBoundingClientRect(), b=l.getBoundingClientRect();
+  if(r.top<b.top) l.scrollTop-=b.top-r.top; else if(r.bottom>b.bottom) l.scrollTop+=Math.min(r.bottom-b.bottom,r.top-b.top);
+}
 async function sparkPost(body){
   const msg=$("#ispmsg");
   let r; try{r=await fetch("/api/ideas",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})}
@@ -269,10 +279,11 @@ function renderSparks(){
   const ideas=[...ideaData.ideas].sort((a,b)=>b.id-a.id);
   list.innerHTML=open.map(s=>sparkItem(s,ideas)).join("");
   list.hidden=!open.length;
+  const dl=$("#ispdone .isplist"), dtop=dl?dl.scrollTop:0;      // the folded list is made new: keep where it was
   $("#ispdone").innerHTML=done.length?`<details class="spdone" ${sparkDoneOpen?"open":""}><summary>Grown and dropped (${done.length})</summary>
     <ul class="isplist">${done.map(s=>sparkItem(s,ideas)).join("")}</ul></details>`:"";
   const box=$("#isparks"), spark=id=>L.find(s=>s.id===id);
-  const d=box.querySelector(".spdone"); if(d) d.ontoggle=()=>{sparkDoneOpen=d.open};
+  const d=box.querySelector(".spdone"); if(d){d.ontoggle=()=>{sparkDoneOpen=d.open}; d.querySelector(".isplist").scrollTop=dtop}
   box.querySelectorAll("[data-spgo]").forEach(a=>a.onclick=e=>{e.preventDefault(); gotoIdea(a.dataset.spgo)});
   box.querySelectorAll("[data-spgrow]").forEach(b=>b.onclick=()=>{const s=spark(+b.dataset.spgrow); if(!s) return;
     ideaGrow=s.id; const town=/^in this (town|world)\b/i.test(s.text);
@@ -282,21 +293,21 @@ function renderSparks(){
   box.querySelectorAll("[data-sppitch]").forEach(b=>b.onclick=()=>{const s=spark(+b.dataset.sppitch); if(!s) return;
     pitchSpark=s.id; pitchForm=true; $("#pform").hidden=false; $("#ptheme").value=s.text;
     $("#pspark").hidden=false; $("#pspark").textContent="From spark #"+s.id+": the theme is its text (change it if you like).";
-    $("#pcount").focus()});
+    sparkFocus($("#pcount"))});
   box.querySelectorAll("[data-splink]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.splink, v=+$(`[data-spsel="${id}"]`).value;
-    if(await sparkPost({action:"spark_link",id,idea:v})){$("#ispmsg").textContent=`Spark #${id} goes with idea #${v}.`; const f=$(`[data-spgrow="${id}"]`); if(f) f.focus()}});
+    if(await sparkPost({action:"spark_link",id,idea:v})){$("#ispmsg").textContent=`Spark #${id} goes with idea #${v}.`; const f=$(`[data-spgrow="${id}"]`); sparkFocus(f)}});
   box.querySelectorAll("[data-spunlink]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spunlink, n=+b.dataset.idea;
-    if(await sparkPost({action:"spark_unlink",id,idea:n})){$("#ispmsg").textContent=`Spark #${id} no longer goes with idea #${n}.`; $("#isp").focus()}});
+    if(await sparkPost({action:"spark_unlink",id,idea:n})){$("#ispmsg").textContent=`Spark #${id} no longer goes with idea #${n}.`; sparkFocus($("#isp"))}});
   box.querySelectorAll("[data-spdrop]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spdrop;
     if(!await sparkPost({action:"spark_drop",id})) return;
     $("#ispmsg").innerHTML=`Spark #${id} dropped. <button class="sm ghost" id="ispundo">Undo</button>`;
-    $("#ispundo").onclick=async()=>{if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}};
-    $("#ispundo").focus()});
+    $("#ispundo").onclick=async()=>{if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); sparkFocus(g||$("#isp"))}};
+    sparkFocus($("#ispundo"))});
   // pin / unpin: the spark moves; focus stays on its (renamed) button
   box.querySelectorAll("[data-sppin]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.sppin, on=b.getAttribute("aria-pressed")!=="true";
     if(!await sparkPost({action:on?"spark_pin":"spark_unpin",id})) return;
     $("#ispmsg").textContent=on?`Spark #${id} pinned to the top.`:`Spark #${id} unpinned.`;
-    const f=$(`[data-sppin="${id}"]`); if(f) f.focus()});
+    const f=$(`[data-sppin="${id}"]`); sparkFocus(f)});
   // pictures: the shared file picker for "Picture", the viewer for a thumbnail, "are you sure?" before removing one
   box.querySelectorAll("[data-sppicadd]").forEach(b=>b.onclick=()=>{const f=$("#isppic"); f.dataset.spark=b.dataset.sppicadd; f.value=""; f.click()});
   box.querySelectorAll("[data-sppic]").forEach(b=>b.onclick=()=>{const s=spark(+b.dataset.sppic); if(!s) return;
@@ -306,7 +317,7 @@ function renderSparks(){
     if(!await sparkPost({action:"spark_unpic",id,file:b.dataset.file})) return;
     $("#ispmsg").textContent=`Picture removed from spark #${id}.`;
     const li=document.getElementById("spark-"+id), f=li&&(li.querySelectorAll("[data-sppic]")[Math.max(0,k-1)]||li.querySelector("button"));
-    (f&&!f.closest("details:not([open])")?f:$("#isp")).focus()});
+    sparkFocus(f&&!f.closest("details:not([open])")?f:$("#isp"))});
   // merge: asked first (what the kept one gets, and that the other is deleted), then focus on the kept spark
   box.querySelectorAll("[data-spmerge]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spmerge, s=spark(id),
       o=spark(+$(`[data-spmsel="${id}"]`).value); if(!s||!o) return;
@@ -318,10 +329,10 @@ function renderSparks(){
         Then spark #${o.id} <b>${esc(o.text)}</b> is deleted. This can't be undone.`,"Yes, merge them")) return;
     if(!await sparkPost({action:"spark_merge",id,other:o.id,how})) return;
     $("#ispmsg").textContent=`Spark #${o.id} merged into #${id}.`;
-    const li=document.getElementById("spark-"+id), f=li&&!li.closest("details:not([open])")&&li.querySelector("[data-spgrow],button");
-    (f||$("#isp")).focus()});
+    const li=document.getElementById("spark-"+id), f=li&&!li.closest("details:not([open])")&&(li.querySelector("[data-spgrow]")||li.querySelector("button"));
+    sparkFocus(f||$("#isp"))});
   box.querySelectorAll("[data-spback]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spback;
-    if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}});
+    if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); sparkFocus(g||$("#isp"))}});
   // after a delete, focus goes to the next folded spark (or the one before, the fold's summary, then the box)
   box.querySelectorAll("[data-spdel]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spdel, s=spark(id); if(!s) return;
     const np=(s.pics||[]).length;
@@ -331,7 +342,7 @@ function renderSparks(){
     $("#ispmsg").textContent=`Spark #${id} deleted for good.`;
     const rows=[...$("#ispdone").querySelectorAll("li.spk")], li=rows[Math.min(at,rows.length-1)];
     const f=li&&li.querySelector("button"), sum=$("#ispdone summary");
-    (f||sum||$("#isp")).focus()});
+    sparkFocus(f||sum||$("#isp"))});
 }
 function wireSparks(){
   const inp=$("#isp");
@@ -349,12 +360,13 @@ function wireSparks(){
     }
     if(added){renderSparks(); renderIdeas()}
     msg.textContent=(added?`Added ${added} picture${added===1?"":"s"} to spark #${id}.`:"No picture added.")+(bad.length?" Not added: "+bad.join("; ")+".":"");
-    const b=$(`[data-sppicadd="${id}"]`); (b||$("#isp")).focus()};
-  $("#ispfold").onclick=()=>{setFold(!sparkFold); if(!sparkFold) $("#isp").focus()};   // opened: straight to the box
-  $("#ispsort").onchange=e=>{sparkSort=e.target.value==="old"?"old":"new"; store.set("sparkSort",sparkSort); renderSparks()};
+    const b=$(`[data-sppicadd="${id}"]`); sparkFocus(b||$("#isp"))};
+  $("#ispfold").onclick=()=>{setFold(!sparkFold); if(!sparkFold) sparkFocus($("#isp"))};   // opened: straight to the box
+  $("#ispsort").onchange=e=>{sparkSort=e.target.value==="old"?"old":"new"; store.set("sparkSort",sparkSort); renderSparks(); $("#isplist").scrollTop=0};   // the new order from its top
   inp.onkeydown=async e=>{if(e.key!=="Enter"||e.isComposing) return; e.preventDefault();
     const t=inp.value.trim(); if(!t){$("#ispmsg").textContent="Type a half-thought first."; return}
-    if(await sparkPost({action:"spark",text:t})){inp.value=""; const s=(ideaData.sparks||[])[0]; $("#ispmsg").textContent=s?`Saved spark #${s.id}.`:"Saved."}};
+    if(await sparkPost({action:"spark",text:t})){inp.value=""; const s=(ideaData.sparks||[])[0]; $("#ispmsg").textContent=s?`Saved spark #${s.id}.`:"Saved.";
+      if(s) showInList(document.getElementById("spark-"+s.id))}};   // the new one shows, focus stays in the box
   renderSparks();
 }
 async function showIdeas(data){
