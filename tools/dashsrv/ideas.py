@@ -111,7 +111,8 @@ def ideas_payload():
 
 
 def sparks_payload(ideas):
-    """The Sparks inbox (#102), newest first: each with its state (open / grown / dropped) and the pitch requests
+    """The Sparks inbox (#102), newest first (the page puts the pinned ones on top and can turn the order round):
+    each with its state (open / grown / dropped) and the pitch requests
     it seeded, and the titles of the ideas it grew into or goes with (None once deleted)."""
     names, reqs = {i["id"]: i["title"] for i in ideas}, ID.load_requests()
     return [dict(s, state=ID.spark_state(s), requests=[r["id"] for r in reqs if r.get("spark") == s["id"]],
@@ -168,7 +169,8 @@ def post_ideas(h):
                    **{k: str(body[k]) for k in (*ID.FIELD_KEYS, "for") if k in body})
         except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
             return h._send(400, str(e))
-    elif act in ("spark", "spark_drop", "spark_back", "spark_delete", "spark_link", "spark_unlink"):   # Sparks
+    elif act in ("spark", "spark_drop", "spark_back", "spark_delete", "spark_link", "spark_unlink", "spark_pin",
+                 "spark_unpin"):                                                                     # Sparks
         idea = body.get("idea")
         try:
             if act == "spark":
@@ -179,6 +181,8 @@ def post_ideas(h):
                 ID.drop_spark(iid, back=act == "spark_back")
             elif act == "spark_delete":          # for good: dropped ones only, not one an idea grew from
                 ID.delete_spark(iid)
+            elif act in ("spark_pin", "spark_unpin"):   # to the top of the open list (open ones only)
+                ID.pin_spark(iid, on=act == "spark_pin")
             elif not isint(idea):
                 raise ValueError("which idea?")
             else:

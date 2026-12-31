@@ -743,6 +743,8 @@ button.ib{padding:5px 7px}
 .spk.st-dropped,.spk.st-grown{opacity:.7}
 .spacts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.splink{margin:0}.splink summary{font-size:.78125rem;color:var(--dim);cursor:pointer}
 .splrow{display:inline-flex;gap:6px;margin-left:6px}.splrow select{max-width:220px;font-size:.78125rem}
+.sppin{color:var(--accent);margin-right:5px;vertical-align:-1px}.spk.pinned .spt b{font-weight:700}
+.spacts [aria-pressed="true"]{color:var(--accent)}
 .spdone{margin-top:6px}.spdone summary{font-size:.78125rem;color:var(--dim);cursor:pointer}
 .igrow{margin:0 0 8px;display:flex;gap:6px;align-items:center}.igrow[hidden],.isplist[hidden]{display:none}
 /* ---- the pitch lines (#42) */

@@ -193,17 +193,20 @@ function sparkItem(s,ideas){
   const held=s.grown!=null&&s.titles&&s.titles[s.grown]!=null;
   const acts=s.state==="dropped"?`<button class="sm ghost" data-spback="${s.id}" aria-label="Bring back spark #${s.id}">${ic("redo",12)} Bring back</button>${held?"":`
       <button class="sm ghost" data-spdel="${s.id}" title="Delete it for good (no undo)" aria-label="Delete spark #${s.id} for good">${ic("trash",12)} Delete for good</button>`}`
-    :s.state==="grown"?"":`<button class="sm" data-spgrow="${s.id}" title="Open New idea with this spark filled in">${ic("bulb",12)} Grow</button>
+    :s.state==="grown"?"":`<button class="sm ghost" data-sppin="${s.id}" aria-pressed="${!!s.pinned}" title="${s.pinned?"Unpin it":"Pin it to the top of the list"}" aria-label="${s.pinned?"Unpin":"Pin"} spark #${s.id}">${ic("pin",12)} ${s.pinned?"Unpin":"Pin"}</button>
+      <button class="sm" data-spgrow="${s.id}" title="Open New idea with this spark filled in">${ic("bulb",12)} Grow</button>
       <details class="splink"><summary>Link</summary><span class="splrow"><select data-spsel="${s.id}" aria-label="Idea for spark #${s.id}">${ideas.map(i=>`<option value="${i.id}">#${i.id} ${esc(i.title)}</option>`).join("")}</select>
         <button class="sm ghost" data-splink="${s.id}">Link it</button></span></details>
       <button class="sm ghost" data-sppitch="${s.id}" title="Ask the assistant for pitches with this as the theme">${ic("chat",12)} Pitch from this</button>
       <button class="sm ghost" data-spdrop="${s.id}" title="Drop it (you can undo)" aria-label="Drop spark #${s.id}">${ic("x",12)} Drop</button>`;
-  return `<li class="spk st-${s.state}" id="spark-${s.id}"><span class="spt"><b>${esc(s.text)}</b><small>#${s.id} &middot; ${sparkMeta(s)}</small></span>
+  const pin=s.state==="open"&&s.pinned?`<span class="sppin" title="Pinned ${esc(s.pinned)}">${ic("pin",12)}<span class="vh">Pinned: </span></span>`:"";
+  return `<li class="spk st-${s.state}${pin?" pinned":""}" id="spark-${s.id}"><span class="spt">${pin}<b>${esc(s.text)}</b><small>#${s.id} &middot; ${sparkMeta(s)}</small></span>
     <span class="spacts">${acts}</span></li>`;
 }
 function renderSparks(){
   const list=$("#isplist"); if(!list||!ideaData) return;
-  const L=ideaData.sparks||[], open=L.filter(s=>s.state==="open"), done=L.filter(s=>s.state!=="open");
+  const L=ideaData.sparks||[], done=L.filter(s=>s.state!=="open");
+  const open=L.filter(s=>s.state==="open").sort((a,b)=>(!!b.pinned-!!a.pinned)||b.id-a.id);   // pinned ones on top
   const ideas=[...ideaData.ideas].sort((a,b)=>b.id-a.id);
   list.innerHTML=open.map(s=>sparkItem(s,ideas)).join("");
   list.hidden=!open.length;
@@ -230,6 +233,11 @@ function renderSparks(){
     $("#ispmsg").innerHTML=`Spark #${id} dropped. <button class="sm ghost" id="ispundo">Undo</button>`;
     $("#ispundo").onclick=async()=>{if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}};
     $("#ispundo").focus()});
+  // pin / unpin: the spark moves; focus stays on its (renamed) button
+  box.querySelectorAll("[data-sppin]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.sppin, on=b.getAttribute("aria-pressed")!=="true";
+    if(!await sparkPost({action:on?"spark_pin":"spark_unpin",id})) return;
+    $("#ispmsg").textContent=on?`Spark #${id} pinned to the top.`:`Spark #${id} unpinned.`;
+    const f=$(`[data-sppin="${id}"]`); if(f) f.focus()});
   box.querySelectorAll("[data-spback]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spback;
     if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}});
   // after a delete, focus goes to the next folded spark (or the one before, the fold's summary, then the box)

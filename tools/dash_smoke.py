@@ -502,7 +502,7 @@ def run_calls(cl, root):
     P("/api/progress-seen", {"ids": "all"}, label="POST /api/progress-seen ids not a list")
     for body in ({"action": "nope"}, {"action": "add", "title": ""}, {"action": "pitch", "count": 99},
                  {"action": "spark", "text": ""}, {"action": "spark_drop"}, {"action": "spark_link", "id": 1},
-                 {"action": "spark_delete", "id": 0},
+                 {"action": "spark_delete", "id": 0}, {"action": "spark_pin"},
                  {"action": "update", "id": 1, "for": "never"}, {"action": "add", "title": "x", "for": "never"}):
         P("/api/ideas", body, label="POST /api/ideas " + json.dumps(body, sort_keys=True))
     P("/api/scriptlab", {"text": "In this town, the floor is lava. A kid jumps on the couch. The dog does too."},

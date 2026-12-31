@@ -3160,6 +3160,12 @@
   "Cache-Control": "no-store",
   "text": "no spark #0"
  },
+ "POST /api/ideas {\"action\": \"spark_pin\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "which spark?"
+ },
  "POST /api/ideas {\"action\": \"update\", \"for\": \"never\", \"id\": 1}": {
   "status": 400,
   "type": "text/plain; charset=utf-8",

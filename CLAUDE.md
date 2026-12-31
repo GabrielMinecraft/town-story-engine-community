@@ -207,7 +207,8 @@ user's own ideas from the dashboard are `source: "you"`; ideas from before this 
 `ideas sparks` lists the open ones (`--all`: grown and dropped too); `ideas` ends with how many are open. When the user
 tosses you a half-thought ("what about a mouse mom?") and doesn't ask for pitches, save it as a spark rather than
 writing an idea. A spark can grow into an idea (`ideas add ... --spark <n>`: the idea keeps `spark`, the spark shows
-it was grown into it; once only), go with an idea (`ideas spark link <n> <id>`, `unlink`: a note on both), be dropped
+it was grown into it; once only), go with an idea (`ideas spark link <n> <id>`, `unlink`: a note on both), be pinned to the top of the list
+(`ideas spark pin <n>`, `unpin`; open ones only), be dropped
 (`ideas spark drop <n>`, `ideas spark back <n>` undoes it) and then deleted for good (`ideas spark delete <n>`, or
 the Ideas page's Delete for good on a dropped one: only a dropped spark, never one an idea grew from, and its links
 and a pitch request's `spark` are cleared with it), or seed pitches: "pitch from spark #3" is

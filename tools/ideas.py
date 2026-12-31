@@ -25,6 +25,7 @@
     python make_video.py ideas sparks [--all]                         the open sparks (--all: grown and dropped too)
     python make_video.py ideas spark <drop|back> <n>                  drop a spark, or bring it back
     python make_video.py ideas spark delete <n>                       delete a dropped spark for good
+    python make_video.py ideas spark <pin|unpin> <n>                  pin an open spark to the top of the list
     python make_video.py ideas spark <link|unlink> <n> <id>           note that spark n goes with idea <id>
     (ideas add ... --spark <n>: the idea grew from spark n; ideas pitch --spark <n>: a pitch request seeded by it)
 
@@ -56,7 +57,7 @@ exists, the dashboard can call a model itself.
 Sparks (#102 step 1, my-notes/sparks.json): one-line half-thoughts from the Ideas page's quick box or `ideas spark`,
 each with its date. One grows into an idea (`add(spark=n)`), is linked to ideas (a note on both sides), is dropped
 (and can come back, or be deleted for good once dropped, unless an idea grew from it), or seeds a pitch request (its
-text as the theme). A file of their own so ideas.json stays the
+text as the theme). An open spark can be pinned to the top of the list ("pinned": when). A file of their own so ideas.json stays the
 plain list of ideas it always was.
 """
 import datetime
@@ -599,7 +600,8 @@ def remind_requests():
 
 
 # ------------------------------------------------------------------ sparks (#102 step 1)
-# my-notes/sparks.json: [{id, text, created, grown (the idea it grew into), links: [idea ids], dropped}]. A spark is
+# my-notes/sparks.json: [{id, text, created, grown (the idea it grew into), links: [idea ids], dropped, pinned}]
+# (every field after created is optional: a file from before one was added reads as it always did). A spark is
 # a half-thought ("Mama Mouse?"), one line of text, not a pitch yet. It can grow into an idea (add(spark=n): the idea
 # keeps "spark": n), be linked to ideas (a note on both sides: the idea's "sparks"), be dropped (and brought back),
 # or seed a pitch request (request_pitch(spark=n): its text is the theme). Its own file, not ideas.json: ideas.json
@@ -674,6 +676,27 @@ def drop_spark(sid, back=False):
         else:
             s.setdefault("dropped", _stamp())
     return _spark_edit(sid, f)
+
+
+def pin_spark(sid, on=True):
+    """Pin a spark to the top of the open list (#102; "pinned": when), or unpin it (on=False). Only an open spark is
+    pinned; a pinned one that is dropped or grown keeps its pin, which counts again if it comes back."""
+    def f(s):
+        if not on:
+            s.pop("pinned", None)
+        elif spark_state(s) != "open":
+            raise ValueError("spark #%s is %s: only an open spark can be pinned" % (
+                s["id"], "grown into an idea" if spark_state(s) == "grown" else "dropped"))
+        else:
+            s.setdefault("pinned", _stamp())
+    return _spark_edit(sid, f)
+
+
+def sparks_in_order(L, oldest=False):
+    """The sparks as the list shows them (#102): the pinned open ones first, then the rest, each part newest first
+    (oldest=True: oldest first)."""
+    return sorted(L, key=lambda s: (not (s.get("pinned") and spark_state(s) == "open"),
+                                    s["id"] if oldest else -s["id"]))
 
 
 def delete_spark(sid):
@@ -1497,6 +1520,29 @@ def check_sparks():
         drop_spark(1)
         delete_spark(1)                          # its idea is gone, so nothing holds it any more
         assert [s["id"] for s in load_sparks()] == [3]
+        # pin (#102): an open spark goes to the top of the list, newest or oldest first; only an open one
+        for t in ("pin a", "pin b", "pin c"):
+            add_spark(t)
+        ids = [s["id"] for s in load_sparks() if s["text"].startswith("pin ")]
+        assert [s["id"] for s in sparks_in_order(load_sparks())][:1] == [ids[-1]], "newest first"
+        pin_spark(ids[0])
+        first = get_spark(ids[0])["pinned"]
+        pin_spark(ids[0])
+        assert get_spark(ids[0])["pinned"] == first, "pinning twice keeps the first time"
+        assert [s["id"] for s in sparks_in_order(load_sparks())][:2] == [ids[0], ids[2]], sparks_in_order(load_sparks())
+        assert [s["id"] for s in sparks_in_order(load_sparks(), oldest=True)][:2] == [ids[0], 3], "oldest first, pin on top"
+        drop_spark(ids[0])
+        assert sparks_in_order(load_sparks())[0]["id"] == ids[2], "a dropped spark's pin doesn't count"
+        refused(lambda: pin_spark(ids[0]), "pinned a dropped spark")
+        refused(lambda: pin_spark(99), "pinned an unknown spark")
+        drop_spark(ids[0], back=True)
+        assert sparks_in_order(load_sparks())[0]["id"] == ids[0], "back: the pin counts again"
+        pin_spark(ids[0], on=False)
+        assert "pinned" not in get_spark(ids[0]) and sparks_in_order(load_sparks())[0]["id"] == ids[2]
+        pin_spark(ids[0], on=False)                  # unpinning an unpinned one is fine
+        for n in ids:
+            drop_spark(n)
+            delete_spark(n)
         open(SPARKS, "w").write("{broken")
         assert load_sparks() == [], "a broken sparks.json reads as empty"
         json.dump({"not": "a list"}, open(SPARKS, "w"))
@@ -1670,8 +1716,10 @@ def main(argv):
         shown = [s for s in L if "--all" in argv or spark_state(s) == "open"]
         if not shown:
             print('no %ssparks (ideas spark "a half-thought")' % ("" if "--all" in argv else "open "))
-        for s in sorted(shown, key=lambda x: -x["id"]):
-            print(("  " if spark_state(s) == "open" else "  [%s] " % spark_state(s)) + spark_line(s, ideas, reqs))
+        for s in sparks_in_order(shown):
+            st = spark_state(s)
+            print(("  [pinned] " if st == "open" and s.get("pinned") else "  " if st == "open" else "  [%s] " % st)
+                  + spark_line(s, ideas, reqs))
         hidden = len(L) - len(shown)
         if hidden:
             print("(%d grown or dropped: ideas sparks --all)" % hidden)
@@ -1683,6 +1731,9 @@ def main(argv):
                 s = drop_spark(int(a[1].lstrip("#")), back=a[0] == "back")
                 print("spark #%d %s" % (s["id"], "dropped (ideas spark back %d undoes it)" % s["id"]
                                         if a[0] == "drop" else "is back"))
+            elif len(a) >= 2 and a[0] in ("pin", "unpin") and a[1].lstrip("#").isdigit():
+                s = pin_spark(int(a[1].lstrip("#")), on=a[0] == "pin")
+                print("spark #%d %s" % (s["id"], "pinned to the top" if a[0] == "pin" else "unpinned"))
             elif len(a) >= 2 and a[0] == "delete" and a[1].lstrip("#").isdigit():
                 s = delete_spark(int(a[1].lstrip("#")))
                 print("spark #%d deleted for good: %s" % (s["id"], s["text"]))
@@ -1693,7 +1744,7 @@ def main(argv):
                 s = add_spark(a[0])
                 print("saved spark #%d (%s): %s" % (s["id"], s["created"], s["text"]))
             else:
-                raise SystemExit('usage: make_video.py ideas spark "text" | spark <drop|back|delete> <n> | '
+                raise SystemExit('usage: make_video.py ideas spark "text" | spark <drop|back|delete|pin|unpin> <n> | '
                                  'spark <link|unlink> <n> <idea id>')
         except ValueError as e:
             raise SystemExit(str(e))
