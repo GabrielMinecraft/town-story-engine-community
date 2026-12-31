@@ -170,7 +170,7 @@ def post_ideas(h):
         except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
             return h._send(400, str(e))
     elif act in ("spark", "spark_drop", "spark_back", "spark_delete", "spark_link", "spark_unlink", "spark_pin",
-                 "spark_unpin"):                                                                     # Sparks
+                 "spark_unpin", "spark_merge"):                                                                     # Sparks
         idea = body.get("idea")
         try:
             if act == "spark":
@@ -183,6 +183,11 @@ def post_ideas(h):
                 ID.delete_spark(iid)
             elif act in ("spark_pin", "spark_unpin"):   # to the top of the open list (open ones only)
                 ID.pin_spark(iid, on=act == "spark_pin")
+            elif act == "spark_merge":           # {id: the one kept, other, how: keep|other|join}: other is deleted
+                other = body.get("other")
+                if not isint(other):
+                    raise ValueError("which spark to merge into it?")
+                ID.merge_sparks(iid, other, body.get("how") if body.get("how") in ID.MERGE_HOW else "keep")
             elif not isint(idea):
                 raise ValueError("which idea?")
             else:

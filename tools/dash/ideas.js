@@ -4,6 +4,7 @@ import {S, $, esc, store, ic, setNav} from "./core.js";
 import {loadList} from "./list.js";
 import {flash} from "./video.js";
 import {slug} from "./manage.js";
+import {dialog} from "./dialog.js";
 
 // ------------------------------------------------ ideas
 // "All" groups them by status (up next first; dropped folded away); a status chip shows just that one.
@@ -174,6 +175,24 @@ async function sparkPost(body){
   if(!r.ok){msg.textContent=await r.text(); return false}
   ideaData=await r.json(); renderSparks(); renderIdeas(); return true;
 }
+// "are you sure?" (#102, Merge): a small dialog (tools/dash/dialog.js: focus in, Tab kept inside, Esc or Cancel
+// closes it and focus goes back), made the first time. Resolves true for Yes, false for anything else.
+let askD=null, askDone=null;
+function askSure(title,html,yes){
+  let el=$("#spask");
+  if(!el||!askD){
+    document.body.insertAdjacentHTML("beforeend",`<div id="spask"><div><h3 id="spaskh"></h3><p id="spaskp"></p>
+      <p class="trow" style="margin:14px 0 0"><button id="spaskyes"></button><button class="ghost" id="spaskno">Cancel</button></p></div></div>`);
+    el=$("#spask");
+    askD=dialog(el,{box:el.firstElementChild,labelledby:"spaskh",focus:"#spaskno",
+      onClose:()=>{const f=askDone; askDone=null; if(f) f(false)}});
+    el.onclick=e=>{if(e.target===el) askD.close()};
+    $("#spaskno").onclick=()=>askD.close();
+    $("#spaskyes").onclick=()=>{const f=askDone; askDone=null; askD.close(); if(f) f(true)};
+  }
+  $("#spaskh").textContent=title; $("#spaskp").innerHTML=html; $("#spaskyes").textContent=yes;
+  return new Promise(res=>{askDone=res; askD.open()});
+}
 function gotoIdea(id){
   if(!document.getElementById("idea-"+id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}
   ideaShow(id);
@@ -192,6 +211,17 @@ function sparkMeta(s){
   if(s.dropped) bits.push("dropped "+esc(s.dropped));
   return bits.join(" &middot; ");
 }
+// Merge (#102): another spark (a duplicate) into this one; its text, the other's or both (ideas.merge_sparks)
+const cut=(t,n)=>t.length>n?t.slice(0,n-1)+"\u2026":t;
+function mergeHtml(s){
+  const others=(ideaData.sparks||[]).filter(x=>x.id!==s.id).sort((a,b)=>(a.state!=="open")-(b.state!=="open")||b.id-a.id);
+  if(!others.length) return "";
+  return `<details class="splink spmerge"><summary>Merge</summary><span class="splrow spmrow">
+      <select data-spmsel="${s.id}" aria-label="The duplicate to merge into spark #${s.id}">${others.map(o=>`<option value="${o.id}">#${o.id} ${esc(cut(o.text,48))}${o.state==="open"?"":" (${o.state})"}</option>`).join("")}</select>
+      <span class="spmhow" role="radiogroup" aria-label="Text to keep for spark #${s.id}">${[["keep","This text"],["other","The other's"],["join","Both"]].map(([v,t],k)=>
+        `<label><input type="radio" name="spmh${s.id}" value="${v}" ${k?"":"checked"}> ${t}</label>`).join("")}</span>
+      <button class="sm ghost" data-spmerge="${s.id}">Merge\u2026</button></span></details>`;
+}
 function sparkItem(s,ideas){
   // Delete for good: dropped sparks only, and not one an idea still grew from (ideas.delete_spark refuses that)
   const held=s.grown!=null&&s.titles&&s.titles[s.grown]!=null;
@@ -201,6 +231,7 @@ function sparkItem(s,ideas){
       <button class="sm" data-spgrow="${s.id}" title="Open New idea with this spark filled in">${ic("bulb",12)} Grow</button>
       <details class="splink"><summary>Link</summary><span class="splrow"><select data-spsel="${s.id}" aria-label="Idea for spark #${s.id}">${ideas.map(i=>`<option value="${i.id}">#${i.id} ${esc(i.title)}</option>`).join("")}</select>
         <button class="sm ghost" data-splink="${s.id}">Link it</button></span></details>
+      ${mergeHtml(s)}
       <button class="sm ghost" data-sppitch="${s.id}" title="Ask the assistant for pitches with this as the theme">${ic("chat",12)} Pitch from this</button>
       <button class="sm ghost" data-spdrop="${s.id}" title="Drop it (you can undo)" aria-label="Drop spark #${s.id}">${ic("x",12)} Drop</button>`;
   const pin=s.state==="open"&&s.pinned?`<span class="sppin" title="Pinned ${esc(s.pinned)}">${ic("pin",12)}<span class="vh">Pinned: </span></span>`:"";
@@ -242,6 +273,19 @@ function renderSparks(){
     if(!await sparkPost({action:on?"spark_pin":"spark_unpin",id})) return;
     $("#ispmsg").textContent=on?`Spark #${id} pinned to the top.`:`Spark #${id} unpinned.`;
     const f=$(`[data-sppin="${id}"]`); if(f) f.focus()});
+  // merge: asked first (what the kept one gets, and that the other is deleted), then focus on the kept spark
+  box.querySelectorAll("[data-spmerge]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spmerge, s=spark(id),
+      o=spark(+$(`[data-spmsel="${id}"]`).value); if(!s||!o) return;
+    const how=(box.querySelector(`input[name="spmh${id}"]:checked`)||{}).value||"keep";
+    const text=how==="keep"?s.text:how==="other"?o.text:s.text+" / "+o.text;
+    const gets=[o.grown!=null&&s.grown==null?`the idea it grew into (#${o.grown})`:"", (o.links||[]).length?"its links":"",
+      (o.requests||[]).length?"its pitch requests":"", o.pinned&&!s.pinned?"its pin":""].filter(Boolean);
+    if(!await askSure(`Merge spark #${o.id} into #${id}?`,`Spark #${id} keeps the text <b>${esc(text)}</b>${gets.length?" and gets "+gets.join(", "):""}.
+        Then spark #${o.id} <b>${esc(o.text)}</b> is deleted. This can't be undone.`,"Yes, merge them")) return;
+    if(!await sparkPost({action:"spark_merge",id,other:o.id,how})) return;
+    $("#ispmsg").textContent=`Spark #${o.id} merged into #${id}.`;
+    const li=document.getElementById("spark-"+id), f=li&&!li.closest("details:not([open])")&&li.querySelector("[data-spgrow],button");
+    (f||$("#isp")).focus()});
   box.querySelectorAll("[data-spback]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spback;
     if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}});
   // after a delete, focus goes to the next folded spark (or the one before, the fold's summary, then the box)

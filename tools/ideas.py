@@ -27,6 +27,7 @@
     python make_video.py ideas spark <drop|back> <n>                  drop a spark, or bring it back
     python make_video.py ideas spark delete <n>                       delete a dropped spark for good
     python make_video.py ideas spark <pin|unpin> <n>                  pin an open spark to the top of the list
+    python make_video.py ideas spark merge <keep> <other> [--join | --other-text]   two duplicates into one
     python make_video.py ideas spark <link|unlink> <n> <id>           note that spark n goes with idea <id>
     (ideas add ... --spark <n>: the idea grew from spark n; ideas pitch --spark <n>: a pitch request seeded by it)
 
@@ -58,7 +59,8 @@ exists, the dashboard can call a model itself.
 Sparks (#102 step 1, my-notes/sparks.json): one-line half-thoughts from the Ideas page's quick box or `ideas spark`,
 each with its date. One grows into an idea (`add(spark=n)`), is linked to ideas (a note on both sides), is dropped
 (and can come back, or be deleted for good once dropped, unless an idea grew from it), or seeds a pitch request (its
-text as the theme). An open spark can be pinned to the top of the list ("pinned": when). A file of their own so ideas.json stays the
+text as the theme). An open spark can be pinned to the top of the list ("pinned": when). Two duplicates can be merged
+into one (merge_sparks): everything pointing at the other moves to the kept one, then the other is gone. A file of their own so ideas.json stays the
 plain list of ideas it always was.
 """
 import datetime
@@ -601,7 +603,8 @@ def remind_requests():
 
 
 # ------------------------------------------------------------------ sparks (#102 step 1)
-# my-notes/sparks.json: [{id, text, created, grown (the idea it grew into), links: [idea ids], dropped, pinned}]
+# my-notes/sparks.json: [{id, text, created, grown (the idea it grew into), links: [idea ids], dropped, pinned,
+# merged: [{id, text, created} of the sparks merged into it]}]
 # (every field after created is optional: a file from before one was added reads as it always did). A spark is
 # a half-thought ("Mama Mouse?"), one line of text, not a pitch yet. It can grow into an idea (add(spark=n): the idea
 # keeps "spark": n), be linked to ideas (a note on both sides: the idea's "sparks"), be dropped (and brought back),
@@ -736,6 +739,75 @@ def delete_spark(sid):
             _save_requests(reqs)
         _save_sparks([x for x in L if x is not s])
         return s
+
+
+MERGE_HOW = ("keep", "other", "join")       # whose text the merged spark keeps: its own, the other's, or both
+JOIN = " / "
+
+
+def merge_sparks(keep, other, how="keep"):
+    """Merge spark `other` into spark `keep` (#102: two duplicates). how: "keep" (keep's text), "other" (the other's)
+    or "join" (both, "keep / other": refused when that's longer than SPARK_MAX). Everything that points at the other
+    moves to the kept one, then the other is deleted: its links (and the ideas' "sparks"), the idea it grew into (and
+    an idea's "spark"), a pitch request's "spark" and its pin. The kept one stays dropped only
+    when both were. Refused (nothing saved) when both grew into ideas: a spark grows once. The kept one records the
+    other in "merged" ({id, text, created}). Returns the kept spark."""
+    if how not in MERGE_HOW:
+        raise ValueError("merge keeps %s" % " or ".join('"%s"' % h for h in MERGE_HOW))
+    if isinstance(keep, bool) or isinstance(other, bool) or not isinstance(keep, int) or not isinstance(other, int):
+        raise ValueError("a spark is its number")
+    if keep == other:
+        raise ValueError("a spark can't be merged into itself")
+    with _lock:
+        L = load_sparks()
+        k = next((x for x in L if x.get("id") == keep), None)
+        o = next((x for x in L if x.get("id") == other), None)
+        for sid, s in ((keep, k), (other, o)):
+            if s is None:
+                raise ValueError("no spark #%s" % sid)
+        ideas = load()
+
+        def grew(s):
+            return sorted({i["id"] for i in ideas if i.get("spark") == s["id"]}
+                          | ({s["grown"]} if s.get("grown") is not None else set()))
+        gk, go = grew(k), grew(o)
+        if gk and go:
+            raise ValueError("spark #%d and #%d both grew into ideas (%s and %s): a spark grows only once, so they "
+                             "can't be merged" % (keep, other, ", ".join("#%d" % n for n in gk),
+                                                  ", ".join("#%d" % n for n in go)))
+        text = k["text"] if how == "keep" else o["text"] if how == "other" else k["text"] + JOIN + o["text"]
+        if len(text) > SPARK_MAX:
+            raise ValueError("the two joined are %d characters, more than a spark's %d: keep one text instead"
+                             % (len(text), SPARK_MAX))
+        k["text"] = text
+        if k.get("grown") is None and o.get("grown") is not None:
+            k["grown"] = o["grown"]
+        links = k.get("links", []) + [n for n in o.get("links", []) if n not in k.get("links", [])]
+        if links:
+            k["links"] = links
+        if o.get("pinned") and not k.get("pinned"):
+            k["pinned"] = o["pinned"]
+        if k.get("dropped") and not o.get("dropped"):
+            k.pop("dropped")
+        k["merged"] = k.get("merged", []) + [dict(id=o["id"], text=o["text"], created=o["created"])] \
+            + o.get("merged", [])
+        changed = False
+        for i in ideas:
+            if i.get("spark") == other:
+                i["spark"], changed = keep, True
+            if other in i.get("sparks", []):
+                i["sparks"] = [n for n in dict.fromkeys(keep if n == other else n for n in i["sparks"])]
+                changed = True
+        if changed:
+            _save(ideas)
+        reqs = load_requests()
+        if any(r.get("spark") == other for r in reqs):
+            for r in reqs:
+                if r.get("spark") == other:
+                    r["spark"] = keep
+            _save_requests(reqs)
+        _save_sparks([x for x in L if x is not o])
+        return k
 
 
 def link_spark(sid, nid, on=True):
@@ -1558,6 +1630,43 @@ def check_sparks():
         for n in ids:
             drop_spark(n)
             delete_spark(n)
+        # merge (#102): two duplicates into one; whatever pointed at the other points at the kept one
+        a = add_spark("Mama Mouse?")["id"]
+        b = add_spark("mama mouse, again")["id"]
+        pin_spark(b)                                 # pinned while open; it grows next
+        nid = add("Mouse mom", "In this town, mice have mums.", source="you", spark=b)[-1]["id"]
+        link_spark(b, 1)
+        link_spark(a, 1)
+        rq = request_pitch(1, spark=b)
+        drop_spark(a)
+        long_ = add_spark("y" * SPARK_MAX)["id"]
+        files = [open(f, encoding="utf8").read() for f in (PATH, REQUESTS, SPARKS)]
+        for bad in ((a, a), (a, 99), (99, a), (a, True), ("1", b)):
+            refused(lambda: merge_sparks(*bad), "a bad merge: %r" % (bad,))
+        refused(lambda: merge_sparks(a, b, "both"), "a merge that keeps neither text")
+        refused(lambda: merge_sparks(a, long_, "join"), "joined past SPARK_MAX")
+        assert [open(f, encoding="utf8").read() for f in (PATH, REQUESTS, SPARKS)] == files, "a refused merge saves nothing"
+        k = merge_sparks(a, b, "join")
+        assert k["text"] == "Mama Mouse? / mama mouse, again", k
+        assert b not in [s["id"] for s in load_sparks()], "the other one is gone"
+        k = get_spark(a)
+        assert k["grown"] == nid and spark_state(k) == "grown" and "dropped" not in k and k.get("pinned"), k
+        assert [i for i in load() if i["id"] == nid][0]["spark"] == a, "the idea that grew from the other points here"
+        assert [i for i in load() if i["id"] == 1][0]["sparks"] == [a], "an idea linked to both keeps one link"
+        assert k["links"] == [1] and [x for x in load_requests() if x["id"] == rq["id"]][0]["spark"] == a
+        assert k["merged"] == [dict(id=b, text="mama mouse, again", created=k["merged"][0]["created"])], k
+        c = add_spark("mouse mother")["id"]
+        add("Mouse mother", source="you", spark=c)
+        refused(lambda: merge_sparks(a, c), "merged two sparks that both grew")
+        refused(lambda: merge_sparks(c, a), "merged two sparks that both grew (the other way)")
+        d, e = add_spark("dupe d")["id"], add_spark("dupe e")["id"]
+        drop_spark(d)
+        drop_spark(e)
+        assert merge_sparks(d, e, "other")["text"] == "dupe e" and spark_state(get_spark(d)) == "dropped", \
+            "the other's text; dropped when both were"
+        merge_sparks(d, long_)
+        assert get_spark(d)["text"] == "dupe e" and spark_state(get_spark(d)) == "open", "open when either was"
+        assert [m["id"] for m in get_spark(d)["merged"]] == [e, long_], get_spark(d)["merged"]
         open(SPARKS, "w").write("{broken")
         assert load_sparks() == [], "a broken sparks.json reads as empty"
         json.dump({"not": "a list"}, open(SPARKS, "w"))
@@ -1746,6 +1855,10 @@ def main(argv):
                 s = drop_spark(int(a[1].lstrip("#")), back=a[0] == "back")
                 print("spark #%d %s" % (s["id"], "dropped (ideas spark back %d undoes it)" % s["id"]
                                         if a[0] == "drop" else "is back"))
+            elif len(a) >= 3 and a[0] == "merge" and a[1].lstrip("#").isdigit() and a[2].lstrip("#").isdigit():
+                how = "join" if "--join" in a else "other" if "--other-text" in a else "keep"
+                s = merge_sparks(int(a[1].lstrip("#")), int(a[2].lstrip("#")), how)
+                print("spark #%s merged into #%d (deleted): %s" % (a[2].lstrip("#"), s["id"], spark_line(s)))
             elif len(a) >= 2 and a[0] in ("pin", "unpin") and a[1].lstrip("#").isdigit():
                 s = pin_spark(int(a[1].lstrip("#")), on=a[0] == "pin")
                 print("spark #%d %s" % (s["id"], "pinned to the top" if a[0] == "pin" else "unpinned"))
@@ -1760,7 +1873,7 @@ def main(argv):
                 print("saved spark #%d (%s): %s" % (s["id"], s["created"], s["text"]))
             else:
                 raise SystemExit('usage: make_video.py ideas spark "text" | spark <drop|back|delete|pin|unpin> <n> | '
-                                 'spark <link|unlink> <n> <idea id>')
+                                 'spark <link|unlink> <n> <idea id> | spark merge <keep> <other> [--join|--other-text]')
         except ValueError as e:
             raise SystemExit(str(e))
         return

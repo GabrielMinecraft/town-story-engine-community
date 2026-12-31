@@ -209,7 +209,9 @@ turns it round, as the page's order menu does); `ideas` ends with how many are o
 tosses you a half-thought ("what about a mouse mom?") and doesn't ask for pitches, save it as a spark rather than
 writing an idea. A spark can grow into an idea (`ideas add ... --spark <n>`: the idea keeps `spark`, the spark shows
 it was grown into it; once only), go with an idea (`ideas spark link <n> <id>`, `unlink`: a note on both), be pinned to the top of the list
-(`ideas spark pin <n>`, `unpin`; open ones only), be dropped
+(`ideas spark pin <n>`, `unpin`; open ones only), be merged with a duplicate (`ideas spark merge <keep> <other>
+[--join | --other-text]`, or Merge on the page: the other's links, the idea it grew into, a request's `spark` and its
+pin move to the kept one, then it's deleted; refused when both grew into ideas), be dropped
 (`ideas spark drop <n>`, `ideas spark back <n>` undoes it) and then deleted for good (`ideas spark delete <n>`, or
 the Ideas page's Delete for good on a dropped one: only a dropped spark, never one an idea grew from, and its links
 and a pitch request's `spark` are cleared with it), or seed pitches: "pitch from spark #3" is
