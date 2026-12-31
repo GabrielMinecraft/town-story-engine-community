@@ -17,7 +17,7 @@ function opt(val,label,cur){return `<option value="${esc(val)}"${String(cur)===S
 
 function vsettingsHtml(v){
   const X=v.vsettings; if(!X) return "";
-  if(X.error) return `<section id="s-vset"><h3>Video settings</h3><p class="note">${esc(X.error)}</p></section>`;
+  if(X.error) return `<section id="s-vset"><h3 aria-level="2">Video settings</h3><p class="note">${esc(X.error)}</p></section>`;
   const val=X.values, def=X.defaults, set=k=>val[k]!==null&&val[k]!==undefined;
   // the option that's picked now: "" = Default; the colour, watermark and level have a "type one in" option
   const cur={captions:set("captions")?val.captions:"",music:set("music")?val.music:"",loudness:set("loudness")?val.loudness:"",

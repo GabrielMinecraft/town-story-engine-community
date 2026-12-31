@@ -80,17 +80,17 @@ function panel(act,v,I){
   const row=(id,val,btn,cls="")=>`<p class="vrow"><label for="${id}">New name</label> <input id="${id}" value="${esc(val)}" maxlength="80"
       spellcheck="false" autocomplete="off" style="width:16em"> <button id="vadgo" class="${cls}" ${I.busy&&act!=="duplicate"?"disabled":""}>${btn}</button>
       <button class="ghost" id="vadx">Cancel</button> <span id="vadmsg" role="status"></span></p>`;
-  if(act==="duplicate") return `<h3>${ic("copy",15)} Duplicate ${esc(v.name)}</h3>
+  if(act==="duplicate") return `<h3 aria-level="2">${ic("copy",15)} Duplicate ${esc(v.name)}</h3>
     <p class="note">A new video with the script, the plan and staging (<code>plan.json</code>, <code>story.py</code>, the sound plans)
       and the pre-production docs${I.links.some(l=>l.startsWith("scripts/"))?", and a copy of the planning doc":""}.
       No voice, pictures, renders or notes: it starts again from the voice. The original isn't changed.</p>
     ${row("vadname",I.suggest||v.name+"_v2",`${ic("copy",14)} Duplicate`)}`;
-  if(act==="rename") return `<h3>${ic("pencil",15)} Rename ${esc(v.name)}</h3>
+  if(act==="rename") return `<h3 aria-level="2">${ic("pencil",15)} Rename ${esc(v.name)}</h3>
     <p class="note">Changes the folder name${I.contents.length>1?"s":""} and every file that names it${links?`: ${links}`:""}.
       All together: if a folder can't move (a file in it is open), nothing changes.
       ${I.uploaded?" <b>It's already uploaded:</b> this changes the name here, not the video online.":""}</p>${busy}
     ${row("vadname",v.name,`${ic("pencil",14)} Rename`)}`;
-  return `<h3>${ic("trash",15)} Delete ${esc(v.name)}</h3>
+  return `<h3 aria-level="2">${ic("trash",15)} Delete ${esc(v.name)}</h3>
     <p class="note">Moves it to the bin, where it stays until you empty the bin (History page); you can restore it from there. In it:</p>
     ${contentsHtml(I)}
     ${I.uploaded?`<p class="note"><b>It's uploaded.</b> The video online isn't touched.</p>`:""}
@@ -118,7 +118,7 @@ async function binHtml(){
   let items; try{items=(await (await fetch("/api/bin")).json()).items}catch(e){return ""}
   if(!items.length) return "";
   const tot=items.reduce((a,x)=>a+x.bytes,0);
-  return `<section class="hbin" id="hbin"><div class="sh"><h3>${ic("trash",16)} The bin <span class="n">${items.length}</span></h3><span class="grow"></span>
+  return `<section class="hbin" id="hbin"><div class="sh"><h3 aria-level="2">${ic("trash",16)} The bin <span class="n">${items.length}</span></h3><span class="grow"></span>
       <button class="sm bad" id="binempty">Empty the bin (${gb(tot)})</button></div>
     <p class="note">Deleted videos, in <code>bounce/clips/.bin/</code>. <b>Restore</b> puts one back as it was; emptying the bin deletes them for good.</p>
     <div class="mdt"><table class="hist"><thead><tr><th>video</th><th>deleted</th><th>size</th><th>it had</th><th></th></tr></thead><tbody>

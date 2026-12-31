@@ -74,7 +74,7 @@ async function showYear(arg){
     <div class="ycard">${say(y,"laugh",`<b>${y.ideas.saved} ideas saved, ${y.ideas.made} made, ${y.ideas.dropped} dropped.</b>
       Dropping the weak ones is half the job.${y.busiest_month?` Your busiest month was ${esc(y.busiest_month[0])}, with ${y.busiest_month[1]} video${y.busiest_month[1]>1?"s":""}.`:""}`)}</div>
 
-    <div class="h2" style="margin-top:28px">Every video of ${yr}</div>
+    <h2 class="h2" style="margin-top:28px">Every video of ${yr}</h2>
     <div class="ywall">${y.names.map(n=>`<a href="#${esc(n)}" title="${esc(name(y,n))}"><div class="yposter" style="${y.posters[n]?`background-image:url('${esc(y.posters[n])}')`:""}"></div>
       <b>${esc(name(y,n))}</b><small>${esc(y.dates[n])}</small></a>`).join("")}</div>
     ${say(y,"happy",`<b>Here's to ${next}!</b> Same rules as always: better stories, not more of them.`)}

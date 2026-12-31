@@ -51,7 +51,7 @@ function renderNotes(){
       keep.push(e.text); total++;
     }
     const n=keep.filter(t=>!/^#/.test(t)).length;
-    return n?`<section class="nsec"><h3 class="wic"><span class="sic">${ic("doc",16)}</span>${esc(F.title)} <span class="note">${n} match${n>1?"es":""}</span></h3>
+    return n?`<section class="nsec"><h3 aria-level="2" class="wic"><span class="sic">${ic("doc",16)}</span>${esc(F.title)} <span class="note">${n} match${n>1?"es":""}</span></h3>
       <div class="md">${md(keep.join("\n\n"),vlink)}</div></section>`:"";
   }).join("")||`<p class="note">Nothing in the notes matches &ldquo;${esc(noteQ.trim())}&rdquo;.</p>`;
   markHits(box,q);
@@ -83,7 +83,7 @@ async function showNotes(f,data){
   $("#main").innerHTML=`<div class="page"><div class="phead"><div><h1>Notes</h1>
       <p class="sub">What staging taught us, what worked on the channel, and what's next. Skim the traps before you stage a new video.</p></div>
       <div class="grow"></div><div class="pacts"><button id="nnew">${ic("plus",15)} New trap</button></div></div>
-    <section id="nform" class="iform" ${trapForm?"":"hidden"}><h3 class="wic"><span class="sic">${ic("alert",16)}</span>New staging trap</h3><div class="idea-form">
+    <section id="nform" class="iform" ${trapForm?"":"hidden"}><h3 aria-level="2" class="wic"><span class="sic">${ic("alert",16)}</span>New staging trap</h3><div class="idea-form">
       <select id="nsec">${T.sections.map(s=>`<option ${s===store.get("trapSection")?"selected":""}>${esc(s)}</option>`).join("")}</select>
       <input id="nlead" placeholder="What went wrong, in one line, e.g. Signs facing the sun wash out">
       <textarea id="ndet" rows="3" placeholder="Why, and what to do instead (optional)"></textarea>

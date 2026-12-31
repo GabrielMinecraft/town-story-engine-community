@@ -70,7 +70,7 @@ function page(){
       </div>
       <div class="labr">
         <section id="labhook"></section>
-        <section id="labcheck"><h3>Script check</h3><p class="note">Checking...</p></section>
+        <section id="labcheck"><h3 aria-level="2">Script check</h3><p class="note">Checking...</p></section>
         <section id="labscore"></section>
       </div>
     </div></div>`;
@@ -110,7 +110,7 @@ function draw(){
     ${over?`<p class="note" style="color:var(--bad);margin:0">Over the budget by ${i.words-cap} words: cut to ${cap} or fewer.</p>`:""}`;
   timeline(r); hook(r);
   const sum=`${r.fails} fail &middot; ${r.warns} warn${r.looks?` &middot; ${r.looks} to check by eye`:""}`;
-  $("#labcheck").innerHTML=`<h3>Script check <span class="n">${sum}</span></h3>
+  $("#labcheck").innerHTML=`<h3 aria-level="2">Script check <span class="n">${sum}</span></h3>
     <p class="note">The script skill's rules: FAIL is a hard rule, WARN a target you can break on purpose, LOOK means read it yourself.
       The same check as <code>python make_video.py scriptcheck</code>; it doesn't approve anything.</p>
     <ul class="tcheck">${r.lines.map(x=>`<li class="${LV[x.level]||""}"><b>${x.level}</b><span><i>${esc(x.what)}</i>: ${esc(x.detail)}</span></li>`).join("")}</ul>`;
@@ -121,7 +121,7 @@ function hook(r){
   const L=r.limits, first=r.sentences[0], all=r.sentences.map(s=>s.text).join(" ").split(/\s+/).filter(Boolean);
   const n=Math.round(L.hook_secs*r.wps), heard=all.slice(0,n).join(" "), rest=all.slice(n,n+8).join(" ");
   const rule=first&&/^in this (town|world),/i.test(first.text);
-  $("#labhook").innerHTML=`<h3>The hook</h3>${first?`<p class="labheard"><mark>${esc(heard)}</mark> <span>${esc(rest)}${all.length>n+8?" ...":""}</span></p>
+  $("#labhook").innerHTML=`<h3 aria-level="2">The hook</h3>${first?`<p class="labheard"><mark>${esc(heard)}</mark> <span>${esc(rest)}${all.length>n+8?" ...":""}</span></p>
     <p class="note" style="margin:0">Highlighted: what's heard in the first ${L.hook_secs} seconds (about ${n} words). The first sentence is
       <b style="color:${first.words<=L.first_max?"var(--ok)":"var(--warn)"}">${first.words} words</b> (${L.first_max} or fewer: the rule and what it costs)${rule?".":`,
       and it has to start <b style="color:var(--bad)">"In this town,"</b> or <b style="color:var(--bad)">"In this world,"</b>.`}</p>`
@@ -136,7 +136,7 @@ function timeline(r){
   const end=Math.max(r.info.seconds,r.info.target,1), x=t=>Math.min(100,100*t/end).toFixed(2)+"%";
   const total=r.info.words, revA=r.info.seconds*L.reveal[0]/100, revB=r.info.seconds*L.reveal[1]/100;
   const cls=s=>s.words>L.sent_long?"bad":s.words>L.sent_max?"warn":"ok";
-  box.innerHTML=`<h3 style="margin:14px 0 6px">The timeline <span class="n">${total} words</span></h3>
+  box.innerHTML=`<h3 aria-level="2" style="margin:14px 0 6px">The timeline <span class="n">${total} words</span></h3>
     <div class="labtl" role="img" aria-label="The sentences over ${Math.round(end)} seconds">
       <i class="hk" style="left:0;width:${x(L.hook_secs)}" title="the first ${L.hook_secs} s"></i>
       <i class="rv" style="left:${x(revA)};width:calc(${x(revB)} - ${x(revA)})" title="the reveal window (${L.reveal[0]}-${L.reveal[1]}% of the words)"></i>
@@ -159,7 +159,7 @@ function scoreBox(){
   const items=doc?V.scorecard.items:QS.map(([q,opts],k)=>({n:k+1,q,opts,score:D.scores[k+1]??null,note:""}));
   const scored=items.filter(i=>i.score!==null&&i.score!==undefined), tot=scored.reduce((a,i)=>a+i.score,0), max=22;
   const col=!scored.length?"var(--dim)":tot>=19?"var(--ok)":tot>=15?"var(--accent)":"var(--bad)";
-  box.innerHTML=`<h3>Scorecard <span class="scoretot" style="color:${col}">${scored.length?tot:"?"}<small>/${max}</small></span></h3>
+  box.innerHTML=`<h3 aria-level="2">Scorecard <span class="scoretot" style="color:${col}">${scored.length?tot:"?"}<small>/${max}</small></span></h3>
     <div class="bar" style="max-width:420px"><i style="width:${Math.round(tot/max*100)}%;background:${col}"></i></div>
     <p class="note">The script skill's 11 questions, 0/1/2 each: a script is worth writing at 15+. Score it yourself;
       ${doc?`saved to <code>${esc(V.plan_doc.path)}</code>.`:"this draft's scores stay in this browser."} ${scored.length<11?`${scored.length} of 11 scored.`:""}</p>

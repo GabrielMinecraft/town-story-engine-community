@@ -176,7 +176,7 @@ function gotoIdea(id){
   ideaShow(id);
 }
 const sparksHtml=data=>`<section id="isparks" class="isparks" aria-labelledby="isph">
-    <h3 id="isph" class="wic"><span class="sic">${ic("star",15)}</span>Sparks <small>half-thoughts, not ideas yet</small></h3>
+    <h3 aria-level="2" id="isph" class="wic"><span class="sic">${ic("star",15)}</span>Sparks <small>half-thoughts, not ideas yet</small></h3>
     <div class="isprow"><input id="isp" maxlength="${data.spark_max||200}" placeholder="Mama Mouse? Type a half-thought, Enter saves it" aria-label="New spark (Enter saves it)" autocomplete="off">
       <span id="ispmsg" role="status" aria-live="polite"></span></div>
     <ul id="isplist" class="isplist"></ul><div id="ispdone"></div></section>`;
@@ -259,7 +259,7 @@ async function showIdeas(data){
       videos and the other ideas, so repeats stand out.</p></div><div class="grow"></div>
       <div class="pacts"><button id="ipitch" class="ghost" title="Ask the assistant for a batch of new pitches">${ic("chat",15)} Pitch me ideas</button><button id="inew">${ic("plus",15)} New idea</button></div></div>
     ${sparksHtml(data)}${pitchFormHtml(data)}<div id="preq"></div><div id="istills"></div>
-    <section id="iform" class="iform" ${ideaForm||!data.ideas.length?"":"hidden"}><h3 class="wic"><span class="sic">${ic("bulb",16)}</span>New idea</h3>
+    <section id="iform" class="iform" ${ideaForm||!data.ideas.length?"":"hidden"}><h3 aria-level="2" class="wic"><span class="sic">${ic("bulb",16)}</span>New idea</h3>
       <p class="note igrow" id="igrow" hidden></p><div class="idea-form">
       <input id="it" placeholder="Title, e.g. Lost Socks"><input id="ir" placeholder="The rule: In this town, ...">
       ${pitchInputs("n",{})}
@@ -307,7 +307,7 @@ async function showIdeas(data){
 function pitchFormHtml(data){
   const order={next:0,maybe:1,new:2,used:3}, live=data.ideas.filter(i=>i.status in order)
     .sort((a,b)=>order[a.status]-order[b.status]||b.id-a.id);
-  return `<section id="pform" class="iform" ${pitchForm?"":"hidden"}><h3 class="wic"><span class="sic">${ic("chat",16)}</span>Pitch me ideas</h3>
+  return `<section id="pform" class="iform" ${pitchForm?"":"hidden"}><h3 aria-level="2" class="wic"><span class="sic">${ic("chat",16)}</span>Pitch me ideas</h3>
     <p class="note">The assistant writes them, checks each one for repeats and saves them here with their pitch lines and a
       guessed pitch card. It picks this up the next time you start it in this folder, or when you tell it "pitch".</p>
     <p class="note igrow" id="pspark" role="status" ${pitchSpark!=null?"":"hidden"}>${pitchSpark!=null?"From spark #"+pitchSpark:""}</p>
@@ -422,8 +422,8 @@ function renderIdeas(){
   box.innerHTML=S.ideaF?(pool.some(i=>i.status===S.ideaF)?grid(pool.filter(i=>i.status===S.ideaF)):none)
     :sts.map(s=>{const L=pool.filter(i=>i.status===s); if(!L.length) return "";
       const head=`<i class="sdot st-${s}"></i>${ISTL[s]||s} <span class="n">${L.length}</span>`;
-      return s==="dropped"&&!q&&!ideaCF?`<details class="igroup" id="idrop" ${ideaDropOpen?"open":""}><summary class="h2">${head}</summary>${grid(L)}</details>`
-        :`<div class="igroup"><div class="h2">${head}</div>${grid(L)}</div>`}).join("")||none;
+      return s==="dropped"&&!q&&!ideaCF?`<details class="igroup" id="idrop" ${ideaDropOpen?"open":""}><summary class="h2"><h2 class="h2in">${head}</h2></summary>${grid(L)}</details>`
+        :`<div class="igroup"><h2 class="h2">${head}</h2>${grid(L)}</div>`}).join("")||none;
   // ---- wiring
   const clamp=()=>requestAnimationFrame(()=>box.querySelectorAll(".inotes").forEach(n=>{const m=n.nextElementSibling;
     if(m&&m.hidden&&n.clientHeight&&n.scrollHeight>n.clientHeight+8) m.hidden=false}));   // a hidden line is ~20px

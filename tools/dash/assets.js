@@ -163,7 +163,7 @@ function renderGrid(){
   }
   const g=$("#grid");
   const un=a=>Array.isArray(a.used)&&!a.used.length?" unused":"";
-  const head=(k,n)=>`<div class="h2" style="grid-column:1/-1;margin:10px 0 0">${esc(k)} <span style="color:var(--faint)">${n}</span></div>`;
+  const head=(k,n)=>`<h2 class="h2" style="grid-column:1/-1;margin:10px 0 0">${esc(k)} <span style="color:var(--faint)">${n}</span></h2>`;
   if(assetTab==="kits"){                     // tools/kits.py: tried = a video uses any of the kit's pieces
     g.style.setProperty("--cw","340px");
     g.innerHTML=items.map(a=>`<div class="card kit${un(a)}" style="cursor:default"><div class="t">

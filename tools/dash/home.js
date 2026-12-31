@@ -49,7 +49,7 @@ async function showHome(again){            // again: Home refreshing itself whil
         <div class="s">${ic_.next||0} up next &middot; ${ic_.new||0} new &middot; ${ic_.maybe||0} maybe</div></a>
     </div>
     <div class="homegrid"><div>
-      <div class="h2">Needs you</div>
+      <h2 class="h2">Needs you</h2>
       <div class="tasks">${vids.map(v=>{const lv=byName[v.name], tt=titleOf(v);
         return `<div class="task"><a href="#${esc(v.name)}">${posterHtml(lv||v)}</a>
         <div style="min-width:0"><h3><a href="#${esc(v.name)}">${esc(tt)}</a>${tt!==v.name?`<code class="folder">${esc(v.name)}</code>`:""}</h3>
@@ -60,12 +60,12 @@ async function showHome(again){            // again: Home refreshing itself whil
           <div class="acts"><a class="btn" href="${go(v,v.items[0])}">${esc((HACT[v.items[0].kind]||["Open"])[0])}</a>
             <a class="btn ghost" href="#${esc(v.name)}">Open</a></div></div></div>`}).join("")
         ||`<div class="allgood">${ic("check",20)} Nothing is waiting on you right now.</div>`}</div>
-      <div class="h2" style="margin-top:32px">Recent videos <a href="#@videos/all">All videos ${ic("arrow",14)}</a></div>
+      <h2 class="h2" style="margin-top:32px">Recent videos <a href="#@videos/all">All videos ${ic("arrow",14)}</a></h2>
       <div class="vgridc recent">${S.VIDS.slice(0,10).map(vcard).join("")}</div>
     </div>
-    <div>${startCard(pg)||weekCard(pg)}${numbersCard(pg)}${(h.dated||[]).length?`<div class="h2">Saved for a date</div>
+    <div>${startCard(pg)||weekCard(pg)}${numbersCard(pg)}${(h.dated||[]).length?`<h2 class="h2">Saved for a date</h2>
       ${h.dated.map(d=>`<a class="nx nxdue" href="#@ideas/all" data-hidea="${d.id}" title="Open idea #${d.id}"><b>${ic("cal",14)} ${esc(d.text)}</b></a>`).join("")}`:""}
-      <div class="h2">Up next <a href="#@ideas/next">All ideas ${ic("arrow",14)}</a></div>
+      <h2 class="h2">Up next <a href="#@ideas/next">All ideas ${ic("arrow",14)}</a></h2>
       ${h.ideas.map(i=>`<a class="nx" href="#@ideas/next"><b><span class="iid">#${i.id}</span>${esc(i.title)}</b>${i.rule?`<span class="rl">${esc(i.rule)}</span>`:""}</a>`).join("")
         ||`<p class="note">No ideas marked "next". Pick some on the <a href="#@ideas/all">Ideas</a> page.</p>`}</div>
     </div></div>`;

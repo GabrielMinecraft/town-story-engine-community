@@ -70,7 +70,7 @@ function mvSection(tab,q){
 function renderMoves(){
   const box=$("#mvbody"); if(!box) return;
   const q=mvQ.trim().toLowerCase();
-  if(!q) box.innerHTML=mvSection(mvTab,"");
+  if(!q) box.innerHTML=mvSection(mvTab,"").replace(/<h3 /g,'<h3 aria-level="2" ');   // no <h2> over one tab
   else box.innerHTML=Object.keys(MVT).map(t=>{const h=mvSection(t,q); return h?`<h2 style="margin:0 0 12px">${MVT[t]}</h2>${h}`:""}).join("")
     ||`<p class="note">Nothing matches &ldquo;${esc(mvQ.trim())}&rdquo;.</p>`;
   const fsel=box.querySelector("#mvfs"); if(fsel) fsel.onchange=e=>{faceStyle=e.target.value; renderMoves()};

@@ -45,7 +45,7 @@ async function showSettings(tab){
     caps_top:["Caps on top","One word at a time in CAPS above the heads. Clashes with a title caption."],
     lower_mid:["Small, lower","One small word at a time, a little below the middle."]};
   const mdb=String(v.music_db??21), mdbOff=mdb==="off"||+mdb>=100;
-  const sh=k=>{const [,n,i]=SECS.find(x=>x[0]===k); return `<h3 class="wic"><span class="sic">${ic(i,16)}</span>${n}</h3>`};
+  const sh=k=>{const [,n,i]=SECS.find(x=>x[0]===k); return `<h3 aria-level="2" class="wic"><span class="sic">${ic(i,16)}</span>${n}</h3>`};
   $("#main").innerHTML=`<div class="page spage"><div class="phead"><div><h1>Settings</h1><p class="sub">Saved to <code>settings.json</code>; only
       what you change is written. Your private keys (<code>keys.env</code>) are never shown or changed here.</p></div></div>
     <div class="slay"><nav class="snav" role="tablist">${SECS.map(([k,n,i])=>`<a href="#@settings/${k.slice(2)}" data-to="${k}" role="tab">${ic(i,16)}<span>${n}</span><i class="tdot" title="unsaved changes"></i></a>`).join("")}</nav><div class="smain">
@@ -144,8 +144,8 @@ async function showSettings(tab){
           <input type="checkbox" ${c.shared?"checked disabled":`data-crowd="${esc(c.name)}" ${mine.has(c.name)?"checked":""}`}>
           <span class="cpic" style="${c.pic?`background-image:url('${c.pic}')`:""}">${c.pic?"":"no picture"}</span><b>${esc(c.name)}</b></label>`;
         const own=s.crowd.filter(c=>!c.shared), shared=s.crowd.filter(c=>c.shared);
-        return `<h4 style="margin:4px 0 8px">Your characters <span class="note" id="crcount"></span></h4><div class="crgrid">${own.map(card).join("")||`<p class="note">No other characters yet.</p>`}</div>
-          <h4 style="margin:4px 0 8px">Always in the crowd</h4><div class="crgrid">${shared.map(card).join("")}</div>`})()}
+        return `<h4 aria-level="3" style="margin:4px 0 8px">Your characters <span class="note" id="crcount"></span></h4><div class="crgrid">${own.map(card).join("")||`<p class="note">No other characters yet.</p>`}</div>
+          <h4 aria-level="3" style="margin:4px 0 8px">Always in the crowd</h4><div class="crgrid">${shared.map(card).join("")}</div>`})()}
     </section>
     <section id="s-upload">${sh("s-upload")}<p class="note">What a video's Upload panel suggests before you've saved any text for it.
       Videos with saved text keep it: these only fill what's empty. Title and description follow YouTube's limits.</p>

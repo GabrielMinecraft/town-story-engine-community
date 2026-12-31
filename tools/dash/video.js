@@ -88,7 +88,7 @@ async function show(name,keep,to){
   const byBeat={}; notes.forEach(n=>{if(n.beat!=null)(byBeat[n.beat]=byBeat[n.beat]||[]).push(n)});
   const openAt=i=>(byBeat[i]||[]).some(n=>n.status==="open"), badAt=b=>b.check.some(x=>x.kind==="problem");
   // ---- Notes & approvals
-  pane.notes+=`<section id="s-review"><div class="sh"><h3>Your review</h3>${open.length?`<span class="tag nn">${open.length} open note${open.length>1?"s":""}</span>`:""}</div>
+  pane.notes+=`<section id="s-review"><div class="sh"><h3 aria-level="2">Your review</h3>${open.length?`<span class="tag nn">${open.length} open note${open.length>1?"s":""}</span>`:""}</div>
     <p class="note">Approve each stop when you're happy, and leave notes on the whole video, on a beat (Beats tab), or on the exact
     moment you paused at (<b>Note at this moment</b> under the player, or <kbd>T</kbd>). They're saved to
     <code>review.md</code> in the video folder, and the assistant reads them at each step and replies here when fixed.</p>
@@ -107,7 +107,7 @@ async function show(name,keep,to){
   // ---- Beats (or the staging check), and the before/after
   if(B.beats){
     const c=B.check, nBad=B.beats.filter(badAt).length, nNote=B.beats.filter(b=>openAt(b.i)).length;
-    pane.beats+=`<section id="s-beats"><div class="sh"><h3>Beats <span class="n">${B.beats.length}</span></h3><span class="grow"></span>
+    pane.beats+=`<section id="s-beats"><div class="sh"><h3 aria-level="2">Beats <span class="n">${B.beats.length}</span></h3><span class="grow"></span>
         <span class="chk ${c?(probs||c.total?"bad":"good"):""}">${c?((c.total??probs)?`${ic("alert",14)} last check: ${c.total??probs} problem${(c.total??probs)>1?"s":""}`
           :`${ic("check",14)} last check: no problems`):"check hasn't been run from here yet"}${c&&c.stale?` <b class="stale">&middot; plan.json changed since</b>`:""}</span>
         <button id="checkbtn" class="sm ghost">Run check</button>
@@ -138,8 +138,8 @@ async function show(name,keep,to){
               <button class="sm" data-save="${b.i}">Save</button></div>
             <div class="stagebox" id="sg-${b.i}" hidden></div></div></div>`}).join("")}</div></section>`;
   } else {
-    if(B.error) pane.beats+=`<section id="s-beats"><h3>Beats</h3><p class="note">Beats aren't available yet (${esc(B.error)}). They appear once there's a plan and a voice.</p></section>`;
-    pane.beats+=`<section id="s-plan"><h3>Staging check</h3><p class="note">Runs <code>python make_video.py check ${esc(v.name)}</code>. It must report 0 problems.</p>
+    if(B.error) pane.beats+=`<section id="s-beats"><h3 aria-level="2">Beats</h3><p class="note">Beats aren't available yet (${esc(B.error)}). They appear once there's a plan and a voice.</p></section>`;
+    pane.beats+=`<section id="s-plan"><h3 aria-level="2">Staging check</h3><p class="note">Runs <code>python make_video.py check ${esc(v.name)}</code>. It must report 0 problems.</p>
       <button id="checkbtn">Run check</button><pre id="checkout" style="margin-top:10px;display:none"></pre></section>`;
   }
   pane.beats+=compareHtml(v);
@@ -147,34 +147,34 @@ async function show(name,keep,to){
   pane.beats+=looksHtml(v);
   pane.beats+=vsettingsHtml(v);
   // ---- Script & voice, Pictures, Upload, Planning, Logs
-  if(v.script) pane.script+=`<section id="s-script"><div class="sh"><h3>Script</h3>${t&&!t.error?`<span class="note" style="margin:0">${t.words} words &middot; ${t.seconds} s &middot; ${t.wpm} words/min</span>`:""}</div>
+  if(v.script) pane.script+=`<section id="s-script"><div class="sh"><h3 aria-level="2">Script</h3>${t&&!t.error?`<span class="note" style="margin:0">${t.words} words &middot; ${t.seconds} s &middot; ${t.wpm} words/min</span>`:""}</div>
     <div class="script">${esc(v.script)}</div>${scriptEditHtml(v)}</section>`;
-  else if(v.folders&&v.folders.some(f=>f.replace(/\\/g,"/").startsWith("bounce/clips/"))) pane.script+=`<section id="s-script"><h3>Script</h3>
+  else if(v.folders&&v.folders.some(f=>f.replace(/\\/g,"/").startsWith("bounce/clips/"))) pane.script+=`<section id="s-script"><h3 aria-level="2">Script</h3>
     <p class="note">No <code>script.txt</code> yet.</p>${scriptEditHtml(v)}</section>`;
   pane.script+=scriptCheckHtml(v);
   const gw=(t&&t.guessed)||[], capt=captionsHtml(v);   // #28: drag caption words into place on the voice
-  if(v.audio.length) pane.script+=`<section id="s-voice"><h3>Voice</h3><p class="note">The assistant can't hear audio, so you're the only one who can check these.</p>
+  if(v.audio.length) pane.script+=`<section id="s-voice"><h3 aria-level="2">Voice</h3><p class="note">The assistant can't hear audio, so you're the only one who can check these.</p>
     <div class="audio">${v.audio.map(a=>`<label>${esc(a.label)}</label><audio controls preload="none" src="${a.url}"></audio>`).join("")}</div>
     ${gw.length?`<div class="guessed"><div class="subh">Caption words placed by guess <span class="n">${gw.length}</span></div>
       <p class="note">The voice aligner couldn't find these, so they were laid over the speech around them. Single words
       sit between their neighbours and are usually right; check the runs (marked) by playing from there.</p>
       <p>${gw.map(g=>`<button class="ghost sm${g.run>=3?" run":""}" data-gseek="${g.at??""}" data-gi="${g.i}" title="${capt?"Open it in Fix caption timing":g.at!=null?`Play from ${g.at.toFixed(1)} s`:""}${g.run>=3?` · part of ${g.run} in a row`:""}">${esc(g.word)}${g.at!=null?` <small>${g.at.toFixed(1)}s</small>`:""}</button>`).join(" ")}</p></div>`:""}
     ${musicLine(v)}${capt}${voiceRedoHtml(v)}</section>`;
-  else if(v.build&&v.build.voice) pane.script+=`<section id="s-voice"><h3>Voice</h3>${voiceRedoHtml(v)}</section>`;
+  else if(v.build&&v.build.voice) pane.script+=`<section id="s-voice"><h3 aria-level="2">Voice</h3>${voiceRedoHtml(v)}</section>`;
   pane.script+=dubHtml(v);
   pane.script+=scoreHtml(v);
-  if(v.cast_sheet) pane.pictures+=`<section id="s-cast"><h3>Cast sheet</h3><img class="big" data-single="${v.cast_sheet}" src="${v.cast_sheet}" alt="cast sheet" role="button" tabindex="0" aria-label="Cast sheet: see it big"></section>`;
-  if(v.sets_sheet) pane.pictures+=`<section id="s-sets"><h3>Sets &amp; props</h3><p class="note">The places, creatures and props built for this video
+  if(v.cast_sheet) pane.pictures+=`<section id="s-cast"><h3 aria-level="2">Cast sheet</h3><img class="big" data-single="${v.cast_sheet}" src="${v.cast_sheet}" alt="cast sheet" role="button" tabindex="0" aria-label="Cast sheet: see it big"></section>`;
+  if(v.sets_sheet) pane.pictures+=`<section id="s-sets"><h3 aria-level="2">Sets &amp; props</h3><p class="note">The places, creatures and props built for this video
     (front / wide / back views of each set; a grey stand-in shows the scale). Click to enlarge.</p>
     <img class="big" data-single="${v.sets_sheet}" src="${v.sets_sheet}" alt="sets sheet" role="button" tabindex="0" aria-label="Sets and props sheet: see it big"></section>`;
   pane.pictures+=pacingHtml(v);                     // one page that sums up the timing, so above the storyboard
-  if(v.sheets.length) pane.pictures+=`<section id="s-board"><div class="sh"><h3>Storyboard <span class="n">${v.sheets.length} sheets</span></h3></div>
+  if(v.sheets.length) pane.pictures+=`<section id="s-board"><div class="sh"><h3 aria-level="2">Storyboard <span class="n">${v.sheets.length} sheets</span></h3></div>
     <div class="sheets">${v.sheets.map((s,i)=>`<img loading="lazy" data-i="${i}" src="${s}" alt="storyboard sheet ${i+1}" role="button" tabindex="0" aria-label="Storyboard sheet ${i+1}: see it big">`).join("")}</div></section>`;
   pane.upload+=uploadHtml(v);
-  if(v.preprod.length||v.plan_doc) pane.planning+=`<section id="s-preprod"><h3>Pre-production</h3>
+  if(v.preprod.length||v.plan_doc) pane.planning+=`<section id="s-preprod"><h3 aria-level="2">Pre-production</h3>
     ${v.plan_doc?`<details ${v.preprod.length?"":"open"}><summary>Planning doc <code>${esc(v.plan_doc.path)}</code></summary><div class="md">${md(v.plan_doc.text)}</div></details>`:""}
     ${v.preprod.map(d=>`<details><summary>${esc(d.name)}</summary><div class="md">${md(d.text)}</div></details>`).join("")}</section>`;
-  if(v.logs.length) pane.logs+=`<section id="s-logs"><h3>Render logs (last lines)</h3>
+  if(v.logs.length) pane.logs+=`<section id="s-logs"><h3 aria-level="2">Render logs (last lines)</h3>
     ${v.logs.map(l=>`<details><summary>${esc(l.name)}</summary><pre>${esc(l.text)}</pre></details>`).join("")}</section>`;
   const badge={beats:probs, notes:open.length};
   const k=S.shown.findIndex(x=>x.name===name);
@@ -420,7 +420,7 @@ function pacingHtml(v){
   const warn=!p.made?"":ch.length?`Made from a plan that changed after the render (${esc(ch.join(", "))}): it describes the plan, not the video on disk.`
     :p.rendered===false?"Not rendered yet: it describes the plan."
     :p.old?"The plan, voice or video changed since this report was made: make it again.":"";
-  return `<section id="s-pacing"><div class="sh"><h3>Pacing ${sum?`<span class="n">${sum}</span>`:""}</h3></div>
+  return `<section id="s-pacing"><div class="sh"><h3 aria-level="2">Pacing ${sum?`<span class="n">${sum}</span>`:""}</h3></div>
     <p class="note">How the video is timed: every shot (a thumbnail each), where the cuts land on the words, the voice,
     captions and sound effects, and anything off the house style. Built from plan.json in a few seconds, no render.</p>
     ${warn?`<p class="note" style="color:var(--warn)">${warn}</p>`:""}
@@ -434,7 +434,7 @@ function pacingHtml(v){
 // onto the held shot), shortest first, each tried with check's camera rules; never the hook. A preview, then Apply.
 function fewerCutsHtml(p){
   const fast=(p.flags||[]).some(f=>/shots a second|cuts a minute|shot every/i.test(f));
-  return `<div class="fcuts${fast?" hot":""}" id="fcuts"><h4>${ic("film",14)} Fewer cuts</h4>
+  return `<div class="fcuts${fast?" hot":""}" id="fcuts"><h4 aria-level="3">${ic("film",14)} Fewer cuts</h4>
     <p class="note">${fast?"It cuts faster than the house style. ":""}Merges a shot into the one before it when both show
       the same person at a similar size (its punch moves onto the held shot), shortest first, until a shot holds about
       1.4 s, checked with check's camera rules. Never in the first 3 s. Shows what it would do first.</p>
@@ -481,7 +481,7 @@ function scriptCheckHtml(v){
   const c=v.scriptcheck; if(!c||!c.can) return "";
   const r=c.last, LV={FAIL:"bad",WARN:"warn",LOOK:"look",PASS:"ok"};
   const sum=r?`${r.fails} fail &middot; ${r.warns} warn${r.looks?` &middot; ${r.looks} to check by eye`:""}`:"";
-  return `<section id="s-scriptcheck"><div class="sh"><h3>Script check ${r?`<span class="n">${sum}</span>`:""}</h3></div>
+  return `<section id="s-scriptcheck"><div class="sh"><h3 aria-level="2">Script check ${r?`<span class="n">${sum}</span>`:""}</h3></div>
     <p class="note">The script against the script skill's rules: PASS, WARN (a target you can break on purpose),
       FAIL (a hard rule) and LOOK (can't be told from the words: read it yourself). Runs
       <code>python make_video.py scriptcheck ${esc(v.name)}</code>; it doesn't approve anything.</p>
@@ -684,7 +684,7 @@ function wireLooks(name,v){
 // A dub (bounce/tools/dub.py): its own video folder, <source>_<lang>, with one translated line per source beat.
 // On a video that can be dubbed the box starts closed; on a dub it's open with its lines to edit.
 function dubHtml(v){
-  const D=v.dub; if(!D||!D.src) return D&&D.is_dub?`<section id="s-dub"><h3>Dub</h3><p class="note">A ${esc(D.lang)} dub of
+  const D=v.dub; if(!D||!D.src) return D&&D.is_dub?`<section id="s-dub"><h3 aria-level="2">Dub</h3><p class="note">A ${esc(D.lang)} dub of
     <b>${esc(D.source)}</b>, but that video's plan or word timings aren't on disk any more, so it can't be made again here.</p></section>`:"";
   const lines=D.is_dub?D.lines:[], signs=D.is_dub?D.signs:{};
   // a dub made before the picker (no voice saved): leave it empty, so its voice is kept unless one is typed
@@ -710,7 +710,7 @@ function dubHtml(v){
       <input data-dubsign="${esc(s)}" value="${esc(signs[s]||"")}" placeholder="(keep it)"></label>`).join("")}</div>`:""}
     <p class="vrow"><button class="sm" id="dubgo" data-rbtn ${D.ready?"":"disabled"}>${ic("mic",13)} ${D.is_dub?(D.made?"Save and make the dub again":"Save and make the dub"):"Make the dub"}</button>
       <span id="dubmsg" role="status"></span></p>`;
-  return D.is_dub?`<section id="s-dub"><h3>Dub: ${esc(D.lang)}</h3>${body}</section>`
+  return D.is_dub?`<section id="s-dub"><h3 aria-level="2">Dub: ${esc(D.lang)}</h3>${body}</section>`
     :`<section id="s-dub"><details><summary><b>Dub into another language</b></summary>${body}</details></section>`;
 }
 // The dub's voice (audio_tools/make_voice.py guess_provider / voice_lang, the same rules): whose it is and the

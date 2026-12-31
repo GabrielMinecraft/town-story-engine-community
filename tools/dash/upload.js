@@ -14,7 +14,7 @@ function uploadHtml(v){
   const cnt=(id,max)=>`<span class="ucc" data-ucc="${id}" data-max="${max}"></span>`;
   const lg=u.ledger||{}, today=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   const many=(u.platforms||[]).length>1;
-  return `<section id="s-upload"><h3>Text to paste</h3>
+  return `<section id="s-upload"><h3 aria-level="2">Text to paste</h3>
     <p class="note">Ready-to-paste text for ${tt&&yt?"YouTube and TikTok":tt?"TikTok":"YouTube"}. It starts as search-friendly suggestions (the script's first line as the title, hashtags at the end of the description, keyword tags${(u.from_defaults||[]).length?", and your <a href=\"#@settings/upload\">Upload text</a> defaults":""});
       <b>Save</b> keeps your edits.</p>
     <div class="uf">
@@ -44,7 +44,7 @@ function uploadHtml(v){
         ${u.platforms.map(p=>`<label style="display:inline"><input type="checkbox" data-posted="${p}" style="width:auto" ${(u.posted||[]).includes(p)?"checked":""}> ${esc(u.labels[p]||p)}</label>`).join("")}</div>`:""}
       <small class="note">A scheduled video counts for the streak from its date. ${lg.kind===""&&lg.in_ledger?"Saving replaces the status above.":""}</small>
       <span id="ulmsg" class="note" role="status"></span></div></section>
-    <section id="s-thumb"><h3>Thumbnail</h3>
+    <section id="s-thumb"><h3 aria-level="2">Thumbnail</h3>
     <div class="ut"><div class="tprev">${u.thumbnail?`<img src="${u.thumbnail}" class="thumbimg" data-single="${u.thumbnail}" alt="thumbnail" role="button" tabindex="0" aria-label="Thumbnail: see it big">
         <a href="${u.thumbnail}" download="${esc(v.name)}_thumbnail.jpg" class="note">download full size</a>`
         :`<div class="poster ph">${ic("image",24)}</div><span class="note">No thumbnail yet.</span>`}</div>
@@ -67,7 +67,7 @@ function scoreHtml(v){
   if(!s) return "";
   const tot=s.total, pct=tot!=null?tot/s.max:0, col=tot==null?"var(--dim)":tot>=19?"var(--ok)":tot>=s.write_at?"var(--accent)":"var(--bad)";
   const diff=s.complete&&s.breakdown_total!==tot;
-  return `<section id="s-score"><h3>Scorecard
+  return `<section id="s-score"><h3 aria-level="2">Scorecard
       <span class="scoretot" style="color:${col}">${tot!=null?tot:"?"}<small>/${s.max}</small></span></h3>
     <div class="bar" style="max-width:420px"><i style="width:${Math.round(pct*100)}%;background:${col}"></i></div>
     <p class="note">The script skill's 11 questions, 0/1/2 each; scripts get written at ${s.write_at}+.

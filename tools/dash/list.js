@@ -32,8 +32,8 @@ function renderVideoGrid(){
   if(!L.length) h=`<p class="note">${q?"No video matches the search.":"No videos here."}</p>`;
   else if(vidF||q) h=grid(L);
   else{const p=L.filter(v=>!v.uploaded), u=L.filter(v=>v.uploaded);
-    h=(p.length?`<div class="vgroup"><div class="h2">In progress <span class="n">${p.length}</span></div>${grid(p)}</div>`:"")
-     +(u.length?`<div class="vgroup"><div class="h2">Uploaded <span class="n">${u.length}</span></div>${grid(u)}</div>`:"")}
+    h=(p.length?`<div class="vgroup"><h2 class="h2">In progress <span class="n">${p.length}</span></h2>${grid(p)}</div>`:"")
+     +(u.length?`<div class="vgroup"><h2 class="h2">Uploaded <span class="n">${u.length}</span></h2>${grid(u)}</div>`:"")}
   $("#vgrid").innerHTML=h;
 }
 function vcard(v){
