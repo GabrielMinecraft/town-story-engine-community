@@ -3429,5 +3429,905 @@
   "shape": {
    "error": "str"
   }
+ },
+ "labs: GET / before any choice": {
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "Cache-Control": "no-store",
+  "labs": "sparks angles_apply nudge_apply",
+  "off": "angles_apply nudge_apply"
+ },
+ "labs: GET /api/settings before any choice": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "blender_found": "str",
+   "caption_modes": [
+    "list",
+    "str"
+   ],
+   "cpus": "num",
+   "crowd": [
+    "list",
+    {
+     "name": "str",
+     "pic": "str",
+     "shared": "bool"
+    }
+   ],
+   "gpu_backends": [
+    "list",
+    "str"
+   ],
+   "keys": [
+    "list",
+    {
+     "label": "str",
+     "name": "str",
+     "set": "bool"
+    }
+   ],
+   "kokoro_ready": "bool",
+   "labs": [
+    "list",
+    {
+     "default": "bool",
+     "key": "str",
+     "name": "str",
+     "on": "bool",
+     "what": "str",
+     "why": "str"
+    }
+   ],
+   "levels": [
+    "list",
+    "str"
+   ],
+   "music_tracks": [
+    "list"
+   ],
+   "providers": [
+    "list",
+    "str"
+   ],
+   "theme_locks": {
+    "copper_wire": "str",
+    "golden_lantern": "str",
+    "neon_circuit": "str",
+    "silver_screen": "str"
+   },
+   "themes": [
+    "list",
+    "str"
+   ],
+   "values": {
+    "blender": "str",
+    "caption_color": "str",
+    "captions": "str",
+    "clear": "bool",
+    "crowd_extras": "str",
+    "edge_voice": "str",
+    "elevenlabs_voice": "str",
+    "gamify": "bool",
+    "getting_started": "bool",
+    "gpu_backend": "str",
+    "kokoro_voice": "str",
+    "level": "str",
+    "loudness": "str",
+    "music": "str",
+    "music_db": "str",
+    "numbers_reminder": "bool",
+    "pitch": "num",
+    "platforms": "str",
+    "provider": "str",
+    "render_jobs": "num",
+    "speed": "num",
+    "stability": "num",
+    "style": "num",
+    "theme": "str",
+    "unlock_sound": "bool",
+    "upload": {
+     "footer": "str",
+     "hashtags": "str",
+     "tags": "str",
+     "tiktok_hashtags": "str",
+     "title_pattern": "str"
+    },
+    "watermark": "str"
+   },
+   "voices": {
+    "edge": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "elevenlabs": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "kokoro": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ]
+   }
+  },
+  "labs": {
+   "sparks": [
+    true,
+    "in use"
+   ],
+   "angles_apply": [
+    false,
+    "default"
+   ],
+   "nudge_apply": [
+    false,
+    "default"
+   ]
+  }
+ },
+ "labs: POST an unknown feature": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  },
+  "error": "no Labs feature called nope"
+ },
+ "labs: POST a switch that isn't true or false": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  },
+  "error": "sparks must be true or false"
+ },
+ "labs: POST labs that isn't an object": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str"
+  },
+  "error": "labs must be {feature: true or false}"
+ },
+ "labs: POST Sparks off": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "blender_found": "str",
+   "caption_modes": [
+    "list",
+    "str"
+   ],
+   "cpus": "num",
+   "crowd": [
+    "list",
+    {
+     "name": "str",
+     "pic": "str",
+     "shared": "bool"
+    }
+   ],
+   "gpu_backends": [
+    "list",
+    "str"
+   ],
+   "keys": [
+    "list",
+    {
+     "label": "str",
+     "name": "str",
+     "set": "bool"
+    }
+   ],
+   "kokoro_ready": "bool",
+   "labs": [
+    "list",
+    {
+     "default": "bool",
+     "key": "str",
+     "name": "str",
+     "on": "bool",
+     "what": "str",
+     "why": "str"
+    }
+   ],
+   "levels": [
+    "list",
+    "str"
+   ],
+   "music_tracks": [
+    "list"
+   ],
+   "providers": [
+    "list",
+    "str"
+   ],
+   "theme_locks": {
+    "copper_wire": "str",
+    "golden_lantern": "str",
+    "neon_circuit": "str",
+    "silver_screen": "str"
+   },
+   "themes": [
+    "list",
+    "str"
+   ],
+   "values": {
+    "blender": "str",
+    "caption_color": "str",
+    "captions": "str",
+    "clear": "bool",
+    "crowd_extras": "str",
+    "edge_voice": "str",
+    "elevenlabs_voice": "str",
+    "gamify": "bool",
+    "getting_started": "bool",
+    "gpu_backend": "str",
+    "kokoro_voice": "str",
+    "level": "str",
+    "loudness": "str",
+    "music": "str",
+    "music_db": "str",
+    "numbers_reminder": "bool",
+    "pitch": "num",
+    "platforms": "str",
+    "provider": "str",
+    "render_jobs": "num",
+    "speed": "num",
+    "stability": "num",
+    "style": "num",
+    "theme": "str",
+    "unlock_sound": "bool",
+    "upload": {
+     "footer": "str",
+     "hashtags": "str",
+     "tags": "str",
+     "tiktok_hashtags": "str",
+     "title_pattern": "str"
+    },
+    "watermark": "str"
+   },
+   "voices": {
+    "edge": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "elevenlabs": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "kokoro": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ]
+   }
+  },
+  "labs": {
+   "sparks": [
+    false,
+    "saved"
+   ],
+   "angles_apply": [
+    false,
+    "default"
+   ],
+   "nudge_apply": [
+    false,
+    "default"
+   ]
+  }
+ },
+ "labs: GET / with Sparks off": {
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "Cache-Control": "no-store",
+  "labs": "sparks angles_apply nudge_apply",
+  "off": "sparks angles_apply nudge_apply"
+ },
+ "labs: GET /api/ideas with Sparks off (kept, only hidden)": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "card": {
+    "gates": [
+     "list",
+     {
+      "how": "str",
+      "key": "str",
+      "q": "str"
+     }
+    ],
+    "max": "num",
+    "questions": [
+     "list",
+     {
+      "n": "num",
+      "opts": [
+       "list",
+       "str"
+      ],
+      "q": "str"
+     }
+    ]
+   },
+   "fields": [
+    "list",
+    {
+     "hint": "str",
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "garden": {
+    "compost": "num",
+    "heap": "num",
+    "more": "num",
+    "plants": [
+     "list",
+     {
+      "failed": "bool",
+      "id": "num",
+      "score": "null",
+      "slot": "num",
+      "stage": "str",
+      "status": "str",
+      "title": "str",
+      "when": "null"
+     }
+    ],
+    "slots": "num"
+   },
+   "ideas": [
+    "list",
+    {
+     "batch": "str",
+     "card": {
+      "answered": "num",
+      "complete": "bool",
+      "failed": [
+       "list"
+      ],
+      "gates": {
+       "new": {
+        "by": "str",
+        "v": "str",
+        "why": "str"
+       },
+       "short": {
+        "by": "str",
+        "v": "str",
+        "why": "str"
+       }
+      },
+      "guess": "bool",
+      "max": "num",
+      "needs": "null",
+      "open": [
+       "list"
+      ],
+      "passed": "bool",
+      "score": {},
+      "total": "num"
+     },
+     "created": "str",
+     "danger": "str",
+     "first": "str",
+     "frame": "str",
+     "id": "num",
+     "linked": [
+      "list",
+      {
+       "at": "str",
+       "by": "str",
+       "id": "num",
+       "kind": "str",
+       "label": "str",
+       "note": "str",
+       "out": "bool",
+       "src": "str",
+       "status": "str",
+       "title": "str"
+      }
+     ],
+     "links": [
+      "list",
+      {
+       "at": "str",
+       "by": "str",
+       "kind": "str",
+       "note": "str",
+       "to": "num"
+      }
+     ],
+     "notes": "str",
+     "pic": {
+      "error": "str",
+      "missing": [
+       "list"
+      ],
+      "state": "str",
+      "url": "str"
+     },
+     "rule": "str",
+     "similar": [
+      "list"
+     ],
+     "source": "str",
+     "status": "str",
+     "suggest": [
+      "list"
+     ],
+     "title": "str",
+     "when": "null",
+     "why": "str"
+    }
+   ],
+   "lead_days": "num",
+   "link_kinds": [
+    "list",
+    {
+     "back": "str",
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "link_note_max": "num",
+   "req_max": "num",
+   "req_min": "num",
+   "requests": [
+    "list",
+    {
+     "count": "num",
+     "created": "str",
+     "id": "num",
+     "ideas": [
+      "list"
+     ],
+     "like": "null",
+     "made": [
+      "list"
+     ],
+     "status": "str",
+     "text": "str",
+     "theme": "str"
+    }
+   ],
+   "seasons": [
+    "list",
+    {
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "spark_max": "num",
+   "sparks": [
+    "list",
+    {
+     "created": "str",
+     "id": "num",
+     "requests": [
+      "list"
+     ],
+     "state": "str",
+     "text": "str",
+     "titles": {}
+    }
+   ],
+   "statuses": [
+    "list",
+    "str"
+   ]
+  },
+  "sparks": 1,
+  "links": 2
+ },
+ "labs: Sparks off: POST /api/ideas {\"action\": \"spark\", \"text\": \"a new one\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "Sparks and links: turned off (an experimental feature, in Labs). Your sparks, li"
+ },
+ "labs: Sparks off: POST /api/ideas {\"action\": \"spark_pin\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "Sparks and links: turned off (an experimental feature, in Labs). Your sparks, li"
+ },
+ "labs: Sparks off: POST /api/ideas {\"action\": \"link\", \"id\": 1, \"kind\": \"rule\", \"to\": 2}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "Sparks and links: turned off (an experimental feature, in Labs). Your sparks, li"
+ },
+ "labs: Sparks off: POST /api/ideas {\"action\": \"unlink\", \"id\": 2, \"to\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "Sparks and links: turned off (an experimental feature, in Labs). Your sparks, li"
+ },
+ "labs: Sparks off: POST /api/ideas {\"action\": \"pitch\", \"count\": 1, \"spark\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "Sparks and links: turned off (an experimental feature, in Labs). Your sparks, li"
+ },
+ "labs: Sparks off: POST /api/ideas {\"action\": \"add\", \"spark\": 1, \"title\": \"x\"}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "Sparks and links: turned off (an experimental feature, in Labs). Your sparks, li"
+ },
+ "labs: Sparks off: POST /api/ideas/spark-pic": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "Sparks and links: turned off (an experimental feature, in Labs). Your sparks, li"
+ },
+ "labs: POST Sparks and nudge on": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "blender_found": "str",
+   "caption_modes": [
+    "list",
+    "str"
+   ],
+   "cpus": "num",
+   "crowd": [
+    "list",
+    {
+     "name": "str",
+     "pic": "str",
+     "shared": "bool"
+    }
+   ],
+   "gpu_backends": [
+    "list",
+    "str"
+   ],
+   "keys": [
+    "list",
+    {
+     "label": "str",
+     "name": "str",
+     "set": "bool"
+    }
+   ],
+   "kokoro_ready": "bool",
+   "labs": [
+    "list",
+    {
+     "default": "bool",
+     "key": "str",
+     "name": "str",
+     "on": "bool",
+     "what": "str",
+     "why": "str"
+    }
+   ],
+   "levels": [
+    "list",
+    "str"
+   ],
+   "music_tracks": [
+    "list"
+   ],
+   "providers": [
+    "list",
+    "str"
+   ],
+   "theme_locks": {
+    "copper_wire": "str",
+    "golden_lantern": "str",
+    "neon_circuit": "str",
+    "silver_screen": "str"
+   },
+   "themes": [
+    "list",
+    "str"
+   ],
+   "values": {
+    "blender": "str",
+    "caption_color": "str",
+    "captions": "str",
+    "clear": "bool",
+    "crowd_extras": "str",
+    "edge_voice": "str",
+    "elevenlabs_voice": "str",
+    "gamify": "bool",
+    "getting_started": "bool",
+    "gpu_backend": "str",
+    "kokoro_voice": "str",
+    "level": "str",
+    "loudness": "str",
+    "music": "str",
+    "music_db": "str",
+    "numbers_reminder": "bool",
+    "pitch": "num",
+    "platforms": "str",
+    "provider": "str",
+    "render_jobs": "num",
+    "speed": "num",
+    "stability": "num",
+    "style": "num",
+    "theme": "str",
+    "unlock_sound": "bool",
+    "upload": {
+     "footer": "str",
+     "hashtags": "str",
+     "tags": "str",
+     "tiktok_hashtags": "str",
+     "title_pattern": "str"
+    },
+    "watermark": "str"
+   },
+   "voices": {
+    "edge": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "elevenlabs": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ],
+    "kokoro": [
+     "list",
+     [
+      "list",
+      "str"
+     ]
+    ]
+   }
+  },
+  "labs": {
+   "sparks": [
+    true,
+    "saved"
+   ],
+   "angles_apply": [
+    false,
+    "default"
+   ],
+   "nudge_apply": [
+    true,
+    "saved"
+   ]
+  }
+ },
+ "labs: GET / with Sparks on again": {
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "Cache-Control": "no-store",
+  "labs": "sparks angles_apply nudge_apply",
+  "off": "angles_apply"
+ },
+ "labs: GET /api/ideas with Sparks on again": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "card": {
+    "gates": [
+     "list",
+     {
+      "how": "str",
+      "key": "str",
+      "q": "str"
+     }
+    ],
+    "max": "num",
+    "questions": [
+     "list",
+     {
+      "n": "num",
+      "opts": [
+       "list",
+       "str"
+      ],
+      "q": "str"
+     }
+    ]
+   },
+   "fields": [
+    "list",
+    {
+     "hint": "str",
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "garden": {
+    "compost": "num",
+    "heap": "num",
+    "more": "num",
+    "plants": [
+     "list",
+     {
+      "failed": "bool",
+      "id": "num",
+      "score": "null",
+      "slot": "num",
+      "stage": "str",
+      "status": "str",
+      "title": "str",
+      "when": "null"
+     }
+    ],
+    "slots": "num"
+   },
+   "ideas": [
+    "list",
+    {
+     "batch": "str",
+     "card": {
+      "answered": "num",
+      "complete": "bool",
+      "failed": [
+       "list"
+      ],
+      "gates": {
+       "new": {
+        "by": "str",
+        "v": "str",
+        "why": "str"
+       },
+       "short": {
+        "by": "str",
+        "v": "str",
+        "why": "str"
+       }
+      },
+      "guess": "bool",
+      "max": "num",
+      "needs": "null",
+      "open": [
+       "list"
+      ],
+      "passed": "bool",
+      "score": {},
+      "total": "num"
+     },
+     "created": "str",
+     "danger": "str",
+     "first": "str",
+     "frame": "str",
+     "id": "num",
+     "linked": [
+      "list",
+      {
+       "at": "str",
+       "by": "str",
+       "id": "num",
+       "kind": "str",
+       "label": "str",
+       "note": "str",
+       "out": "bool",
+       "src": "str",
+       "status": "str",
+       "title": "str"
+      }
+     ],
+     "links": [
+      "list",
+      {
+       "at": "str",
+       "by": "str",
+       "kind": "str",
+       "note": "str",
+       "to": "num"
+      }
+     ],
+     "notes": "str",
+     "pic": {
+      "error": "str",
+      "missing": [
+       "list"
+      ],
+      "state": "str",
+      "url": "str"
+     },
+     "rule": "str",
+     "similar": [
+      "list"
+     ],
+     "source": "str",
+     "status": "str",
+     "suggest": [
+      "list"
+     ],
+     "title": "str",
+     "when": "null",
+     "why": "str"
+    }
+   ],
+   "lead_days": "num",
+   "link_kinds": [
+    "list",
+    {
+     "back": "str",
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "link_note_max": "num",
+   "req_max": "num",
+   "req_min": "num",
+   "requests": [
+    "list",
+    {
+     "count": "num",
+     "created": "str",
+     "id": "num",
+     "ideas": [
+      "list"
+     ],
+     "like": "null",
+     "made": [
+      "list"
+     ],
+     "status": "str",
+     "text": "str",
+     "theme": "str"
+    }
+   ],
+   "seasons": [
+    "list",
+    {
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "spark_max": "num",
+   "sparks": [
+    "list",
+    {
+     "created": "str",
+     "id": "num",
+     "requests": [
+      "list"
+     ],
+     "state": "str",
+     "text": "str",
+     "titles": {}
+    }
+   ],
+   "statuses": [
+    "list",
+    "str"
+   ]
+  },
+  "sparks": 1,
+  "links": 2
  }
 }

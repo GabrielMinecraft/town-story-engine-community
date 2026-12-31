@@ -12,6 +12,7 @@ from dashsrv.common import ROOT, _kill_tree, tail, url_for
 from dashsrv import assets, render, videos
 import ideas as ID
 import idea_stills as IS
+import settings as ST
 import video_admin as VA
 
 
@@ -157,6 +158,8 @@ def post_spark_pic(h):                               # {id, name, data}: a pictu
     body = h._body(limit=PIC_BODY)
     if body is None:
         return
+    if not ID.sparks_on():                           # Labs (#107)
+        return h._send(400, ST.off_text("sparks"))
     sid, data = body.get("id"), body.get("data")
     if not _isint(sid):
         return h._send(400, "which spark?")
@@ -208,12 +211,19 @@ def post_make(h):                                    # {id, name}: "Make this" (
         return h._json(dict(error=str(e)))
 
 
+# what Sparks and links (a Labs feature, #107) do through POST /api/ideas: refused while it's off
+SPARK_ACTS = ("spark", "spark_drop", "spark_back", "spark_delete", "spark_link", "spark_unlink", "spark_pin",
+              "spark_unpin", "spark_merge", "spark_unpic", "link", "unlink")
+
+
 def post_ideas(h):
     body = h._body()
     if body is None:
         return
     act, iid = body.get("action"), body.get("id")
     isint = lambda v: isinstance(v, int) and not isinstance(v, bool)
+    if act in SPARK_ACTS and not ID.sparks_on():     # Labs (#107): off, say so; nothing it saved is touched
+        return h._send(400, ST.off_text("sparks"))
     if act == "add" and str(body.get("title", "")).strip():
         spark = body.get("spark")                # grown from a spark (#102)
         try:

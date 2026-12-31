@@ -13,6 +13,8 @@ bounce/clips/ or settings.json. Then it calls:
   the CSS, /set3d.js, /vendor/ and the font, and checks every JS import points at a file the server serves;
 - every POST route only with what's refused before anything happens (no X-Dashboard header -> 403, bad JSON -> 400,
   too big -> 413, an unknown video -> 404, a bad value -> its error), plus the read-only /api/scriptlab;
+- Labs (#107), last: Sparks and links on before any choice (the sample has a spark and a link), then turned off
+  (the page's <body> lists it off, its POSTs are refused, my-notes doesn't change) and on again;
 - the guards: a Host that isn't this machine (a private IP too, without --lan) -> 403, /file/../ and /dash/../ ->
   404, Range: bytes=0-99 -> 206 with Content-Range, a range past the end -> 416.
 
@@ -521,7 +523,46 @@ def run_calls(cl, root):
     P("/api/scriptlab", {"text": "In this town, nothing.", "video": VIDEO, "target": 30},
       label="POST /api/scriptlab for a video")
     P("/api/scriptlab", {"text": "x", "target": "long"}, label="POST /api/scriptlab bad target")
-    return bad_imports
+    return bad_imports, labs_calls(cl, root)
+
+
+def labs_calls(cl, root):
+    """Labs (#107), last (it saves a settings.json in the copy): the sample has a spark and a link, so Sparks and
+    links read as on ("in use") before any choice, as an upgrade finds them. Then off: the page's <body> says so, its
+    POSTs are refused with how to turn it on, and its data stays as it was; then on again, and it's all back.
+    Returns the problems (data changed)."""
+    G = lambda p, **k: cl.call("GET", p, **k)
+    P = lambda p, body=None, **k: cl.call("POST", p, body, **k)
+    notes = os.path.join(root, "my-notes")
+    data = lambda: {f: open(os.path.join(notes, f), "rb").read() for f in ("ideas.json", "sparks.json",
+                                                                         "pitch-requests.json")}
+    labs = lambda d: dict(labs={x["key"]: [x["on"], x["why"]] for x in json.loads(d)["labs"]})
+    page = lambda d: dict(labs=re.findall(rb'data-labs="([^"]*)" data-labs-off="([^"]*)"', d)[0][0].decode(),
+                          off=re.findall(rb'data-labs-off="([^"]*)"', d)[0].decode())
+    ideas = lambda d: dict(sparks=len(json.loads(d)["sparks"]),
+                           links=sum(len(i["linked"]) for i in json.loads(d)["ideas"]))
+    before = data()
+    G("/", label="labs: GET / before any choice", keep=page)
+    G("/api/settings", label="labs: GET /api/settings before any choice", keep=labs)
+    err = lambda d: dict(error=json.loads(d).get("error", "(none)")[:60])     # this route answers {error}
+    P("/api/settings", {"labs": {"nope": True}}, label="labs: POST an unknown feature", keep=err)
+    P("/api/settings", {"labs": {"sparks": "off"}}, label="labs: POST a switch that isn't true or false", keep=err)
+    P("/api/settings", {"labs": []}, label="labs: POST labs that isn't an object", keep=err)
+    P("/api/settings", {"labs": {"sparks": False}}, label="labs: POST Sparks off", keep=labs)
+    G("/", label="labs: GET / with Sparks off", keep=page)
+    G("/api/ideas", label="labs: GET /api/ideas with Sparks off (kept, only hidden)", keep=ideas)
+    for body in ({"action": "spark", "text": "a new one"}, {"action": "spark_pin", "id": 1},
+                 {"action": "link", "id": 1, "to": 2, "kind": "rule"}, {"action": "unlink", "id": 2, "to": 1},
+                 {"action": "pitch", "count": 1, "spark": 1}, {"action": "add", "title": "x", "spark": 1}):
+        P("/api/ideas", body, label="labs: Sparks off: POST /api/ideas " + json.dumps(body, sort_keys=True))
+    P("/api/ideas/spark-pic", {"id": 1, "data": "aGVsbG8="}, label="labs: Sparks off: POST /api/ideas/spark-pic")
+    off = data() == before
+    P("/api/settings", {"labs": {"sparks": True, "nudge_apply": True}}, label="labs: POST Sparks and nudge on",
+      keep=labs)
+    G("/", label="labs: GET / with Sparks on again", keep=page)
+    G("/api/ideas", label="labs: GET /api/ideas with Sparks on again", keep=ideas)
+    return ([] if off else ["labs: turning Sparks off changed my-notes (ideas, sparks or requests)"]) + \
+        ([] if data() == before else ["labs: turning Sparks on again changed my-notes"])
 
 
 # ---------------------------------------------------------------- compare
@@ -576,7 +617,7 @@ def main():
             log.close()
             raise RuntimeError("the dashboard did not start:\n" + open(os.path.join(tmp, "server.log"),
                                                                           encoding="utf8").read()[-2000:])
-        bad_imports = run_calls(cl, root)
+        bad_imports, labs_problems = run_calls(cl, root)
         left = uncovered(scan_routes(route_sources(root)), cl.called)
         if proc.poll() is not None:
             raise RuntimeError("the dashboard stopped during the test")
@@ -593,7 +634,7 @@ def main():
                     break
                 time.sleep(0.5)
 
-    problems = []
+    problems = list(labs_problems)
     if bad_imports:
         problems += ["JS import: " + x for x in bad_imports]
     if left:

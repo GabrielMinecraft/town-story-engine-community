@@ -92,6 +92,23 @@ LEDGER = os.path.join(ROOT, "my-notes", "video-ledger.md")
 REQUESTS = os.path.join(ROOT, "my-notes", "pitch-requests.json")
 SPARKS = os.path.join(ROOT, "my-notes", "sparks.json")       # the Sparks inbox (#102): half-thoughts, not ideas yet
 SPARK_PICS = os.path.join(ROOT, "my-notes", "spark_pics")    # the sparks' pictures (#102): private, gitignored
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+import settings as _ST  # noqa: E402  Labs (#107): Sparks and links can be turned off in Settings
+
+
+def sparks_on():
+    """Sparks and links (#102) are a Labs feature (#107, settings.py LABS "sparks"): off, the Ideas page hides them
+    and their commands refuse, but sparks.json, spark_pics/ and the ideas' links and sparks are kept as they are."""
+    return _ST.lab("sparks")
+
+
+def need_sparks():
+    """Refuse (ValueError, nothing saved) while Sparks and links are off, saying how to turn them on."""
+    if not sparks_on():
+        raise ValueError(_ST.off_text("sparks"))
+
+
 STATUSES = ("new", "maybe", "next", "used", "dropped")
 _lock = threading.Lock()
 STOP = set("""a an the in this town world and or but of to for on at by with from into your you yours his her their
@@ -378,6 +395,7 @@ def add(title, rule="", notes="", source="assistant", request=None, spark=None, 
     (#102) it grew from; the idea keeps "spark": n and the spark is marked grown into it."""
     parse_for(fields.get("for", ""))                 # ValueError before anything is saved
     if spark is not None:
+        need_sparks()
         st = spark_state(get_spark(spark))
         if st != "open":
             raise ValueError("spark #%s is %s already" % (spark, "grown into an idea" if st == "grown" else
@@ -408,7 +426,7 @@ def add(title, rule="", notes="", source="assistant", request=None, spark=None, 
         _save(ideas)
     if request is not None:
         _link_request(request, nid)
-        req = next((r for r in load_requests() if r["id"] == request), {})
+        req = next((r for r in load_requests() if r["id"] == request), {}) if sparks_on() else {}   # off: no links
         seed = req.get("spark")
         if seed is not None and any(s["id"] == seed for s in load_sparks()):
             link_spark(seed, nid)                    # a pitch from a spark goes with it
@@ -541,6 +559,7 @@ def request_pitch(count=3, theme="", like=None, spark=None):
     if like is not None and not any(i["id"] == like for i in load()):
         raise ValueError("no idea #%s to riff on" % like)
     if spark is not None:
+        need_sparks()
         if isinstance(spark, bool) or not isinstance(spark, int):
             raise ValueError("a spark is its number")
         theme = (theme or "").strip() or get_spark(spark)["text"]
@@ -2245,16 +2264,140 @@ def check_links():
     print("ideas links: ok")
 
 
+def check_labs():
+    """python tools/ideas.py --check: Labs (#107) on a temp folder (never the user's files or settings.json): a fresh
+    install has Sparks and links off and its commands say so without saving anything; an install that already has
+    sparks or links reads as on until the user chooses; turning it off and on again changes no data; a promoted
+    feature (out of settings.LABS) is always on; an old settings.json without "labs" (or a broken one) still loads."""
+    import contextlib
+    import io
+    import shutil
+    import tempfile
+    global PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS
+    keep = PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS
+    st_keep = _ST.SETTINGS, _ST.NOTES, dict(_ST.LABS_FORCE)
+    tmp = tempfile.mkdtemp(prefix="ideas_labs_")
+    PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS = (os.path.join(tmp, f) for f in (
+        "ideas.json", "video-ledger.md", "pitch-requests.json", "sparks.json", "spark_pics"))
+    _ST.SETTINGS, _ST.NOTES = os.path.join(tmp, "settings.json"), tmp
+    _ST.LABS_FORCE.clear()
+
+    def files():
+        return {f: open(os.path.join(tmp, f), encoding="utf8").read() for f in sorted(os.listdir(tmp))
+                if f != "settings.json" and os.path.isfile(os.path.join(tmp, f))}
+
+    def cli(*a):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main(list(a))
+        return out.getvalue()
+
+    def refused(*a):
+        try:
+            cli(*a)
+        except SystemExit as e:
+            assert "turned off" in str(e) and "python settings.py labs on sparks" in str(e), (a, e)
+            return
+        raise AssertionError("ideas %s ran with Sparks off" % " ".join(a))
+    try:
+        # a fresh install: everything in Labs is off, and says why
+        assert set(_ST.LABS) >= {"sparks", "angles_apply", "nudge_apply"}
+        assert [(x["key"], x["on"], x["why"]) for x in _ST.labs()] == [(k, False, "default") for k in _ST.LABS]
+        _save([dict(id=1, title="Snow Day", rule="In this town, snow falls upward.", status="new", created="2026-01-01")])
+        before = files()
+        for a in (["sparks"], ["spark", "Mama Mouse?"], ["spark", "pin", "1"], ["links"], ["link", "1", "riff", "2"],
+                  ["unlink", "1", "2"]):
+            refused(*a)
+        for f in (lambda: add("x", spark=1), lambda: request_pitch(1, spark=1)):
+            try:
+                f()
+                raise AssertionError("a spark was used with Sparks off")
+            except ValueError as e:
+                assert "turned off" in str(e)
+        assert files() == before, "a refused command saved something"
+        assert "spark" not in cli() and not os.path.exists(SPARKS)
+        # a pitch for a request that riffs on an idea: saved, but no link while it's off
+        r = request_pitch(1, "", like=1)
+        add("Snow Night", "In this town, snow falls at night.", request=r["id"])
+        assert not any(i.get("links") for i in load()) and not sparks_on(), "an off feature started saving links"
+        # an install that already has sparks (or links) reads as on until the user chooses; nothing is written for it
+        json.dump([dict(id=1, text="Mama Mouse?", created="2026-01-01")], open(SPARKS, "w", encoding="utf8"))
+        assert _ST.lab_state("sparks") == (True, "in use") and not os.path.exists(_ST.SETTINGS)
+        os.remove(SPARKS)
+        ideas = load()
+        ideas[0]["links"] = [dict(to=2, kind="riff", note="", by="user", at="2026-01-02")]
+        _save(ideas)
+        assert _ST.lab_state("sparks") == (True, "in use"), "links alone count as in use"
+        assert "riffs on #2" in cli("links", "1")
+        data = files()
+        # off, then on again: the data is untouched, the CLI hides it and then shows it again
+        _ST.set_lab("sparks", False)
+        assert _ST.lab_state("sparks") == (False, "saved") and json.load(open(_ST.SETTINGS)) == {"labs": {"sparks": False}}
+        refused("links")
+        assert "links:" not in cli() and files() == data, "turning Sparks off changed its data"
+        assert idea_links(1, load()), "the links still load while it's off"
+        _ST.set_lab("sparks", True)
+        assert "riffs on #2" in cli("links", "1") and files() == data
+        # one choice doesn't touch another key, or another feature's choice
+        _ST.update({"level": "advanced"})
+        _ST.set_lab("nudge_apply", True)
+        assert json.load(open(_ST.SETTINGS)) == {"labs": {"sparks": True, "nudge_apply": True}, "level": "advanced"}
+        assert _ST.lab("nudge_apply") and not _ST.lab("angles_apply")
+        assert "nudge --apply" in _ST.off_text("nudge_apply") and "labs on nudge_apply" in _ST.off_text("nudge_apply")
+        try:
+            _ST.set_lab("nope", True)
+            raise AssertionError("an unknown Labs feature was saved")
+        except ValueError:
+            pass
+        # an old settings.json (no "labs"), or a broken "labs": the defaults
+        json.dump({"level": "beginner"}, open(_ST.SETTINGS, "w"))
+        assert _ST.lab_state("angles_apply") == (False, "default") and _ST.lab("sparks"), "in use again"
+        json.dump({"labs": "yes", "level": "beginner"}, open(_ST.SETTINGS, "w"))
+        assert _ST.lab_state("nudge_apply") == (False, "default")
+        json.dump({"labs": {"nudge_apply": "on"}}, open(_ST.SETTINGS, "w"))
+        assert _ST.lab_state("nudge_apply") == (False, "default"), "only true or false counts as a choice"
+        # promoted: out of the list, always on, and an old saved "off" is ignored
+        json.dump({"labs": {"sparks": False}}, open(_ST.SETTINGS, "w"))
+        row = _ST.LABS.pop("sparks")
+        try:
+            assert _ST.lab_state("sparks") == (True, "promoted") and "sparks" not in [x["key"] for x in _ST.labs()]
+            assert "riffs on #2" in cli("links", "1")
+        finally:
+            _ST.LABS["sparks"] = row
+        assert not _ST.lab("sparks")
+    finally:
+        PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS = keep
+        _ST.SETTINGS, _ST.NOTES = st_keep[:2]
+        _ST.LABS_FORCE.clear()
+        _ST.LABS_FORCE.update(st_keep[2])
+        shutil.rmtree(tmp, ignore_errors=True)
+    # the gates outside this file: the --apply commands, the Settings page and the Ideas page
+    for path, bits in (("make_video.py", ('_lab_or_exit("nudge_apply")', '_lab_or_exit("angles_apply")')),
+                       (os.path.join("bounce", "tools", "plan_nudge.py"), ('settings.lab("nudge_apply")',)),
+                       (os.path.join("bounce", "tools", "plan_angles.py"), ('settings.lab("angles_apply")',)),
+                       (os.path.join("tools", "dash", "settings.js"), ('"s-labs"', "data-lab=")),
+                       (os.path.join("tools", "dash", "ideas.js"), ('labOn("sparks")', 'labBadge("sparks")'))):
+        src = open(os.path.join(ROOT, path), encoding="utf8").read()
+        for bit in bits:
+            assert bit in src, "%s lost its Labs gate %s" % (path, bit)
+    print("ideas labs: ok")
+
+
 def main(argv):
     if argv and argv[0] == "--check":
-        check_garden()
-        check_dates()
-        check_card()
-        check_pitch()
-        check_requests()
-        check_stills()
-        check_sparks()
-        check_links()
+        _ST.LABS_FORCE["sparks"] = True              # the checks below test Sparks and links themselves, on
+        try:
+            check_garden()
+            check_dates()
+            check_card()
+            check_pitch()
+            check_requests()
+            check_stills()
+            check_sparks()
+            check_links()
+        finally:
+            _ST.LABS_FORCE.pop("sparks", None)
+        check_labs()
         return
     if argv and argv[0] in ("score", "gate", "card", "confirm", "needs"):
         you = "--you" in argv
@@ -2382,6 +2525,8 @@ def main(argv):
                              % (REQ_MIN, REQ_MAX))
         print("pitch request #%d saved: %s" % (r["id"], request_text(r)))
         return
+    if argv and argv[0] in ("sparks", "spark", "link", "unlink", "links") and not sparks_on():
+        raise SystemExit(_ST.off_text("sparks"))     # Labs (#107): off, say so (nothing it saved is touched)
     if argv and argv[0] == "requests":
         if "--for-assistant" in argv:                # the session-start hook (.claude/settings.json)
             t = remind_requests()
@@ -2563,7 +2708,8 @@ def main(argv):
     rows = ledger_rows()
     if not ideas:
         print("no ideas saved yet")
-    linked, sims = any(i.get("links") for i in ideas), {}
+    labs_on = sparks_on()                            # Labs (#107): off, no sparks or links lines
+    linked, sims = labs_on and any(i.get("links") for i in ideas), {}
     for i in sorted(ideas, key=lambda x: -x["id"]):
         print("#%d [%s] %s: %s" % (i["id"], i["status"], i["title"], i.get("rule", "")))
         if i.get("score") or i.get("gates"):
@@ -2580,16 +2726,16 @@ def main(argv):
             print("    REPEAT? %s %s %s (both: %s)" % (s["how"], s["kind"], s["name"], ", ".join(s["shared"])))
         for r in i.get("refs", []):
             print("    look-alike: %s %s" % (r["url"], r.get("title", "")))
-        if i.get("spark") is not None or i.get("sparks"):
+        if labs_on and (i.get("spark") is not None or i.get("sparks")):
             print("    sparks: %s" % ", ".join(["grew from #%d" % i["spark"]] * (i.get("spark") is not None)
                                              + ["#%d" % n for n in i.get("sparks", [])]))
         L = idea_links(i["id"], ideas) if linked else []
         if L:
             print("    links: " + link_line(i["id"], L))
-    sug = link_suggestions(ideas, sims) if ideas else []
+    sug = link_suggestions(ideas, sims) if ideas and labs_on else []
     if sug:
         print("%d link%s to check: the backlog's own (ideas links)" % (len(sug), "" if len(sug) == 1 else "s"))
-    n = sum(1 for s in load_sparks() if spark_state(s) == "open")
+    n = sum(1 for s in load_sparks() if spark_state(s) == "open") if labs_on else 0
     if n:
         print("%d open spark%s: half-thoughts to grow, link or pitch from (ideas sparks)" % (n, "" if n == 1 else "s"))
 
