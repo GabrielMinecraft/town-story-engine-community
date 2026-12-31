@@ -87,9 +87,12 @@ function renderMoves(){
     mvDrawing=name||"*"; renderMoves(); pollDrawing()};
   box.querySelectorAll("[data-redraw]").forEach(b=>b.onclick=()=>draw(b.dataset.redraw));
   box.querySelectorAll("[data-drawmissing]").forEach(b=>b.onclick=()=>draw(null));
-  box.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
-    try{await navigator.clipboard.writeText(b.dataset.copy); const o=b.innerHTML; b.innerHTML=ic("check",12)+(o.includes("Copy")?" Copied":""); setTimeout(()=>b.innerHTML=o,1200)}
-    catch(e){prompt("Copy this:",b.dataset.copy)}});
+  // "Copied" stays on the button until you copy another one (#25), not for a second
+  const cps=[...box.querySelectorAll("[data-copy]")];
+  cps.forEach(b=>{b.dataset.was=b.innerHTML; b.onclick=async()=>{
+    try{await navigator.clipboard.writeText(b.dataset.copy); cps.forEach(x=>{x.innerHTML=x.dataset.was});
+      b.innerHTML=ic("check",12)+(b.dataset.was.includes("Copy")?" Copied":"")}
+    catch(e){prompt("Copy this:",b.dataset.copy)}}});
 }
 // a Redraw in progress (the pose's name), polled like the Assets page's drawing job; when it ends, reload the pictures
 let mvDrawing=null, mvPollT=null;

@@ -98,9 +98,14 @@ function compareHtml(v){
 }
 function wireUpload(v,name){
   if(!v.video) return;
-  document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
-    const el=$("#"+b.dataset.copy); try{await navigator.clipboard.writeText(el.value)}catch(e){el.select();document.execCommand("copy")}
-    const was=b.innerHTML; b.innerHTML=ic("check",12)+" Copied"; setTimeout(()=>b.innerHTML=was,1200)});
+  // "Copied" and "Saved" stay up until the next change (#25): a copy button goes back when its text changes or
+  // another one is used, the Saved line goes when any of the text changes
+  const copyBtns=[...document.querySelectorAll("[data-copy]")], uncopy=b=>{if(b.dataset.was) b.innerHTML=b.dataset.was};
+  copyBtns.forEach(b=>{b.dataset.was=b.innerHTML;
+    const el=$("#"+b.dataset.copy); if(el) el.addEventListener("input",()=>uncopy(b));
+    b.onclick=async()=>{
+      try{await navigator.clipboard.writeText(el.value)}catch(e){el.select();document.execCommand("copy")}
+      copyBtns.forEach(uncopy); b.innerHTML=ic("check",12)+" Copied"}});
   const up=async body=>{const r=await (await fetch("/api/upload/"+encodeURIComponent(name),{method:"POST",
       headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})).json();
     if(r.error&&body.action!=="save"&&body.action!=="status") alert(r.error); return r};   // save / status show it inline
@@ -108,7 +113,7 @@ function wireUpload(v,name){
   const counts=()=>document.querySelectorAll("[data-ucc]").forEach(x=>{const el=$("#"+x.dataset.ucc), m=+x.dataset.max;
     const n=x.dataset.ucc==="utt"?[...el.value.trim()].reduce((a,c)=>a+(c.codePointAt(0)>0xffff?2:1),0):el.value.trim().length;   // TikTok counts UTF-16
     x.innerHTML=`${n}/${m}`; x.classList.toggle("over",n>m)});
-  ["ut","ud","ug","utt"].forEach(id=>{const el=$("#"+id); if(el) el.addEventListener("input",counts)}); counts();
+  ["ut","ud","ug","utt"].forEach(id=>{const el=$("#"+id); if(el) el.addEventListener("input",()=>{counts(); const m=$("#usmsg"); if(m) m.innerHTML=""})}); counts();
   $("#ug").addEventListener("input",()=>$("#ughash").style.display=$("#ug").value.includes("#")?"":"none");
   $("#usave").onclick=async()=>{const r=await up({action:"save",...txt()});
     $("#usmsg").innerHTML=r.error?`<b style="color:var(--bad)">${esc(r.error)}</b>`:`<span style="color:var(--ok)">${ic("check",12)} Saved</span>`};
