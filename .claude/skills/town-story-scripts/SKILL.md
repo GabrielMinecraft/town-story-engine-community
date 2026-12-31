@@ -189,6 +189,11 @@ it, don't just restate it). With no request waiting, check the open sparks befor
 a pitch grew from; a pitch that grows straight out of one gets `--spark <n>` on `ideas add` (once per spark). A
 half-thought the user gives you in chat, without asking for pitches, is saved with `ideas spark "text"`, not as an idea.
 
+**Link a pitch to the ideas it comes from** (#102): when a pitch grew out of, riffs on, shares a rule family or a
+setting with a saved idea, say so with `python make_video.py ideas link <new id> <grew|riff|rule|setting|note> <id>
+"why"` (a guess the user keeps or takes off; a pitch for a request that riffs on an idea is linked by itself). Never
+add `--you` unless the user said it in chat, and never answer the backlog's own suggestions (`ideas links`) for them.
+
 **A first-frame still for every pitch** (#42): a rough picture of what's on screen at 0 s, so the user sees the
 hook before any script exists. Right after `ideas add`, stage the `--frame` line as a one-beat plan in
 `my-notes/idea_stills/<id>.plan.json`: an ordinary plan.json (`bounce/tools/plan_story.py` docstring, the staging

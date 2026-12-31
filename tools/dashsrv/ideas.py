@@ -1,6 +1,6 @@
 """The Ideas page and the Studio's idea garden (#42, #102): pitch requests, the ideas' first-frame stills job,
-Make this, the ideas and sparks payloads (and the sparks' pictures), and their routes. The ideas themselves are
-tools/ideas.py (ID)."""
+Make this, the ideas and sparks payloads (and the sparks' pictures), the links between ideas and their suggestions,
+and their routes. The ideas themselves are tools/ideas.py (ID)."""
 import base64
 import os
 import subprocess
@@ -96,20 +96,29 @@ def make_from_idea(body):
 
 def ideas_payload():
     ideas, rows = ID.load(), ID.ledger_rows()
-    cards = {}
+    cards, sims = {}, {}
     for i in ideas:
         i["pic"] = idea_pic(i)                                          # the first-frame still (#42)
-        i["similar"] = ID.similar(i, ideas, rows)
+        i["similar"] = sims[i["id"]] = ID.similar(i, ideas, rows)
         i["card"] = cards[i["id"]] = ID.card(i, sim=i["similar"])      # the pitch card (#42)
         w = ID.when(i)                                                  # saved for a date (#80)
         i["when"] = dict(w, text=ID.when_text(w)) if w else None
+    names = {i["id"]: i.get("title", "") for i in ideas}
+    sug = ID.link_suggestions(ideas, sims)                              # links to check (#102 step 2)
+    for i in ideas:
+        i["linked"] = ID.idea_links(i["id"], ideas)                     # both ends, in this end's words
+        i["suggest"] = [dict(s, other=s["b"] if s["a"] == i["id"] else s["a"],
+                             title=names[s["b"] if s["a"] == i["id"] else s["a"]]) for s in sug
+                        if i["id"] in (s["a"], s["b"])]
     card_def = dict(max=ID.IDEA_MAX, gates=[dict(key=k, q=q, how=h) for k, q, h in ID.IDEA_GATES],
                     questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
     return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
                 fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
                 requests=pitch_requests(ideas), req_min=ID.REQ_MIN, req_max=ID.REQ_MAX, lead_days=ID.LEAD_DAYS,
                 seasons=[dict(key=k, label=v[0]) for k, v in ID.SEASONS.items()],
-                garden=ID.garden(ideas, cards=cards), sparks=sparks_payload(ideas), spark_max=ID.SPARK_MAX)
+                garden=ID.garden(ideas, cards=cards), sparks=sparks_payload(ideas), spark_max=ID.SPARK_MAX,
+                link_kinds=[dict(key=k, label=a, back=b) for k, a, b in ID.LINK_KINDS],
+                link_note_max=ID.LINK_NOTE_MAX)
 
 
 def sparks_payload(ideas):
@@ -240,6 +249,18 @@ def post_ideas(h):
                 raise ValueError("which idea?")
             else:
                 ID.link_spark(iid, idea, on=act == "spark_link")
+        except ValueError as e:
+            return h._send(400, str(e))
+    elif act in ("link", "unlink"):              # links between ideas (#102 step 2): always the user's own
+        to, kind = body.get("to"), body.get("kind")
+        try:
+            if not isint(iid) or not isint(to):
+                raise ValueError("which two ideas?")
+            if act == "link":                    # a new link, a new note, or keeping the assistant's guess
+                ID.link(iid, to, kind if isinstance(kind, str) else "", str(body.get("note") or ""), by="user",
+                        src=body.get("src") if body.get("src") in ID.LINK_SRC else None)
+            else:                                # taken off or turned down: remembered as a no
+                ID.unlink(iid, to, kind if isinstance(kind, str) and kind else None, by="user")
         except ValueError as e:
             return h._send(400, str(e))
     elif act == "update" and isinstance(iid, int):

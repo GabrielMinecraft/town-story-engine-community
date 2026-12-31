@@ -35,7 +35,8 @@ function dateLine(i){
 const forInput=(attr,i)=>`<div class="ipf iforin"><label><span>Saved for a date <small>(a season comes round every year)</small></span><input ${attr} list="iseasons" value="${esc(i.for||"")}" placeholder="thanksgiving, christmas 2027 or 2027-11-25" maxlength="40"></label></div>`;
 const ICF={"":["Every idea",()=>true],none:["Not scored yet",i=>!(i.card||{}).answered],
   failed:["Failed a gate",i=>((i.card||{}).failed||[]).length>0],guess:["Guesses to check",i=>(i.card||{}).guess],
-  open:["Gates to check",i=>((i.card||{}).open||[]).length>0],dated:["Saved for a date",i=>!!i.when]};
+  open:["Gates to check",i=>((i.card||{}).open||[]).length>0],dated:["Saved for a date",i=>!!i.when],
+  links:["Links to check",i=>(i.suggest||[]).length>0||(i.linked||[]).some(d=>d.by==="agent")]};
 // saved for a date (#80; ideas.when()): the days to its next date, gone-by and undated ones last
 const dkey=i=>i.when&&i.when.state!=="past"?i.when.days:1e6;
 // the pitch lines (#42; ideas.PITCH_FIELDS): first sentence, first frame, in danger by 15 s, why it could work
@@ -473,6 +474,7 @@ function ideaRow(i,statuses){
       <span class="it" title="${esc(i.rule||i.title)}"><b>${esc(i.title)}</b>${i.rule?`<span>${esc(i.rule)}</span>`:""}</span>
       <span class="iflags">${freshTag(i)}${stillTag(i)}${dateTag(i)}${cardBadge(i)}${sim?`<span class="rep" title="Repeats ${sim} other${sim===1?"":"s"}: ${esc((i.similar||[]).map(s=>(s.kind==="video"?s.name:"#"+s.id)+" ("+(s.how||"same idea")+")").join(", "))}">${ic("alert",12)} ${sim}</span>`:""}
         ${refs?`<span title="${refs} look-alike${refs===1?"":"s"} online">${ic("ext",12)} ${refs}</span>`:""}
+        ${(i.linked||[]).length?`<span title="Links: ${esc(i.linked.map(d=>d.label+" #"+d.id).join(", "))}">${ic("link",12)} ${i.linked.length}</span>`:""}
         ${i.video?`<span class="made" title="Made as ${esc(i.video)}">${ic("film",12)}</span>`:""}</span>
       <span class="idate">${esc(i.created||"")}</span>
       <select class="stsel st-${i.status}" data-st="${i.id}" title="Status" aria-label="Status of idea #${i.id}">${statuses.map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${ISTL[s]||s}</option>`).join("")}</select>
@@ -505,6 +507,7 @@ function ideaCard(i,statuses,inRow){
       ?`<a href="#${esc(s.name)}" title="both: ${esc(s.shared.join(", "))}">the video ${esc(s.name)}</a>`
       :`<a href="#" data-goto="${s.id}" title="both: ${esc(s.shared.join(", "))}">${esc(s.name)}</a>${s.status==="dropped"?" (dropped)":""}`).join(", ")}</span></div>`:""}).join("")}
     ${(i.refs||[]).length?`<div class="refs"><span>Look-alikes online:</span>${i.refs.map(r=>`<span class="ref"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title||r.url)}</a><button class="x" data-unref="${i.id}" data-url="${esc(r.url)}" title="Remove">${ic("x",11)}</button></span>`).join("")}</div>`:""}
+    ${linksHtml(i)}
     ${pitchCard(i)}
     ${!i.video&&i.status!=="dropped"?makeHtml(i):""}
     <div class="ifoot"><span>${esc(i.created)} &middot; ${i.source==="you"?"your idea":i.source==="pitch"?`pitched${i.batch?" in the batch of "+esc(i.batch):""}${i.request?` (request #${i.request})`:""}`:"pitched by the assistant"}${i.video?` &middot; made as <a href="#${esc(i.video)}">${esc(i.video)}</a>`:""}${sparkFoot(i)}</span>
@@ -512,8 +515,47 @@ function ideaCard(i,statuses,inRow){
       <details class="addref"><summary>Cross-reference</summary><div class="refform">
         <a class="yt" target="_blank" rel="noopener noreferrer" href="${yt}">Search YouTube ${ic("ext",12)}</a>
         <input data-ru="${i.id}" placeholder="Paste a look-alike link (https://...)"><input data-rt="${i.id}" placeholder="What it does (optional)">
-        <button class="sm" data-addref="${i.id}">Add</button></div></details></div>
+        <button class="sm" data-addref="${i.id}">Add</button></div></details>
+      ${linkForm(i)}</div>
   </article>`;
+}
+// ---- links between ideas (#102 step 2; ideas.link, saved once on the idea it reads from): the card lists them from
+// both ends in its own words (i.linked), a click goes to the other idea. The assistant's guesses say so and can be
+// kept; the links the backlog already knows (i.suggest: a request's riff, a grown spark, the repeat check's same
+// rule) wait for a yes or a no. Taking one off or saying no is remembered, so it isn't suggested again. An idea with
+// no links and nothing to check shows only the footer's Link fold.
+const LSRC={like:"its pitch request riffed on it",spark:"from a spark",repeat:"the repeat check"};
+const lkind=k=>(ideaData.link_kinds||[]).find(x=>x.key===k)||{label:k,back:k};
+function linksHtml(i){
+  const L=i.linked||[], G=i.suggest||[]; if(!L.length&&!G.length) return "";
+  const go=(id,t)=>`<a href="#" data-lgo="${id}" title="Go to idea #${id}">#${id} ${esc(t)}</a>`;
+  const pair=d=>d.out?`data-a="${i.id}" data-b="${d.id}"`:`data-a="${d.id}" data-b="${i.id}"`;
+  return (L.length?`<div class="refs ilinks" data-links="${i.id}"><span>${ic("link",12)} Links:</span>${L.map(d=>`<span class="ref ilink">${esc(d.label)}&nbsp;${go(d.id,d.title)}${d.status==="dropped"?" (dropped)":""}${d.note?` <small>&ldquo;${esc(d.note)}&rdquo;</small>`:""}${d.src?` <small class="dim" title="Where it came from">(${esc(LSRC[d.src]||d.src)})</small>`:""}
+      ${d.by==="agent"?`<span class="pguess" title="The assistant's guess: keep it or take it off">guess</span><button class="sm ghost" data-lkeep="${i.id}" ${pair(d)} data-kind="${d.kind}" aria-label="Keep the link: ${esc(d.label)} idea #${d.id}">${ic("check",11)} Keep</button>`:""}<button class="x" data-lx="${i.id}" ${pair(d)} data-kind="${d.kind}" title="Take this link off" aria-label="Take off the link: ${esc(d.label)} idea #${d.id}">${ic("x",11)}</button></span>`).join("")}</div>`:"")
+    +(G.length?`<div class="sim ilsug">${ic("link",13)}<span>Link these? ${G.map(s=>{const k=lkind(s.kind), lab=s.a===i.id?k.label:k.back;
+      return `<span class="ilsg">${esc(lab)} ${go(s.other,s.title)} <small>(${esc(s.why)})</small>
+        <button class="sm ghost" data-lyes="${i.id}" data-a="${s.a}" data-b="${s.b}" data-kind="${s.kind}" data-src="${esc(s.src)}" aria-label="Yes, link them: ${esc(lab)} idea #${s.other}">${ic("check",11)} Yes</button><button class="sm ghost" data-lno="${i.id}" data-a="${s.a}" data-b="${s.b}" data-kind="${s.kind}" aria-label="No, don't link: ${esc(lab)} idea #${s.other}">No</button></span>`}).join("")}</span></div>`:"");
+}
+// the footer's Link fold: this idea <kind> another one, with a note; the list of ideas is filled in when it opens
+function linkForm(i){
+  return `<details class="addref addlink" data-lform="${i.id}"><summary>Link</summary><div class="refform">
+    <span class="dim">This idea</span><select data-lk="${i.id}" aria-label="Link kind for idea #${i.id}">${(ideaData.link_kinds||[]).map(k=>`<option value="${k.key}">${esc(k.label)}</option>`).join("")}</select>
+    <select data-lt="${i.id}" aria-label="The idea to link #${i.id} to"></select>
+    <input data-ln="${i.id}" maxlength="${ideaData.link_note_max||200}" placeholder="A note (optional): why they go together" aria-label="Note for the link">
+    <button class="sm" data-ladd="${i.id}">Link</button></div></details>`;
+}
+function wireLinks(box){
+  const back=(id,to)=>{const f=$(`#idea-${id} [data-lgo="${to}"]`)||$(`#idea-${id} [data-lform] summary`); if(f) f.focus()};
+  box.querySelectorAll("[data-lgo]").forEach(a=>a.onclick=e=>{e.preventDefault(); gotoIdea(a.dataset.lgo)});
+  box.querySelectorAll("[data-lform]").forEach(d=>d.ontoggle=()=>{if(!d.open) return; const id=+d.dataset.lform, sel=d.querySelector("[data-lt]");
+    if(sel.options.length) return;
+    sel.innerHTML=[...ideaData.ideas].filter(x=>x.id!==id).sort((a,b)=>b.id-a.id).map(x=>`<option value="${x.id}">#${x.id} ${esc(x.title)}${x.status==="dropped"?" (dropped)":""}</option>`).join("")});
+  box.querySelectorAll("[data-ladd]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.ladd, to=+$(`[data-lt="${id}"]`).value; if(!to) return;
+    await ideaPost({action:"link",id,to,kind:$(`[data-lk="${id}"]`).value,note:$(`[data-ln="${id}"]`).value}); back(id,to)});
+  box.querySelectorAll("[data-lkeep],[data-lyes]").forEach(b=>b.onclick=async()=>{const id=+(b.dataset.lkeep||b.dataset.lyes), a=+b.dataset.a, o=+b.dataset.b;
+    await ideaPost({action:"link",id:a,to:o,kind:b.dataset.kind,...(b.dataset.src?{src:b.dataset.src}:{})}); back(id,a===id?o:a)});
+  box.querySelectorAll("[data-lx],[data-lno]").forEach(b=>b.onclick=async()=>{const id=+(b.dataset.lx||b.dataset.lno);
+    await ideaPost({action:"unlink",id:+b.dataset.a,to:+b.dataset.b,kind:b.dataset.kind}); back(id,0)});
 }
 function renderIdeas(){
   const data=ideaData, box=$("#ilist"); if(!data||!box) return;
@@ -560,7 +602,7 @@ function renderIdeas(){
   box.querySelectorAll("[data-addref]").forEach(b=>b.onclick=()=>{const id=b.dataset.addref, u=$(`[data-ru="${id}"]`), url=u.value.trim();
     if(!/^https?:\/\/\S+$/.test(url)){u.focus();return alert("Paste a link that starts with http:// or https://")}
     ideaPost({action:"ref",id:+id,url,title:$(`[data-rt="${id}"]`).value})});
-  wireMake(box);
+  wireMake(box); wireLinks(box);
   box.querySelectorAll("[data-still]").forEach(b=>b.onclick=async()=>{b.disabled=true;
     const r=await stillPost("/api/ideas/stills",{id:+b.dataset.still}); if(r.error){b.disabled=false; alert(r.error)} renderStills(r)});
   box.querySelectorAll("[data-pcard]").forEach(d=>d.ontoggle=()=>{const id=+d.dataset.pcard; d.open?cardOpen.add(id):cardOpen.delete(id)});

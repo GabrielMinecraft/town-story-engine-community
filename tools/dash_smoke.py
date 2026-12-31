@@ -84,6 +84,7 @@ with open(os.path.join("my-notes", "video-ledger.md"), "a", encoding="utf8") as 
 ID.add("Floor is lava town", "In this town, the floor turns to lava at noon", "build: lava floor", source="you",
        first="In this town, the floor is lava at noon.", frame="a kid on a couch", danger="the kid", why="simple rule")
 ID.add("Moon bus", "In this world, the bus goes to the moon", "", source="pitch")
+ID.link(2, 1, "riff", "both a trip")
 ID.add_spark("Mama Mouse?")
 ID.request_pitch(2, "winter")
 """
@@ -510,7 +511,10 @@ def run_calls(cl, root):
                  {"action": "spark_delete", "id": 0}, {"action": "spark_pin"},
                  {"action": "spark_merge", "id": 1}, {"action": "spark_merge", "id": 1, "other": 1},
                  {"action": "spark_unpic", "id": 1}, {"action": "spark_unpic", "id": 1, "file": "nope.png"},
-                 {"action": "update", "id": 1, "for": "never"}, {"action": "add", "title": "x", "for": "never"}):
+                 {"action": "update", "id": 1, "for": "never"}, {"action": "add", "title": "x", "for": "never"},
+                 {"action": "link", "id": 1}, {"action": "link", "id": 1, "to": 1, "kind": "rule"},
+                 {"action": "link", "id": 1, "to": 2, "kind": "cousin"}, {"action": "link", "id": 1, "to": 2, "kind": "riff"},
+                 {"action": "unlink", "id": 1, "to": 99}):
         P("/api/ideas", body, label="POST /api/ideas " + json.dumps(body, sort_keys=True))
     P("/api/scriptlab", {"text": "In this town, the floor is lava. A kid jumps on the couch. The dog does too."},
       label="POST /api/scriptlab a script")

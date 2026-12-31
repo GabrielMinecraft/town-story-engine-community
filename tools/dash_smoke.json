@@ -1156,6 +1156,31 @@
      "first": "str",
      "frame": "str",
      "id": "num",
+     "linked": [
+      "list",
+      {
+       "at": "str",
+       "by": "str",
+       "id": "num",
+       "kind": "str",
+       "label": "str",
+       "note": "str",
+       "out": "bool",
+       "src": "str",
+       "status": "str",
+       "title": "str"
+      }
+     ],
+     "links": [
+      "list",
+      {
+       "at": "str",
+       "by": "str",
+       "kind": "str",
+       "note": "str",
+       "to": "num"
+      }
+     ],
      "notes": "str",
      "pic": {
       "error": "str",
@@ -1171,12 +1196,24 @@
      ],
      "source": "str",
      "status": "str",
+     "suggest": [
+      "list"
+     ],
      "title": "str",
      "when": "null",
      "why": "str"
     }
    ],
    "lead_days": "num",
+   "link_kinds": [
+    "list",
+    {
+     "back": "str",
+     "key": "str",
+     "label": "str"
+    }
+   ],
+   "link_note_max": "num",
    "req_max": "num",
    "req_min": "num",
    "requests": [
@@ -3249,6 +3286,36 @@
   "type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
   "text": "\"never\" isn't a date (2027-11-25) or a season (new-year, valentines, summer, bac"
+ },
+ "POST /api/ideas {\"action\": \"link\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "which two ideas?"
+ },
+ "POST /api/ideas {\"action\": \"link\", \"id\": 1, \"kind\": \"rule\", \"to\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "an idea can't be linked to itself"
+ },
+ "POST /api/ideas {\"action\": \"link\", \"id\": 1, \"kind\": \"cousin\", \"to\": 2}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "a link is grew (grew out of), riff (riffs on), rule (same rule family as), setti"
+ },
+ "POST /api/ideas {\"action\": \"link\", \"id\": 1, \"kind\": \"riff\", \"to\": 2}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "#2 riffs on #1 already: a link can't go both ways"
+ },
+ "POST /api/ideas {\"action\": \"unlink\", \"id\": 1, \"to\": 99}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no idea #99"
  },
  "POST /api/scriptlab a script": {
   "status": 200,

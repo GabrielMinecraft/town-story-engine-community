@@ -695,6 +695,11 @@ button.ib{padding:5px 7px}
 .sim a{color:var(--note-ink);text-decoration:underline;text-decoration-color:rgba(255,184,107,.35)}
 .refs{font-size:.78125rem;display:flex;flex-wrap:wrap;gap:4px 10px}.refs>span:first-child{color:var(--dim)}.refs a{color:var(--info)}
 .ref{display:inline-flex;align-items:center;gap:2px}.ref .x{background:none;border:0;color:var(--dim);cursor:pointer;padding:0 2px}.ref .x:hover{color:var(--bad)}
+/* links between ideas (#102 step 2): the card's Links line and the ones to check */
+.ilinks>span:first-child{display:inline-flex;align-items:center;gap:4px}.ilink{flex-wrap:wrap;gap:4px}.ilink small{color:var(--dim)}
+.ilink .sm{padding:1px 7px;font-size:.71875rem}.ilsug>span{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.ilsg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}.ilsg .sm{padding:1px 7px;font-size:.71875rem}
+.addlink select{max-width:260px;padding:5px 6px;font-size:.8125rem}
 .ifoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:auto;padding-top:9px;border-top:1px solid var(--border);font-size:.78125rem;color:var(--faint)}
 .ifoot details{margin:0}.ifoot details[open]{flex-basis:100%}.ifoot summary{color:var(--dim)}
 .refform{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.refform input{flex:1;min-width:160px;padding:6px 8px;font-size:.8125rem}

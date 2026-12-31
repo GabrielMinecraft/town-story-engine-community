@@ -32,6 +32,9 @@
     python make_video.py ideas spark unpic <n> <k>                    take its k-th picture off (and delete it)
     python make_video.py ideas spark <link|unlink> <n> <id>           note that spark n goes with idea <id>
     (ideas add ... --spark <n>: the idea grew from spark n; ideas pitch --spark <n>: a pitch request seeded by it)
+    python make_video.py ideas link <id> <grew|riff|rule|setting|note> <id> ["note"] [--you]   link two ideas (#102)
+    python make_video.py ideas unlink <id> <id> [kind] [--you]        take a link off (--you: and don't suggest it again)
+    python make_video.py ideas links [<id>]                           the links, and the ones the backlog suggests
 
 Where an idea came from ("source"): "you" (the user's own, from the dashboard), "pitch" (a pitch, with "batch": the
 day its batch was written, and "request" when it answered one), or "assistant" (saved before pitches were marked).
@@ -65,6 +68,12 @@ text as the theme). An open spark can be pinned to the top of the list ("pinned"
 into one (merge_sparks): everything pointing at the other moves to the kept one, then the other is gone. A spark can
 have pictures ("pics"), kept privately in my-notes/spark_pics/ (gitignored) and shown on the page as thumbnails. A file of their own so ideas.json stays the
 plain list of ideas it always was.
+
+Links between ideas (#102 step 2, LINK_KINDS): grew out of, riffs on, same rule family as, same setting as, or goes
+with (a free note), each with an optional note. Saved once, on the idea it reads from ("links"), and shown on both
+ends' cards. From the command line a link is the assistant's guess unless --you; the user's always win, and a link the
+user took off or turned down ("no_links") isn't guessed or suggested again. The links the backlog already knows (a
+request's "like", a grown spark's other ideas, the repeat check's "same rule") are suggestions until the user says yes.
 """
 import datetime
 import functools
@@ -399,9 +408,13 @@ def add(title, rule="", notes="", source="assistant", request=None, spark=None, 
         _save(ideas)
     if request is not None:
         _link_request(request, nid)
-        seed = next((r.get("spark") for r in load_requests() if r["id"] == request), None)
+        req = next((r for r in load_requests() if r["id"] == request), {})
+        seed = req.get("spark")
         if seed is not None and any(s["id"] == seed for s in load_sparks()):
             link_spark(seed, nid)                    # a pitch from a spark goes with it
+        like = req.get("like")
+        if isinstance(like, int) and like != nid and any(i["id"] == like for i in ideas):
+            link(nid, like, "riff", by="agent", src="like")   # a pitch riffing on an idea riffs on it (#102)
     if spark is not None:
         _spark_edit(spark, lambda s: s.__setitem__("grown", nid))
     return ideas
@@ -475,6 +488,7 @@ def set_still(nid, still):
 def delete(nid):
     with _lock:
         ideas = [i for i in load() if i["id"] != nid]
+        _drop_links_to(ideas, nid)                   # its links (#102) go with it, from the other end too
         _save(ideas)
         return ideas
 
@@ -967,6 +981,251 @@ def spark_line(s, ideas=None, requests=None):
     if s.get("dropped"):
         bits.append("dropped %s" % s["dropped"])
     return "#%d %s (%s)%s" % (s["id"], s["text"], s["created"], " -> " + "; ".join(bits) if bits else "")
+
+
+# ------------------------------------------------------------------ links between ideas (#102 step 2)
+# Saved once, on the idea it reads from: idea A's "links": [{to: B, kind, note, by, at, src}] says "A <kind> B" (A
+# grew out of B, A riffs on B; the two-way kinds read the same from both ends). B's card shows it too, in the other
+# end's words (B grew into A), worked out here, never saved twice. by: "user" (the Ideas page, or --you when the user
+# said so in chat) or "agent" (the assistant's guess, shown as one until the user keeps it); the user's always wins:
+# a guess never changes or takes off the user's link, and never comes back once the user said no. A "no" (the user
+# took a link off, or turned a suggestion down) is kept on the idea as "no_links": [{to, kind}]. src: where a link
+# came from when it wasn't typed in ("like": a pitch for a request riffing on that idea; "spark": the idea's spark
+# went with that idea; "repeat": the repeat check's "same rule"). Both fields are optional, so an ideas.json from
+# before this reads as it always did. The links the backlog already knows are offered as suggestions
+# (link_suggestions(): never saved until the user says yes), except a pitch written for a request that riffs on an
+# idea: add() links that one itself (a guess, src "like").
+LINK_KINDS = (     # key, from this end, from the other end (the same words: a two-way kind)
+    ("grew", "grew out of", "grew into"),
+    ("riff", "riffs on", "riffed on by"),
+    ("rule", "same rule family as", "same rule family as"),
+    ("setting", "same setting as", "same setting as"),
+    ("note", "goes with", "goes with"),            # a free note: any other reason, said in its note
+)
+LINK_KEYS = [k[0] for k in LINK_KINDS]
+LINK_TWO_WAY = {k for k, a, b in LINK_KINDS if a == b}
+LINK_ALIASES = {"grew-out-of": "grew", "grew_out_of": "grew", "from": "grew", "riffs": "riff", "riffs-on": "riff",
+                "riff-on": "riff", "same-rule": "rule", "family": "rule", "rule-family": "rule",
+                "same-setting": "setting", "place": "setting", "goes-with": "note", "with": "note", "see": "note"}
+LINK_SRC = ("like", "spark", "repeat")
+LINK_NOTE_MAX = 200
+
+
+def link_kind(k):
+    """A link kind from its key or a few spellings ("same-rule", "riffs-on"...); ValueError for anything else."""
+    k = str(k or "").strip().lower()
+    k = LINK_ALIASES.get(k, k)
+    if k not in LINK_KEYS:
+        raise ValueError("a link is %s" % ", ".join("%s (%s)" % (key, a) for key, a, _ in LINK_KINDS))
+    return k
+
+
+def _lkey(a, b, kind):
+    """The one key of "a <kind> b": a two-way kind has the smaller id first, so either way round is the same link."""
+    return (min(a, b), max(a, b), kind) if kind in LINK_TWO_WAY else (a, b, kind)
+
+
+def _link_index(ideas):
+    """{key: (the idea it's saved on, the link)} and the set of the user's no's (keys)."""
+    out, no = {}, set()
+    for i in ideas:
+        for x in i.get("links") or []:
+            if isinstance(x, dict) and isinstance(x.get("to"), int) and x.get("kind") in LINK_KEYS:
+                out.setdefault(_lkey(i["id"], x["to"], x["kind"]), (i, x))
+        for x in i.get("no_links") or []:
+            if isinstance(x, dict) and isinstance(x.get("to"), int) and x.get("kind") in LINK_KEYS:
+                no.add(_lkey(i["id"], x["to"], x["kind"]))
+    return out, no
+
+
+def link(a, b, kind, note="", by="user", src=None):
+    """Save "idea a <kind> idea b" (LINK_KINDS) with an optional note, once. Saying it again changes the note (an
+    empty note keeps the old one). by "agent": a guess, refused when the user said no to it; a user's link it meets is
+    kept as it is. by "user": it's theirs (a guess becomes theirs) and an earlier no is forgotten. Refused: an unknown
+    idea, an idea linked to itself, and a one-way link that's already saved the other way round. Returns "added",
+    "changed", "kept" (the user's link, untouched by a guess) or "same"."""
+    kind = link_kind(kind)
+    for n in (a, b):
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise ValueError("an idea is its number")
+    if a == b:
+        raise ValueError("an idea can't be linked to itself")
+    if by not in BY:
+        raise ValueError("by is %s" % " or ".join(BY))
+    if src is not None and src not in LINK_SRC:
+        raise ValueError("src is %s" % ", ".join(LINK_SRC))
+    note = re.sub(r"\s+", " ", str(note or "")).strip()
+    if len(note) > LINK_NOTE_MAX:
+        raise ValueError("a link's note is %d characters at most (this one is %d)" % (LINK_NOTE_MAX, len(note)))
+    with _lock:
+        ideas = load()
+        byid = {i["id"]: i for i in ideas}
+        for n in (a, b):
+            if n not in byid:
+                raise ValueError("no idea #%s" % n)
+        have, no = _link_index(ideas)
+        key = _lkey(a, b, kind)
+        words = dict((k, w) for k, w, _ in LINK_KINDS)[kind]
+        if kind not in LINK_TWO_WAY and _lkey(b, a, kind) in have:
+            raise ValueError("#%d %s #%d already: a link can't go both ways" % (b, words, a))
+        if by == "agent" and key in no:
+            raise ValueError("the user said no to #%d %s #%d" % (a, words, b))
+        got = have.get(key)
+        if got:
+            x = got[1]
+            if by == "agent" and x.get("by") == "user":
+                return "kept"
+            changed = False
+            if note and note != x.get("note"):
+                x["note"], changed = note, True
+            if by == "user" and x.get("by") != "user":
+                x["by"], changed = "user", True
+            if not changed:
+                return "same"
+            x["at"] = _stamp()
+            res = "changed"
+        else:
+            x = dict(to=b, kind=kind, by=by, at=_stamp())
+            if note:
+                x["note"] = note
+            if src:
+                x["src"] = src
+            byid[a]["links"] = (byid[a].get("links") or []) + [x]
+            res = "added"
+        if by == "user":
+            for i in (byid[a], byid[b]):
+                L = [y for y in i.get("no_links") or [] if _lkey(i["id"], y.get("to"), y.get("kind")) != key]
+                if L:
+                    i["no_links"] = L
+                else:
+                    i.pop("no_links", None)
+        _save(ideas)
+        return res
+
+
+def unlink(a, b, kind=None, by="user"):
+    """Take off the links between ideas a and b: one kind, or (kind None) every kind, either way round. by "user":
+    each one is remembered as a no, so it isn't suggested or guessed again; a kind given with no such link saved is a
+    no all the same (turning a suggestion down). by "agent": only its own guesses go, and taking off the user's link
+    is refused. Returns how many links were taken off."""
+    kind = None if kind in (None, "") else link_kind(kind)
+    for n in (a, b):
+        if isinstance(n, bool) or not isinstance(n, int):
+            raise ValueError("an idea is its number")
+    if by not in BY:
+        raise ValueError("by is %s" % " or ".join(BY))
+    with _lock:
+        ideas = load()
+        byid = {i["id"]: i for i in ideas}
+        for n in (a, b):
+            if n not in byid:
+                raise ValueError("no idea #%s" % n)
+        keys = {_lkey(a, b, k) for k in ([kind] if kind else LINK_KEYS)} | \
+            {_lkey(b, a, k) for k in ([kind] if kind else LINK_KEYS)}
+        gone, theirs = [], []
+        for i in (byid[a], byid[b]):
+            keep = []
+            for x in i.get("links") or []:
+                k = _lkey(i["id"], x.get("to"), x.get("kind")) if isinstance(x, dict) else None
+                if k in keys and (by == "user" or x.get("by") != "user"):
+                    gone.append(k)
+                else:
+                    keep.append(x)
+                    if k in keys:
+                        theirs.append(k)
+            if keep:
+                i["links"] = keep
+            else:
+                i.pop("links", None)
+        if by == "agent" and theirs and not gone:
+            raise ValueError("#%d and #%d are linked by the user: only they can take it off" % (a, b))
+        nos = set(gone) | ({_lkey(a, b, kind)} if by == "user" and kind and not gone else set())
+        if by == "user":
+            _, no = _link_index(ideas)
+            for k in sorted(nos - no):
+                byid[k[0]]["no_links"] = (byid[k[0]].get("no_links") or []) + [dict(to=k[1], kind=k[2])]
+        if gone or (by == "user" and nos):
+            _save(ideas)
+        return len(gone)
+
+
+def _drop_links_to(ideas, nid):
+    """Take every link and no that points at idea nid off the other ideas (it's being deleted)."""
+    for i in ideas:
+        for f in ("links", "no_links"):
+            if i.get(f):
+                L = [x for x in i[f] if not (isinstance(x, dict) and x.get("to") == nid)]
+                if L:
+                    i[f] = L
+                else:
+                    i.pop(f)
+
+
+def idea_links(nid, ideas):
+    """Idea nid's links as its card lists them, from both ends: [{id (the other idea), title, status, kind, label
+    (in this end's words), note, by, at, src, out (saved on this idea)}], in the order of LINK_KINDS, then by id.
+    A link to an idea that's gone isn't listed."""
+    byid = {i["id"]: i for i in ideas}
+    words = {k: (a, b) for k, a, b in LINK_KINDS}
+    have, _ = _link_index(ideas)
+    out = []
+    for (x, y, _k), (owner, l) in have.items():
+        if nid not in (x, y):
+            continue
+        mine = owner["id"] == nid
+        other = l["to"] if mine else owner["id"]
+        o = byid.get(other)
+        if o is None:
+            continue
+        out.append(dict(id=other, title=o.get("title", ""), status=o.get("status", ""), kind=l["kind"],
+                        label=words[l["kind"]][0 if mine else 1], note=l.get("note", ""), by=l.get("by", "user"),
+                        at=l.get("at", ""), src=l.get("src", ""), out=mine))
+    return sorted(out, key=lambda d: (LINK_KEYS.index(d["kind"]), d["id"]))
+
+
+def link_suggestions(ideas, sims=None, rows=None):
+    """The links the backlog already knows, offered to the user and never saved until they say yes:
+    [{a, b, kind, src, why}] meaning "a <kind> b". From a pitch request's "like" (a pitch for it riffs on that idea),
+    a spark (an idea grown from a spark grew out of the ideas that spark went with) and the repeat check ("same rule":
+    the same rule family). One already saved, or one the user said no to, isn't offered. sims: {id: similar()} when
+    the caller has them (the Ideas page), else they're worked out here."""
+    byid = {i["id"]: i for i in ideas}
+    have, no = _link_index(ideas)
+    seen, out = set(), []
+
+    def offer(a, b, kind, src, why):
+        k = _lkey(a, b, kind)
+        if a == b or a not in byid or b not in byid or k in seen or k in have or k in no:
+            return
+        if kind not in LINK_TWO_WAY and (_lkey(b, a, kind) in have or _lkey(b, a, kind) in seen):
+            return
+        seen.add(k)
+        out.append(dict(a=a, b=b, kind=kind, src=src, why=why))
+    likes = {r["id"]: r.get("like") for r in load_requests() if isinstance(r.get("like"), int)}
+    for i in ideas:
+        r = i.get("request")
+        if r in likes:
+            offer(i["id"], likes[r], "riff", "like", "pitched for request #%d, riffing on #%d" % (r, likes[r]))
+    sparks = {s["id"]: s for s in load_sparks()}
+    for i in ideas:
+        s = sparks.get(i.get("spark"))
+        for n in (s or {}).get("links", []):
+            offer(i["id"], n, "grew", "spark", "it grew from spark #%d, which goes with #%d" % (s["id"], n))
+    if sims is None:
+        rows = ledger_rows() if rows is None else rows
+        sims = {i["id"]: similar(i, ideas, rows) for i in ideas}
+    for i in sorted(ideas, key=lambda x: x["id"]):
+        for s in sims.get(i["id"], []):
+            if s["kind"] == "idea" and s["how"] == "same rule":
+                a, b = sorted((i["id"], s["id"]))
+                offer(a, b, "rule", "repeat", "the repeat check: the same rule (both: %s)" % ", ".join(s["shared"]))
+    return out
+
+
+def link_line(nid, L):
+    """'riffs on #12 Snow Day (guess); same setting as #4 Lost Socks: "both at school"' for idea_links() L."""
+    return "; ".join("%s #%d %s%s%s" % (d["label"], d["id"], d["title"], " (guess)" if d["by"] == "agent" else "",
+                                        ': "%s"' % d["note"] if d["note"] else "") for d in L)
 
 
 # ------------------------------------------------------------------ the pitch scorecard (#42)
@@ -1850,6 +2109,142 @@ def check_sparks():
     print("ideas sparks: ok")
 
 
+def check_links():
+    """python tools/ideas.py --check: links between ideas (#102 step 2) on a temp folder (never the user's files):
+    saved once and shown on both ends, the user's links win over guesses, a no is remembered, the backlog's own links
+    are only suggestions (a request's like, a grown spark, the repeat check's same rule) until the user says yes,
+    deleting an idea takes its links, and an ideas.json from before links reads (and lists) as it did."""
+    import contextlib
+    import io
+    import shutil
+    import tempfile
+    global PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS
+    keep = PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS
+    tmp = tempfile.mkdtemp(prefix="ideas_links_")
+    PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS = (os.path.join(tmp, f) for f in (
+        "ideas.json", "video-ledger.md", "pitch-requests.json", "sparks.json", "spark_pics"))
+
+    def refused(f, what):
+        try:
+            f()
+        except ValueError:
+            return
+        raise AssertionError(what)
+
+    def files():
+        return [open(f, encoding="utf8").read() if os.path.exists(f) else None for f in (PATH, REQUESTS, SPARKS)]
+
+    def cli(*a):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main(list(a))
+        return out.getvalue()
+    try:
+        # an ideas.json from before links: reads, lists and suggests nothing new; nothing is written by reading
+        old = [dict(id=1, title="Snow Day", rule="In this town, snow falls upward.", status="new", created="2026-01-01"),
+               dict(id=2, title="Corn Maze", rule="In this town, anyone still in the corn maze at sundown becomes a "
+                    "scarecrow in it.", status="maybe", created="2026-01-02"),
+               dict(id=3, title="Moving Maze", rule="In this town, the maze walls move at dusk, trapping you for the "
+                    "Gatekeeper.", status="new", created="2026-01-03")]
+        json.dump(old, open(PATH, "w", encoding="utf8"))
+        before = files()
+        assert idea_links(1, load()) == [] and "links:" not in cli()
+        sug = link_suggestions(load(), rows=[])
+        assert [(s["a"], s["b"], s["kind"], s["src"]) for s in sug] == [(2, 3, "rule", "repeat")], sug
+        cli("links")
+        assert files() == before, "listing and suggesting never write"
+        # saved once (on the idea it reads from), shown on both ends in each end's words
+        assert link(2, 1, "riff", "both cold") == "added"
+        assert "links" not in load()[0] and load()[1]["links"][0]["to"] == 1, "saved once, on #2"
+        a, b = idea_links(2, load()), idea_links(1, load())
+        assert [(d["id"], d["label"], d["note"], d["by"], d["out"]) for d in a] == [(1, "riffs on", "both cold", "user", True)], a
+        assert [(d["id"], d["label"], d["out"]) for d in b] == [(2, "riffed on by", False)], b
+        assert link(2, 1, "riff") == "same" and link(2, 1, "riff", "both  wintry ") == "changed"
+        assert idea_links(1, load())[0]["note"] == "both wintry", "saying it again changes the note"
+        refused(lambda: link(1, 2, "riff"), "a one-way link saved both ways")
+        refused(lambda: link(1, 1, "rule"), "an idea linked to itself")
+        refused(lambda: link(1, 99, "rule"), "a link to an unknown idea")
+        refused(lambda: link(1, 2, "cousin"), "an unknown kind")
+        refused(lambda: link(1, True, "rule"), "a bool for an idea")
+        refused(lambda: link(1, 2, "rule", "x" * (LINK_NOTE_MAX + 1)), "a note too long")
+        assert link_kind("same-rule") == "rule" and link_kind("Riffs-On") == "riff"
+        # a two-way kind is the same link either way round; another kind between the same two is its own link
+        assert link(3, 1, "setting") == "added" and link(1, 3, "same-setting") == "same"
+        assert [d["label"] for d in idea_links(1, load())] == ["riffed on by", "same setting as"]
+        assert [d["label"] for d in idea_links(3, load())] == ["same setting as"]
+        # the user's always win: a guess never changes, takes off or brings back what the user said
+        assert link(2, 1, "riff", "the agent's note", by="agent") == "kept"
+        assert idea_links(2, load())[0]["note"] == "both wintry" and idea_links(2, load())[0]["by"] == "user"
+        refused(lambda: unlink(2, 1, by="agent"), "a guess took off the user's link")
+        assert link(1, 2, "note", "maybe", by="agent") == "added" and [d["by"] for d in idea_links(1, load()) if d["kind"] == "note"] == ["agent"]
+        assert link(2, 1, "note", by="user") == "changed" and [d["by"] for d in idea_links(1, load()) if d["kind"] == "note"] == ["user"], \
+            "the user keeps a guess: it's theirs"
+        assert unlink(1, 2, "note") == 1, "the user takes a link off"
+        refused(lambda: link(1, 2, "note", by="agent"), "a guess came back after the user's no")
+        assert load()[0]["no_links"] == [dict(to=2, kind="note")], load()[0]
+        assert link(2, 1, "note", "after all") == "added" and "no_links" not in load()[0], "the user's yes forgets the no"
+        assert unlink(2, 1, "note", by="user") == 1
+        # suggestions: the repeat check's same rule, until the user says yes (it's then a link) or no (gone for good)
+        assert [(s["a"], s["b"], s["kind"]) for s in link_suggestions(load(), rows=[])] == [(2, 3, "rule")]
+        assert link(3, 2, "rule", src="repeat") == "added"
+        assert link_suggestions(load(), rows=[]) == [], "a suggestion said yes to is a link, not a suggestion"
+        assert idea_links(2, load())[-1]["src"] == "repeat"
+        assert unlink(2, 3) == 1 and link_suggestions(load(), rows=[]) == [], "taken off: not suggested again"
+        # turning a suggestion down with nothing saved is a no all the same
+        json.dump(old, open(PATH, "w", encoding="utf8"))
+        assert unlink(3, 2, "rule") == 0 and link_suggestions(load(), rows=[]) == []
+        # a request's like: a pitch for it riffs on that idea (a guess, saved); an older one is only suggested
+        json.dump(old, open(PATH, "w", encoding="utf8"))
+        unlink(2, 3, "rule")
+        r = request_pitch(1, "winter", like=1)
+        add("Snow Night", "In this town, it snows at bedtime.", request=r["id"])
+        L = idea_links(4, load())
+        assert [(d["id"], d["kind"], d["by"], d["src"]) for d in L] == [(1, "riff", "agent", "like")], L
+        assert "riffs on #1 Snow Day (guess)" in cli("links", "4")
+        ideas = load()
+        ideas[-1].pop("links")                       # as if it was saved before links existed
+        _save(ideas)
+        assert [(s["a"], s["b"], s["kind"]) for s in link_suggestions(load(), rows=[]) if s["src"] == "like"] \
+            == [(4, 1, "riff")]
+        assert "links to check" in cli("links") and re.search(r"\d+ links? to check", cli())
+        # a spark: an idea grown from it grew out of the ideas the spark went with (a suggestion)
+        s = add_spark("snow that falls up at night")
+        link_spark(s["id"], 2)
+        add("Up Snow", "In this town, snow falls up at night.", source="you", spark=s["id"])
+        assert (5, 2, "grew", "spark") in [(x["a"], x["b"], x["kind"], x["src"]) for x in link_suggestions(load(), rows=[])]
+        # the command line: a guess unless --you; usage on anything else
+        assert "linked (a guess" in cli("link", "5", "grew", "2")
+        assert idea_links(5, load())[0]["by"] == "agent"
+        assert "saved" in cli("link", "#5", "grew-out-of", "#2", "it really did", "--you")
+        assert idea_links(5, load())[0]["by"] == "user" and idea_links(2, load())[0]["label"] == "grew into"
+        assert "1 link taken off (won't be suggested again)" in cli("unlink", "5", "2", "--you")
+        for bad in (["link", "5", "2"], ["link", "x", "rule", "2"], ["unlink", "5"], ["links", "abc"],
+                    ["link", "5", "cousin", "2"], ["links", "99"]):
+            try:
+                cli(*bad)
+            except SystemExit:
+                continue
+            raise AssertionError("ideas %s was taken" % " ".join(bad))
+        # deleting an idea takes its links and no's off the others too
+        link(5, 2, "setting")
+        unlink(1, 5, "rule")
+        delete(5)
+        assert not any(x.get("to") == 5 for i in load() for f in ("links", "no_links") for x in i.get(f, [])), load()
+        assert idea_links(2, load()) == []
+        # a hand-edited or broken link is skipped, not a crash
+        ideas = load()
+        ideas[0]["links"] = [dict(to="2", kind="rule"), dict(to=2, kind="cousin"), "nope", dict(to=77, kind="rule")]
+        _save(ideas)
+        assert idea_links(1, load()) == [] and isinstance(link_suggestions(load(), rows=[]), list)
+    finally:
+        PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS = keep
+        shutil.rmtree(tmp, ignore_errors=True)
+    js = open(os.path.join(ROOT, "tools", "dash", "ideas.js"), encoding="utf8").read()
+    for bit in ("data-lgo=", "data-lyes=", "data-lno=", "data-lx=", "data-lkeep=", "data-ladd=", 'aria-label="Link kind'):
+        assert bit in js, "the Ideas card's links lost " + bit
+    print("ideas links: ok")
+
+
 def main(argv):
     if argv and argv[0] == "--check":
         check_garden()
@@ -1859,6 +2254,7 @@ def main(argv):
         check_requests()
         check_stills()
         check_sparks()
+        check_links()
         return
     if argv and argv[0] in ("score", "gate", "card", "confirm", "needs"):
         you = "--you" in argv
@@ -1940,6 +2336,9 @@ def main(argv):
             r = next(x for x in load_requests() if x["id"] == req)
             print("  pitch request #%d: %d of %d saved%s" % (req, len(r["ideas"]), r["count"],
                                                             ", done" if r["status"] == "done" else ""))
+            L = idea_links(i["id"], load())
+            if L:
+                print("  links: " + link_line(i["id"], L))
         missing = [f for f in FIELD_KEYS if not i.get(f)]
         if missing:
             print("  pitch lines still to fill in: %s (ideas edit %d <field> \"text\")" % (", ".join(missing), i["id"]))
@@ -2064,6 +2463,55 @@ def main(argv):
         except ValueError as e:
             raise SystemExit(str(e))
         return
+    if argv and argv[0] in ("link", "unlink", "links"):   # links between ideas (#102 step 2)
+        you = "--you" in argv
+        a = [x.lstrip("#") if x[:1] == "#" else x for x in argv if x != "--you"]
+        kinds = ", ".join("%s (%s)" % (k, w) for k, w, _ in LINK_KINDS)
+        try:
+            if a[0] == "link" and len(a) in (4, 5) and a[1].isdigit() and a[3].isdigit():
+                x, kind, y = int(a[1]), link_kind(a[2]), int(a[3])
+                res = link(x, y, kind, a[4] if len(a) > 4 else "", by="user" if you else "agent")
+                words = dict((k, w) for k, w, _ in LINK_KINDS)[kind]
+                print("#%d %s #%d: %s" % (x, words, y, {
+                    "added": "linked" + ("" if you else " (a guess: the user keeps it or takes it off on the Ideas page)"),
+                    "changed": "saved", "same": "already linked",
+                    "kept": "the user linked these already, kept as they left it"}[res]))
+            elif a[0] == "unlink" and len(a) in (3, 4) and a[1].isdigit() and a[2].isdigit():
+                n = unlink(int(a[1]), int(a[2]), a[3] if len(a) > 3 else None, by="user" if you else "agent")
+                print("#%s and #%s: %s%s" % (a[1], a[2], "%d link%s taken off" % (n, "" if n == 1 else "s") if n
+                                             else "no link taken off",
+                                             " (won't be suggested again)" if you and (n or len(a) > 3) else ""))
+            elif a[0] == "links" and len(a) <= 2 and (len(a) == 1 or a[1].isdigit()):
+                ideas, rows = load(), ledger_rows()
+                names = {i["id"]: i["title"] for i in ideas}
+                one = int(a[1]) if len(a) == 2 else None
+                if one is not None and one not in names:
+                    raise ValueError("no idea #%d" % one)
+                shown = [i for i in sorted(ideas, key=lambda i: i["id"]) if one is None or i["id"] == one]
+                n = 0
+                for i in shown:
+                    L = [d for d in idea_links(i["id"], ideas) if one is not None or d["out"]]
+                    if L:
+                        n += len(L)
+                        print("#%d %s: %s" % (i["id"], i["title"], link_line(i["id"], L)))
+                if not n:
+                    print("#%d %s has no links yet" % (one, names[one]) if one is not None else
+                          "no links yet (ideas link <id> <kind> <id> [\"note\"]; kinds: %s)" % kinds)
+                sug = [s for s in link_suggestions(ideas, rows=rows) if one is None or one in (s["a"], s["b"])]
+                if sug:
+                    words = dict((k, w) for k, w, _ in LINK_KINDS)
+                    print("links to check (the user says yes or no on the Ideas page; never save one for them):")
+                    for s in sug:
+                        print("  #%d %s %s #%d %s  (%s)" % (s["a"], names[s["a"]], words[s["kind"]], s["b"],
+                                                            names[s["b"]], s["why"]))
+            else:
+                raise IndexError
+        except IndexError:
+            raise SystemExit('usage: make_video.py ideas link <id> <kind> <id> ["note"] [--you] | unlink <id> <id> '
+                             '[kind] [--you] | links [<id>]   (kinds: %s)' % kinds)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        return
     if argv and argv[0] == "dates":                  # saved for a date (#80), soonest first
         ideas, rows = load(), []
         for i in ideas:
@@ -2115,6 +2563,7 @@ def main(argv):
     rows = ledger_rows()
     if not ideas:
         print("no ideas saved yet")
+    linked, sims = any(i.get("links") for i in ideas), {}
     for i in sorted(ideas, key=lambda x: -x["id"]):
         print("#%d [%s] %s: %s" % (i["id"], i["status"], i["title"], i.get("rule", "")))
         if i.get("score") or i.get("gates"):
@@ -2126,13 +2575,20 @@ def main(argv):
         for f, label, _ in PITCH_FIELDS:
             if i.get(f):
                 print("    %s: %s" % (label, i[f]))
-        for s in similar(i, ideas, rows):
+        sims[i["id"]] = similar(i, ideas, rows)
+        for s in sims[i["id"]]:
             print("    REPEAT? %s %s %s (both: %s)" % (s["how"], s["kind"], s["name"], ", ".join(s["shared"])))
         for r in i.get("refs", []):
             print("    look-alike: %s %s" % (r["url"], r.get("title", "")))
         if i.get("spark") is not None or i.get("sparks"):
             print("    sparks: %s" % ", ".join(["grew from #%d" % i["spark"]] * (i.get("spark") is not None)
                                              + ["#%d" % n for n in i.get("sparks", [])]))
+        L = idea_links(i["id"], ideas) if linked else []
+        if L:
+            print("    links: " + link_line(i["id"], L))
+    sug = link_suggestions(ideas, sims) if ideas else []
+    if sug:
+        print("%d link%s to check: the backlog's own (ideas links)" % (len(sug), "" if len(sug) == 1 else "s"))
     n = sum(1 for s in load_sparks() if spark_state(s) == "open")
     if n:
         print("%d open spark%s: half-thoughts to grow, link or pitch from (ideas sparks)" % (n, "" if n == 1 else "s"))

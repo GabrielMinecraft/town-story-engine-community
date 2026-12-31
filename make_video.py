@@ -97,6 +97,7 @@
     python make_video.py ideas still <id> | --all               a pitch's first-frame still (tools/idea_stills.py)
     python make_video.py ideas make <id> [name]                 Make this: start the video from an idea
     python make_video.py ideas spark "text" | ideas sparks      the Sparks inbox: half-thoughts (my-notes/sparks.json)
+    python make_video.py ideas link <id> <kind> <id> | ideas links   links between ideas: grew, riff, rule, setting, note
     python make_video.py thumbnail <name> [--at 12.4 | --auto] [--text "The BIG Day"]
                                           [--pos auto|top|middle|bottom] [--accent yellow|red|...] [--zoom auto|1]
                                           [--sheet]
