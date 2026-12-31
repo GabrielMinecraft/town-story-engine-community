@@ -199,8 +199,12 @@ it, and that nothing is pushed.
 
 **Commit on `main`** (CLAUDE.md, "Commits"): no branch or pull request unless the change is big or risky, or the
 user asks for one. When the user asks to push: `git pull --ff-only` (or `git pull --rebase` if it can't fast-forward:
-it only moves your unpushed commits), `git push`, then watch the `checks` run it starts (`gh run list --branch main
---limit 1`, `gh run watch <id>`) and say how it went. A failure gets a follow-up fix commit, never a force-push. With a
+it only moves your unpushed commits), `git push`, then watch the `checks` run it starts and say how it went:
+`gh run list --commit (git rev-parse HEAD) --json databaseId --jq '.[0].databaseId'` (retry every ~10 s until the
+run shows up; `--branch main --limit 1` can return the previous push's run), then `gh run watch <id> --exit-status`.
+`--commit` needs the **full** sha: a short one finds nothing. In PowerShell 5, don't pipe `gh ... --json` into
+`ConvertFrom-Json | Where-Object`: it passes the whole array as one object, so the filter never matches. Use `--jq`,
+or store the result in a variable and pipe that. A failure gets a follow-up fix commit, never a force-push. With a
 branch: push it, `gh pr create`, wait for `checks`, merge with `gh pr merge --merge --delete-branch`.
 
 ## 5. Rewording and fixing up

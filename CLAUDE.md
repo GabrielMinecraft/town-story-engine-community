@@ -162,7 +162,8 @@ commits into this style whenever they're still unpushed (check `git status -sb` 
 have pushed); never rewrite pushed history (force-push) without asking. Don't push unless asked. **Commit straight
 to `main`**: when asked to push, `git pull --ff-only` first (if it can't fast-forward, `git pull --rebase`, which only
 moves your unpushed commits), then `git push`. `Closes #N` in a commit closes that issue once it's on `main`. CI runs
-on every push to `main`: watch it (`gh run list --branch main --limit 1`, then `gh run watch <id>`) and tell the user;
+on every push to `main`: watch it (`gh run list --commit <full sha> --json databaseId --jq '.[0].databaseId'`,
+retried until it shows up, then `gh run watch <id> --exit-status`; details in the smart-commit skill) and tell the user;
 if `checks` fails, fix it with a follow-up commit, never by rewriting what's pushed. Use a branch and a pull request
 only for a big or risky change, or when the user asks for one: push the branch (`feat/...`, `fix/...`), `gh pr create`
 with `Closes #N`, wait for `checks`, merge with a merge commit (`gh pr merge --merge --delete-branch`; not squash, so
