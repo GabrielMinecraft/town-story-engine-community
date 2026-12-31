@@ -61,6 +61,12 @@
                                                                 sideways, each tried with check's rules; shows what it
                                                                 would move, --apply writes plan.json (old one ->
                                                                 plan.prev.json). bounce/tools/plan_nudge.py
+    python make_video.py angles <name> [--apply] [--json]       turns hand-written shots check flags (BACK, BLOCK,
+                                                                EDGE, CUT, TINY, COVER...) to the nearest angle that
+                                                                clears them without new problems (the auto shots'
+                                                                search); shows what it would turn, --apply writes
+                                                                plan.json (old one -> plan.prev.json).
+                                                                bounce/tools/plan_angles.py (#105)
     python make_video.py compare <name> --beats 0-5 [--a '{}'] [--b '{"camera": "measured"}'] [--keep]
                                                                 the same beats rendered twice with two sets of
                                                                 plan.json changes, side by side with a label each and
@@ -604,7 +610,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
                                     "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
-                                    "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "nudge", "compare",
+                                    "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "nudge", "angles", "compare",
                                     "srt"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
@@ -674,12 +680,12 @@ def main():
     ap.add_argument("--max", type=float, default=None, help="punchup: split shots holding longer than this (s, "
                                                             "default 2.0); fewercuts: the longest merged shot (2.8)")
     ap.add_argument("--faces", action="store_true", help="punchup: a stronger face (+ a pose) on new close-ups")
-    ap.add_argument("--apply", action="store_true", help="punchup / fewercuts / nudge: write plan.json (else it only "
+    ap.add_argument("--apply", action="store_true", help="punchup / fewercuts / nudge / angles: write plan.json (else it only "
                                                          "shows what it would do; the old plan is kept as "
                                                          "plan.prev.json)")
     ap.add_argument("--two-shots", action="store_true", help="fewercuts: a speaker + reactor pair may become one shot "
                                                              "of both")
-    ap.add_argument("--json", action="store_true", help="fewercuts: print the report as JSON (the dashboard)")
+    ap.add_argument("--json", action="store_true", help="fewercuts / angles: print the report as JSON (the dashboard)")
     ap.add_argument("--beats", default=None, help="compare: one beat (3) or a run of them (0-5)")
     ap.add_argument("--a", default="{}", help="compare: side A's plan.json changes as JSON ({} = as it is)")
     ap.add_argument("--b", default='{"camera": "measured"}', help="compare: side B's plan.json changes as JSON")
@@ -784,6 +790,17 @@ def main():
             sys.exit("no plan.json in %s yet: stage the video first" % d)
         try:
             plan_nudge.run(d, a.apply)
+        except FileNotFoundError as e:
+            sys.exit(str(e))
+        return
+    if a.cmd == "angles":
+        sys.path.insert(0, os.path.join(B, "tools"))
+        import plan_angles
+        d = clip_dir(a.name)
+        if not os.path.exists(os.path.join(d, "plan.json")):
+            sys.exit("no plan.json in %s yet: stage the video first" % d)
+        try:
+            plan_angles.run(d, a.apply, a.json)
         except FileNotFoundError as e:
             sys.exit(str(e))
         return

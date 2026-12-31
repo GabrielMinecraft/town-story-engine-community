@@ -1288,6 +1288,14 @@ A camera that travels with something that moves, and people whose eyes follow it
   the one in front (else the one behind) a step sideways, square to the camera's line, off their `"place"` mark:
   1.5 studs at most, only while they stand on it, never out of the set's stage, and only when check's rules on the
   rebuilt beat find nothing new. Dry run until `--apply` (the old plan -> plan.prev.json).
+- **Turn flagged hand-written shots (#105):** `python make_video.py angles <name> [--apply] [--json]`. Automatic
+  shots try other angles when the first is blocked; hand-written ones get the same search here. For each shot
+  `check` flags with BACK, BLOCK, INSIDE, EDGE, CUT, TINY, COVER or a sign cut off in it, it tries turning the
+  shot's `"az"` 20, 40, 60 then 80 deg each side (a TINY one also one size closer), first for an angle that clears
+  all of that shot's problems, then for one that clears some, and keeps a turn only when the rebuilt beat has
+  fewer problems and no new problem or warning kind. Subject, height and move stay as written; track / over / cam
+  shots are left alone. `world_az` shots turn too: read the suggestions for deliberate reverse shots. Dry run until
+  `--apply` (the old plan -> plan.prev.json), then `check` and look at the sheets.
 - **Fewer cuts (for the fast ones, #79):** `python make_video.py fewercuts <name> [--target 1.4] [--max 2.8]
   [--two-shots] [--apply]`, or the Fewer cuts box in the video page's Pacing section. When `check` warns about the
   pace (over 70 cuts a minute), it merges a hand-written shot into the one before it, shortest pairs first, until a

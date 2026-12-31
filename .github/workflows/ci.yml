@@ -60,6 +60,9 @@ jobs:
       - name: Which marks Nudge moves, only with --apply (bounce/tools/plan_nudge.py --check)
         run: python bounce/tools/plan_nudge.py --check
 
+      - name: Which hand-written shots Angles turns, only with --apply (bounce/tools/plan_angles.py --check)
+        run: python bounce/tools/plan_angles.py --check
+
       - name: Compare two looks, its rules and numbers (bounce/tools/compare_looks.py --check)
         run: python bounce/tools/compare_looks.py --check
 
