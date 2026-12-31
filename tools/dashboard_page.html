@@ -15,10 +15,10 @@
   const f=()=>{if(b.dataset.pref==="auto") b.dataset.look=m.matches?"clean_light":"studio_dark";};
   window.autoLook=()=>m.matches?"clean_light":"studio_dark"; f(); m.addEventListener("change",f);})();</script>
 <a class="skip" href="#main" id="skip">Skip to the page</a>
-<aside class="rail">
+<aside class="rail" aria-label="Dashboard menu">
   <a class="brand" href="#"><span class="logo">TS</span><span>Town Story <b>Engine</b></span></a>
   <div class="find"><span class="fi" data-ic="search"></span><input type="search" id="lq" placeholder="Find a video" aria-label="Find a video" autocomplete="off" spellcheck="false"><kbd>/</kbd><div class="findres" id="findres"></div></div>
-  <nav class="mainnav">
+  <nav class="mainnav" aria-label="Pages">
     <div class="rlbl">Make</div>
     <a href="#" id="navv" data-ic="home" title="Home"><span class="t">Home</span><span class="n" id="homen" title="things waiting on you"></span></a>
     <a href="#@videos" id="navl" data-ic="film" title="Videos"><span class="t">Videos</span><span class="dot" title="a render is running"></span></a>
@@ -34,7 +34,7 @@
     <a href="#@channel" id="navc" data-ic="chart" title="Channel"><span class="t">Channel</span></a>
     <a href="#@health" id="navk" data-ic="pulse" title="Health"><span class="t">Health</span><span class="n" id="healthn" title="new picture problems"></span></a>
   </nav>
-  <nav class="mainnav foot">
+  <nav class="mainnav foot" aria-label="Help and settings">
     <button id="keysbtn" title="Keyboard shortcuts (?)" data-ic="kbd"><span class="t">Shortcuts</span></button>
     <button id="helpbtn" title="Help and version" data-ic="help"><span class="t">Help</span><span class="dot" id="updot" title="an update is waiting"></span></button>
     <a href="#@settings" id="navs" title="Settings" data-ic="gear"><span class="t">Settings</span></a>

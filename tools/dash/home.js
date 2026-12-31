@@ -51,7 +51,7 @@ async function showHome(again){            // again: Home refreshing itself whil
     <div class="homegrid"><div>
       <h2 class="h2">Needs you</h2>
       <div class="tasks">${vids.map(v=>{const lv=byName[v.name], tt=titleOf(v);
-        return `<div class="task"><a href="#${esc(v.name)}">${posterHtml(lv||v)}</a>
+        return `<div class="task"><a href="#${esc(v.name)}" tabindex="-1" aria-hidden="true">${posterHtml(lv||v)}</a>
         <div style="min-width:0"><h3><a href="#${esc(v.name)}">${esc(tt)}</a>${tt!==v.name?`<code class="folder">${esc(v.name)}</code>`:""}</h3>
           <span class="ht">${esc(splitTitle(v.title)[1])}</span>
           ${v.items.map(i=>`<div class="hi k-${i.kind}">${ic(HICON[i.kind]||"arrow",16)}<span>${esc(i.text)}</span></div>

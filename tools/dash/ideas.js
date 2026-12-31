@@ -267,8 +267,8 @@ async function showIdeas(data){
       <textarea id="in" rows="3" placeholder="Notes: loophole, hook, who's in danger, ending..."></textarea>
       <span class="trow" style="margin:0"><button id="iadd">Add idea</button><button id="icancel" class="ghost">Cancel</button></span></div></section>
     <div class="tbar"><div class="seg" id="itabs"></div><span class="grow"></span>
-      <select id="icf" class="isort" title="Pitch card: show only...">${Object.entries(ICF).map(([k,v])=>`<option value="${k}" ${k===ideaCF?"selected":""}>${v[0]}</option>`).join("")}</select>
-      <select id="isort" class="isort" title="Order inside each group">${Object.entries(ISORT).map(([k,v])=>`<option value="${k}" ${k===ideaSort?"selected":""}>${v[0]}</option>`).join("")}</select>
+      <select id="icf" class="isort" title="Pitch card: show only..." aria-label="Pitch card: show only">${Object.entries(ICF).map(([k,v])=>`<option value="${k}" ${k===ideaCF?"selected":""}>${v[0]}</option>`).join("")}</select>
+      <select id="isort" class="isort" title="Order inside each group" aria-label="Order inside each group">${Object.entries(ISORT).map(([k,v])=>`<option value="${k}" ${k===ideaSort?"selected":""}>${v[0]}</option>`).join("")}</select>
       <div class="seg iview-seg" id="iviews">${[["list","list","List: one row each"],["cards","grid","Cards: everything shown"]].map(([k,icn,t])=>
         `<a href="#" data-v="${k}" class="${k===ideaView?"on":""}" title="${t}">${ic(icn,15)}</a>`).join("")}</div>
       <div class="isearch">${ic("search",15)}<input type="search" id="iq" placeholder="Search ideas" value="${esc(ideaQ)}" spellcheck="false"></div></div>
@@ -368,7 +368,7 @@ function ideaRow(i,statuses){
         ${refs?`<span title="${refs} look-alike${refs===1?"":"s"} online">${ic("ext",12)} ${refs}</span>`:""}
         ${i.video?`<span class="made" title="Made as ${esc(i.video)}">${ic("film",12)}</span>`:""}</span>
       <span class="idate">${esc(i.created||"")}</span>
-      <select class="stsel st-${i.status}" data-st="${i.id}" title="Status">${statuses.map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${ISTL[s]||s}</option>`).join("")}</select>
+      <select class="stsel st-${i.status}" data-st="${i.id}" title="Status" aria-label="Status of idea #${i.id}">${statuses.map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${ISTL[s]||s}</option>`).join("")}</select>
       <span class="chev">${ic("chevr",14)}</span></div>
     ${open?ideaCard(i,statuses,true):""}</div>`;
 }
@@ -382,7 +382,7 @@ function ideaCard(i,statuses,inRow){
   const sim=i.similar||[], yt="https://www.youtube.com/results?search_query="+encodeURIComponent('"in this town" '+(i.rule||i.title).replace(/^in this (town|world),?\s*/i,""));
   return `<article class="idea st-${i.status}${!inRow&&freshIds().has(i.id)?" fresh":""}"${inRow?"":` id="idea-${i.id}"`}>
     <div class="ih">${inRow?`${freshTag(i)}<span class="grow"></span>`:`<span class="iid">#${i.id}</span><h3>${esc(i.title)}</h3>${freshTag(i)}<span class="grow"></span>
-      <select class="stsel st-${i.status}" data-st="${i.id}" title="Status">${statuses.map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${ISTL[s]||s}</option>`).join("")}</select>`}
+      <select class="stsel st-${i.status}" data-st="${i.id}" title="Status" aria-label="Status of idea #${i.id}">${statuses.map(s=>`<option value="${s}" ${s===i.status?"selected":""}>${ISTL[s]||s}</option>`).join("")}</select>`}
       <button class="sm ghost ib" data-edit="${i.id}" title="Edit title, rule and notes">${ic("pencil",14)}</button>
       <button class="sm ghost ib" data-del="${i.id}" title="Delete">${ic("trash",14)}</button></div>
     <div class="iview" id="iview-${i.id}"><div class="ishow">${stillFig(i)}<div class="ishow-t">${i.rule?`<p class="rule">${esc(i.rule)}</p>`:""}${dateLine(i)}${pitchLines(i)}</div></div>

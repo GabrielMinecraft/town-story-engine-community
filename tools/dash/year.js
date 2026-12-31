@@ -26,7 +26,7 @@ async function showYear(arg){
   try{const r=await fetch("/api/progress-summary?year="+yr); if(!r.ok) throw new Error(await r.text()); y=await r.json()}
   catch(e){box.innerHTML=`<div class="page"><h1>Year in the Studio</h1><p class="note">The recap couldn't load: ${esc(e.message)}</p></div>`; return}
   if(decodeURIComponent(location.hash.slice(1)).split("/")[0]!=="@year") return;     // moved on while loading
-  if(!y.videos){box.innerHTML=`<div class="page year">${say(y,"happy",`<b>No videos out in ${yr} yet.</b> Make one and I'll start counting!`)}</div>`; return}
+  if(!y.videos){box.innerHTML=`<div class="page year"><h1 class="vh">Year in the Studio ${yr}</h1>${say(y,"happy",`<b>No videos out in ${yr} yet.</b> Make one and I'll start counting!`)}</div>`; return}
 
   const best=y.best_video, hooks=Object.entries(y.hooks).sort((a,b)=>b[1].retention-a[1].retention);
   const hmax=Math.max(1,...hooks.map(([,v])=>v.retention));

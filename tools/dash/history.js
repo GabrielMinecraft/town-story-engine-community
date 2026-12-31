@@ -30,10 +30,10 @@ async function showHistory(){
         ["left","With leftovers",rows.filter(r=>r.leftovers).length]].map(([k,l,n])=>`<a href="#" data-hf="${k}" class="${k?"":"on"}">${l} <span class="n">${n}</span></a>`).join("")}</div>
       <span class="grow"></span>
       <div class="isearch">${ic("search",15)}<input type="search" id="hq" placeholder="Search title, rule, status..." spellcheck="false"></div></div>
-    <div class="mdt hwrap"><table class="hist"><thead><tr><th></th><th>video</th><th>date</th><th>status</th><th>score</th><th class="c-x">length</th><th class="c-x">words</th><th class="c-x">pace</th><th>size</th><th>leftovers</th><th></th></tr></thead>
+    <div class="mdt hwrap"><table class="hist"><thead><tr><th><span class="vh">poster</span></th><th>video</th><th>date</th><th>status</th><th>score</th><th class="c-x">length</th><th class="c-x">words</th><th class="c-x">pace</th><th>size</th><th>leftovers</th><th><span class="vh">clean up</span></th></tr></thead>
     <tbody>${rows.map(r=>{const v=byName[r.name], [tt,hk]=splitTitle(r.title), up=/uploaded/i.test(r.status);
       return `<tr data-q="${esc((r.name+" "+r.title+" "+r.status).toLowerCase())}" data-up="${up?1:0}" data-left="${r.leftovers?1:0}">
-      <td class="hp">${v?`<a href="#${esc(r.name)}">${posterHtml(v)}</a>`:""}</td>
+      <td class="hp">${v?`<a href="#${esc(r.name)}" tabindex="-1" aria-hidden="true">${posterHtml(v)}</a>`:""}</td>
       <td class="hv2">${r.on_disk?`<a href="#${esc(r.name)}"><b>${esc(tt||r.name)}</b></a>`:`<b>${esc(tt||r.name)}</b>`}${r.rendering?` <span class="tag rend">rendering</span>`:""}
         ${tt?`<code class="folder">${esc(r.name)}</code>`:""}<small>${esc(hk)}</small></td>
       <td class="nw c-date">${esc(r.date)}</td>

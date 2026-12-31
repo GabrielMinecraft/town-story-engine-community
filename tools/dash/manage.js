@@ -121,7 +121,7 @@ async function binHtml(){
   return `<section class="hbin" id="hbin"><div class="sh"><h3 aria-level="2">${ic("trash",16)} The bin <span class="n">${items.length}</span></h3><span class="grow"></span>
       <button class="sm bad" id="binempty">Empty the bin (${gb(tot)})</button></div>
     <p class="note">Deleted videos, in <code>bounce/clips/.bin/</code>. <b>Restore</b> puts one back as it was; emptying the bin deletes them for good.</p>
-    <div class="mdt"><table class="hist"><thead><tr><th>video</th><th>deleted</th><th>size</th><th>it had</th><th></th></tr></thead><tbody>
+    <div class="mdt"><table class="hist"><thead><tr><th>video</th><th>deleted</th><th>size</th><th>it had</th><th><span class="vh">actions</span></th></tr></thead><tbody>
     ${items.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td class="nw">${esc(x.deleted)}</td><td class="nw">${gb(x.bytes)}</td>
       <td><small>${x.has.map(esc).join(", ")}</small></td>
       <td class="nw"><button class="sm ghost" data-restore="${esc(x.id)}" ${x.taken?`disabled title="There's a video called ${esc(x.name)} again: rename that one first"`:""}>Restore</button>

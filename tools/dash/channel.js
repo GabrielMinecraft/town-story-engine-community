@@ -158,7 +158,7 @@ async function showChannel(data,open,plat){
     <div class="hcard" style="margin-top:18px"><h2>${ic("list",18)} Every upload${other?` on ${esc(data.labels[chPlat])}`:""}</h2>
       <p class="note" style="margin:0 0 10px">Faded rows are left out of the comparisons (under ${MINV} views, or mostly search). ${sum.toLocaleString()} views in all.
         Type in what ${esc(studio)} shows. Saved in <code>${esc(data.file)}</code>.</p>
-      <div class="mdt"><table class="ch"><tr><th>Video</th><th>Made</th><th>Length</th><th>Hook</th><th>Views</th><th>${tt?"Full video":"Stayed"}</th><th>Avg viewed</th><th>Avg watch</th><th>Source</th><th>Read on</th><th></th></tr>
+      <div class="mdt"><table class="ch"><tr><th>Video</th><th>Made</th><th>Length</th><th>Hook</th><th>Views</th><th>${tt?"Full video":"Stayed"}</th><th>Avg viewed</th><th>Avg watch</th><th>Source</th><th>Read on</th><th><span class="vh">actions</span></th></tr>
         ${vs.slice().reverse().map(chRow).join("")}</table></div></div></div>`;
   $("#main").scrollTop=sy;
   const redo=r=>{if(r.error){const m=$("#cmsg"); if(m) m.innerHTML=`<b style="color:var(--bad)">${esc(r.error)}</b>`; else alert(r.error); return false} showChannel(r); return true};

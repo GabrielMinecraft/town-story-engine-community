@@ -656,7 +656,7 @@ function looksHtml(v){
   const row=m=>`<div class="lkres" data-lkid="${esc(m.id)}"><video controls preload="metadata" src="${m.url}"${m.still_url?` poster="${m.still_url}"`:""}></video>
     <div><b>A</b> ${esc(m.a.label)} <span class="note" style="margin:0">vs</span> <b>B</b> ${esc(m.b.label)}
       <div class="note" style="margin:2px 0 6px">${m.beats.length===1?"beat "+m.beats[0]:"beats "+m.beats[0]+"-"+m.beats[m.beats.length-1]} &middot; ${m.seconds} s &middot; ${esc(m.render)} &middot; made ${esc(m.made)}</div>
-      <table class="lktab"><tr><th></th><th>A</th><th>B</th></tr>${C.numbers.map(x=>`<tr><td>${esc(x.label)}</td><td>${fmtN(x.fmt,m.a.numbers[x.key])}</td><td>${fmtN(x.fmt,m.b.numbers[x.key])}</td></tr>`).join("")}</table>
+      <table class="lktab"><tr><th><span class="vh">number</span></th><th>A</th><th>B</th></tr>${C.numbers.map(x=>`<tr><td>${esc(x.label)}</td><td>${fmtN(x.fmt,m.a.numbers[x.key])}</td><td>${fmtN(x.fmt,m.b.numbers[x.key])}</td></tr>`).join("")}</table>
       <button class="sm ghost" data-lkdel="${esc(m.id)}" style="margin-top:6px">${ic("trash",13)} Delete</button></div></div>`;
   return `<section id="s-looks"><details ${C.made.length?"open":""}><summary><b>Compare two looks</b> <span class="note" style="margin:0">the same beats rendered twice, side by side</span></summary>
     <p class="note">Renders the beats you pick twice, once each way, and puts them next to each other with the voice under them,
