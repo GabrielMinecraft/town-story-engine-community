@@ -58,7 +58,7 @@ async function showStudio(){
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li><b>The Storage vault</b>, next to the Machine room, has a box on the shelves for every video, as big as the video is on disk (the biggest on the bottom shelves). A box glows when cleaning up its render leftovers would free a lot, is taped shut while its video renders and has its flaps open until the video is finished. The sign by the door is the space on disk and what cleanup would free. Hover a box for its numbers; click it to clean it up (it asks first).</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
-              <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it.</li>
+              <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it. The office also starts paused then: Resume (remembered) sets it moving.</li>
               <li><b>The night shift:</b> from about 9 pm the team goes home one by one and comes back between 7 and 8:30 in the morning. Anyone with something waiting on you stays (or comes back in), and so does a busy agent. Point at an empty desk to see whose it is and when they're back.</li>
               <li><b>Colours:</b> the floors and walls follow your dashboard theme (Settings &gt; Appearance). The lamps and the lantern gold never change.</li>
               <li><b>Red light turning in the Study:</b> the Health page's picture check found a new problem in a finished video. Click the Study, then open Health.</li>
@@ -3190,9 +3190,18 @@ function startStudio(){
     paused=v; if(pauseBtn){pauseBtn.textContent=paused?'Resume':'Pause'; pauseBtn.setAttribute('aria-pressed',String(paused));}
     if(paused) hideTip();
   }
-  if(store.get('studioPaused')==='1') setPaused(true);
+  // Reduced motion (#25): the office starts paused, and says why on the button and the office's label. Resume is
+  // remembered too ('0'), so it then starts moving like everyone else's. (Walking itself is #23 / #24.)
+  const calmStart=REDUCED&&store.get('studioPaused')!=='0';
+  if(store.get('studioPaused')==='1'||calmStart) setPaused(true);
+  if(calmStart&&!store.get('studioPaused')){
+    const why=' The office starts paused because your computer asks for reduced motion; Resume to watch it move.';
+    if(pauseBtn) pauseBtn.title='Paused for reduced motion: Resume to watch the office move';
+    cv.setAttribute('aria-label',cv.getAttribute('aria-label')+why);
+  }
   if(pauseBtn) pauseBtn.onclick=()=>{
-    setPaused(!paused); store.set('studioPaused',paused?'1':null);
+    setPaused(!paused); store.set('studioPaused',paused?'1':REDUCED?'0':null);
+    pauseBtn.title=paused?'Resume the cartoon office':'Pause the cartoon office';
   };
   if(spd) spd.onclick=()=>{
     speed=speed===1?2:speed===2?4:1;
