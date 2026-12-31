@@ -222,6 +222,7 @@ def _self_test():
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")    # a Windows console (cp1252) can't print 🔴
     _self_test()
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("stage", choices=("judges", "check"))
