@@ -235,13 +235,14 @@ def mark_uploaded(name, title):
 # can't carry those words.
 def status_parts(status):
     """(kind, date, note) from a ledger status: kind "uploaded", "scheduled" or "" (anything else, kept as the note).
-    date: the upload day ("uploaded on <date>"; None on old rows that only say "uploaded") or the scheduled day."""
+    date: the upload day ("uploaded on <date>"; None on old rows that only say "uploaded") or the scheduled day.
+    A hand-typed "uploaded <date>" / "scheduled <date>" (no "on" / "for") reads the same, as in progress.shipped()."""
     s = str(status or "").strip()
-    m = re.match(r"(?i)uploaded\b(?:\s+on\s+(\d{4}-\d\d-\d\d))?\s*[;,:]?\s*(.*)$", s)
+    m = re.match(r"(?i)uploaded\b(?:\s+(?:on\s+)?(\d{4}-\d\d-\d\d))?\s*[;,:]?\s*(.*)$", s)
     if m:
         kind, date, note = "uploaded", m.group(1), m.group(2)
     else:
-        m = re.match(r"(?i)scheduled for (\d{4}-\d\d-\d\d)\s*[;,:]?\s*(.*)$", s)
+        m = re.match(r"(?i)scheduled\s+(?:for\s+)?(\d{4}-\d\d-\d\d)\s*[;,:]?\s*(.*)$", s)
         if not m:
             return "", None, s
         kind, date, note = "scheduled", m.group(1), m.group(2)
