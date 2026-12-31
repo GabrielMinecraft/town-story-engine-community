@@ -194,7 +194,7 @@ function startCard(pg){
     <ol class="gs-steps">${path.map(x=>`<li class="${x.done?"done":x===nxt?"now":""}">${x.done?ic("check",13):`<i aria-hidden="true"></i>`}
       <span>${esc(x.title)}</span>${x.done?`<span class="vh">(done)</span>`:""}</li>`).join("")}</ol>
     ${newRewards(pg)}
-    <p class="note" style="margin:8px 0 0;font-size:12px">Each step also hangs a certificate in your <a href="#@studio">Studio</a> office. Hide this card in <a href="#@settings/lantern">Settings</a>.</p>
+    <p class="note" style="margin:8px 0 0;font-size:.75rem">Each step also hangs a certificate in your <a href="#@studio">Studio</a> office. Hide this card in <a href="#@settings/lantern">Settings</a>.</p>
   </div>`;
 }
 

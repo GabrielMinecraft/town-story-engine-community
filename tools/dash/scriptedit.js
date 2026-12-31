@@ -25,7 +25,7 @@ function scriptEditHtml(v){
   return `<p class="vrow" style="margin-top:8px"><button class="sm ghost" id="sedit">${ic("pencil",13)} ${v.script?"Edit the script":"Write the script"}</button>
       <a class="btn sm ghost" href="#@scriptlab/${encodeURIComponent(v.name)}" title="Rework it with the check updating as you type">${ic("bulb",13)} Open in the script lab</a></p>
     <div id="sedbox" hidden>
-      <textarea id="sedtext" rows="12" spellcheck="true" aria-label="script.txt" style="width:100%;max-width:760px;font-size:15px;line-height:1.6"></textarea>
+      <textarea id="sedtext" rows="12" spellcheck="true" aria-label="script.txt" style="width:100%;max-width:760px;font-size:.9375rem;line-height:1.6"></textarea>
       <p class="note" id="sedwarn"></p>
       <p class="vrow"><button class="sm" id="sedsave">${ic("check",13)} Save and check</button>
         <button class="sm ghost" id="sedcancel">Cancel</button> <span id="sedmsg" role="status"></span></p></div>`;
