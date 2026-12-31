@@ -41,7 +41,7 @@ from another machine), stop and tell the user instead of committing it.
 | `FILMING_NOTES.md`, `*.log` | the user's own notes and logs |
 | `scripts/*` (not its README), `assets/music/*` (not its README), `my-notes/video-ledger.md`, `what-works.md`, `roadmap.md`, `channel-stats.json`, `reviewer-log.md`, `reviewer-rules.md`, `user-taste.md` | the user's own scripts, music, videos, channel numbers and taste (blank starters: `my-notes/templates/`) |
 
-Worth committing: `my-notes/staging-issues.md`, `my-notes/research/`, `my-notes/templates/`,
+Worth committing: `my-notes/staging-issues.md`, `my-notes/templates/`,
 `avatars_classic/*.json`, `assets/avatars_classic/<name>/`, `bounce/render/**`, `bounce/core/**`,
 `bounce/tools/**`, `tools/**`, the root `*.py`, and the docs.
 

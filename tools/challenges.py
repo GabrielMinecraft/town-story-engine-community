@@ -7,7 +7,7 @@ video that ships in the challenge's week can meet it.
 Three kinds:
 - gap       something no video uses yet: a kit, a set, a creature, a music mode. New kits, sets and creatures join
             the pool on their own.
-- evidence  tests from my-notes/research/shorts-retention-2026-12-23.md section 5. Each is a test, not a proven rule.
+- evidence  tests from the Shorts retention research notes (kept locally in my-notes/research/). Each is a test, not a proven rule.
 - channel   "your <hook> openings keep viewers better": only once the numbers can say it (3+ settled day-7 readings
             with 100+ views for each hook type). Hidden until then.
 Each has a level: easy or stretch.

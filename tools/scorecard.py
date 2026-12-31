@@ -32,7 +32,7 @@ QUESTIONS = [
 ]
 # ---- the pitch scorecard (#42): for an idea before any script exists, stored on the idea in my-notes/ideas.json
 # by tools/ideas.py. Gates are pass or fail, no points ("fix it or drop it"); the four questions are 0/1/2, 8 max.
-# Built on my-notes/research/shorts-retention-2026-12-23.md, not on the script questions above (which every saved
+# Built on the Shorts retention research notes (kept locally in my-notes/research/), not on the script questions above (which every saved
 # script passes). Same card as .claude/skills/town-story-scripts/SKILL.md section 6: change both together.
 IDEA_MAX = 8
 IDEA_GATES = [   # key, gate, how it's checked: "auto" = worked out by tools/ideas.py (a judgement still wins)

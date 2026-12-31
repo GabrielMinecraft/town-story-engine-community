@@ -38,7 +38,7 @@ There is no unit-test suite. Validate changes with `python setup_check.py`, then
 - Clothes for a new character: search the Roblox catalog first, then borrow from the cast (`--shirt-from` etc.), and
   only if both fail draw your own 585x559 template PNG (`--shirt`/`--pants`). Details: `.claude/skills/new-character`.
 - Rendered output is ignored by git (`bounce/clips/*/`, `bounce/out/`, `cast_lineup.png`). Do not commit it.
-  Hand-written sources worth committing: `my-notes/staging-issues.md`, `my-notes/research/`,
+  Hand-written sources worth committing: `my-notes/staging-issues.md`,
   `my-notes/templates/`, `avatars_classic/*.json`, `assets/avatars_classic/<name>/`, `bounce/render/**`,
   `bounce/core/**`, `bounce/tools/**`.
 - The user's own notes are private and gitignored: their scripts (`scripts/*.md`), music (`assets/music/*`), and

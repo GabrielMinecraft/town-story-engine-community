@@ -55,6 +55,9 @@ my-notes/channel-stats.json.tmp
 my-notes/reviewer-log.md
 my-notes/reviewer-rules.md
 my-notes/user-taste.md
+# research notes: kept on your own PC (they can hold other channels' numbers). Only the README is shared.
+my-notes/research/*
+!my-notes/research/README.md
 
 # your scripts (scripts/README.md says what goes here)
 scripts/*
