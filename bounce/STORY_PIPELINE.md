@@ -1056,7 +1056,38 @@ Beat keys for where things already are when the beat opens (so a cut lands on th
 - `"elevated": {"theo": 11.25}`: stands that many studs up the whole beat (a 2nd-floor window, a balcony, a roof).
   Nothing is built under him: pair it with a set or prop that has a floor there.
 - `"avatars": {"noah": "noah_rune"}`: another avatar for this beat only (a transformation, a disguise). Extras
-  never take that avatar either.
+  never take that avatar either. For a change that happens on a word and lasts, use `become` (below).
+
+### Turning into someone else: `become` / `unbecome` (2026-12-31, idea #109 Odd One OUT)
+
+```json
+{"who": "grandma", "do": "become", "into": "dad", "at": "w3"}
+{"who": "grandma", "do": "become", "into": "dad", "how": "creep", "dur": 1.5, "at": "w3"}
+{"who": "grandma", "do": "unbecome", "at": "w2"}
+```
+
+- `into`: a cast role (that role's look: with `"cast": {"dad": "red"}`, `"into": "dad"` draws red) or any built
+  character's name (`assets/avatars_classic/<name>`). A name that isn't built stops `check` in plain words.
+- `"how": "poof"` (default): a puff of smoke over the body, sparkles and a pop (`ui_pop` + `sparkle`, the turkey
+  sounds), and on that frame the other look takes over: same spot, same facing, same pose, mid-move if they're
+  walking. `"creep"`: the new look climbs from the feet up over `"dur"` (1.2 s) in three steps (legs, then the body
+  and arms, then the head with its hair and hats), a twinkle and a soft sound at each step.
+- It **carries**: every later beat starts them in the new look (no `"avatars"` needed) until `unbecome` (back to
+  their cast look, the same `how`), or a `become` into their own look. A beat's `"avatars"` still wins for that beat.
+- The person keeps their name: shots `"on": "grandma"`, later verbs and `"place"` still mean her. Under the hood a
+  stand-in body named `grandma~dad` copies every move and shows from the word (`plan_story._become_twins`), so there
+  is never a pop before the word or two bodies at once; check messages after the change name it (`BACK:
+  grandma~dad ...`), and the CUT, TINY, BACK and lead rules judge the look that shows.
+- The picture check knows who's on screen: every beat carries `char:<look>` evidence for each look in it (the start
+  looks, carried ones, and each `become`'s new look, also as `char:<role>` when `into` is a role), so a
+  `picture_words.json` entry like `{"words": ["normals"], "need": ["char:mr_normal"]}` passes once Grandma becomes
+  one. `make_video.py check --continuity` warns `LOOK` when someone ends a beat as one character and starts the next
+  as another with no `become` (a `swap` in the beat before is fine).
+- Extras never wear a look someone becomes. Held items and the outfit / aura go along to the new look; while a
+  `creep` climbs, what they hold shows on the new look only (other effects on the person, flames or bugs, show on
+  both for that second).
+- Test: `python bounce/tools/shot_check.py --check` (no Blender) builds a become, a carried beat, a creep back and the
+  picture and continuity checks.
 
 ### Tracking shots and `watch` (2026-12-23, ported from IpYosh's fork)
 

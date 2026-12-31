@@ -10,6 +10,9 @@ all the time.
   REAPPEAR   someone was hidden (vanish, hide...) at the end of a beat and is simply back at the start of the next
   PROP JUMP  something in someone's hand at the end of a beat is gone at the start of the next, or appears
              (this one also across places: what you hold, you still hold)
+  LOOK       someone ends a beat as one character and starts the next as another with no become / unbecome (a
+             beat "avatars" is for that beat only; a swap in the beat before is fine). Also across places. A person
+             who became someone is judged by the body that shows (verbs become / unbecome, core/become.py)
 
 "cut_ok": "why" on the later beat silences its cut (a time skip, a dream...).
 """
@@ -30,12 +33,14 @@ def _held(a, t):
 def _state(S, t):
     out = {}
     for a in S.actors:
-        if getattr(a, "extra", False) or a.name.startswith("_"):
+        if getattr(a, "extra", False) or a.name.startswith("_") or getattr(a, "become_of", None):
             continue
-        p = a.sample(t)
-        out[a.name] = dict(x=a.value("root.x", t), y=a.value("root.y", t), vis=a.visible_at(t),
+        bodies = [a] + [q for q in S.actors if getattr(q, "become_of", None) == a.name]   # become: one person,
+        on = next((q for q in bodies if q.visible_at(t)), a)                              # the body that shows
+        p = on.sample(t)
+        out[a.name] = dict(x=on.value("root.x", t), y=on.value("root.y", t), vis=on.visible_at(t),
                            sit=p.get("lleg.swing", 0.0) > SIT_DEG and p.get("rleg.swing", 0.0) > SIT_DEG,
-                           held=_held(a, t), present=any(v for _, v in a.visible))
+                           held=_held(on, t), present=any(v for q in bodies for _, v in q.visible), look=on.avatar)
     return out
 
 
@@ -66,6 +71,11 @@ def check(beats, scenes):
             elif same and not s1["vis"] and s2["vis"]:
                 warns.append("%s REAPPEAR: %s is gone at the end of beat %d and simply back at the start of beat "
                              "%d: bring them back on screen (reappear, walk in) or keep them out" % (tag, n, i, i + 1))
+            swapped = any(d.get("do") == "swap" and n in (d.get("who"), d.get("with")) for d in A.get("do", []))
+            if s1["vis"] and s2["vis"] and s1["look"] != s2["look"] and not swapped:
+                warns.append("%s LOOK: %s ends beat %d as %s but starts beat %d as %s: show the change (become / "
+                             "unbecome) or keep the look (a beat \"avatars\" is for that beat only)" % (
+                                 tag, n, i, s1["look"], i + 1, s2["look"]))
             if s1["vis"] and s2["vis"]:
                 for it in sorted(s1["held"] - s2["held"]):
                     warns.append("%s PROP JUMP: %s holds %s at the end of beat %d but not at the start of beat %d "

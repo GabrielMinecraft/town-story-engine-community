@@ -111,6 +111,12 @@ VERBS = {
     "carried": (G_PAIR, "Carried along by others (with a lib prop \"trail\": [a, b] for furniture).", ""),
     "turkey": (G_CHANGE, "Poofs into the beat's turkey / creature with that \"id\" (the person hides).", '"id"'),
     "unturkey": (G_CHANGE, "Pops back from the turkey / creature with that \"id\".", '"id"'),
+    "become": (G_CHANGE, "Turns into another character on the spot, in a puff of smoke: from that word on they're drawn "
+               "as the other look (same spot, same pose) and stay that way in later beats until unbecome.",
+               '"into": a cast role or a character name, "how": "poof" | "creep" (the new look climbs from the '
+               'feet up), "dur" (creep, 1.2 s)'),
+    "unbecome": (G_CHANGE, "Turns back into their own look (the cast's), with the same poof.",
+                 '"how": "poof" | "creep", "dur"'),
     "grow": (G_CHANGE, "The belly swells.", '"to" girth 0-2 (1 = full, 2 = a beach ball), "dur", "sound", "react"'),
     "deflate": (G_CHANGE, "The belly goes back down.", '"to", "dur"'),
     "burst": (G_CHANGE, "POP: bursts and zig-zags away like a let-go balloon.", ""),

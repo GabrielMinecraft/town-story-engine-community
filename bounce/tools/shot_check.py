@@ -835,7 +835,81 @@ def selftest():
     v = C.frame(S, list(S.actors), t, size="medium")     # not "wide": framed as before, the group fills the width
     v2 = C.frame(S, list(S.actors), t, size="wide")
     assert v2["dist"] < v["dist"], (v["dist"], v2["dist"])
+    become_selftest()
     print("shot_check rules: ok")
+
+
+def become_selftest():
+    """Verbs become / unbecome (core/become.py): the stand-in body takes over on the word, never both at once, on the
+    same spot; check judges the new look; the look carries into the next beat and comes back; the picture check and
+    the continuity check see who is on screen."""
+    import os
+    import shutil
+    import become
+    import continuity_check
+    import picture_check
+    import plan_story as PS
+    become.selftest()
+    beats = [{"place": {"leo": [0, 0, 0], "mia": [6, 0, 0]},
+              "do": [{"who": "leo", "do": "become", "into": "dad", "at": "w2"},
+                     {"who": "leo", "do": "turn", "yaw": 180, "at": "w3"}],
+              "shots": [{"at": 0, "on": "leo"}, {"at": "w4", "on": "leo", "az": 0, "world_az": True}]},
+             {"place": {"leo": [0, 0, 0], "mia": [6, 0, 0]}, "shots": [{"at": 0, "on": ["leo", "mia"]}]},
+             {"place": {"leo": [0, 0, 0], "mia": [6, 0, 0]},
+              "do": [{"who": "leo", "do": "unbecome", "how": "creep", "dur": 1.0, "at": "w2"}],
+              "shots": [{"at": 0, "on": ["leo", "mia"]}]},
+             {"place": {"leo": [0, 0, 0], "mia": [6, 0, 0]}, "shots": [{"at": 0, "on": ["leo", "mia"]}]}]
+    d = test_clip(beats)
+    try:
+        plan = PS.Plan(d)
+        scenes = []
+        for i in range(len(beats)):
+            os.environ["SEG"] = str(i)
+            S = PS.build_beat(plan, i)
+            S.prepare()
+            scenes.append(S)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    S = scenes[0]
+    by = {a.name: a for a in S.actors}
+    leo, tw = by["leo"], by["leo~dad"]
+    assert leo.avatar == "red" and tw.avatar == "dad" and tw.become_of == "leo"
+    tb = plan.p["beats"][0]["_wt"][2] - plan.p["beats"][0]["_t0"]     # the word, beat time
+    for k in range(int(S.duration * 24)):                 # exactly one body on every frame; never before the word
+        t = k / 24
+        assert leo.visible_at(t) != tw.visible_at(t), t
+        assert tw.visible_at(t) == (t >= tb - 1e-6), (t, tb)
+        assert leo.world(t)["loc"] == tw.world(t)["loc"] and leo.world(t)["yaw"] == tw.world(t)["yaw"], t
+    assert not S.collisions(), "the stand-in never bumps the person it stands in for"
+    assert {"leo", "leo~dad"} <= S.leads
+    assert any(e["kind"] == "dust" for e in S.effects) and any(e.get("name") == "ui_pop" for e in S.effects)
+    probs = check(S)
+    assert any(m.startswith("BACK: leo~dad") or " BACK: leo~dad" in m for m in probs), probs   # judged as the new look
+    assert scenes[1].actors[0].avatar == "dad" and not any("~" in a.name for a in scenes[1].actors), "carried in"
+    S2 = scenes[2]
+    by2 = {a.name: a for a in S2.actors}
+    assert by2["leo"].avatar == "dad" and by2["leo~red"].avatar == "red", sorted(by2)
+    cr = S2.become_creep[0]
+    assert (cr["new"], cr["old"]) == ("leo~red", "leo"), cr
+    tc = cr["t0"] + 0.5 * cr["dur"]
+    assert not by2["leo"].visible_at(tc) and by2["leo~red"].visible_at(tc), "check sees one body while it climbs"
+    fr = S2.bake(24)["frames"][int(tc * 24) + 1]["actors"]
+    assert fr["leo"]["vis"] and fr["leo~red"]["vis"], "both drawn while the new look climbs (blender_render)"
+    assert [a.avatar for a in scenes[3].actors if a.name == "leo"] == ["red"], "back for good"
+    pl = dict(plan.p, beats=[dict(b, text="the normal one") for b in plan.p["beats"]])
+    old = picture_check.VOCAB
+    picture_check.VOCAB = [{"words": ["normal"], "need": ["char:dad"]}]
+    try:
+        miss = [bool(m) for _i, m, _w, _x in picture_check.check_plan(pl)]
+    finally:
+        picture_check.VOCAB = old
+    assert miss == [False, False, False, True], miss
+    warns = continuity_check.check(plan.p["beats"], scenes)
+    assert not any("REAPPEAR" in w or "LOOK" in w for w in warns), warns
+    S4 = _scene({"place": {"leo": [0, 0, 0]}, "avatars": {"leo": "dad"}})
+    assert any("LOOK: leo ends beat 0 as dad" in w for w in continuity_check.check(
+        [{"set": "baseplate"}, {"set": "baseplate"}], [S4, scenes[3]])), "a look change with no become warns"
+    print("become / unbecome: ok")
 
 
 if __name__ == "__main__":

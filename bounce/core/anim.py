@@ -860,7 +860,8 @@ class Scene:
                 fr["actors"][a.name] = dict(
                     loc=(x, y, z), yaw=w["yaw"],
                     joints={k: [round(x, 5) for x in v] for k, v in eul.items()},
-                    face=a.face_at(t), vis=a.visible_at(t))
+                    face=a.face_at(t), vis=a.visible_at(t) or any(   # become "creep": the old look is drawn
+                        c0 <= t < c1 for c0, c1 in getattr(a, "creep_show", ())))   # while the new one climbs
                 if getattr(a, "extra_arms", None):                    # a second pair of arms (core/extra_arms.py)
                     fr["actors"][a.name]["extra_arms"] = a.extra_arms.sample(t)
                 if getattr(a, "flame_keys", None):                    # head flame size (plan_story flame / flicker)
@@ -981,6 +982,8 @@ class Scene:
             extra["stable_background"] = True
         if self.face_set:                            # plan "face_set": assets/generated/faces_<set>/ first
             extra["face_set"] = self.face_set
+        if getattr(self, "become_creep", None):      # verb become "how": "creep" (plan_story._become_twins)
+            extra["become_creep"] = self.become_creep
         rest = {a.name: self.face_rest.get(a.name) or self.face_rest.get(a.avatar) for a in self.actors}
         rest = {k: v for k, v in rest.items() if v}
         if rest:                                     # plan "face_rest": the face when no expression is keyed
@@ -1020,12 +1023,17 @@ class Scene:
                         continue
                     uv = None
                     if a.visible_at(t):
-                        b = a.bounds(t, hair=0.0)
+                        body = a
+                    else:                            # turned into another look (become): the stand-in's head
+                        body = next((q for q in self.actors if getattr(q, "become_of", None) == a.name
+                                     and q.visible_at(t)), None)
+                    if body is not None:
+                        b = body.bounds(t, hair=0.0)
                         hx, hy, _hz = b["head"]
                         top = b["top"]
-                        sc = getattr(a, "scale", 1.0) or 1.0
+                        sc = getattr(body, "scale", 1.0) or 1.0
                         if not b.get("scaled") and abs(sc - 1.0) > 1e-6:      # plan "scales": drawn from the feet
-                            o = a.world(t)["loc"]
+                            o = body.world(t)["loc"]
                             hx, hy, top = o[0] + (hx - o[0]) * sc, o[1] + (hy - o[1]) * sc, o[2] + (top - o[2]) * sc
                         uv = screen_point(fr["cam"], (hx, hy, top + 0.35 + sg.get("lift", 0.0)))
                     track.append([round(t, 4)] + ([round(uv[0], 4), round(uv[1], 4)] if uv else [None, None]))

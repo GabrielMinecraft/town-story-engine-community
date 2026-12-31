@@ -1194,6 +1194,45 @@ for aname, rig in rigs.items():
         _stone_kit(aname, rig, any(fr["actors"].get(aname, {}).get("ice") for fr in frames))
 
 
+# verbs become / unbecome "how": "creep" (plan_story._become_twins, bake "become_creep"): both bodies are drawn while
+# the new look climbs from the feet in three steps (legs, then the body and arms, then the head with its hair and
+# hats); the frame handler hides the new body's parts it hasn't reached and the old body's parts it has.
+CREEP_AT = {"Left Leg": 0.0, "Right Leg": 0.0, "Torso": 0.45, "Left Arm": 0.45, "Right Arm": 0.45, "Head": 0.85}
+
+
+def _creep_parts(rig):
+    own = {ob: p for p, ob in rig["parts"].items()}
+    own.update({ob: p for p, ob in (rig.get("joints") or {}).items() if ob not in own})
+    out = []
+    for ob in rig["collection"].objects:
+        o, part = ob, None
+        while o is not None and part is None:
+            part = own.get(o)
+            o = o.parent
+        out.append((ob, CREEP_AT.get(part, CREEP_AT["Head"])))   # hair / hats / accessories go with the head
+    return out
+
+
+CREEP = [(cr, _creep_parts(rigs[cr["new"]]), _creep_parts(rigs[cr["old"]]))
+         for cr in data.get("become_creep") or [] if cr.get("new") in rigs and cr.get("old") in rigs]
+
+
+def _creep_update(t_now):
+    for cr, new_parts, old_parts in CREEP:
+        u = (t_now - cr["t0"]) / max(1e-6, cr["dur"])
+        if not 0.0 <= u < 1.0:
+            continue
+        for ob, k in new_parts:
+            if u < k:
+                ob.hide_render = True
+        for ob, k in old_parts:
+            if u >= k:
+                ob.hide_render = True
+        for objs, _t0, _t1 in HELD.get(cr["old"], []):   # what they hold: on the new look only
+            for o in objs:
+                o.hide_render = True
+
+
 def _stone_update(name, st):
     g = st.get("stone", 0.0)
     for mask, u0, u1 in STONE[name]:
@@ -1774,6 +1813,8 @@ def _apply_frame(scn, *_):
         if name in face_nodes:
             node, orig = face_nodes[name]
             node.image = (face_image(fn, name) if fn else None) or orig   # None = the avatar's own face
+    if CREEP:                                        # become "creep": parts swap from the feet up
+        _creep_update((scn.frame_current - 1) / data["fps"])
     for sock in WORLD_GREY:
         sock.default_value = fr.get("world_grey", 0.0)
     _ropes_update(scn.frame_current)

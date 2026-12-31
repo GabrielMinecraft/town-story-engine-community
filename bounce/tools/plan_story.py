@@ -136,6 +136,10 @@ sound) / unfreeze and beat "frozen": [names], tremble (until, amp, face), drop "
 (+ "side": "r"), pose "dur", poses "bow" / "strain"; beat "sun_az", "dof", "bus_y" / "bus_speed"; shot "width", height
 "raised"; followers "face_at" / "face_step"; plan / beat "mirror": "dark", plan "fps", beat "cut_ok" (check
 --continuity), prop "clear": true (see-through: never blocks a shot).
+Become (#109, core/become.py): become (into: a cast role or a character name, how: poof | creep, dur: a smoke poof,
+or the new look climbing from the feet up; drawn as that character on the same spot from the word, and in every later
+beat) / unbecome (back to the cast look, same "how"). A stand-in body "<who>~<look>" copies every move; the person
+keeps their name for shots and verbs, and check judges the body that shows.
 Actors with no actions in a beat stay alive (breathing). Shots: omitted -> automatic coverage (a cut every
 <= 2.2 s, size/angle variety, follow on walkers, a low kick shot on every fall, a punch on reactions).
 """
@@ -166,6 +170,7 @@ import extra_arms as XA  # noqa: E402
 import style_smooth  # noqa: E402
 import chain as CH  # noqa: E402
 import fight as FT  # noqa: E402
+import become as BC  # noqa: E402  (core/become.py: verbs become / unbecome, the look carried across beats)
 
 F = anim.F30
 FPS = 24
@@ -2378,10 +2383,12 @@ def build_beat(plan, i):
     S.leads = {d["who"] for d in b.get("do", []) if isinstance(d.get("who"), str)} | {
         d[k] for d in b.get("do", []) for k in ("target", "on", "of", "to", "with") if isinstance(d.get(k), str)}
     actors = {}
+    carried = BC.starts(plan.p)[i]                      # become / unbecome: the look each person carries in
+    bchanges = BC.changes(plan.p, b, i)                 # (checked here: a bad "into" stops the build in plain words)
     for k, name in enumerate(sorted(who)):
         x, y, yaw = (b.get("place", {}).get(name) or [-3.5 * (len(who) - 1) / 2 + 3.5 * k, 0.0, 0.0])[:3]
-        actors[name] = S.actor(name, avatar=(b.get("avatars") or {}).get(name, cast.get(name, name)), x=x, y=y,
-                               yaw=yaw)                 # beat "avatars": {"noah": "noah_rune"} = another look here
+        actors[name] = S.actor(name, avatar=(b.get("avatars") or {}).get(name, carried.get(name, cast.get(name, name))),
+                               x=x, y=y, yaw=yaw)       # beat "avatars": {"noah": "noah_rune"} = another look here
         if name in plan.p.get("scales", {}):            # plan.json "scales": {"bea": 0.8} (opt-in; drawn smaller)
             actors[name].scale = float(plan.p["scales"][name])
         if actors[name].avatar == "shadow":             # a living shadow is always a little see-through (a "fade"
@@ -2483,6 +2490,7 @@ def build_beat(plan, i):
                     setattr(actors[name], ch + "_start", float(hs[key]))
                     hair_to(actors[name], ch, 0.0, float(hs[key]), 0.0)
     busy, falls, walkers, reactions, doers = set(), [], [], [], []
+    becomes = []                                     # (t, who, look, how, dur): stand-in bodies after the shots
     for d in b.get("do", []):
         verb = d["do"]
         t = at(d.get("at", 0.0))
@@ -2628,6 +2636,28 @@ def build_beat(plan, i):
             a.visible = [(0.0, False), (t, True)]
             S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 2.5), n=5, area=1.5)
             S.effect(t, "sfx", name="sparkle", gain=0.6)
+            reactions.append((t, a))
+        elif verb in ("become", "unbecome"):         # turns into another character (core/become.py) and back:
+            look = cast.get(d["who"], d["who"]) if verb == "unbecome" else BC.look_of(plan.p, d["into"])
+            how = d.get("how", "poof")               # a stand-in body in that look takes over at t (_become_twins)
+            D_ = max(0.2, float(d.get("dur", BC.CREEP_DUR))) if how == "creep" else 0.0
+            px, py = a.value("root.x", t), a.value("root.y", t)
+            top = a.bounds(max(0.0, t), final=False)["top"]
+            if how == "creep":                       # it climbs from the feet: a twinkle at each step up
+                for u_, z_, snd in ((0.0, 0.7, ("sparkle", 0.5)), (0.45, 0.5 * top, ("sparkle", 0.35)),
+                                    (0.85, 0.9 * top, ("ui_pop", 0.5))):
+                    tu = t + u_ * D_
+                    S.effect(tu, "sparkle", pos=(a.value("root.x", tu), a.value("root.y", tu), z_), n=4, area=1.3)
+                    S.effect(tu, "sfx", name=snd[0], gain=snd[1])
+                S.effect(t, "dust", pos=(px, py, 0.0), n=7, spread=1.8)
+            else:                                    # poof: a puff of smoke over the whole body hides the switch
+                tp = max(0.0, t - 0.1)                   # (it starts just before the word, so it's full on it)
+                S.effect(tp, "dust", pos=(a.value("root.x", tp), a.value("root.y", tp), 0.45 * top), n=14,
+                         spread=3.0, size=1.0, dur=0.7)
+                S.effect(t, "sparkle", pos=(px, py, 0.6 * top), n=6, area=1.8)
+                S.effect(t, "sfx", name="ui_pop", gain=0.7)
+                S.effect(t, "sfx", name="sparkle", gain=0.5)
+            becomes.append((t, d["who"], look, how, D_))
             reactions.append((t, a))
         elif verb == "sink":                         # {"to": depth studs (0 = standing on the floor), "dur"}
             sink_to(a, t, d.get("to", _depth_at(a, t) + d.get("by", 0.3)), d.get("dur", 0.35))
@@ -3438,7 +3468,8 @@ def build_beat(plan, i):
         xs = [a.value("root.x", 0) for a in actors.values()] or [0]
         ys = [a.value("root.y", 0) for a in actors.values()] or [0]
         ko = (min(xs) - 8, min(ys) - 4, max(xs) + 8, max(ys) + 4)
-        avoid = tuple(set(cast.values()) | set((b.get("avatars") or {}).values()))   # never like a story character
+        avoid = tuple(set(cast.values()) | set((b.get("avatars") or {}).values()) | set(carried.values())
+                      | {lk for _d, _w, lk in bchanges})   # never like a story character (or who they become)
         near = []
         if busy_town:                                   # groups right behind the story too (seen in close shots)
             cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
@@ -3636,7 +3667,72 @@ def build_beat(plan, i):
     if getattr(S, "fx_shakes", None):                  # "fx" shakes: on every camera live during each one
         import fx as FX
         FX.apply_shakes(S, C)
+    if becomes:
+        _become_twins(S, actors, becomes)
     return S
+
+
+def _become_twins(S, actors, becomes):
+    """Verbs become / unbecome (core/become.py) -> one stand-in body per new look: a copy of the person sharing every
+    move (the same channels, layers, faces and held items), named "<who>~<look>", shown only while they wear that
+    look; their own body shows the rest of the time, so there's never a pop before the word or two bodies at once.
+    Shots on the person frame whichever body shows, and check judges it (BACK, TINY, CUT as a lead...). "creep"
+    keeps the old body drawn (bake only, never in check) while blender_render swaps the parts from the feet up."""
+    import copy
+    by = {}
+    for t, who, look, how, dur in sorted(becomes, key=lambda x: x[0]):
+        by.setdefault(who, []).append((t, look, how, dur))
+    for who, chs in by.items():
+        a = actors[who]
+        own = list(a.visible)                          # hide / vanish / appear on the person still count
+
+        def _at(keys, t, first):
+            cur = first
+            for tt, v in keys:
+                if tt <= t:
+                    cur = v
+            return cur
+        segs = [(0.0, a.avatar)] + [(t, look) for t, look, _h, _d in chs]
+        bodies = {a.avatar: a}
+        for _t, look, _h, _d in chs:
+            if look in bodies:
+                continue
+            tw = copy.copy(a)
+            tw.name, tw.avatar, tw.become_of = who + BC.TWIN + look, look, who
+            tw.parts = anim.parts_for(look)
+            rs = float(anim.recipe(look).get("scale", 1.0))
+            tw.scale = rs if abs(a.scale - a.recipe_scale) < 1e-9 else a.scale   # plan "scales" still wins
+            tw.recipe_scale = rs
+            tw.top_extra = float(((anim.recipe(look).get("head") or {}).get("ears") or {}).get("height", 0.0))
+            tw.events, tw._sim = [], {}
+            S.actors.append(tw)
+            bodies[look] = tw
+        times = sorted({0.0} | {tt for tt, _v in own} | {t for t, *_ in chs})
+        for look, body in bodies.items():
+            body.visible = [(tt, _at(own, tt, True) and _at(segs, tt, a.avatar) == look) for tt in times]
+        prev = a.avatar
+        for t, look, how, dur in chs:
+            if how == "creep" and look != prev:        # the old look stays drawn above the climbing line
+                old = bodies[prev]
+                old.creep_show = getattr(old, "creep_show", []) + [(t, t + dur)]
+                S.become_creep = getattr(S, "become_creep", []) + [
+                    dict(new=bodies[look].name, old=old.name, t0=round(t, 4), dur=round(dur, 4))]
+            prev = look
+        names = {q.name for q in bodies.values()}
+        if who in S.leads:                             # what the beat keyed on the person's name: every body
+            S.leads |= names
+        for key in ("outfit", "aura"):
+            m_ = getattr(S, key, None)
+            if m_ and who in m_:
+                for n_ in names:
+                    m_.setdefault(n_, m_[who])
+        S.contacts = getattr(S, "contacts", []) + [
+            (tuple(n_ if q == who else q for q in pair), c0, c1) for (pair, c0, c1) in getattr(S, "contacts", [])
+            if who in pair for n_ in names - {who}]
+        for _t, cam in S.cuts:
+            info = getattr(cam, "info", None) or {}
+            if a in (info.get("subjects") or []):
+                info["subjects"] = list(info["subjects"]) + [q for q in bodies.values() if q not in info["subjects"]]
 
 
 def _shot_roll(i, k, sh, measured):

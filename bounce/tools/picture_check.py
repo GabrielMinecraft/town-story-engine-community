@@ -16,6 +16,7 @@ VOCAB = json.load(open(os.path.join(HERE, "..", "core", "picture_words.json"), e
 import sys  # noqa: E402
 sys.path.insert(0, os.path.join(HERE, "..", "core"))
 import propinfo  # noqa: E402
+import become  # noqa: E402  (verbs become / unbecome: which looks are on screen)
 RENDERABLE_HELD = set(propinfo.HAND)            # hand items the renderer builds (proplib + phone/camera)
 
 
@@ -158,6 +159,8 @@ def _evidence(b):
             ev.update({"verb:fall", "verb:drop", "verb:land"})
     if b.get("bus") is not None or b.get("parked_bus"):
         ev.add("bus")
+    ev |= set(b.get("_chars") or ())                     # "char:<look>": every character on screen, in the look
+    #                                                      they wear (core/become.py: become carries into later beats)
     life = b.get("life", [0, 0])
     if not isinstance(life, (list, tuple)):              # "auto": a cleared crowd, not a guaranteed one
         life = [0, 0]
@@ -205,8 +208,16 @@ def check_beat(b):
 
 def check_plan(plan):
     out = []
+    try:
+        starts = become.starts(plan)                     # who wears which look as each beat starts
+    except ValueError:                                   # a bad become: plan_story reports it when check builds
+        starts = None
     for i, b in enumerate(plan["beats"]):
-        m, w, x = check_beat(dict(b, _cast=plan.get("cast", {})))   # _cast: a bald avatar counts as "bald"
+        try:
+            chars = become.on_screen(plan, i, start=starts[i]) if starts else set()
+        except ValueError:
+            chars = set()
+        m, w, x = check_beat(dict(b, _cast=plan.get("cast", {}), _chars=chars))   # _cast: a bald avatar = "bald"
         out.append((i, m, w, x))
     return out
 
