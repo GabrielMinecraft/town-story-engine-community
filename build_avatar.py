@@ -260,7 +260,8 @@ def build(spec_path, out_root=None):
         apos, arot = att.props.get("CFrame", ((0, 0, 0), rbxm.IDENT))
         sm = handle.find("SpecialMesh")
         if sm is not None:
-            mesh_ref, tex_ref = sm.props["MeshId"], sm.props.get("TextureId")
+            mesh_ref = sm.props.get("MeshId") or sm.props.get("MeshContent")      # newer files: *Content
+            tex_ref = sm.props.get("TextureId") or sm.props.get("TextureContent")
             scale, offset = sm.props.get("Scale", (1, 1, 1)), sm.props.get("Offset", (0, 0, 0))
             tint = sm.props.get("VertexColor", (1, 1, 1))
         else:  # MeshPart handle
