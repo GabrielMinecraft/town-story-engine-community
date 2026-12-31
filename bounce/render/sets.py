@@ -2401,6 +2401,50 @@ def _ice_burst(e, f0, fps, rng, kind):
             ob.keyframe_insert("scale", frame=f0 + j)
 
 
+def _poof_cloud(e, fps, rng, mtl):
+    """Effect "poof_cloud": {"pos": [x, y], "z0", "z1", "r", "peak" (s), "grow" / "fade" (frames)}: overlapping
+    puffs filling a column of radius r from z0 to z1 (a ring of six round a centre puff on every layer), so it hides
+    what's inside from any side. They swell over `grow` frames, are full on the frame before `peak` and on `peak`
+    (the switch the cloud hides), then shrink and drift out and up over `fade` frames."""
+    x, y = e["pos"][:2]
+    z0, z1, r = float(e["z0"]), float(e["z1"]), float(e["r"])
+    pf = int(round(e["peak"] * fps)) + 1                       # render frames are 1-based: time i / fps = frame i + 1
+    grow, fade = max(1, int(e.get("grow", 4))), max(2, int(e.get("fade", 6)))
+    fa, fb = max(1, pf - 1 - grow), pf + fade                  # first and last frame alive
+    rr = 0.55 * r                                              # a ring puff's radius (the centre one is bigger)
+    n_lay = max(1, int(math.ceil((z1 - z0) / (0.75 * rr))))
+    ds = (z1 - z0) / n_lay                                     # layer spacing: puffs are squashed to stay in the band
+    for k in range(n_lay):
+        zc = z0 + (k + 0.5) * ds
+        spots = [(0.0, 0.0, 0.7 * r)] + [(0.5 * r * math.cos(a), 0.5 * r * math.sin(a), rr)
+                                         for a in (rng.uniform(0, 1.0) + j * math.pi / 3 for j in range(6))]
+        for dx, dy, rad in spots:
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)
+            ob = bpy.context.object
+            ob.name = "smoke_poof"
+            bpy.ops.object.shade_smooth()
+            ob.data.materials.append(mtl)
+            ob.visible_shadow = False
+            p = Vector((x + dx, y + dy, zc + rng.uniform(-0.08, 0.08) * ds))
+            out = Vector((dx, dy, 0.0)).normalized() if (dx or dy) else Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), 0)).normalized()
+            sz = rad * rng.uniform(0.92, 1.08)
+            flat = min(1.0, 0.8 * ds / sz)                     # height / width: never past the band by much
+            _key_life(ob, fa, fb)
+            for f in range(fa, fb + 1):
+                if f < pf - 1:                                 # swelling up to full, evenly (full only at the peak)
+                    u, drift = (f - fa + 1) / (pf - fa), 0.0
+                    s = sz * (0.2 + 0.65 * u)
+                elif f <= pf:                                  # full: the frame before the switch and the switch
+                    s, drift = sz, 0.0
+                else:                                          # thinning out
+                    u = (f - pf) / fade
+                    s, drift = sz * max(0.0, 1 - u) ** 1.3, u
+                ob.location = p + out * (0.5 * r * drift) + Vector((0, 0, 0.5 * drift))
+                ob.scale = (s, s, s * flat)
+                ob.keyframe_insert("location", frame=f)
+                ob.keyframe_insert("scale", frame=f)
+
+
 def build_effects(data):
     fps = data["fps"]
     rng = random.Random(3)
@@ -2444,6 +2488,8 @@ def build_effects(data):
                     ob.scale = (s, s, s * 0.8)
                     ob.keyframe_insert("location", frame=f)
                     ob.keyframe_insert("scale", frame=f)
+        elif kind == "poof_cloud":               # verbs become / unbecome (plan_story._become_clouds): a solid
+            _poof_cloud(e, fps, rng, puff)       # column of smoke, fullest on the switch frame and the one before
         elif kind == "sparkle":
             n = e.get("n", 1)
             area = e.get("area", 0.0)

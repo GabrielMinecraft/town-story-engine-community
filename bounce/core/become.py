@@ -23,6 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 VERBS = ("become", "unbecome")
 HOWS = ("poof", "creep")
 CREEP_DUR = 1.2          # s: how long "creep" takes to climb from the feet to the head
+CREEP_STEPS = (0.0, 0.45, 0.85)   # when (share of "dur") the legs, the body + arms and the head change; the same
+#                                   as render/blender_render.py CREEP_AT
 TWIN = "~"               # the stand-in body's name: "<who>~<look>"
 
 

@@ -1197,7 +1197,9 @@ for aname, rig in rigs.items():
 # verbs become / unbecome "how": "creep" (plan_story._become_twins, bake "become_creep"): both bodies are drawn while
 # the new look climbs from the feet in three steps (legs, then the body and arms, then the head with its hair and
 # hats); the frame handler hides the new body's parts it hasn't reached and the old body's parts it has.
-CREEP_AT = {"Left Leg": 0.0, "Right Leg": 0.0, "Torso": 0.45, "Left Arm": 0.45, "Right Arm": 0.45, "Head": 0.85}
+# Each part's step (0 legs, 1 body + arms, 2 head); the bake's "steps" are the frames they change on (core/become.py
+# CREEP_STEPS of "dur"), the same frames plan_story's puffs peak on.
+CREEP_AT = {"Left Leg": 0, "Right Leg": 0, "Torso": 1, "Left Arm": 1, "Right Arm": 1, "Head": 2}
 
 
 def _creep_parts(rig):
@@ -1217,16 +1219,17 @@ CREEP = [(cr, _creep_parts(rigs[cr["new"]]), _creep_parts(rigs[cr["old"]]))
          for cr in data.get("become_creep") or [] if cr.get("new") in rigs and cr.get("old") in rigs]
 
 
-def _creep_update(t_now):
+def _creep_update(i):
+    """i: the 0-based frame (time i / fps)."""
     for cr, new_parts, old_parts in CREEP:
-        u = (t_now - cr["t0"]) / max(1e-6, cr["dur"])
-        if not 0.0 <= u < 1.0:
+        st = cr["steps"]
+        if not st[0] <= i < st[0] + max(1, int(round(cr["dur"] * data["fps"]))):
             continue
         for ob, k in new_parts:
-            if u < k:
+            if i < st[k]:
                 ob.hide_render = True
         for ob, k in old_parts:
-            if u >= k:
+            if i >= st[k]:
                 ob.hide_render = True
         for objs, _t0, _t1 in HELD.get(cr["old"], []):   # what they hold: on the new look only
             for o in objs:
@@ -1814,7 +1817,7 @@ def _apply_frame(scn, *_):
             node, orig = face_nodes[name]
             node.image = (face_image(fn, name) if fn else None) or orig   # None = the avatar's own face
     if CREEP:                                        # become "creep": parts swap from the feet up
-        _creep_update((scn.frame_current - 1) / data["fps"])
+        _creep_update(scn.frame_current - 1)
     for sock in WORLD_GREY:
         sock.default_value = fr.get("world_grey", 0.0)
     _ropes_update(scn.frame_current)

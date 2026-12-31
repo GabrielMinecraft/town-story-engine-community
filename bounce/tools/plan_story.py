@@ -2643,17 +2643,13 @@ def build_beat(plan, i):
             D_ = max(0.2, float(d.get("dur", BC.CREEP_DUR))) if how == "creep" else 0.0
             px, py = a.value("root.x", t), a.value("root.y", t)
             top = a.bounds(max(0.0, t), final=False)["top"]
-            if how == "creep":                       # it climbs from the feet: a twinkle at each step up
-                for u_, z_, snd in ((0.0, 0.7, ("sparkle", 0.5)), (0.45, 0.5 * top, ("sparkle", 0.35)),
-                                    (0.85, 0.9 * top, ("ui_pop", 0.5))):
+            if how == "creep":                       # it climbs from the feet: a twinkle at each step up (and a
+                for u_, z_, snd in zip(BC.CREEP_STEPS, (0.7, 0.5 * top, 0.9 * top),   # puff over the part,
+                                       (("sparkle", 0.5), ("sparkle", 0.35), ("ui_pop", 0.5))):   # _become_clouds)
                     tu = t + u_ * D_
                     S.effect(tu, "sparkle", pos=(a.value("root.x", tu), a.value("root.y", tu), z_), n=4, area=1.3)
                     S.effect(tu, "sfx", name=snd[0], gain=snd[1])
-                S.effect(t, "dust", pos=(px, py, 0.0), n=7, spread=1.8)
-            else:                                    # poof: a puff of smoke over the whole body hides the switch
-                tp = max(0.0, t - 0.1)                   # (it starts just before the word, so it's full on it)
-                S.effect(tp, "dust", pos=(a.value("root.x", tp), a.value("root.y", tp), 0.45 * top), n=14,
-                         spread=3.0, size=1.0, dur=0.7)
+            else:                                    # poof: the smoke cloud (_become_clouds) hides the switch
                 S.effect(t, "sparkle", pos=(px, py, 0.6 * top), n=6, area=1.8)
                 S.effect(t, "sfx", name="ui_pop", gain=0.7)
                 S.effect(t, "sfx", name="sparkle", gain=0.5)
@@ -3672,6 +3668,39 @@ def build_beat(plan, i):
     return S
 
 
+def _switch_frame(t):
+    """The first frame (segment-local index) a change at t shows on: frame i is time i / FPS."""
+    return max(0, int(math.ceil(t * FPS - 1e-6)))
+
+
+def _become_clouds(S, bodies, t, how, dur):
+    """The smoke that hides a become: effect "poof_cloud" (render/sets.py) sized to the bigger of the two looks
+    (`bodies`: old, new) where they stand at the switch. "poof": one column over the whole body, hair and hats
+    included, full on the switch frame and the one before, thinning out over the next six. "creep": a small one
+    over just the part that changes at each step (legs; body and arms; head), full on that step's frame."""
+    def box(tt):
+        bs = [q.bounds(max(0.0, tt), final=False) for q in bodies]
+        lo = [min(b_["min"][k] for b_ in bs) for k in range(3)]
+        hi = [max(b_["max"][k] for b_ in bs) for k in range(3)]
+        top = max(b_["top"] for b_ in bs)
+        x, y = bodies[0].value("root.x", tt), bodies[0].value("root.y", tt)
+        half = max(abs(v - c) for v, c in ((lo[0], x), (hi[0], x), (lo[1], y), (hi[1], y)))
+        return x, y, max(0.0, lo[2]), top, half
+    if how != "creep":
+        tp = _switch_frame(t) / FPS
+        x, y, z0, top, half = box(tp)
+        S.effect(max(0.0, tp - 6.0 / FPS), "poof_cloud", pos=(x, y), z0=z0 - 0.2, z1=top + 0.5, r=half + 0.4,
+                 peak=tp, grow=4, fade=6)
+        return
+    for k, u in enumerate(BC.CREEP_STEPS):           # the parts blender_render's CREEP_AT swaps at each step
+        tp = _switch_frame(t + u * dur) / FPS
+        x, y, z0, top, half = box(tp)
+        h = top - z0
+        z_a, z_b, r = ((z0 - 0.1, z0 + 0.42 * h, 0.6 * half + 0.3), (z0 + 0.36 * h, z0 + 0.78 * h, half + 0.3),
+                       (z0 + 0.72 * h, top + 0.35, 0.55 * half + 0.45))[k]
+        S.effect(max(0.0, tp - 5.0 / FPS), "poof_cloud", pos=(x, y), z0=z_a, z1=z_b, r=r, peak=tp, grow=3, fade=5)
+
+
 def _become_twins(S, actors, becomes):
     """Verbs become / unbecome (core/become.py) -> one stand-in body per new look: a copy of the person sharing every
     move (the same channels, layers, faces and held items), named "<who>~<look>", shown only while they wear that
@@ -3712,11 +3741,13 @@ def _become_twins(S, actors, becomes):
             body.visible = [(tt, _at(own, tt, True) and _at(segs, tt, a.avatar) == look) for tt in times]
         prev = a.avatar
         for t, look, how, dur in chs:
+            _become_clouds(S, (bodies[prev], bodies[look]), t, how, dur)
             if how == "creep" and look != prev:        # the old look stays drawn above the climbing line
                 old = bodies[prev]
                 old.creep_show = getattr(old, "creep_show", []) + [(t, t + dur)]
-                S.become_creep = getattr(S, "become_creep", []) + [
-                    dict(new=bodies[look].name, old=old.name, t0=round(t, 4), dur=round(dur, 4))]
+                S.become_creep = getattr(S, "become_creep", []) + [   # steps: the frame (0-based) each part
+                    dict(new=bodies[look].name, old=old.name, t0=round(t, 4), dur=round(dur, 4),   # changes on,
+                         steps=[_switch_frame(t + u * dur) for u in BC.CREEP_STEPS])]   # the puffs' peaks
             prev = look
         names = {q.name for q in bodies.values()}
         if who in S.leads:                             # what the beat keyed on the person's name: every body

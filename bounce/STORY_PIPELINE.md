@@ -1068,10 +1068,13 @@ Beat keys for where things already are when the beat opens (so a cut lands on th
 
 - `into`: a cast role (that role's look: with `"cast": {"dad": "red"}`, `"into": "dad"` draws red) or any built
   character's name (`assets/avatars_classic/<name>`). A name that isn't built stops `check` in plain words.
-- `"how": "poof"` (default): a puff of smoke over the body, sparkles and a pop (`ui_pop` + `sparkle`, the turkey
-  sounds), and on that frame the other look takes over: same spot, same facing, same pose, mid-move if they're
-  walking. `"creep"`: the new look climbs from the feet up over `"dur"` (1.2 s) in three steps (legs, then the body
-  and arms, then the head with its hair and hats), a twinkle and a soft sound at each step.
+- `"how": "poof"` (default): a cloud of smoke (effect `poof_cloud`, render/sets.py) over the whole body, head, hair
+  and hats included, sized to the bigger of the two looks; it swells over 4 frames, is full on the frame before the
+  switch and on the switch, then thins out over 6, with sparkles and a pop (`ui_pop` + `sparkle`, the turkey sounds).
+  Under it the other look takes over: same spot, same facing, same pose, mid-move if they're walking. `"creep"`: the
+  new look climbs from the feet up over `"dur"` (1.2 s) in three steps (legs, then the body and arms, then the head
+  with its hair and hats), each step hidden by a small puff over just that part (full on that step's frame), with
+  a twinkle and a soft sound.
 - It **carries**: every later beat starts them in the new look (no `"avatars"` needed) until `unbecome` (back to
   their cast look, the same `how`), or a `become` into their own look. A beat's `"avatars"` still wins for that beat.
 - The person keeps their name: shots `"on": "grandma"`, later verbs and `"place"` still mean her. Under the hood a

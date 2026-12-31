@@ -882,7 +882,18 @@ def become_selftest():
         assert leo.world(t)["loc"] == tw.world(t)["loc"] and leo.world(t)["yaw"] == tw.world(t)["yaw"], t
     assert not S.collisions(), "the stand-in never bumps the person it stands in for"
     assert {"leo", "leo~dad"} <= S.leads
-    assert any(e["kind"] == "dust" for e in S.effects) and any(e.get("name") == "ui_pop" for e in S.effects)
+    assert any(e.get("name") == "ui_pop" for e in S.effects)
+    clouds = [e for e in S.effects if e["kind"] == "poof_cloud"]
+    sw = next(k for k in range(int(S.duration * 24) + 2) if tw.visible_at(k / 24))     # the switch frame
+    assert len(clouds) == 1 and abs(clouds[0]["peak"] - sw / 24) < 1e-9, (clouds, sw)   # fullest on the switch
+    assert clouds[0]["t"] < clouds[0]["peak"] - 1.5 / 24, "already swelling two frames before"
+    for body in (leo, tw):                               # the whole body, hair and hats too, of both looks
+        for f in (sw - 1, sw):
+            bb = body.bounds(f / 24)
+            hx, hy, _hz = bb["head"]
+            c = clouds[0]
+            assert c["z1"] >= bb["top"] and c["z0"] <= bb["min"][2], (body.name, c, bb)
+            assert math.hypot(hx - c["pos"][0], hy - c["pos"][1]) + 1.0 < c["r"], (body.name, c)
     probs = check(S)
     assert any(m.startswith("BACK: leo~dad") or " BACK: leo~dad" in m for m in probs), probs   # judged as the new look
     assert scenes[1].actors[0].avatar == "dad" and not any("~" in a.name for a in scenes[1].actors), "carried in"
@@ -891,6 +902,9 @@ def become_selftest():
     assert by2["leo"].avatar == "dad" and by2["leo~red"].avatar == "red", sorted(by2)
     cr = S2.become_creep[0]
     assert (cr["new"], cr["old"]) == ("leo~red", "leo"), cr
+    puffs = sorted((e for e in S2.effects if e["kind"] == "poof_cloud"), key=lambda e: e["peak"])
+    assert [round(e["peak"] * 24) for e in puffs] == cr["steps"], (puffs, cr)     # a puff on each step's frame
+    assert puffs[0]["z1"] < puffs[2]["z0"] + 1.0 and puffs[2]["z1"] > puffs[1]["z1"], "legs low, head high"
     tc = cr["t0"] + 0.5 * cr["dur"]
     assert not by2["leo"].visible_at(tc) and by2["leo~red"].visible_at(tc), "check sees one body while it climbs"
     fr = S2.bake(24)["frames"][int(tc * 24) + 1]["actors"]
