@@ -72,7 +72,8 @@ async function showStudio(){
         <p class="note stu-hint">Click a <b style="color:var(--accent)">video character</b> to approve, check or preview it right here, or a person, a note or a room to see more. Click a room to zoom in on it; Esc or a corridor zooms back out. Ctrl-click a video for its full page.</p>
         <div class="stu-legend"><span><i class="stu-lamp g"></i> working</span><span><i class="stu-lamp a"></i> busy</span><span><i class="stu-lamp r"></i> waiting on you</span><span><i class="stu-lamp o"></i> quiet</span></div>
         <div class="stu-mobile" id="stuMobile" role="region" aria-label="The office as a list"></div>
-        <div class="stu-card stu-who" id="stuWho" aria-live="polite"><p class="role" style="margin:0">Pick a video, a person or a room.</p></div>
+        <div class="stu-card stu-who" id="stuWho"><p class="role" style="margin:0">Pick a video, a person or a room.</p></div>
+        <p class="vh" id="stuSay" role="status"></p>
       </div>
       <aside>
         <details class="stu-card first" open><summary><h2>Waiting on you</h2><span class="stu-sum-n" id="stuNeedsN"></span></summary><div id="stuNeeds" style="margin-top:8px"><p class="note" style="margin:0">Reading your videos...</p></div></details>
@@ -1013,7 +1014,7 @@ function startStudio(){
         const n=countFor(rid,key);
         return `${i?'<span class="arw">&rarr;</span>':''}<button data-stu-room="${rid}">${esc(label)}${n?` <b>${n}</b>`:''}</button>`;
       }).join(''));
-      flow.querySelectorAll('[data-stu-room]').forEach(b=>b.onclick=()=>{const r=RM[b.dataset.stuRoom];if(r){closeActions();sel=null;selRoom=r;lastWho='';showRoom(r);}});
+      flow.querySelectorAll('[data-stu-room]').forEach(b=>b.onclick=()=>{const r=RM[b.dataset.stuRoom];if(r){closeActions();sel=null;selRoom=r;lastWho='';showRoom(r);tellWho();}});
     }
     const rules=$('#stuRules');
     if(rules) setHTML(rules,RULES.map(t=>`<li>${t}</li>`).join(''));
@@ -3114,10 +3115,13 @@ function startStudio(){
       if(to!==VIEW){kbIdx=-1;kbHit=null;setView(to);}
     }
   }
+  // a pick (a click, the arrows, Enter or Space) reads the card under the office out once; hovering never does
+  const onPick=e=>{onCanvasClick(e);tellWho();};
+  const onPickKey=e=>{onKey(e);if(/^Arrow|^Enter$|^ $/.test(e.key))tellWho();};
   cv.addEventListener('mousemove',onMove);
   cv.addEventListener('mouseleave',hideTip);
-  cv.addEventListener('click',onCanvasClick);
-  cv.addEventListener('keydown',onKey);
+  cv.addEventListener('click',onPick);
+  cv.addEventListener('keydown',onPickKey);
 
   let stuAlive=true,stuTimer=null;
   const pauseBtn=$('#stuPause'),spd=$('#stuSpeed'),sndBtn=$('#stuSound'),fitBtn=$('#stuFit'),guideBtn=$('#stuGuideBtn');
@@ -3202,7 +3206,7 @@ function startStudio(){
   const stop=()=>{
     if(!stuAlive)return;
     stuAlive=false; clearInterval(stuTimer); removeEventListener('resize',onResize);
-    cv.removeEventListener('mousemove',onMove); cv.removeEventListener('mouseleave',hideTip); cv.removeEventListener('click',onCanvasClick); cv.removeEventListener('keydown',onKey);
+    cv.removeEventListener('mousemove',onMove); cv.removeEventListener('mouseleave',hideTip); cv.removeEventListener('click',onPick); cv.removeEventListener('keydown',onPickKey);
     if(tip) tip.style.display='none';
     if(actx){try{actx.close()}catch(e){} actx=null} soundOn=false;
     screenStop();                                    // the Screening room's video
