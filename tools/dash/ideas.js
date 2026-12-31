@@ -187,7 +187,7 @@ async function sparkPost(body){
   if(!r.ok){msg.textContent=await r.text(); return false}
   ideaData=await r.json(); renderSparks(); renderIdeas(); return true;
 }
-// "are you sure?" (#102, Merge): a small dialog (tools/dash/dialog.js: focus in, Tab kept inside, Esc or Cancel
+// "are you sure?" (#102: Merge, removing a picture, Delete for good): a small dialog (tools/dash/dialog.js: focus in, Tab kept inside, Esc or Cancel
 // closes it and focus goes back), made the first time. Resolves true for Yes, false for anything else.
 let askD=null, askDone=null;
 function askSure(title,html,yes){
@@ -336,7 +336,8 @@ function renderSparks(){
   // after a delete, focus goes to the next folded spark (or the one before, the fold's summary, then the box)
   box.querySelectorAll("[data-spdel]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spdel, s=spark(id); if(!s) return;
     const np=(s.pics||[]).length;
-    if(!confirm(`Delete spark #${id} "${s.text}"${np?` and its ${np} picture${np===1?"":"s"}`:""} for good? This can't be undone.`)) return;
+    if(!await askSure(`Delete spark #${id} for good?`,`Spark #${id} <b>${esc(s.text)}</b>${np?` and its ${np} picture${np===1?"":"s"} are`:" is"} deleted.
+        This can't be undone.`,"Yes, delete it")) return;
     const at=done.findIndex(x=>x.id===id);
     if(!await sparkPost({action:"spark_delete",id})) return;
     $("#ispmsg").textContent=`Spark #${id} deleted for good.`;
