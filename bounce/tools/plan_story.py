@@ -3602,13 +3602,20 @@ def build_beat(plan, i):
                            0.0, 0.0, None, None, sh.get("follow", False), None, None, None)
                 if "cam_floor" in b:                 # beat "cam_floor": -84 = cameras may go below z 0
                     c.floor = b["cam_floor"]         # (night_aerial with the palm off: the town is at z -85)
-            for daz in ([] if c is not None else (0, 45, -45, 90, -90, 135, -135)):   # auto-rotate until no cast member blocks the lens
+            planned = None                            # who stood in line from the planned angle (check's ~ marks,
+            for daz in ([] if c is not None else (0, 45, -45, 90, -90, 135, -135)):   # plan_nudge.py)
                 c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
                            az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", amt0),
                            follow=sh.get("follow", False), pose_t=at(sh["pose_at"]) if "pose_at" in sh else None,
-                           world_az=sh.get("world_az", False), **lens)
+                           world_az=sh.get("world_az", False), **lens)   # auto-rotate until no cast member blocks
                 if not others or not _blocked(S, t, others):
+                    if daz and planned:
+                        c.info["turned"] = dict(az=daz, hits=planned)
                     break
+                if daz == 0:
+                    ss = [x for x in subj_list if hasattr(x, "visible_at") and x.visible_at(t + 0.05)]
+                    planned = [h for dt in (0.05, 0.5) for h in shot_check.line_hits(
+                        c, t + dt, ss, others, getattr(S, "contacts", []))]
                 S.cuts.pop()
                 c = None
             if c is None:

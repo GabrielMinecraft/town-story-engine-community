@@ -21,6 +21,7 @@ python make_video.py verify <name>                 out.mp4 file check (runs afte
 python make_video.py pacing <name>                 pacing report (shots, cuts vs words, hook, sound, captions)
 python make_video.py srt <name>                    captions.srt for YouTube Studio > Subtitles (also after final)
 python make_video.py punchup <name> [--apply]      split long holds into fresh angles (dry run without --apply)
+python make_video.py nudge <name> [--apply]        move people off the line between a shot's camera and a face
 python make_video.py <command> ... --no-log        no line in the video's work log (TSE_NO_LOG=1 does the same)
 python new_character.py <name> --like <x> ...      new character (see CHARACTERS.md)
 ```

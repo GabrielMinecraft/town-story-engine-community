@@ -563,6 +563,78 @@ def body_cuts(S, leads=False):
     return out
 
 
+LINE_BODY = 1.0          # studs: half a body's width (the shoulders), as the lens sees someone in front
+LINE_HEAD = 0.6          # studs: half a head's width, the subject's, at its own depth
+LINE_MIN = 1.5           # studs: never less than plan_story._blocked's radius, which turns a hand-written shot away
+
+
+def line_hits(cam, t, subs, others, contacts=()):
+    """Who in `others` stands in line between cam and a subject's head at t: on the ground plane, at the front one's
+    depth, off the line by less than LINE_BODY + LINE_HEAD scaled to that depth + 0.2 (their body covers the head in
+    the picture or nearly does; at least LINE_MIN), and tall enough to reach the line (a high camera sees over someone
+    small). People meant to touch (contacts) are left out. -> [dict(t, front, back, off, clear, u, n)]: off = signed
+    studs from the line (+ = toward n, the line's left on the ground), clear = how far off it they'd need to be."""
+    out = []
+    p = list(cam.sample(t)["pos"])
+    for subj in subs:
+        hb = _bounds(subj, t)
+        if hb["top"] < 0.3:
+            continue
+        head = hb["head"]
+        dx, dy = head[0] - p[0], head[1] - p[1]
+        L = math.hypot(dx, dy)
+        if L < 1.0:
+            continue
+        n = (-dy / L, dx / L)
+        for o in others:
+            if o is subj or not o.visible_at(t):
+                continue
+            if any(c0 <= t <= c1 and {o.name, subj.name} == set(pair) for (pair, c0, c1) in contacts):
+                continue
+            ob = _bounds(o, t, hair=0.0)
+            ox, oy = (ob["min"][0] + ob["max"][0]) / 2, (ob["min"][1] + ob["max"][1]) / 2
+            u = ((ox - p[0]) * dx + (oy - p[1]) * dy) / (L * L)
+            if not 0.05 < u < 0.95:
+                continue
+            if ob["max"][2] < p[2] + u * (head[2] - p[2]) - 0.6:
+                continue                                 # the lens looks over them
+            off = (ox - p[0]) * n[0] + (oy - p[1]) * n[1]
+            clear = max(LINE_MIN, LINE_BODY + LINE_HEAD * u + 0.2)
+            if abs(off) < clear:
+                out.append(dict(t=t, front=o.name, back=subj.name, off=off, clear=clear, u=u, n=n))
+    return out
+
+
+def lined_up(S):
+    """People lined up with a shot's camera (staging-issues: "two people at the same x (or y) are collinearity traps:
+    most BLOCK reports trace back to that"), shot by shot, sampled like check, every cast member against every
+    subject (an over-the-shoulder's shoulder left out). Two kinds:
+      "line"   in the shot as it is (line_hits): a face covered, or nearly;
+      "turned" a hand-written shot plan_story turned off its "az" because someone stood in line from the planned
+               angle (cam.info["turned"]: the hits from that angle and how far it turned): the angle you chose
+               isn't the one drawn.
+    Not counted as problems (BLOCK is the problem); `check` lists them, plan_nudge.py moves the marks.
+    -> [dict(kind, k, t0, t1, t, front, back, off, clear, u, n[, turn])]"""
+    S.prepare()
+    out, seen = [], set()
+    cuts = sorted(S.cuts, key=lambda c: c[0])
+    cast = [a for a in S.actors if not getattr(a, "extra", False)]
+    for k, (t0, cam) in enumerate(cuts):
+        t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration
+        info = getattr(cam, "info", None) or {}
+        turned = info.get("turned") or {}
+        hits = [dict(h, kind="turned", turn=turned["az"]) for h in turned.get("hits", [])]
+        subs = [a for a in info.get("subjects", []) if a.visible_at(t0 + 0.05)]
+        others = [a for a in cast if a is not info.get("fg")]
+        for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
+            hits += [dict(h, kind="line") for h in line_hits(cam, t, subs, others, getattr(S, "contacts", []))]
+        for h in hits:
+            if (k, h["front"], h["back"]) not in seen:
+                seen.add((k, h["front"], h["back"]))
+                out.append(dict(h, k=k, t0=t0, t1=t1))
+    return out
+
+
 def check(S, fps=12):
     S.prepare()
     msgs = []
@@ -705,7 +777,8 @@ def _scene(beat):
 
 
 def selftest():
-    """python bounce/tools/shot_check.py --check: the CUT rule (a lead fails, a bystander or an extra warns)."""
+    """python bounce/tools/shot_check.py --check: the CUT rule (a lead fails, a bystander or an extra warns), and people
+    lined up with the camera."""
     # CUT: two people 8 studs apart in a group shot that spans the frame; leo acts, mia only stands there
     pair = {"place": {"leo": [-4, 0, 0], "mia": [4, 0, 0]}, "do": [{"who": "leo", "do": "wave", "at": "w1"}],
             "shots": [{"at": 0, "on": ["leo", "mia"], "size": "medium", "width": 1.3}]}   # middles at ~40 %
@@ -718,6 +791,13 @@ def selftest():
     assert lead_in_shot(S, leo, [leo]) and lead_in_shot(S, leo, [leo, leo])
     leo.extra = True
     assert not lead_in_shot(S, leo, [leo]), "an extra is never a lead: its CUT only warns"
+    # lined up: gus right in front of mia from the shot's planned angle -> the shot turned, and lined_up says why
+    S = _scene({"place": {"gus": [0.6, 4, 0], "mia": [0, 0, 0]}, "shots": [{"at": 0, "on": "mia"}]})
+    hits = lined_up(S)
+    assert [(h["kind"], h["front"], h["back"]) for h in hits] == [("turned", "gus", "mia")], hits
+    assert abs(hits[0]["turn"]) == 45 and abs(abs(hits[0]["off"]) - 0.6) < 0.3, hits
+    S = _scene({"place": {"gus": [3.5, 4, 0], "mia": [0, 0, 0]}, "shots": [{"at": 0, "on": "mia"}]})
+    assert lined_up(S) == [], "3.5 studs to the side is clear"
     print("shot_check rules: ok")
 
 
@@ -726,5 +806,5 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--check"]:
         selftest()
         sys.exit(0)
-    sys.exit("python bounce/tools/shot_check.py --check: the CUT rule")
+    sys.exit("python bounce/tools/shot_check.py --check: the CUT and lined-up rules")
 

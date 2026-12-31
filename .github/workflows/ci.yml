@@ -54,8 +54,11 @@ jobs:
       - name: Which shots Fewer cuts may merge (bounce/tools/plan_fewercuts.py --check)
         run: python bounce/tools/plan_fewercuts.py --check
 
-      - name: The shot check's CUT rule (bounce/tools/shot_check.py --check)
+      - name: The shot check's CUT and lined-up rules (bounce/tools/shot_check.py --check)
         run: python bounce/tools/shot_check.py --check
+
+      - name: Which marks Nudge moves, only with --apply (bounce/tools/plan_nudge.py --check)
+        run: python bounce/tools/plan_nudge.py --check
 
       - name: Compare two looks, its rules and numbers (bounce/tools/compare_looks.py --check)
         run: python bounce/tools/compare_looks.py --check

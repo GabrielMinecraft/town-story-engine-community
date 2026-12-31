@@ -56,6 +56,11 @@
                                                                 speaker + reactor pair may become one shot of both.
                                                                 --apply writes plan.json (old one -> plan.prev.json).
                                                                 bounce/tools/plan_fewercuts.py (#79)
+    python make_video.py nudge <name> [--apply]                 moves people standing in line between a shot's camera
+                                                                and someone's face (check's ~ marks) a small step
+                                                                sideways, each tried with check's rules; shows what it
+                                                                would move, --apply writes plan.json (old one ->
+                                                                plan.prev.json). bounce/tools/plan_nudge.py
     python make_video.py compare <name> --beats 0-5 [--a '{}'] [--b '{"camera": "measured"}'] [--keep]
                                                                 the same beats rendered twice with two sets of
                                                                 plan.json changes, side by side with a label each and
@@ -377,6 +382,9 @@ def cmd_check(a):
             print("    - " + m)
         for m in warns:
             print("    ~ %s: %s" % ("frame" if " CUT: " in m else "angle", m))
+        import plan_nudge                     # people lined up with a shot's camera (fix: make_video.py nudge)
+        for h in shot_check.lined_up(S):
+            print("    ~ marks: %s (python make_video.py nudge %s)" % (plan_nudge.describe(None, 0.0, h), a.name))
         bad += len(msgs)
     pace = _cut_pace(scenes)
     if pace:
@@ -596,7 +604,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
                                     "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
-                                    "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "compare", "srt"])
+                                    "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "nudge", "compare",
+                                    "srt"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -665,8 +674,9 @@ def main():
     ap.add_argument("--max", type=float, default=None, help="punchup: split shots holding longer than this (s, "
                                                             "default 2.0); fewercuts: the longest merged shot (2.8)")
     ap.add_argument("--faces", action="store_true", help="punchup: a stronger face (+ a pose) on new close-ups")
-    ap.add_argument("--apply", action="store_true", help="punchup / fewercuts: write plan.json (else it only shows "
-                                                         "what it would do; the old plan is kept as plan.prev.json)")
+    ap.add_argument("--apply", action="store_true", help="punchup / fewercuts / nudge: write plan.json (else it only "
+                                                         "shows what it would do; the old plan is kept as "
+                                                         "plan.prev.json)")
     ap.add_argument("--two-shots", action="store_true", help="fewercuts: a speaker + reactor pair may become one shot "
                                                              "of both")
     ap.add_argument("--json", action="store_true", help="fewercuts: print the report as JSON (the dashboard)")
@@ -763,6 +773,17 @@ def main():
         try:
             plan_fewercuts.run(d, a.target if a.target is not None else plan_fewercuts.TARGET,
                                a.max if a.max is not None else plan_fewercuts.MAX_HOLD, a.apply, a.json, a.two_shots)
+        except FileNotFoundError as e:
+            sys.exit(str(e))
+        return
+    if a.cmd == "nudge":
+        sys.path.insert(0, os.path.join(B, "tools"))
+        import plan_nudge
+        d = clip_dir(a.name)
+        if not os.path.exists(os.path.join(d, "plan.json")):
+            sys.exit("no plan.json in %s yet: stage the video first" % d)
+        try:
+            plan_nudge.run(d, a.apply)
         except FileNotFoundError as e:
             sys.exit(str(e))
         return
