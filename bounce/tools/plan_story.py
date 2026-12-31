@@ -3686,19 +3686,31 @@ def _become_clouds(S, bodies, t, how, dur):
         x, y = bodies[0].value("root.x", tt), bodies[0].value("root.y", tt)
         half = max(abs(v - c) for v, c in ((lo[0], x), (hi[0], x), (lo[1], y), (hi[1], y)))
         return x, y, max(0.0, lo[2]), top, half
+    import zlib                                      # the puffs' own random layout (core/poof.py), seeded from the
+    who = getattr(bodies[0], "become_of", None) or bodies[0].name   # beat, the person, the change and the step,
+    seed = lambda k: zlib.crc32(("%s|%s|%d|%d" % (S.name, who, _switch_frame(t), k)).encode())   # so renders match
     if how != "creep":
         tp = _switch_frame(t) / FPS
         x, y, z0, top, half = box(tp)
         S.effect(max(0.0, tp - 6.0 / FPS), "poof_cloud", pos=(x, y), z0=z0 - 0.2, z1=top + 0.5, r=half + 0.4,
-                 peak=tp, grow=4, fade=6)
+                 peak=tp, grow=4, fade=6, seed=seed(0))
         return
+    def head_bottom(tt):                             # the lowest chin of the two looks
+        out = []
+        for q in bodies:
+            bb = q.bounds(max(0.0, tt), final=False)
+            k_ = (getattr(q, "scale", 1.0) or 1.0) if bb.get("scaled") else 1.0
+            out.append(bb["head"][2] - q.parts["Head"][1][2] * k_)
+        return min(out)
     for k, u in enumerate(BC.CREEP_STEPS):           # the parts blender_render's CREEP_AT swaps at each step
         tp = _switch_frame(t + u * dur) / FPS
         x, y, z0, top, half = box(tp)
-        h = top - z0
-        z_a, z_b, r = ((z0 - 0.1, z0 + 0.42 * h, 0.6 * half + 0.3), (z0 + 0.36 * h, z0 + 0.78 * h, half + 0.3),
-                       (z0 + 0.72 * h, top + 0.35, 0.55 * half + 0.45))[k]
-        S.effect(max(0.0, tp - 5.0 / FPS), "poof_cloud", pos=(x, y), z0=z_a, z1=z_b, r=r, peak=tp, grow=3, fade=5)
+        hb = head_bottom(tp)
+        hip = z0 + 0.5 * (hb - z0)                   # R6: the legs are as long as the torso
+        z_a, z_b, r = ((z0 - 0.1, hip + 0.15, 0.6 * half + 0.3), (hip - 0.1, hb + 0.2, half + 0.5),
+                       (hb - 0.15, top + 0.35, 0.55 * half + 0.45))[k]
+        S.effect(max(0.0, tp - 5.0 / FPS), "poof_cloud", pos=(x, y), z0=z_a, z1=z_b, r=r, peak=tp, grow=3, fade=5,
+                 seed=seed(k + 1))
 
 
 def _become_twins(S, actors, becomes):

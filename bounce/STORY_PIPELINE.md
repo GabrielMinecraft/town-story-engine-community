@@ -1068,9 +1068,13 @@ Beat keys for where things already are when the beat opens (so a cut lands on th
 
 - `into`: a cast role (that role's look: with `"cast": {"dad": "red"}`, `"into": "dad"` draws red) or any built
   character's name (`assets/avatars_classic/<name>`). A name that isn't built stops `check` in plain words.
-- `"how": "poof"` (default): a cloud of smoke (effect `poof_cloud`, render/sets.py) over the whole body, head, hair
-  and hats included, sized to the bigger of the two looks; it swells over 4 frames, is full on the frame before the
-  switch and on the switch, then thins out over 6, with sparkles and a pop (`ui_pop` + `sparkle`, the turkey sounds).
+- `"how": "poof"` (default): a lumpy cartoon cloud of smoke (effect `poof_cloud`: laid out by `core/poof.py`,
+  drawn by render/sets.py) over the whole body, head, hair and hats included, sized to the bigger of the two looks:
+  big core puffs up the middle, mixed-size puffs jittered round them and small ones poking out, seeded from the beat,
+  the person and the change so a re-render matches. Every puff is full on the frame before the switch and on the
+  switch; before and after, each swells and thins out on its own timing (about 4 frames in, 6 out), with sparkles
+  and a pop (`ui_pop` + `sparkle`, the turkey sounds). `shot_check --check` tests that every point of both looks'
+  heads is inside a puff on those two frames.
   Under it the other look takes over: same spot, same facing, same pose, mid-move if they're walking. `"creep"`: the
   new look climbs from the feet up over `"dur"` (1.2 s) in three steps (legs, then the body and arms, then the head
   with its hair and hats), each step hidden by a small puff over just that part (full on that step's frame), with

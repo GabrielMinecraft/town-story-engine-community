@@ -839,6 +839,22 @@ def selftest():
     print("shot_check rules: ok")
 
 
+def _head_out(body, t, ps, pf, f):
+    """A point of body's head (a box round it, up to the hair / hat allowance) outside every puff on render frame f,
+    or None when the cloud hides it all (core/poof.covers)."""
+    import poof
+    bb = body.bounds(t)
+    hx, hy, hz = bb["head"]
+    half = body.parts["Head"][1]
+    w = max(half[0], half[1])                            # turned any way: the box round it
+    for dx in (-w, 0.0, w):
+        for dy in (-w, 0.0, w):
+            for z in (hz - half[2], hz, hz + half[2], bb["top"]):
+                if not poof.covers(ps, pf, f, (hx + dx, hy + dy, z)):
+                    return (round(dx, 2), round(dy, 2), round(z, 2))
+    return None
+
+
 def become_selftest():
     """Verbs become / unbecome (core/become.py): the stand-in body takes over on the word, never both at once, on the
     same spot; check judges the new look; the look carries into the next beat and comes back; the picture check and
@@ -887,13 +903,19 @@ def become_selftest():
     sw = next(k for k in range(int(S.duration * 24) + 2) if tw.visible_at(k / 24))     # the switch frame
     assert len(clouds) == 1 and abs(clouds[0]["peak"] - sw / 24) < 1e-9, (clouds, sw)   # fullest on the switch
     assert clouds[0]["t"] < clouds[0]["peak"] - 1.5 / 24, "already swelling two frames before"
-    for body in (leo, tw):                               # the whole body, hair and hats too, of both looks
-        for f in (sw - 1, sw):
-            bb = body.bounds(f / 24)
-            hx, hy, _hz = bb["head"]
-            c = clouds[0]
-            assert c["z1"] >= bb["top"] and c["z0"] <= bb["min"][2], (body.name, c, bb)
-            assert math.hypot(hx - c["pos"][0], hy - c["pos"][1]) + 1.0 < c["r"], (body.name, c)
+    import poof
+    c = clouds[0]
+    ps, pf = poof.puffs(c, 24), poof.peak_frame(c, 24)
+    assert pf == sw + 1, "render frames are 1-based"
+    for body in (leo, tw):                               # every point of both looks' heads (hair and hats too) is
+        for f in (sw - 1, sw):                           # inside a puff on the frame before the switch and on it
+            assert not _head_out(body, f / 24, ps, pf, f + 1), (body.name, f)
+        assert _head_out(body, (sw + 8) / 24, ps, pf, sw + 9), "and the face is back once it has thinned out"
+    assert poof.puffs(c, 24) == ps and poof.puffs(dict(c, seed=c["seed"] + 1), 24) != ps, "seeded: re-renders match"
+    sizes = sorted(p["rad"] / c["r"] for p in ps if not p["core"])
+    assert sizes[0] < 0.27 and sizes[-1] > 0.47 and len({round(p["c"][2], 2) for p in ps}) > len(ps) * 0.85, \
+        "mixed sizes, off the rows"
+    assert len({p["start"] for p in ps}) > 1 and len({p["fade"] for p in ps}) > 1, "out of step"
     probs = check(S)
     assert any(m.startswith("BACK: leo~dad") or " BACK: leo~dad" in m for m in probs), probs   # judged as the new look
     assert scenes[1].actors[0].avatar == "dad" and not any("~" in a.name for a in scenes[1].actors), "carried in"
@@ -905,6 +927,25 @@ def become_selftest():
     puffs = sorted((e for e in S2.effects if e["kind"] == "poof_cloud"), key=lambda e: e["peak"])
     assert [round(e["peak"] * 24) for e in puffs] == cr["steps"], (puffs, cr)     # a puff on each step's frame
     assert puffs[0]["z1"] < puffs[2]["z0"] + 1.0 and puffs[2]["z1"] > puffs[1]["z1"], "legs low, head high"
+    head_ps = poof.puffs(puffs[2], 24)
+    hf = cr["steps"][2]
+    for body in (by2["leo"], by2["leo~red"]):            # the head step hides both heads on its frames
+        for f in (hf - 1, hf):
+            assert not _head_out(body, f / 24, head_ps, hf + 1, f + 1), (body.name, f)
+    body_ps, bf = poof.puffs(puffs[1], 24), cr["steps"][1]   # the body step hides the torso and the arms
+    for body in (by2["leo"], by2["leo~red"]):
+        for f in (bf - 1, bf):
+            bb = body.bounds(f / 24)
+            (x0, y0, _z), (x1, y1, _z1) = bb["min"], bb["max"]
+            zb = bb["head"][2] - body.parts["Head"][1][2]
+            for z in (puffs[1]["z0"] + 0.4, (puffs[1]["z0"] + zb) / 2, zb - 0.15):
+                for px in (x0 - 0.05, (x0 + x1) / 2, x1 + 0.05):     # just outside: the drawn arm tips
+                    for py in (y0 - 0.05, (y0 + y1) / 2, y1 + 0.05):
+                        assert poof.covers(body_ps, bf + 1, f + 1, (px, py, z)), (body.name, f, px, py, z)
+    leg_ps = poof.puffs(puffs[0], 24)                    # the legs' puff never reaches the face
+    bb = by2["leo"].bounds(cr["steps"][0] / 24)
+    low_face = bb["head"][2] - by2["leo"].parts["Head"][1][2]
+    assert max(p["c"][2] + p["vz"] for p in leg_ps) < low_face, "legs puff covers only the legs"
     tc = cr["t0"] + 0.5 * cr["dur"]
     assert not by2["leo"].visible_at(tc) and by2["leo~red"].visible_at(tc), "check sees one body while it climbs"
     fr = S2.bake(24)["frames"][int(tc * 24) + 1]["actors"]
