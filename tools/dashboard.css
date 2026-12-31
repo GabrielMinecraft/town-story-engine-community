@@ -173,7 +173,7 @@ a.stat:hover{text-decoration:none;border-color:var(--border2);background:var(--s
 .hlist li:first-child{border-top:0}.hlist .w{font-weight:600}.hlist small{color:var(--dim)}
 .hlist .lv{flex:0 0 auto}.hlist .lv.ok{color:var(--ok)}.hlist .lv.missing{color:var(--bad)}.hlist .lv.optional{color:var(--dim)}
 /* moves page */
-.mvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;margin:0 0 22px}
+.mvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;margin:0 0 22px}
 .mvcard{background:var(--surface);border:var(--bw) solid var(--border);border-radius:var(--r);padding:12px 14px;min-width:0;display:flex;flex-direction:column;gap:6px}
 .mvcard .mvh{display:flex;align-items:baseline;gap:8px}.mvcard .mvh code{font-size:14px;font-weight:700;color:var(--accent)}
 .mvcard .mvh small,.mvcard .src{color:var(--faint);font-size:12px}.mvcard .mvh small{margin-left:auto;white-space:nowrap}
