@@ -2373,6 +2373,10 @@ def build_beat(plan, i):
     ch_ = b.get("chain")
     who |= set((ch_.get("order", []) if isinstance(ch_, dict) else ch_) or [])
     who |= {tt["to"] for tt in _as_list(b.get("tether")) if isinstance(tt.get("to"), str)}
+    # the beat's leads: whoever a "do" line is about ("who") or aimed at ("target", "on", "of", "to", "with"). check's
+    # CUT rule fails a shot that leaves one of them half out of the frame; a bystander in a group shot only warns
+    S.leads = {d["who"] for d in b.get("do", []) if isinstance(d.get("who"), str)} | {
+        d[k] for d in b.get("do", []) for k in ("target", "on", "of", "to", "with") if isinstance(d.get(k), str)}
     actors = {}
     for k, name in enumerate(sorted(who)):
         x, y, yaw = (b.get("place", {}).get(name) or [-3.5 * (len(who) - 1) / 2 + 3.5 * k, 0.0, 0.0])[:3]

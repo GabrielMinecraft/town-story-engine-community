@@ -345,7 +345,8 @@ def cmd_check(a):
         msgs = []
         import shot_check
         warns = shot_check.angle_repeats(S)          # warnings only (blackkingdom204-eng's fork camera rule)
-        warns += shot_check.body_cuts(S)             # a body half out of the frame (seiussfy3's CUT rule)
+        warns += shot_check.body_cuts(S)             # a bystander half out of the frame (seiussfy3's CUT rule; a
+        #                                              lead half out is a problem, from shot_check.check below)
         cuts_ = sorted(S.cuts, key=lambda c: c[0])
         if cuts_:
             first = shot_check.cam_view(cuts_[0][1], 0.05)

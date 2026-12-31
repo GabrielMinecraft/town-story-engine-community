@@ -1473,8 +1473,10 @@ A camera that travels with something that moves, and people whose eyes follow it
     (`elevated` / `perch`), beat `"flash"` (fx `flash`), shot `"fov"`. Camera `to_on` needs
     kimcm86's camera, which we don't have.
 - **Checks and render tools:**
-  - CUT (seiussfy3): `check` warns (`~ frame:`, not counted) when someone's body hangs half out of the frame,
-    group shots too.
+  - CUT (seiussfy3): someone's body hangs half out of the frame, group shots too. A problem (counted) for a lead:
+    a shot's only subject, or in a group shot anyone the beat's `do` lines are about (`"who"`) or aimed at
+    (`"target"`, `"on"`, `"of"`, `"to"`, `"with"`). A bystander in a group shot or an extra only gets a warning
+    (`~ frame:`, not counted).
   - `make_video.py check <name> --continuity` (seiussfy3, cut down): warns about jumps across the cut between two
     beats in the same place: TELEPORT (more than 2.5 studs), POSTURE (sitting / standing), REAPPEAR, and PROP JUMP
     (also across places). `"cut_ok": "why"` on the later beat silences its cut. Opt-in, because finished videos cut

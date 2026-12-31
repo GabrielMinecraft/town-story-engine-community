@@ -8,7 +8,8 @@ Flags, per shot (sampled just after the cut and at its middle):
   BLOCK   another character or a box prop sits between the lens and the subject's head
   INSIDE  the camera is inside a character or a box prop
   EDGE    the subject's head is cut off or pushed to the frame edge
-  (CUT    the subject's body hangs half out of the frame, group shots too: a warning, body_cuts(); seiussfy3's fork)
+  CUT     a lead's body hangs half out of the frame (the only subject, or in a group shot someone the beat's "do"
+          lines are about: S.leads); a bystander or an extra only gets a warning, body_cuts(); seiussfy3's fork
   TINY    the subject fills less than 12 % of the frame height
   CLIP    bodies overlap a creature, or extras overlap cast/each other (the old check skipped extras)
 
@@ -520,16 +521,28 @@ def angle_repeats(S):
     return out
 
 
-def body_cuts(S):
-    """Warnings (not problems) for a subject whose body centre sits past 38 % from the middle of the frame, so half
-    the body hangs out of it, in group shots too, where EDGE only judges the group. Sampled like check. The CUT rule
-    from seiussfy3's fork (theirs fails the beat; here it only warns, as old videos frame tight on purpose)."""
+def lead_in_shot(S, subj, subs):
+    """Is subj a lead of this shot, whose body must stay in the frame? The only subject of a shot, or in a group shot
+    one of the beat's leads (S.leads, plan_story.build_beat: whoever a "do" line is about or aimed at). Extras never
+    are."""
+    if getattr(subj, "extra", False):
+        return False
+    return len(subs) == 1 or subj.name in (getattr(S, "leads", None) or ())
+
+
+def body_cuts(S, leads=False):
+    """A subject whose body centre sits past 38 % from the middle of the frame, so half the body hangs out of it, in
+    group shots too, where EDGE only judges the group. Sampled like check. The CUT rule from seiussfy3's fork.
+    leads=False: the warnings, for bystanders in a group shot and extras (old videos frame them tight on purpose);
+    leads=True: the problems, for the shot's leads (lead_in_shot), which check() reports (idea still #100: a kid
+    cut off at the left edge)."""
     out, seen = [], set()
     cuts = sorted(S.cuts, key=lambda c: c[0])
     for k, (t0, cam) in enumerate(cuts):
         t1 = cuts[k + 1][0] if k + 1 < len(cuts) else S.duration
         info = getattr(cam, "info", None) or {}
-        for subj in [a for a in info.get("subjects", []) if a.visible_at(t0 + 0.05)]:
+        subs = [a for a in info.get("subjects", []) if a.visible_at(t0 + 0.05)]
+        for subj in [a for a in subs if lead_in_shot(S, a, subs) == leads]:
             for t in (min(t1 - 0.02, t0 + 0.15), (t0 + t1) / 2):
                 s = cam.sample(t)
                 p, fov = list(s["pos"]), s["fov"]
@@ -586,6 +599,7 @@ def check(S, fps=12):
                     if key not in seen:
                         seen.add(key)
                         msgs.append("shot %.1f-%.1fs %s" % (t0, t1, m))
+    msgs += body_cuts(S, leads=True)            # a lead half out of the frame (bystanders and extras: a warning)
     # every named prop must be seen: centre in frame, big enough, in at least one shot (the line names it)
     seen_ok, missing = set(), []
     for pr in S.props:
@@ -657,3 +671,60 @@ def check(S, fps=12):
     for (a, c), (t, ov) in worst.items():
         msgs.append("CLIP: %s overlaps a %s at %.2fs (%.2f studs)" % (a, c, t, ov))
     return msgs
+
+
+# ------------------------------------------------------------------ tests (no Blender: the plain baseplate)
+def test_clip(beats, cast=("leo", "mia", "gus")):
+    """A throwaway clip folder (zz_*, never logged) with plan.json and a plain timings.json (2.6 words a second), for
+    tests that build beats with plan_story. The caller deletes it."""
+    import json
+    import tempfile
+    d = tempfile.mkdtemp(prefix="zz_shotcheck_")
+    beats = [dict({"text": "one two three four five six", "set": "baseplate", "life": [0, 0]}, **b) for b in beats]
+    words = [w for b in beats for w in b["text"].split()]
+    with open(d + "/plan.json", "w", encoding="utf8") as f:
+        json.dump({"cast": {c: "red" for c in cast}, "beats": beats}, f)
+    with open(d + "/timings.json", "w", encoding="utf8") as f:
+        json.dump({"words": words, "times": [[k / 2.6, (k + 1) / 2.6] for k in range(len(words))],
+                   "duration": len(words) / 2.6 + 0.5}, f)
+    return d
+
+
+def _scene(beat):
+    import os
+    import shutil
+    import plan_story as PS
+    d = test_clip([beat])
+    try:
+        os.environ["SEG"] = "0"
+        S = PS.build_beat(PS.Plan(d), 0)
+        S.prepare()
+        return S
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def selftest():
+    """python bounce/tools/shot_check.py --check: the CUT rule (a lead fails, a bystander or an extra warns)."""
+    # CUT: two people 8 studs apart in a group shot that spans the frame; leo acts, mia only stands there
+    pair = {"place": {"leo": [-4, 0, 0], "mia": [4, 0, 0]}, "do": [{"who": "leo", "do": "wave", "at": "w1"}],
+            "shots": [{"at": 0, "on": ["leo", "mia"], "size": "medium", "width": 1.3}]}   # middles at ~40 %
+    S = _scene(pair)
+    probs, warns = check(S), body_cuts(S)
+    assert any(" CUT: leo" in m for m in probs), probs
+    assert not any(" CUT: mia" in m for m in probs) and any(" CUT: mia" in m for m in warns), (probs, warns)
+    assert not any(" CUT: leo" in m for m in warns), warns
+    leo = next(a for a in S.actors if a.name == "leo")
+    assert lead_in_shot(S, leo, [leo]) and lead_in_shot(S, leo, [leo, leo])
+    leo.extra = True
+    assert not lead_in_shot(S, leo, [leo]), "an extra is never a lead: its CUT only warns"
+    print("shot_check rules: ok")
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["--check"]:
+        selftest()
+        sys.exit(0)
+    sys.exit("python bounce/tools/shot_check.py --check: the CUT rule")
+
