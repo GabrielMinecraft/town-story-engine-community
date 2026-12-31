@@ -22,7 +22,8 @@
     python make_video.py ideas still <id> | --all | --list [--force]   its first-frame still (tools/idea_stills.py)
     python make_video.py ideas make <id> [video_name]                 "Make this": start the video from the idea
     python make_video.py ideas spark "Mama Mouse?"                    save a spark: a half-thought (#102)
-    python make_video.py ideas sparks [--all]                         the open sparks (--all: grown and dropped too)
+    python make_video.py ideas sparks [--all] [--oldest]              the open sparks (--all: grown and dropped too),
+                                                                      pinned first, then newest (--oldest: oldest) first
     python make_video.py ideas spark <drop|back> <n>                  drop a spark, or bring it back
     python make_video.py ideas spark delete <n>                       delete a dropped spark for good
     python make_video.py ideas spark <pin|unpin> <n>                  pin an open spark to the top of the list
@@ -1540,6 +1541,20 @@ def check_sparks():
         pin_spark(ids[0], on=False)
         assert "pinned" not in get_spark(ids[0]) and sparks_in_order(load_sparks())[0]["id"] == ids[2]
         pin_spark(ids[0], on=False)                  # unpinning an unpinned one is fine
+        # sort (#102): `ideas sparks` newest first, --oldest oldest first, the pinned one on top either way
+        import contextlib
+        import io
+        pin_spark(ids[1])
+
+        def listed(*a):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                main(["sparks", *a])
+            return [int(m) for m in re.findall(r"^  (?:\[pinned\] )?#(\d+) ", out.getvalue(), re.M)]
+        assert listed() == [ids[1], ids[2], ids[0], 3], listed()
+        assert listed("--oldest") == [ids[1], 3, ids[0], ids[2]], listed("--oldest")
+        pin_spark(ids[1], on=False)
+        assert listed("--oldest") == [3] + ids, listed("--oldest")
         for n in ids:
             drop_spark(n)
             delete_spark(n)
@@ -1716,7 +1731,7 @@ def main(argv):
         shown = [s for s in L if "--all" in argv or spark_state(s) == "open"]
         if not shown:
             print('no %ssparks (ideas spark "a half-thought")' % ("" if "--all" in argv else "open "))
-        for s in sparks_in_order(shown):
+        for s in sparks_in_order(shown, oldest="--oldest" in argv):
             st = spark_state(s)
             print(("  [pinned] " if st == "open" and s.get("pinned") else "  " if st == "open" else "  [%s] " % st)
                   + spark_line(s, ideas, reqs))

@@ -164,6 +164,9 @@ async function ideaPost(body,full){
 // ---- Sparks (#102 step 1; ideas.add_spark, my-notes/sparks.json): a quick box for half-thoughts, one line each.
 // A spark grows into an idea (the New idea form, filled in), is linked to ideas, seeds a pitch request, or is dropped.
 let ideaGrow=null, pitchSpark=null, sparkDoneOpen=false;
+// the order (#102): newest or oldest first, remembered; the pinned open ones stay on top either way
+let sparkSort=store.get("sparkSort")==="old"?"old":"new";
+const sparkOrder=(a,b)=>sparkSort==="old"?a.id-b.id:b.id-a.id;
 async function sparkPost(body){
   const msg=$("#ispmsg");
   let r; try{r=await fetch("/api/ideas",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})}
@@ -176,7 +179,8 @@ function gotoIdea(id){
   ideaShow(id);
 }
 const sparksHtml=data=>`<section id="isparks" class="isparks" aria-labelledby="isph">
-    <h3 aria-level="2" id="isph" class="wic"><span class="sic">${ic("star",15)}</span>Sparks <small>half-thoughts, not ideas yet</small></h3>
+    <div class="isphead"><h3 aria-level="2" id="isph" class="wic"><span class="sic">${ic("star",15)}</span>Sparks <small>half-thoughts, not ideas yet</small></h3>
+      <select id="ispsort" class="isort" aria-label="Order of the sparks" title="Order of the sparks (pinned ones stay on top)">${[["new","Newest first"],["old","Oldest first"]].map(([k,t])=>`<option value="${k}" ${k===sparkSort?"selected":""}>${t}</option>`).join("")}</select></div>
     <div class="isprow"><input id="isp" maxlength="${data.spark_max||200}" placeholder="Mama Mouse? Type a half-thought, Enter saves it" aria-label="New spark (Enter saves it)" autocomplete="off">
       <span id="ispmsg" role="status" aria-live="polite"></span></div>
     <ul id="isplist" class="isplist"></ul><div id="ispdone"></div></section>`;
@@ -205,8 +209,8 @@ function sparkItem(s,ideas){
 }
 function renderSparks(){
   const list=$("#isplist"); if(!list||!ideaData) return;
-  const L=ideaData.sparks||[], done=L.filter(s=>s.state!=="open");
-  const open=L.filter(s=>s.state==="open").sort((a,b)=>(!!b.pinned-!!a.pinned)||b.id-a.id);   // pinned ones on top
+  const L=ideaData.sparks||[], done=L.filter(s=>s.state!=="open").sort(sparkOrder);
+  const open=L.filter(s=>s.state==="open").sort((a,b)=>(!!b.pinned-!!a.pinned)||sparkOrder(a,b));   // pinned on top
   const ideas=[...ideaData.ideas].sort((a,b)=>b.id-a.id);
   list.innerHTML=open.map(s=>sparkItem(s,ideas)).join("");
   list.hidden=!open.length;
@@ -252,6 +256,7 @@ function renderSparks(){
 }
 function wireSparks(){
   const inp=$("#isp");
+  $("#ispsort").onchange=e=>{sparkSort=e.target.value==="old"?"old":"new"; store.set("sparkSort",sparkSort); renderSparks()};
   inp.onkeydown=async e=>{if(e.key!=="Enter"||e.isComposing) return; e.preventDefault();
     const t=inp.value.trim(); if(!t){$("#ispmsg").textContent="Type a half-thought first."; return}
     if(await sparkPost({action:"spark",text:t})){inp.value=""; const s=(ideaData.sparks||[])[0]; $("#ispmsg").textContent=s?`Saved spark #${s.id}.`:"Saved."}};
