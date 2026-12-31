@@ -44,6 +44,9 @@ _B = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(_B, "core"), os.path.join(_B, "analysis")]
 import anim  # noqa: E402
 
+sys.path.append(os.path.join(_B, "tools"))   # appended: shot_check is pure Python and shadows nothing here
+import shot_check as _SC  # noqa: E402  (TINY: group wides stay above it)
+
 try:
     import bounce_ease as _BE  # curve-fit presets (cam_punch / cam_counter), optional
 except Exception:  # pragma: no cover
@@ -387,8 +390,32 @@ def _backing_az(S, centre, caz, fov):
     return best[1] if best else caz
 
 
+def _tiny_cap(subs, t, az, el, tgt, tanh_, opening=1.0):
+    """The furthest a group shot's camera may stand from its target (studs) so every standing person in it fills at
+    least shot_check.TINY of the frame height, measured like check: body span (feet or floor to the top, at the plan
+    "scales" size) over the frame height at their own depth. A "wide" on a spread group made them specks
+    (my-notes/staging-issues.md: wide comes out tiny on a spread group), and check doesn't judge a group shot's people
+    one by one. inf when no one counts (props, lying bodies). opening: how much smaller than framed the image is
+    where check first looks (a push opens wider and eases in: shot() works it out), so that much closer; 2 % spare."""
+    f = tuple(-x for x in _u(az, el))                   # the camera's forward axis
+    cap = float("inf")
+    for s in subs:
+        if not _is_actor(s):
+            continue
+        b = s.bounds(t)
+        if (b["max"][2] - b["min"][2]) < 3.0 and b["min"][2] > -0.3:
+            continue                                    # lying: check skips them too
+        sc = getattr(s, "scale", 1.0) or 1.0
+        span = (b["top"] - max(b["min"][2], 0.0)) * (1.0 if b.get("scaled") else sc)
+        if span <= 0.3:
+            continue
+        along = _dot(tuple(b["head"][i] - tgt[i] for i in range(3)), f)   # behind the target: further from the lens
+        cap = min(cap, span / (_SC.TINY * 1.02 * opening * 2 * tanh_) - along)
+    return max(cap, 1.0)
+
+
 def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0.0, el=None, face_y=None,
-          backing=False, width=None, world_az=False, top_y=None, aim=None):
+          backing=False, width=None, world_az=False, top_y=None, aim=None, opening=1.0):
     """Camera channel values framing `subject` (actor, box prop dict, or a LIST of them) at t, from the posed
     bodies (actor.bounds). size: wide | medium | close | xclose | group | a number (projected span / frame
     height). height: chest | ground | raised | high | top | shoulder | studs. az: degrees around the first subject from
@@ -397,7 +424,8 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
     centre directly. Wides put the body centre at 0.60 (head top never above 31 %).
     backing: turn up to +-60 deg to get a prop 5-25 studs behind the subject. width: group span (0.9).
     A lone prop has no head: the shot centres its middle, or aim=(x, y, z) in the prop's own space (yaw turns it;
-    z from its base) to frame a detail (idea from Taher640's fork)."""
+    z from its base) to frame a detail (idea from Taher640's fork). opening: how much smaller than framed the
+    image is where check first looks (shot() passes a push's opening zoom); a group "wide" is kept above TINY there."""
     prepare(S)
     subs = subject if isinstance(subject, (list, tuple)) else [subject]
     group = len(subs) > 1 or size == "group"
@@ -440,6 +468,8 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
             dist = eh / ((width or P["group_width"]) * ASPECT * 2 * tanh_)
             if frac:
                 dist = max(dist, ev / (frac * 2 * tanh_))
+            if size == "wide":                          # a spread or deep group: never so far back that someone
+                dist = min(dist, _tiny_cap(subs, t, caz, e, tgt, tanh_, opening))   # in it is TINY (may crop)
         else:
             dist = ev / (frac * 2 * tanh_)
         if el is None and height not in ("high", "raised", "top"):
@@ -536,8 +566,12 @@ def shot(S, t, subject, size="medium", height="chest", az=0.0, move="push", amou
     starts in the shot).
     Ref: V2 S1 trunk push (8.70, 7.70, 6.87 ... %/fr, x0.885, then 0.82 %/fr), V1 S4 pull -15.5 % in 8 fr.
     Returns the new Camera."""
+    opening = 1.0                                       # a push opens wider and eases in: check looks 0.15 s in
+    if move == "push":
+        a_ = P["amount"]["push"] if amount is None else abs(amount)
+        opening = math.exp(_ls(a_) * (P["decay"] if decay is None else decay) ** (0.15 / F))
     v = frame(S, subject, t if pose_t is None else pose_t, size, height, az, fov, side, el, face_y, backing,
-              width, world_az, top_y, aim)
+              width, world_az, top_y, aim, opening=opening)
     return _cut(S, t, v, subject, "shot", move, amount, drift, roll, orbit, orbit_drift, pan, tilt, dolly, decay,
                 follow, lead, start, fg)
 

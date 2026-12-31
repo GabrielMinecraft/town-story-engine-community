@@ -10,7 +10,8 @@ Flags, per shot (sampled just after the cut and at its middle):
   EDGE    the subject's head is cut off or pushed to the frame edge
   CUT     a lead's body hangs half out of the frame (the only subject, or in a group shot someone the beat's "do"
           lines are about: S.leads); a bystander or an extra only gets a warning, body_cuts(); seiussfy3's fork
-  TINY    the subject fills less than 12 % of the frame height
+  TINY    the subject fills less than 12 % of the frame height (TINY; a group shot isn't judged per person, so
+          camera/shots.py frame() never pulls a group "wide" back past it)
   CLIP    bodies overlap a creature, or extras overlap cast/each other (the old check skipped extras)
 
 Set dressing (2026-12-16, bounce/tools/set_geo.py; skipped when the set's geometry isn't measured yet):
@@ -26,6 +27,7 @@ Signs (2026-12-16; one video flopped with its counter off-camera):
 import math
 
 ASPECT = 9 / 16.0
+TINY = 0.12              # TINY below this share of the frame height (camera/shots.py frame() keeps group wides above)
 
 
 def _sub(a, b):
@@ -414,7 +416,7 @@ def _shot_problems(S, t, cam, subj, others, geo=None, act=None):
     frac = span / (depth * 2 * th)
     if b["top"] < 0.3:                       # gone under the floor on purpose: nothing to judge
         return out
-    if frac < 0.12 and not lying:
+    if frac < TINY and not lying:
         out.append("TINY: %s fills %d%% of the frame height" % (subj.name, round(frac * 100)))
     if not lying:
         yaw = subj.world(t)["yaw"]
@@ -777,8 +779,8 @@ def _scene(beat):
 
 
 def selftest():
-    """python bounce/tools/shot_check.py --check: the CUT rule (a lead fails, a bystander or an extra warns), and people
-    lined up with the camera."""
+    """python bounce/tools/shot_check.py --check: the CUT rule (a lead fails, a bystander or an extra warns), people
+    lined up with the camera, and a group "wide" kept above TINY."""
     # CUT: two people 8 studs apart in a group shot that spans the frame; leo acts, mia only stands there
     pair = {"place": {"leo": [-4, 0, 0], "mia": [4, 0, 0]}, "do": [{"who": "leo", "do": "wave", "at": "w1"}],
             "shots": [{"at": 0, "on": ["leo", "mia"], "size": "medium", "width": 1.3}]}   # middles at ~40 %
@@ -798,6 +800,23 @@ def selftest():
     assert abs(hits[0]["turn"]) == 45 and abs(abs(hits[0]["off"]) - 0.6) < 0.3, hits
     S = _scene({"place": {"gus": [3.5, 4, 0], "mia": [0, 0, 0]}, "shots": [{"at": 0, "on": "mia"}]})
     assert lined_up(S) == [], "3.5 studs to the side is clear"
+    # a "wide" of three people spread 30 studs: everyone above TINY (it used to make them ~8 %)
+    wide = {"place": {"leo": [-15, 0, 0], "mia": [0, 0, 0], "gus": [15, 0, 0]},
+            "shots": [{"at": 0, "on": ["leo", "mia", "gus"], "size": "wide"}]}
+    S = _scene(wide)
+    import shots as C                                    # (on the path once plan_story is loaded)
+    cam = S.cuts[0][1]
+    t = 0.2
+    for a in S.actors:
+        b = _bounds(a, t)
+        s = cam.sample(t)
+        fwd = _norm(_sub(list(s["target"]), list(s["pos"])))
+        depth = _dot(_sub(list(b["head"]), list(s["pos"])), fwd)
+        frac = (b["top"] - max(b["min"][2], 0.0)) / (depth * 2 * math.tan(math.radians(s["fov"]) / 2))
+        assert frac >= TINY, (a.name, frac)
+    v = C.frame(S, list(S.actors), t, size="medium")     # not "wide": framed as before, the group fills the width
+    v2 = C.frame(S, list(S.actors), t, size="wide")
+    assert v2["dist"] < v["dist"], (v["dist"], v2["dist"])
     print("shot_check rules: ok")
 
 
@@ -806,5 +825,5 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--check"]:
         selftest()
         sys.exit(0)
-    sys.exit("python bounce/tools/shot_check.py --check: the CUT and lined-up rules")
+    sys.exit("python bounce/tools/shot_check.py --check: the CUT, lined-up and group-wide rules")
 
