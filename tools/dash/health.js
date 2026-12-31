@@ -1,6 +1,6 @@
 // The Health page (the picture check over every video + the computer setup) and Home's health banner.
 
-import {S, $, esc, ic, setNav, ago} from "./core.js";
+import {S, $, esc, ic, setNav, ago, whenIdle} from "./core.js";
 import {renderList} from "./list.js";
 
 // ------------------------------------------------ health: the picture check over every video + the computer setup
@@ -92,7 +92,7 @@ async function showHealth(){
     if(r.error){$("#hbmsg").innerHTML=`<b style="color:var(--bad)">Not saved: ${esc(r.error)}</b>`; hb.disabled=false; return}
     showHealth()};
   clearTimeout(S.pollT);
-  if(s.running) S.pollT=setTimeout(()=>{if(location.hash==="#@health") showHealth()},2000);
+  if(s.running) S.pollT=setTimeout(()=>whenIdle("health",()=>{if(location.hash==="#@health") showHealth()}),2000);
 }
 async function healthBanner(){                        // Home: a red banner when the picture check finds a NEW problem
   let h; try{h=await (await fetch("/api/health")).json()}catch(e){return}

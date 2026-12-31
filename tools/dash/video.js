@@ -1,6 +1,6 @@
 // One video's page: beats, notes and approvals, script, pictures, planning, logs, check, renders and progress.
 
-import {S, $, esc, store, ic, fmt, dur, md, smooth, userLevel} from "./core.js";
+import {S, $, esc, store, ic, fmt, dur, md, smooth, userLevel, whenIdle} from "./core.js";
 import {splitTitle, loadList} from "./list.js";
 import {uploadHtml, scoreHtml, wireScore, compareHtml, wireUpload} from "./upload.js";
 import {openLb} from "./lightbox.js";
@@ -592,7 +592,7 @@ async function pollProgress(name){
   if($("#rdismiss")) $("#rdismiss").onclick=()=>{store.set("dismiss:"+j.ended,"1"); box.innerHTML=""};
   document.querySelectorAll("[data-rbtn]").forEach(b=>b.disabled=busy);
   if(busy){wasActive=true; progT=setTimeout(()=>pollProgress(name),3000); return}
-  if(wasActive){wasActive=false; return show(name,true)}     // finished: reload the new video/sheets
+  if(wasActive){wasActive=false; return whenIdle("video",()=>{if(S.current===name) show(name,true)})}   // finished: reload the new video/sheets (after your typing)
   progT=setTimeout(()=>pollProgress(name),15000);
 }
 async function startRender(name,body,question){

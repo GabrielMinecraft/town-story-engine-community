@@ -104,6 +104,26 @@ function setHTML(el,html){
   keepPlace(()=>{el.innerHTML=html},el); el._h=html; el._n=el.innerHTML; return true;
 }
 
+// ------------------------------------------------ refreshes wait while you type (#25). whenIdle(key, fn) runs a page's
+// automatic refresh now, unless you're typing on the page: in a text box (or a list), or with words in a box that
+// you haven't saved. Then it waits and runs once you're done (you leave the box with nothing unsaved in it), so a
+// half-written note isn't rebuilt away under you, even while you reach for its Save button. A refresh only runs on
+// the page that asked for it. Buttons don't hold it up: focus on Stop keeps its place (keepPlace) and the numbers
+// keep coming.
+const TEXT="textarea,select,input:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=search])";
+const typing=()=>{const a=document.activeElement, m=$("#main"); if(!m) return false;
+  if(a&&m.contains(a)&&(a.isContentEditable||a.matches(TEXT))) return true;
+  return [...m.querySelectorAll("textarea,input[type=text]")].some(e=>e.offsetParent&&e.value.trim()&&e.value!==e.defaultValue)};
+const held=new Map();
+function whenIdle(key,fn){
+  if(!typing()){held.delete(key); return fn()}
+  held.set(key,{fn,at:location.hash});
+}
+const catchUp=()=>setTimeout(()=>{
+  if(!held.size||typing()) return;
+  [...held].forEach(([k,h])=>{held.delete(k); if(h.at===location.hash) h.fn()})},400);
+document.addEventListener("focusout",catchUp); document.addEventListener("input",catchUp);
+
 // ------------------------------------------------ formatters: 1:05.3 / 12 min / 1.2 GB / 5 min ago
 const fmt=s=>{s=Math.max(0,s);const m=Math.floor(s/60);return m+":"+(s-m*60).toFixed(1).padStart(4,"0")};
 const dur=s=>s>=3600?Math.floor(s/3600)+" h "+Math.round(s%3600/60)+" min":s>=60?Math.round(s/60)+" min":s+" s";
@@ -150,4 +170,4 @@ const chimeOn=()=>document.body.dataset.chime==="on";
 // opens simple for a beginner and folds Logs below advanced
 const userLevel=()=>["beginner","intermediate","advanced"].includes(document.body.dataset.level)?document.body.dataset.level:"beginner";
 
-export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth, userLevel, keepPlace, setHTML};
+export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth, userLevel, keepPlace, setHTML, whenIdle};

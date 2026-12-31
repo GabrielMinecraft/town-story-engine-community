@@ -5,7 +5,7 @@
  * after a browser refresh (no restart), exactly like the page itself.
  */
 
-import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn, smooth, setHTML} from "./core.js";
+import {S, $, esc, store, ic, dur, setNav, gameOn, chimeOn, smooth, setHTML, whenIdle} from "./core.js";
 import {dialog} from "./dialog.js";
 import {renderList} from "./list.js";
 import {ISTL} from "./ideas.js";
@@ -3244,7 +3244,7 @@ function startStudio(){
   sel=staff.find(p=>p.name==='Director'); if(sel) showWho(sel);
   loadAgents();loadCredits();
   load();
-  stuTimer=setInterval(load,8000);
+  stuTimer=setInterval(()=>whenIdle("studio",load),8000);   // not while you type (core.js)
   requestAnimationFrame(loop);
 }
 

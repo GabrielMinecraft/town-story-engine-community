@@ -1,6 +1,6 @@
 // The Home page: what needs you.
 
-import {S, $, esc, ic, setNav, gameOn, keepPlace} from "./core.js";
+import {S, $, esc, ic, setNav, gameOn, keepPlace, whenIdle} from "./core.js";
 import {splitTitle, titleOf, posterHtml, renderList, vcard} from "./list.js";
 import {healthBanner} from "./health.js";
 import {splash} from "./splash.js";
@@ -76,7 +76,7 @@ async function showHome(again){            // again: Home refreshing itself whil
   splash(box.querySelector(".hello"),h,pg);   // your own work joins the splash lines (game layer, tools/dash/splash.js)
   healthBanner();
   clearTimeout(homeT);
-  if(h.videos.some(v=>v.items.some(i=>i.kind==="render"))) homeT=setTimeout(()=>{if(!location.hash.replace("#","")) showHome(true)},10000);
+  if(h.videos.some(v=>v.items.some(i=>i.kind==="render"))) homeT=setTimeout(()=>whenIdle("home",()=>{if(!location.hash.replace("#","")) showHome(true)}),10000);
 }
 let homeT=null;
 
