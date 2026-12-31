@@ -25,6 +25,7 @@ async function showStudio(){
         <button class="ghost sm" id="stuSpeed" title="Change how fast the cartoon moves">1&times; speed</button>
         <button class="ghost sm" id="stuSound" aria-pressed="false" title="Tiny footsteps and typing sounds">Sound: off</button>
         <button class="ghost sm" id="stuFit" aria-pressed="false" title="Shrink the office to fit your screen">Fit screen</button>
+        <button class="ghost sm" id="stuListBtn" aria-pressed="false" aria-controls="stuMobile" aria-label="List view" title="List view: the office as a list in words, each room's lamp, who works there, its videos and the rewards">List</button>
         <button class="ghost sm" id="stuGuideBtn" title="How to read the office">Guide</button>
       </div></div>
     <div class="studio-grid">
@@ -34,7 +35,7 @@ async function showStudio(){
         <div class="stu-notice" id="stuNotice" aria-live="polite">Director: starting the day.</div>
         <div class="stu-render" id="stuRender" hidden></div>
         <div class="stu-stage">
-          <div class="stu-wrap"><canvas id="stuCv" width="1680" height="1470" tabindex="0" aria-label="Top-down pixel office. Click a video character to approve a stop, run a check or start a preview for that video, a person for their job, an idea note in Ideas for the ideas page, or a room to see what that team has. Hover for labels. With the keyboard, use the arrow keys to move and Enter to open."></canvas></div>
+          <div class="stu-wrap"><canvas id="stuCv" width="1680" height="1470" tabindex="0" aria-label="Top-down pixel office. Click a video character to approve a stop, run a check or start a preview for that video, a person for their job, an idea note in Ideas for the ideas page, or a room to see what that team has. Hover for labels. With the keyboard, use the arrow keys to move and Enter to open. The List button above (List view) shows the same office as a list in words."></canvas></div>
           <div class="stu-cheer" id="stuCheer" hidden role="region" aria-labelledby="stuCheerHead"></div>
           <div class="stu-power" id="stuPower" hidden><div class="sign"><b>POWER CUT</b><span>The dashboard server isn't answering.<br>Trying again in a few seconds...</span></div></div>
           <div class="stu-guide" id="stuGuide" hidden><div class="stu-guide-card" role="dialog" aria-labelledby="stuGuideH">
@@ -70,7 +71,7 @@ async function showStudio(){
         </div>
         <p class="note stu-hint">Click a <b style="color:var(--accent)">video character</b> to approve, check or preview it right here, or a person, a note or a room to see more. Click a room to zoom in on it; Esc or a corridor zooms back out. Ctrl-click a video for its full page.</p>
         <div class="stu-legend"><span><i class="stu-lamp g"></i> working</span><span><i class="stu-lamp a"></i> busy</span><span><i class="stu-lamp r"></i> waiting on you</span><span><i class="stu-lamp o"></i> quiet</span></div>
-        <div class="stu-mobile" id="stuMobile"></div>
+        <div class="stu-mobile" id="stuMobile" role="region" aria-label="The office as a list"></div>
         <div class="stu-card stu-who" id="stuWho" aria-live="polite"><p class="role" style="margin:0">Pick a video, a person or a room.</p></div>
       </div>
       <aside>
@@ -901,7 +902,7 @@ function startStudio(){
       });
     }
     if(vids.length){
-      h+=`<details class="stu-mob-all"${S.stuMobAllOpen?' open':''}><summary class="stu-mob-h">All videos <span class="n">${vids.length}</span></summary>`;
+      h+=`<details class="stu-mob-all" data-stu-mob="all"${(S.stuMobOpen||{}).all?' open':''}><summary class="stu-mob-h">All videos <span class="n">${vids.length}</span></summary>`;
       vids.forEach(v=>{
         const r=RM[roomOf(v)]||RM.arch;
         h+=`<a class="stu-mob-row" href="#${esc(v.name)}"><span>${esc(v.title||v.name)}</span><small>${esc(r.n)}${v.uploaded?' &middot; uploaded':v.rendering?' &middot; rendering':''}</small></a>`;
@@ -913,10 +914,55 @@ function startStudio(){
       ideas.forEach(i=>{h+=`<a class="stu-mob-row" href="#@ideas/all" data-stu-mob-idea="${i.id}"><span>#${i.id} ${esc(i.title)}</span><small>Idea</small></a>`});
     }
     if(!h) h='<p class="note" style="margin:8px 2px">Nothing in the works right now.</p>';
+    h+=roomsText();
     setHTML(box,h);
-    const all=box.querySelector('.stu-mob-all'); if(all) all.ontoggle=()=>{S.stuMobAllOpen=all.open;};
+    box.querySelectorAll('details[data-stu-mob]').forEach(d=>d.ontoggle=()=>{S.stuMobOpen=S.stuMobOpen||{};S.stuMobOpen[d.dataset.stuMob]=d.open;});
     box.querySelectorAll('[data-stu-mob-idea]').forEach(a=>a.onclick=e=>{e.preventDefault();S.ideaJump=+a.dataset.stuMobIdea;location.hash='#@ideas/all';});
+    box.querySelectorAll('[data-stu-mob-room]').forEach(b=>b.onclick=()=>{const r=RM[b.dataset.stuMobRoom];if(!r)return;
+      closeActions();sel=null;selRoom=r;lastWho='';showRoom(r);zoomTo(r);if(paused)draw();tellWho();
+      if(whoEl) whoEl.scrollIntoView({behavior:smooth(),block:'nearest'});});
     wireActLinks(box);
+  }
+  // The office in words (#25), for a screen reader or anyone who'd rather read it: each floor's rooms with their
+  // lamp, who works there and which videos are in it, then the Golden Lantern rewards (only with gamify on), "new"
+  // written out. The same list as the phone's; List view shows it on a big screen.
+  const LAMP_WORD={green:'working',amber:'busy',red:'waiting on you',off:'quiet'};
+  function roomsText(){
+    const st=statusMap(),open=S.stuMobOpen||{},vids=DATA.videos||[],lant=new Map();
+    if(gameOn()&&REWARDS) (REWARDS.lanterns||[]).forEach(l=>{if(l&&l.room)lant.set(l.room,l)});
+    const isNew=x=>x&&x.new?' <b class="stu-new">new</b>':'';
+    let h='<h2 class="stu-mob-h">The rooms</h2>';
+    FLOORS.forEach((F,i)=>{
+      const rs=ROOMS.filter(r=>r.fl===i),red=rs.filter(r=>st[r.id]==='red').length,k='fl'+F.k;
+      h+=`<details class="stu-mob-all" data-stu-mob="${k}"${open[k]?' open':''}><summary class="stu-mob-h">${esc(F.n)} <span class="n">${rs.length} rooms${red?`, ${red} waiting on you`:''}</span></summary><ul class="stu-rooms">`;
+      rs.forEach(r=>{
+        const ppl=staff.filter(p=>p.room===r.id).map(p=>esc(p.name)+(p.agent?' (agent)':'')+(p.home?' (gone home)':''));
+        const vs=vids.filter(v=>roomOf(v)===r.id).map(v=>esc(v.title||v.name));
+        const l=lant.get(r.id);
+        h+=`<li><button type="button" class="stu-mob-row" data-stu-mob-room="${r.id}"><span>${esc(r.title)}</span><small><i class="stu-lamp ${({green:'g',amber:'a',red:'r'})[st[r.id]]||'o'}" aria-hidden="true"></i> ${LAMP_WORD[st[r.id]]||'quiet'}</small></button>
+          <p>${ppl.length?`People: ${ppl.join(', ')}.`:'Nobody works here.'}${vs.length?` Videos: ${vs.join(', ')}.`:''}${l?` Golden lantern: ${esc(l.what||'')}${isNew(l)}.`:''}</p></li>`;
+      });
+      h+='</ul></details>';
+    });
+    if(gameOn()&&REWARDS){
+      const R=REWARDS,items=[];
+      (R.trophies||[]).forEach(t=>items.push(`${esc(t.metal?t.metal[0].toUpperCase()+t.metal.slice(1):'')} trophy${t.about?', '+esc(t.about):''}: ${esc(t.what||'')}${isNew(t)}`));
+      (R.certificates||[]).filter(c=>c.done).forEach(c=>items.push(`Certificate: ${esc(c.what||'')}${isNew(c)}`));
+      if(R.plaque) items.push(`${R.plaque.gold?'Gold plaque':'Plaque'} in Growth: ${esc(R.plaque.what||'')}${isNew(R.plaque)}`);
+      (R.medals||[]).forEach(m=>items.push(`${esc(m.metal||'')} medal, ${esc(m.hook||'')} hooks${m.what?': '+esc(m.what):''}${isNew(m)}`));
+      lant.forEach((l,id)=>items.push(`Golden lantern, ${esc(RM[id]?RM[id].title:id)}: ${esc(l.what||'')}${isNew(l)}`));
+      h+=`<details class="stu-mob-all" data-stu-mob="rw"${open.rw?' open':''}><summary class="stu-mob-h">Golden Lantern rewards <span class="n">${items.length}</span></summary>${items.length?`<ul class="stu-rooms">${items.map(x=>`<li><p>${x}</p></li>`).join('')}</ul>`:'<p class="note" style="margin:4px 2px">None yet: your office shelf fills up as you go.</p>'}</details>`;
+    }
+    return h;
+  }
+  // #stuWho is the card under the office; the canvas rewrites it as the picked person goes about their day and on
+  // each refresh, so it isn't a live region. tellWho() reads its heading and first line out once, through #stuSay,
+  // when you pick something (a click, the arrow keys or Enter, the list).
+  function tellWho(){
+    const say=$('#stuSay'); if(!say||!whoEl) return;
+    const h=whoEl.querySelector('h3'),r=whoEl.querySelector('.role');
+    const t=[h&&h.textContent,r&&r.textContent].filter(Boolean).map(s=>s.replace(/\s+/g,' ').trim()).join('. ');
+    if(t) say.textContent=t;
   }
   function renderPanels(){
     floorUi();
@@ -1143,7 +1189,7 @@ function startStudio(){
     const f=n&&(n.files||[]).find(f=>f.key==='traps');
     if(f){WALLS.traps=trapSections(f.text);WALLS.trapsAt=+f.mtime||0;}
     if(pg&&pg.readings){WALLS.due=Array.isArray(pg.readings.due)?pg.readings.due:[];WALLS.lastReading=pg.readings.last||null;}
-    if(pg&&pg.rewards) applyRewards(pg);
+    if(pg&&pg.rewards){applyRewards(pg);renderMobile();}            // the list's rewards too
     if(pg) WALLS.challenges=pg.challenges||null;              // the Ideas room's challenge board
     if(pg){WALLS.next=pg.next||null; WALLS.records=(pg.records&&pg.records.list)||[];}   // the office list and the Growth records
     growthReal();
@@ -3100,6 +3146,17 @@ function startStudio(){
     fitMode=!fitMode; fitBtn.textContent=fitMode?'Full width':'Fit screen';
     fitBtn.setAttribute('aria-pressed',String(fitMode));
     applyFit();fit();if(paused)draw();
+  };
+  // List view (#25): the office in words under it on any screen (a phone always shows it); remembered like Pause
+  const listBtn=$('#stuListBtn');
+  function setList(v){
+    const box=$('#stuMobile'); if(box) box.classList.toggle('on',v);
+    if(listBtn) listBtn.setAttribute('aria-pressed',String(v));
+  }
+  setList(store.get('studioList')==='1');
+  if(listBtn) listBtn.onclick=()=>{
+    const v=listBtn.getAttribute('aria-pressed')!=='true'; setList(v); store.set('studioList',v?'1':null);
+    if(v){const box=$('#stuMobile'); if(box) box.scrollIntoView({behavior:smooth(),block:'nearest'});}
   };
   function ensureAudio(){
     if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(AC){try{actx=new AC()}catch(e){actx=null}}}
