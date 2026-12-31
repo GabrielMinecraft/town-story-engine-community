@@ -4,7 +4,7 @@
     python tools/dash_smoke.py --record     write tools/dash_smoke.json from today's answers (--update: the same)
 
 It copies the repo's files (those git tracks, plus new ones it doesn't ignore) into a temp folder, adds a small sample
-there (examples/demo as the video "demo", the starter notes from settings.seed_notes(), a ledger row, two ideas, a
+there (examples/demo as the video "demo" with a short captions.srt, the starter notes from settings.seed_notes(), a ledger row, two ideas, a
 spark and a pitch request), and starts `make_video.py dashboard --no-open` from that copy on a spare port with
 TSE_NO_LOG=1. The dashboard finds everything from its own file's folder (ROOT), so it never sees the real my-notes/,
 bounce/clips/ or settings.json. Then it calls:
@@ -66,6 +66,8 @@ def make_tree(root):
     for f in ("script.txt", "plan.json"):
         shutil.copyfile(os.path.join(root, "examples", "demo", f), os.path.join(clip, f))
     shutil.copyfile(os.path.join(root, "examples", "demo", "demo_preview.mp4"), os.path.join(clip, "out.mp4"))
+    with open(os.path.join(clip, "captions.srt"), "w", encoding="utf8", newline="\n") as f:   # for /vtt/<video>
+        f.write("1\n00:00:00,000 --> 00:00:01,250\nIn this town\n\n2\n00:00:01,250 --> 00:00:02,000\nevery time\n\n")
     out = os.path.join(root, "bounce", "out")
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "health_setup.json"), "w", encoding="utf8") as f:   # a fresh setup check's answer,
@@ -449,6 +451,7 @@ def run_calls(cl, root):
         for p in ("/api/videoadmin/%s", "/api/captions/%s", "/api/check/%s", "/api/progress/%s", "/api/video/%s",
                   "/api/stage/%s/1", "/poster/%s", "/thumb/%s/1"):
             G(p % v)
+        G("/vtt/" + v, shapes=False)
     G("/api/stage/%s/0" % VIDEO)
     G("/api/stage/%s/99" % VIDEO)
 

@@ -4,6 +4,7 @@ key-frame thumbnails, a render's progress, the stops waiting for you), start / d
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -531,6 +532,17 @@ def get_video(h, name):
     return h._json(detail(name, read_ledger()))
 
 
+def get_vtt(h, name):
+    """The video's captions.srt (tools/srt.py, the spoken words timed from timings.json) as WebVTT, for the
+    players' captions <track> (#25). 404 when the video has no captions file yet."""
+    p = SRT.path(video_dir(name))
+    if not os.path.isfile(p):
+        return h._send(404, "no captions yet")
+    text = read_text(p).replace("\r\n", "\n")
+    cues = re.sub(r"^(\d\d:\d\d:\d\d),(\d\d\d) --> (\d\d:\d\d:\d\d),(\d\d\d)", r"\1.\2 --> \3.\4", text, flags=re.M)
+    h._send(200, "WEBVTT\n\n" + cues, "text/vtt; charset=utf-8")
+
+
 def get_poster(h, name):
     if name in video_names():
         p = poster(name)
@@ -675,6 +687,7 @@ GET = [
     ("^/api/videoadmin/<video>$", get_videoadmin),
     ("^/api/progress/<video>$", get_progress),
     ("^/api/video/<video>$", get_video),
+    ("^/vtt/<video>$", get_vtt),
     ("^/poster/<name>$", get_poster),
     ("^/thumb/<name>/<n>$", get_thumb),
 ]

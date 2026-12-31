@@ -153,8 +153,15 @@ async function show(name,keep,to){
     <p class="note">No <code>script.txt</code> yet.</p>${scriptEditHtml(v)}</section>`;
   pane.script+=scriptCheckHtml(v);
   const gw=(t&&t.guessed)||[], capt=captionsHtml(v);   // #28: drag caption words into place on the voice
+  // the voice's words as a transcript (#25): the beats' lines with their times (else the script), behind a Script
+  // toggle next to the clips, and the clips point at it
+  const words=B.beats&&B.beats.some(b=>b.text)?`<ol class="vtrans">${B.beats.map(b=>`<li><span class="t">${fmt(b.t0)}</span> ${esc(b.text)||"<i>(no words)</i>"}</li>`).join("")}</ol>`
+    :v.script?`<div class="script">${esc(v.script)}</div>`:"";
   if(v.audio.length) pane.script+=`<section id="s-voice"><h3 aria-level="2">Voice</h3><p class="note">The assistant can't hear audio, so you're the only one who can check these.</p>
-    <div class="audio">${v.audio.map(a=>`<label>${esc(a.label)}</label><audio controls preload="none" src="${a.url}"></audio>`).join("")}</div>
+    <div class="audio">${v.audio.map((a,i)=>`<label>${esc(a.label)}</label><audio controls preload="none" src="${a.url}" aria-label="${esc(a.label)}"${words?` aria-describedby="vtrnote"`:""}></audio>`).join("")}</div>
+    ${words?`<p class="note vtrline" id="vtrnote"><button type="button" class="sm ghost" id="vtrbtn" aria-expanded="false" aria-controls="vtrwrap">${ic("doc",13)} Script</button>
+      <span>The words the voice reads, beat by beat, with their times: a transcript of these clips.</span></p>
+      <div id="vtrwrap" hidden>${words}</div>`:""}
     ${gw.length?`<div class="guessed"><div class="subh">Caption words placed by guess <span class="n">${gw.length}</span></div>
       <p class="note">The voice aligner couldn't find these, so they were laid over the speech around them. Single words
       sit between their neighbours and are usually right; check the runs (marked) by playing from there.</p>
@@ -237,7 +244,8 @@ async function show(name,keep,to){
     ${nx}
     ${fullBtn}
     <div class="vgrid">
-    <aside class="vside"><div class="stick">${v.video?`<div class="player" id="vplayer"><video id="mainvid" controls preload="metadata" src="${v.video.url}"></video>
+    <aside class="vside"><div class="stick">${v.video?`<div class="player" id="vplayer"><video id="mainvid" controls preload="metadata" src="${v.video.url}" aria-describedby="vidtr">${vtt(v)}</video>
+        <span class="vh" id="vidtr">${B.beats?"Its words, with their times, are in the Beats tab"+(v.audio.length?" and under Script on the Script and voice tab":"")+".":""}${v.upload&&v.upload.srt?" Captions can be turned on in the player.":""}</span>
         ${strip}
         <div class="pmeta"><span class="tag">${esc(v.video.kind)}</span><span class="tag">${v.video.mb} MB</span>
           ${v.video_prev?`<a href="#" id="tocompare">Compare with the previous ${ic("arrow",13)}</a>`:""}</div>
@@ -330,6 +338,7 @@ async function show(name,keep,to){
     S.caps=[...b.frames.map((_,k)=>`beat ${b.i} - key frame ${k+1} of ${b.frames.length}`),...b.sheets.map((_,k)=>`beat ${b.i} - every frame, sheet ${k+1}`)];
     openLb(+el.dataset.k)});
   document.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>playAt(v.video.url,+b.dataset.play));
+  const trb=$("#vtrbtn"); if(trb) trb.onclick=()=>{const w=$("#vtrwrap"), on=w.hidden; w.hidden=!on; trb.setAttribute("aria-expanded",String(on))};
   $("#checkbtn").onclick=()=>runCheck(name,true);
   if($("#pvwbtn")) $("#pvwbtn").onclick=()=>startRender(name,{kind:"preview"},
     `Make a new preview of the whole video "${name}"?\n\nIt takes a few minutes (longer for long videos). The current video is kept, so you can compare the two.`
@@ -814,12 +823,17 @@ function wireAtNote(name,B){
   $("#atsave").onclick=()=>{const tx=txt.value.trim();
     if(tx) post(name,{action:"add",text:tx,t:+at.toFixed(1),beat:beatAt(B,at)})};
 }
+// the captions <track> (#25): the video's captions.srt as WebVTT (GET /vtt/<video>), when it has one. Off until
+// you turn it on in the player: the rendered video has its own captions burned in.
+const vtt=v=>v.upload&&v.upload.srt?`<track kind="captions" label="Captions" src="/vtt/${encodeURIComponent(v.name)}">`:"";
 function playAt(url,t){
   // the page's own player when it's on screen (wide windows: it stays in view), else the small corner player
   const mv=$("#mainvid"), box=mv&&mv.getBoundingClientRect();
   const onScreen=box&&box.height>0&&box.top>-box.height/2&&box.bottom<innerHeight+box.height/2;
   const vid=onScreen?mv:$("#minivid");
-  if(!onScreen){if(!vid.src.endsWith(url)) vid.src=url; mini.open()}
+  if(!onScreen){if(!vid.src.endsWith(url)){vid.src=url;   // the corner player gets the same captions track
+      vid.querySelectorAll("track").forEach(x=>x.remove()); const tr=mv&&mv.querySelector("track"); if(tr) vid.appendChild(tr.cloneNode());}
+    mini.open()}
   const go=()=>{vid.currentTime=t; vid.play()};
   if(vid.readyState>=1) go(); else vid.addEventListener("loadedmetadata",go,{once:true});
 }

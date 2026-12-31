@@ -2495,6 +2495,11 @@
   "Cache-Control": "no-store",
   "text": "not found"
  },
+ "GET /vtt/demo": {
+  "status": 200,
+  "type": "text/vtt; charset=utf-8",
+  "Cache-Control": "no-store"
+ },
  "GET /api/videoadmin/zz_no_such_video": {
   "status": 404,
   "type": "text/plain; charset=utf-8",
@@ -2544,6 +2549,12 @@
   "type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
   "text": "not found"
+ },
+ "GET /vtt/zz_no_such_video": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no such video"
  },
  "GET /api/stage/demo/0": {
   "status": 200,
