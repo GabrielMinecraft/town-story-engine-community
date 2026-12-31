@@ -1674,6 +1674,13 @@ def check_sparks():
     finally:
         PATH, LEDGER, REQUESTS, SPARKS = keep
         shutil.rmtree(tmp, ignore_errors=True)
+    # the Ideas page's Sparks section (tools/dash/ideas.js; no browser here, so its markup): the fold is a button in
+    # the heading with aria-expanded / aria-controls, remembered, and the quick box keeps its label (#25)
+    js = open(os.path.join(ROOT, "tools", "dash", "ideas.js"), encoding="utf8").read()
+    for bit in ('id="ispfold"', 'aria-expanded="${!sparkFold}"', 'aria-controls="ispbody"', '<div id="ispbody"',
+                'store.get("sparksFold")', 'aria-labelledby="isph"', 'aria-label="New spark (Enter saves it)"',
+                'store.get("sparkSort")', 'data-sppin=', 'data-spmerge=', "askSure("):
+        assert bit in js, "the Sparks section lost " + bit
     print("ideas sparks: ok")
 
 

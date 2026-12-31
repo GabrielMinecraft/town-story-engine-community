@@ -197,12 +197,24 @@ function gotoIdea(id){
   if(!document.getElementById("idea-"+id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}
   ideaShow(id);
 }
-const sparksHtml=data=>`<section id="isparks" class="isparks" aria-labelledby="isph">
-    <div class="isphead"><h3 aria-level="2" id="isph" class="wic"><span class="sic">${ic("star",15)}</span>Sparks <small>half-thoughts, not ideas yet</small></h3>
-      <select id="ispsort" class="isort" aria-label="Order of the sparks" title="Order of the sparks (pinned ones stay on top)">${[["new","Newest first"],["old","Oldest first"]].map(([k,t])=>`<option value="${k}" ${k===sparkSort?"selected":""}>${t}</option>`).join("")}</select></div>
-    <div class="isprow"><input id="isp" maxlength="${data.spark_max||200}" placeholder="Mama Mouse? Type a half-thought, Enter saves it" aria-label="New spark (Enter saves it)" autocomplete="off">
+// the section folds (#102): its heading is a button (aria-expanded) that opens and shuts it, remembered; folded, it
+// says how many sparks are open
+let sparkFold=store.get("sparksFold")==="1";
+const openSparks=data=>(data.sparks||[]).filter(s=>s.state==="open").length;
+const foldCount=n=>`${n} open spark${n===1?"":"s"}`;
+const sparksHtml=data=>`<section id="isparks" class="isparks${sparkFold?" folded":""}" aria-labelledby="isph">
+    <div class="isphead"><h3 aria-level="2" id="isph" class="wic"><button type="button" id="ispfold" class="ispfold" aria-expanded="${!sparkFold}" aria-controls="ispbody" title="${sparkFold?"Open":"Fold away"} the sparks"><span class="chev">${ic("chevr",14)}</span><span class="sic">${ic("star",15)}</span><span>Sparks <small>half-thoughts, not ideas yet</small></span>
+      <span class="ispn" id="ispn" ${sparkFold?"":"hidden"}>${foldCount(openSparks(data))}</span></button></h3>
+      <select id="ispsort" ${sparkFold?"hidden":""} class="isort" aria-label="Order of the sparks" title="Order of the sparks (pinned ones stay on top)">${[["new","Newest first"],["old","Oldest first"]].map(([k,t])=>`<option value="${k}" ${k===sparkSort?"selected":""}>${t}</option>`).join("")}</select></div>
+    <div id="ispbody" ${sparkFold?"hidden":""}><div class="isprow"><input id="isp" maxlength="${data.spark_max||200}" placeholder="Mama Mouse? Type a half-thought, Enter saves it" aria-label="New spark (Enter saves it)" autocomplete="off">
       <span id="ispmsg" role="status" aria-live="polite"></span></div>
-    <ul id="isplist" class="isplist"></ul><div id="ispdone"></div></section>`;
+    <ul id="isplist" class="isplist"></ul><div id="ispdone"></div></div></section>`;
+function setFold(on){
+  sparkFold=on; store.set("sparksFold",on?"1":null);
+  const b=$("#ispfold"); if(!b) return;
+  b.setAttribute("aria-expanded",String(!on)); b.title=(on?"Open":"Fold away")+" the sparks";
+  $("#ispbody").hidden=on; $("#ispsort").hidden=on; $("#ispn").hidden=!on; $("#isparks").classList.toggle("folded",on);
+}
 function sparkMeta(s){
   const t=n=>s.titles&&s.titles[n]!=null?esc(s.titles[n]):"(deleted)", bits=[esc(s.created)];
   if(s.grown!=null) bits.push(`grown into <a href="#" data-spgo="${s.grown}">idea #${s.grown} ${t(s.grown)}</a>`);
@@ -241,6 +253,7 @@ function sparkItem(s,ideas){
 function renderSparks(){
   const list=$("#isplist"); if(!list||!ideaData) return;
   const L=ideaData.sparks||[], done=L.filter(s=>s.state!=="open").sort(sparkOrder);
+  const n=$("#ispn"); if(n) n.textContent=foldCount(openSparks(ideaData));
   const open=L.filter(s=>s.state==="open").sort((a,b)=>(!!b.pinned-!!a.pinned)||sparkOrder(a,b));   // pinned on top
   const ideas=[...ideaData.ideas].sort((a,b)=>b.id-a.id);
   list.innerHTML=open.map(s=>sparkItem(s,ideas)).join("");
@@ -300,6 +313,7 @@ function renderSparks(){
 }
 function wireSparks(){
   const inp=$("#isp");
+  $("#ispfold").onclick=()=>{setFold(!sparkFold); if(!sparkFold) $("#isp").focus()};   // opened: straight to the box
   $("#ispsort").onchange=e=>{sparkSort=e.target.value==="old"?"old":"new"; store.set("sparkSort",sparkSort); renderSparks()};
   inp.onkeydown=async e=>{if(e.key!=="Enter"||e.isComposing) return; e.preventDefault();
     const t=inp.value.trim(); if(!t){$("#ispmsg").textContent="Type a half-thought first."; return}
@@ -525,6 +539,7 @@ function renderIdeas(){
   box.querySelectorAll("[data-pconfirm]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pconfirm; cardOpen.add(id); ideaPost({action:"confirm",id})});
   box.querySelectorAll("[data-gospark]").forEach(a=>a.onclick=e=>{e.preventDefault(); const n=+a.dataset.gospark,
       s=(data.sparks||[]).find(x=>x.id===n), t=document.getElementById("spark-"+n); if(!s||!t) return;
+    if(sparkFold) setFold(false);                    // a folded Sparks section opens to show it
     const d=t.closest("details"); if(d&&!d.open){d.open=true; sparkDoneOpen=true}
     flash(t,"center")});
   box.querySelectorAll("[data-unref]").forEach(b=>b.onclick=()=>ideaPost({action:"unref",id:+b.dataset.unref,url:b.dataset.url}));
