@@ -203,6 +203,16 @@ requested (3 when the user didn't say how many) gets `--pitch` instead. Either w
 (`source: "pitch"`, `batch`: the day), and the Ideas page marks a request's ideas "new pitch" and jumps to them. The
 user's own ideas from the dashboard are `source: "you"`; ideas from before this are `"assistant"`.
 
+**Labs** (#107): new features that haven't proven themselves on a real video yet can be turned on or off in
+Settings > Labs (`python settings.py labs` lists them, `labs on|off <feature>`; saved in `settings.json` `"labs"`). Today:
+Sparks and links (`sparks`, below), `angles --apply` (`angles_apply`) and `nudge --apply` (`nudge_apply`). Off, a
+feature's buttons and sections are hidden and its commands stop with a line saying it's off and how to turn it on;
+nothing it saved is deleted or changed. When a command says that, tell the user (one line, their level) and carry on
+without it; turn it on only when they ask. With no saved choice a feature is off, except Sparks and links read as on
+when this computer already has a spark or a link. The registry is `settings.py` `LABS` (`lab()`, `off_text()`);
+the page reads `<body data-labs data-labs-off>` (`labOn()` / `labBadge()` in `tools/dash/core.js`, the 🧪 badge).
+Promoting a feature is deleting its row from `LABS`: it's then always on, and its badge and switch go.
+
 **Sparks are half-thoughts** (#102): one line ("Mama Mouse?"), not a pitch yet, saved with its date in
 `my-notes/sparks.json` from the Sparks box at the top of the Ideas page or `python make_video.py ideas spark "text"`.
 `ideas sparks` lists the open ones (`--all`: grown and dropped too; pinned first, then newest first, `--oldest`
@@ -328,6 +338,7 @@ python make_video.py fewercuts <name> [--two-shots] [--apply]  the opposite: mer
                                                      every 1.4 s (--target), check's rules decide each; dry run
 python make_video.py nudge <name> [--apply]          people standing in line with a shot's camera (check's ~ marks)
                                                      step sideways off their marks, check's rules decide each; dry run
+                                                     (--apply is in Labs, off until turned on, as is angles --apply)
 python make_video.py angles <name> [--apply] [--json]  hand-written shots check flags (BACK, BLOCK, EDGE, CUT, TINY,
                                                      COVER, a sign cut off) turned to the nearest angle that clears
                                                      them with nothing new (the auto shots' search, #105); dry run
@@ -462,6 +473,8 @@ puts them on `<body>` (`data-gamify`, `data-chime`; `gameOn()` / `chimeOn()` in 
 the "Getting started" checkbox (`"getting_started"`; unset = on for beginners) shows Home's first-steps card
 until the first upload, and "Remind me about channel numbers" (`"numbers_reminder"`). The level can
 change there mid-session: if the user says they switched it, check `python settings.py level` and talk at that level.
+**Labs** there lists the experimental features with a switch each (saved straight away, `"labs"`; see "Keep the
+ideas backlog" > Labs).
 
 ## Read the user's review (dashboard notes)
 

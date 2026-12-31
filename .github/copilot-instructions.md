@@ -24,6 +24,7 @@ python make_video.py punchup <name> [--apply]      split long holds into fresh a
 python make_video.py nudge <name> [--apply]        move people off the line between a shot's camera and a face
 python make_video.py angles <name> [--apply]       turn flagged hand-written shots to the nearest clean angle
 python make_video.py <command> ... --no-log        no line in the video's work log (TSE_NO_LOG=1 does the same)
+python settings.py labs [on|off <feature>]         experimental features (Labs, #107): sparks, angles_apply, nudge_apply
 python new_character.py <name> --like <x> ...      new character (see CHARACTERS.md)
 ```
 
