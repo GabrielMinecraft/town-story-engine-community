@@ -43,7 +43,7 @@ IDEA_GATES = [   # key, gate, how it's checked: "auto" = worked out by tools/ide
 # idea (the user, 2026-12-27; it was a third gate, "the engine can show it today, or it needs one new thing").
 IDEA_QUESTIONS = [
     ("One clear picture?", ("needs a paragraph", "a stretch", "one picture")),
-    ("A loved one on screen by sentence 2-3, and in trouble?", ("no", "on screen, safe", "on screen and in trouble")),
+    ("Is the hero breaking the rule for, or because of, someone they love?", ("no", "mentioned", "they're the reason")),
     ("I'm on the losing end, in first person?", ("no", "mildly", "exactly")),
     ("One rule that pays off at the climax, said once?", ("none", "a second rule or said twice", "one rule, pays off")),
 ]

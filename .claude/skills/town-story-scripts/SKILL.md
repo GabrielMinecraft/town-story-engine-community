@@ -218,7 +218,7 @@ Then four questions, 0/1/2 each, **8 max** (no "worth it at N+" bar yet: wait un
 | # | question | 0 | 1 | 2 |
 |---|---|---|---|---|
 | 1 | One clear picture? | needs a paragraph | a stretch | one picture |
-| 2 | A loved one on screen by sentence 2-3, and in trouble? | no | on screen, safe | on screen and in trouble |
+| 2 | Is the hero breaking the rule for, or because of, someone they love? | no | mentioned | they're the reason |
 | 3 | I'm on the losing end, in first person? | no | mildly | exactly |
 | 4 | One rule that pays off at the climax, said once? | none | a second rule or said twice | one rule, pays off |
 
