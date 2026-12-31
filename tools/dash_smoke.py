@@ -452,6 +452,8 @@ def run_calls(cl, root):
                   "/api/stage/%s/1", "/poster/%s", "/thumb/%s/1"):
             G(p % v)
         G("/vtt/" + v, shapes=False)
+    G("/api/ideas/spark-pic/0123456789abcdef.png", label="GET /api/ideas/spark-pic/<file> (none such)")
+    G("/api/ideas/spark-pic/..%2f..%2fsettings.json", label="guard: /api/ideas/spark-pic/../")
     G("/api/stage/%s/0" % VIDEO)
     G("/api/stage/%s/99" % VIDEO)
 
@@ -473,12 +475,15 @@ def run_calls(cl, root):
               "/api/render/" + VIDEO, "/api/upload/" + VIDEO, "/api/scriptlab", "/api/captions/" + VIDEO,
               "/api/captions/%s/undo" % VIDEO, "/api/video-settings/" + VIDEO,
               "/api/video-settings/%s/undo" % VIDEO, "/api/script/" + VIDEO, "/api/stage/%s/1" % VIDEO,
-              "/api/review/" + VIDEO, "/api/fewercuts/" + VIDEO):
+              "/api/review/" + VIDEO, "/api/fewercuts/" + VIDEO, "/api/ideas/spark-pic"):
         P(p, "{not json", label="POST %s bad json" % p)
     P("/api/character", claim=9000, label="POST /api/character too big (8 KB)")
     P("/api/notes/save", claim=1200000, label="POST /api/notes/save too big (1.1 MB)")
     P("/api/videos/new", claim=140000, label="POST /api/videos/new too big (128 KB)")
     P("/api/dub/" + VIDEO, claim=270000, label="POST /api/dub too big (256 KB)")
+    P("/api/ideas/spark-pic", claim=12000000, label="POST /api/ideas/spark-pic too big (8 MB picture)")
+    for body in ({}, {"id": 1}, {"id": 1, "data": "@@ not base64"}, {"id": 1, "data": "aGVsbG8="}):
+        P("/api/ideas/spark-pic", body, label="POST /api/ideas/spark-pic " + json.dumps(body, sort_keys=True))
     for p in ("/api/videoadmin/%s", "/api/dub/%s", "/api/compare/%s", "/api/render/%s", "/api/score/%s",
               "/api/cleanup/%s", "/api/upload/%s", "/api/captions/%s", "/api/captions/%s/undo",
               "/api/video-settings/%s", "/api/video-settings/%s/undo", "/api/script/%s", "/api/stage/%s/1/undo",
@@ -504,6 +509,7 @@ def run_calls(cl, root):
                  {"action": "spark", "text": ""}, {"action": "spark_drop"}, {"action": "spark_link", "id": 1},
                  {"action": "spark_delete", "id": 0}, {"action": "spark_pin"},
                  {"action": "spark_merge", "id": 1}, {"action": "spark_merge", "id": 1, "other": 1},
+                 {"action": "spark_unpic", "id": 1}, {"action": "spark_unpic", "id": 1, "file": "nope.png"},
                  {"action": "update", "id": 1, "for": "never"}, {"action": "add", "title": "x", "for": "never"}):
         P("/api/ideas", body, label="POST /api/ideas " + json.dumps(body, sort_keys=True))
     P("/api/scriptlab", {"text": "In this town, the floor is lava. A kid jumps on the couch. The dog does too."},

@@ -1,5 +1,7 @@
 """The Ideas page and the Studio's idea garden (#42, #102): pitch requests, the ideas' first-frame stills job,
-Make this, the ideas and sparks payloads, and their routes. The ideas themselves are tools/ideas.py (ID)."""
+Make this, the ideas and sparks payloads (and the sparks' pictures), and their routes. The ideas themselves are
+tools/ideas.py (ID)."""
+import base64
 import os
 import subprocess
 import sys
@@ -115,9 +117,51 @@ def sparks_payload(ideas):
     each with its state (open / grown / dropped) and the pitch requests
     it seeded, and the titles of the ideas it grew into or goes with (None once deleted)."""
     names, reqs = {i["id"]: i["title"] for i in ideas}, ID.load_requests()
-    return [dict(s, state=ID.spark_state(s), requests=[r["id"] for r in reqs if r.get("spark") == s["id"]],
+    out = []
+    for s in sorted(ID.load_sparks(), key=lambda s: -s["id"]):
+        d = dict(s, state=ID.spark_state(s), requests=[r["id"] for r in reqs if r.get("spark") == s["id"]],
                  titles={str(n): names.get(n) for n in [s.get("grown")] + s.get("links", []) if n is not None})
-            for s in sorted(ID.load_sparks(), key=lambda s: -s["id"])]
+        if s.get("pics"):                            # its pictures, served by get_spark_pic only
+            d["pics"] = [dict(p, url=SPARK_PIC_URL + p["file"]) for p in s["pics"]]
+        out.append(d)
+    return out
+
+
+# ---------------------------------------------------------------- the sparks' pictures (#102)
+# Uploaded as JSON {id, name, data: base64} (the page's file picker) and kept in my-notes/spark_pics/ (ideas.py checks
+# the type by its bytes, the size, and makes the file's name). Served only here, never through /file/: a name made by
+# ideas.py (16 hex digits and the type), looked up inside that folder, or 404.
+SPARK_PIC_URL = "/api/ideas/spark-pic/"
+PIC_BODY = ID.PIC_MAX * 4 // 3 + 4096                # base64 is a third bigger, plus the rest of the JSON
+_isint = lambda v: isinstance(v, int) and not isinstance(v, bool)     # noqa: E731
+
+
+def get_spark_pic(h, file):
+    p = ID.spark_pic_path(file)
+    if not p:
+        return h._send(404, "not found")
+    with open(p, "rb") as f:
+        return h._send(200, f.read(), ID.PIC_TYPES[file.rsplit(".", 1)[1]])
+
+
+def post_spark_pic(h):                               # {id, name, data}: a picture on spark id
+    body = h._body(limit=PIC_BODY)
+    if body is None:
+        return
+    sid, data = body.get("id"), body.get("data")
+    if not _isint(sid):
+        return h._send(400, "which spark?")
+    if not isinstance(data, str) or not data:
+        return h._send(400, "no picture came with it")
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except ValueError:                               # (binascii.Error is one)
+        return h._send(400, "that picture didn't arrive whole: try again")
+    try:
+        ID.add_spark_pic(sid, raw, str(body.get("name") or ""))
+    except ValueError as e:
+        return h._send(400, str(e))
+    return h._json(ideas_payload())
 
 
 # ---------------------------------------------------------------- routes: ideas
@@ -170,7 +214,7 @@ def post_ideas(h):
         except ValueError as e:                  # a "for" that isn't a date or a season (#80), a used spark
             return h._send(400, str(e))
     elif act in ("spark", "spark_drop", "spark_back", "spark_delete", "spark_link", "spark_unlink", "spark_pin",
-                 "spark_unpin", "spark_merge"):                                                                     # Sparks
+                 "spark_unpin", "spark_merge", "spark_unpic"):                                                                     # Sparks
         idea = body.get("idea")
         try:
             if act == "spark":
@@ -183,6 +227,10 @@ def post_ideas(h):
                 ID.delete_spark(iid)
             elif act in ("spark_pin", "spark_unpin"):   # to the top of the open list (open ones only)
                 ID.pin_spark(iid, on=act == "spark_pin")
+            elif act == "spark_unpic":           # {id, file}: take a picture off (and delete it)
+                if not isinstance(body.get("file"), str):
+                    raise ValueError("which picture?")
+                ID.remove_spark_pic(iid, body["file"])
             elif act == "spark_merge":           # {id: the one kept, other, how: keep|other|join}: other is deleted
                 other = body.get("other")
                 if not isint(other):
@@ -246,10 +294,12 @@ def post_ideas(h):
 GET = [
     ("/api/ideas", get_ideas),
     ("/api/ideas/stills", get_stills),
+    (r"^/api/ideas/spark-pic/([0-9a-f]{16}\.(?:png|jpg|webp|gif))$", get_spark_pic),
 ]
 POST = [
     ("/api/ideas/stills", post_stills),
     ("/api/ideas/stills-stop", post_stills_stop),
     ("/api/ideas/make", post_make),
+    ("/api/ideas/spark-pic", post_spark_pic),
     ("/api/ideas", post_ideas),
 ]

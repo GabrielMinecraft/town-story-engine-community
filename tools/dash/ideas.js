@@ -5,6 +5,7 @@ import {loadList} from "./list.js";
 import {flash} from "./video.js";
 import {slug} from "./manage.js";
 import {dialog} from "./dialog.js";
+import {openLb} from "./lightbox.js";
 
 // ------------------------------------------------ ideas
 // "All" groups them by status (up next first; dropped folded away); a status chip shows just that one.
@@ -208,6 +209,7 @@ const sparksHtml=data=>`<section id="isparks" class="isparks${sparkFold?" folded
       <select id="ispsort" ${sparkFold?"hidden":""} class="isort" aria-label="Order of the sparks" title="Order of the sparks (pinned ones stay on top)">${[["new","Newest first"],["old","Oldest first"]].map(([k,t])=>`<option value="${k}" ${k===sparkSort?"selected":""}>${t}</option>`).join("")}</select></div>
     <div id="ispbody" ${sparkFold?"hidden":""}><div class="isprow"><input id="isp" maxlength="${data.spark_max||200}" placeholder="Mama Mouse? Type a half-thought, Enter saves it" aria-label="New spark (Enter saves it)" autocomplete="off">
       <span id="ispmsg" role="status" aria-live="polite"></span></div>
+    <input type="file" id="isppic" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
     <ul id="isplist" class="isplist"></ul><div id="ispdone"></div></div></section>`;
 function setFold(on){
   sparkFold=on; store.set("sparksFold",on?"1":null);
@@ -234,6 +236,13 @@ function mergeHtml(s){
         `<label><input type="radio" name="spmh${s.id}" value="${v}" ${k?"":"checked"}> ${t}</label>`).join("")}</span>
       <button class="sm ghost" data-spmerge="${s.id}">Merge\u2026</button></span></details>`;
 }
+// pictures (#102; ideas.add_spark_pic, my-notes/spark_pics/): small thumbnails that open in the picture viewer
+const PIC_TYPES=["image/png","image/jpeg","image/webp","image/gif"], PIC_MB=8;
+function sparkPics(s){
+  const L=s.pics||[]; if(!L.length) return "";
+  return `<span class="sppics">${L.map((p,k)=>`<span class="sppic"><button type="button" class="sppicb" data-sppic="${s.id}" data-k="${k}" title="${esc(p.name||"Picture "+(k+1))}: open it big" aria-label="Open picture ${k+1} of spark #${s.id}${p.name?" ("+esc(p.name)+")":""}"><img src="${esc(p.url)}" alt="" loading="lazy"></button>
+    <button type="button" class="x sppicx" data-spunpic="${s.id}" data-file="${esc(p.file)}" data-k="${k}" title="Remove this picture" aria-label="Remove picture ${k+1} from spark #${s.id}">${ic("x",11)}</button></span>`).join("")}</span>`;
+}
 function sparkItem(s,ideas){
   // Delete for good: dropped sparks only, and not one an idea still grew from (ideas.delete_spark refuses that)
   const held=s.grown!=null&&s.titles&&s.titles[s.grown]!=null;
@@ -244,10 +253,11 @@ function sparkItem(s,ideas){
       <details class="splink"><summary>Link</summary><span class="splrow"><select data-spsel="${s.id}" aria-label="Idea for spark #${s.id}">${ideas.map(i=>`<option value="${i.id}">#${i.id} ${esc(i.title)}</option>`).join("")}</select>
         <button class="sm ghost" data-splink="${s.id}">Link it</button></span></details>
       ${mergeHtml(s)}
+      <button class="sm ghost" data-sppicadd="${s.id}" title="Add a picture (PNG, JPG, WebP or GIF, up to ${PIC_MB} MB)" aria-label="Add a picture to spark #${s.id}">${ic("image",12)} Picture</button>
       <button class="sm ghost" data-sppitch="${s.id}" title="Ask the assistant for pitches with this as the theme">${ic("chat",12)} Pitch from this</button>
       <button class="sm ghost" data-spdrop="${s.id}" title="Drop it (you can undo)" aria-label="Drop spark #${s.id}">${ic("x",12)} Drop</button>`;
   const pin=s.state==="open"&&s.pinned?`<span class="sppin" title="Pinned ${esc(s.pinned)}">${ic("pin",12)}<span class="vh">Pinned: </span></span>`:"";
-  return `<li class="spk st-${s.state}${pin?" pinned":""}" id="spark-${s.id}"><span class="spt">${pin}<b>${esc(s.text)}</b><small>#${s.id} &middot; ${sparkMeta(s)}</small></span>
+  return `<li class="spk st-${s.state}${pin?" pinned":""}" id="spark-${s.id}"><span class="spt">${pin}<b>${esc(s.text)}</b><small>#${s.id} &middot; ${sparkMeta(s)}</small>${sparkPics(s)}</span>
     <span class="spacts">${acts}</span></li>`;
 }
 function renderSparks(){
@@ -286,13 +296,23 @@ function renderSparks(){
     if(!await sparkPost({action:on?"spark_pin":"spark_unpin",id})) return;
     $("#ispmsg").textContent=on?`Spark #${id} pinned to the top.`:`Spark #${id} unpinned.`;
     const f=$(`[data-sppin="${id}"]`); if(f) f.focus()});
+  // pictures: the shared file picker for "Picture", the viewer for a thumbnail, "are you sure?" before removing one
+  box.querySelectorAll("[data-sppicadd]").forEach(b=>b.onclick=()=>{const f=$("#isppic"); f.dataset.spark=b.dataset.sppicadd; f.value=""; f.click()});
+  box.querySelectorAll("[data-sppic]").forEach(b=>b.onclick=()=>{const s=spark(+b.dataset.sppic); if(!s) return;
+    S.gallery=s.pics.map(p=>p.url); S.caps=s.pics.map((p,k)=>`Spark #${s.id}: ${s.text}${s.pics.length>1?` (${k+1} of ${s.pics.length})`:""}`); openLb(+b.dataset.k)});
+  box.querySelectorAll("[data-spunpic]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spunpic, k=+b.dataset.k;
+    if(!await askSure(`Remove picture ${k+1} from spark #${id}?`,"The picture is deleted from <code>my-notes/spark_pics/</code>. This can't be undone.","Yes, remove it")) return;
+    if(!await sparkPost({action:"spark_unpic",id,file:b.dataset.file})) return;
+    $("#ispmsg").textContent=`Picture removed from spark #${id}.`;
+    const li=document.getElementById("spark-"+id), f=li&&(li.querySelectorAll("[data-sppic]")[Math.max(0,k-1)]||li.querySelector("button"));
+    (f&&!f.closest("details:not([open])")?f:$("#isp")).focus()});
   // merge: asked first (what the kept one gets, and that the other is deleted), then focus on the kept spark
   box.querySelectorAll("[data-spmerge]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spmerge, s=spark(id),
       o=spark(+$(`[data-spmsel="${id}"]`).value); if(!s||!o) return;
     const how=(box.querySelector(`input[name="spmh${id}"]:checked`)||{}).value||"keep";
     const text=how==="keep"?s.text:how==="other"?o.text:s.text+" / "+o.text;
     const gets=[o.grown!=null&&s.grown==null?`the idea it grew into (#${o.grown})`:"", (o.links||[]).length?"its links":"",
-      (o.requests||[]).length?"its pitch requests":"", o.pinned&&!s.pinned?"its pin":""].filter(Boolean);
+      (o.requests||[]).length?"its pitch requests":"", (o.pics||[]).length?"its pictures":"", o.pinned&&!s.pinned?"its pin":""].filter(Boolean);
     if(!await askSure(`Merge spark #${o.id} into #${id}?`,`Spark #${id} keeps the text <b>${esc(text)}</b>${gets.length?" and gets "+gets.join(", "):""}.
         Then spark #${o.id} <b>${esc(o.text)}</b> is deleted. This can't be undone.`,"Yes, merge them")) return;
     if(!await sparkPost({action:"spark_merge",id,other:o.id,how})) return;
@@ -303,7 +323,8 @@ function renderSparks(){
     if(await sparkPost({action:"spark_back",id})){$("#ispmsg").textContent=`Spark #${id} is back.`; const g=$(`[data-spgrow="${id}"]`); (g||$("#isp")).focus()}});
   // after a delete, focus goes to the next folded spark (or the one before, the fold's summary, then the box)
   box.querySelectorAll("[data-spdel]").forEach(b=>b.onclick=async()=>{const id=+b.dataset.spdel, s=spark(id); if(!s) return;
-    if(!confirm(`Delete spark #${id} "${s.text}" for good? This can't be undone.`)) return;
+    const np=(s.pics||[]).length;
+    if(!confirm(`Delete spark #${id} "${s.text}"${np?` and its ${np} picture${np===1?"":"s"}`:""} for good? This can't be undone.`)) return;
     const at=done.findIndex(x=>x.id===id);
     if(!await sparkPost({action:"spark_delete",id})) return;
     $("#ispmsg").textContent=`Spark #${id} deleted for good.`;
@@ -313,6 +334,21 @@ function renderSparks(){
 }
 function wireSparks(){
   const inp=$("#isp");
+  $("#isppic").onchange=async e=>{const inp=e.target, id=+inp.dataset.spark, files=[...inp.files], msg=$("#ispmsg"); inp.value="";
+    let added=0; const bad=[];                       // every file that wasn't added, and why, in one message
+    for(const f of files){
+      if(!PIC_TYPES.includes(f.type)){bad.push(`${f.name}: not a PNG, JPG, WebP or GIF`); continue}
+      if(f.size>PIC_MB*1048576){bad.push(`${f.name}: ${(f.size/1048576).toFixed(1)} MB, ${PIC_MB} MB at most`); continue}
+      msg.textContent=`Adding ${f.name}...`;
+      const data=await new Promise(res=>{const rd=new FileReader(); rd.onload=()=>res(String(rd.result).split(",")[1]||""); rd.onerror=()=>res(""); rd.readAsDataURL(f)});
+      let r; try{r=await fetch("/api/ideas/spark-pic",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify({id,name:f.name,data})})}
+      catch(err){bad.push(`${f.name}: could not save (${err})`); break}
+      if(!r.ok){bad.push(`${f.name}: ${await r.text()}`); continue}
+      ideaData=await r.json(); added++;
+    }
+    if(added){renderSparks(); renderIdeas()}
+    msg.textContent=(added?`Added ${added} picture${added===1?"":"s"} to spark #${id}.`:"No picture added.")+(bad.length?" Not added: "+bad.join("; ")+".":"");
+    const b=$(`[data-sppicadd="${id}"]`); (b||$("#isp")).focus()};
   $("#ispfold").onclick=()=>{setFold(!sparkFold); if(!sparkFold) $("#isp").focus()};   // opened: straight to the box
   $("#ispsort").onchange=e=>{sparkSort=e.target.value==="old"?"old":"new"; store.set("sparkSort",sparkSort); renderSparks()};
   inp.onkeydown=async e=>{if(e.key!=="Enter"||e.isComposing) return; e.preventDefault();

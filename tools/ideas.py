@@ -28,6 +28,8 @@
     python make_video.py ideas spark delete <n>                       delete a dropped spark for good
     python make_video.py ideas spark <pin|unpin> <n>                  pin an open spark to the top of the list
     python make_video.py ideas spark merge <keep> <other> [--join | --other-text]   two duplicates into one
+    python make_video.py ideas spark pic <n> <file>                   attach a picture (png, jpg, webp or gif)
+    python make_video.py ideas spark unpic <n> <k>                    take its k-th picture off (and delete it)
     python make_video.py ideas spark <link|unlink> <n> <id>           note that spark n goes with idea <id>
     (ideas add ... --spark <n>: the idea grew from spark n; ideas pitch --spark <n>: a pitch request seeded by it)
 
@@ -60,7 +62,8 @@ Sparks (#102 step 1, my-notes/sparks.json): one-line half-thoughts from the Idea
 each with its date. One grows into an idea (`add(spark=n)`), is linked to ideas (a note on both sides), is dropped
 (and can come back, or be deleted for good once dropped, unless an idea grew from it), or seeds a pitch request (its
 text as the theme). An open spark can be pinned to the top of the list ("pinned": when). Two duplicates can be merged
-into one (merge_sparks): everything pointing at the other moves to the kept one, then the other is gone. A file of their own so ideas.json stays the
+into one (merge_sparks): everything pointing at the other moves to the kept one, then the other is gone. A spark can
+have pictures ("pics"), kept privately in my-notes/spark_pics/ (gitignored) and shown on the page as thumbnails. A file of their own so ideas.json stays the
 plain list of ideas it always was.
 """
 import datetime
@@ -68,6 +71,7 @@ import functools
 import json
 import os
 import re
+import secrets
 import sys
 import threading
 
@@ -78,6 +82,7 @@ PATH = os.path.join(ROOT, "my-notes", "ideas.json")
 LEDGER = os.path.join(ROOT, "my-notes", "video-ledger.md")
 REQUESTS = os.path.join(ROOT, "my-notes", "pitch-requests.json")
 SPARKS = os.path.join(ROOT, "my-notes", "sparks.json")       # the Sparks inbox (#102): half-thoughts, not ideas yet
+SPARK_PICS = os.path.join(ROOT, "my-notes", "spark_pics")    # the sparks' pictures (#102): private, gitignored
 STATUSES = ("new", "maybe", "next", "used", "dropped")
 _lock = threading.Lock()
 STOP = set("""a an the in this town world and or but of to for on at by with from into your you yours his her their
@@ -604,7 +609,7 @@ def remind_requests():
 
 # ------------------------------------------------------------------ sparks (#102 step 1)
 # my-notes/sparks.json: [{id, text, created, grown (the idea it grew into), links: [idea ids], dropped, pinned,
-# merged: [{id, text, created} of the sparks merged into it]}]
+# merged: [{id, text, created} of the sparks merged into it], pics: [{file, name, added}]}]
 # (every field after created is optional: a file from before one was added reads as it always did). A spark is
 # a half-thought ("Mama Mouse?"), one line of text, not a pitch yet. It can grow into an idea (add(spark=n): the idea
 # keeps "spark": n), be linked to ideas (a note on both sides: the idea's "sparks"), be dropped (and brought back),
@@ -708,7 +713,8 @@ def delete_spark(sid):
     A spark an idea grew from (an idea's "spark" is sid) is refused too, even dropped: the idea keeps where it came
     from. Everything else that points at it is cleared in the same go, so nothing is left pointing at nothing (and a
     later spark that gets its number back isn't mistaken for it): its links (the ideas' "sparks") and a pitch
-    request's "spark" (the request keeps its theme, the spark's text). Returns the deleted spark."""
+    request's "spark" (the request keeps its theme, the spark's text). Its pictures are deleted too. Returns the
+    deleted spark."""
     with _lock:
         L = load_sparks()
         s = next((x for x in L if x.get("id") == sid), None)
@@ -738,7 +744,112 @@ def delete_spark(sid):
                     r.pop("spark")
             _save_requests(reqs)
         _save_sparks([x for x in L if x is not s])
+        for p in s.get("pics", []):
+            _drop_pic_file(p.get("file"))
         return s
+
+
+# ------------------------------------------------------------------ the sparks' pictures (#102)
+# my-notes/spark_pics/<16 hex>.<ext>, a name made here (never the uploaded one, which is kept only as a label), so a
+# picture can't land or be served anywhere else. png / jpg / webp / gif, told by the bytes, not the name.
+PIC_MAX = 8 * 1024 * 1024                  # bytes per picture
+PICS_MAX = 12                              # pictures per spark
+PIC_NAME_RE = re.compile(r"^[0-9a-f]{16}\.(?:png|jpg|webp|gif)$")
+PIC_TYPES = {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp", "gif": "image/gif"}
+
+
+def pic_kind(data):
+    """"png", "jpg", "webp" or "gif" from the file's first bytes, else None."""
+    if not isinstance(data, (bytes, bytearray)):
+        return None
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "gif"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def _pic_label(name):
+    """The uploaded file's name, kept only to show: its last part, letters, digits and a few marks, 80 at most."""
+    base = re.split(r"[\\/]", str(name or ""))[-1]
+    return re.sub(r"\s+", " ", re.sub(r"[^\w .,()+-]", "", base)).strip(" .")[:80]
+
+
+def spark_pic_path(file):
+    """The path of a spark's picture, only for a name made here and only inside SPARK_PICS; None for anything else."""
+    if not isinstance(file, str) or not PIC_NAME_RE.match(file):
+        return None
+    base = os.path.realpath(SPARK_PICS) + os.sep
+    p = os.path.realpath(os.path.join(SPARK_PICS, file))
+    return p if p.startswith(base) and os.path.isfile(p) else None
+
+
+def _drop_pic_file(file):
+    p = spark_pic_path(file)
+    if p:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+
+
+def add_spark_pic(sid, data, name=""):
+    """Attach a picture (its bytes) to spark sid: png, jpg, webp or gif (by its content), PIC_MAX at most, PICS_MAX
+    a spark. Saved as my-notes/spark_pics/<random>.<ext>; the spark's "pics" gets {file, name (the original's
+    name, cleaned, to show), added}. Returns the spark."""
+    if not data:
+        raise ValueError("that picture is empty")
+    if len(data) > PIC_MAX:
+        raise ValueError("that picture is %.1f MB: %d MB at most" % (len(data) / 1048576, PIC_MAX // 1048576))
+    kind = pic_kind(data)
+    if not kind:
+        raise ValueError("a spark's picture is a PNG, JPG, WebP or GIF")
+    with _lock:
+        L = load_sparks()
+        s = next((x for x in L if x.get("id") == sid), None)
+        if s is None:
+            raise ValueError("no spark #%s" % sid)
+        if len(s.get("pics", [])) >= PICS_MAX:
+            raise ValueError("spark #%s has %d pictures already, the most it can have" % (sid, PICS_MAX))
+        os.makedirs(SPARK_PICS, exist_ok=True)
+        file = secrets.token_hex(8) + "." + kind
+        path = os.path.join(SPARK_PICS, file)
+        with open(path + ".tmp", "wb") as f:
+            f.write(data)
+        os.replace(path + ".tmp", path)
+        s["pics"] = s.get("pics", []) + [dict(file=file, name=_pic_label(name), added=_stamp())]
+        try:
+            _save_sparks(L)
+        except OSError:
+            os.remove(path)
+            raise
+        return s
+
+
+def remove_spark_pic(sid, which):
+    """Take a picture off spark sid and delete its file: which = its file name, or its number (1 = the first)."""
+    with _lock:
+        L = load_sparks()
+        s = next((x for x in L if x.get("id") == sid), None)
+        if s is None:
+            raise ValueError("no spark #%s" % sid)
+        pics = s.get("pics", [])
+        if isinstance(which, int) and not isinstance(which, bool):
+            p = pics[which - 1] if 1 <= which <= len(pics) else None
+        else:
+            p = next((x for x in pics if x.get("file") == which), None)
+        if p is None:
+            raise ValueError("spark #%s has no picture %s (it has %d)" % (sid, which, len(pics)))
+        s["pics"] = [x for x in pics if x is not p]
+        if not s["pics"]:
+            s.pop("pics")
+        _save_sparks(L)
+    _drop_pic_file(p.get("file"))
+    return s
 
 
 MERGE_HOW = ("keep", "other", "join")       # whose text the merged spark keeps: its own, the other's, or both
@@ -749,7 +860,7 @@ def merge_sparks(keep, other, how="keep"):
     """Merge spark `other` into spark `keep` (#102: two duplicates). how: "keep" (keep's text), "other" (the other's)
     or "join" (both, "keep / other": refused when that's longer than SPARK_MAX). Everything that points at the other
     moves to the kept one, then the other is deleted: its links (and the ideas' "sparks"), the idea it grew into (and
-    an idea's "spark"), a pitch request's "spark" and its pin. The kept one stays dropped only
+    an idea's "spark"), a pitch request's "spark", its pictures and its pin. The kept one stays dropped only
     when both were. Refused (nothing saved) when both grew into ideas: a spark grows once. The kept one records the
     other in "merged" ({id, text, created}). Returns the kept spark."""
     if how not in MERGE_HOW:
@@ -785,6 +896,8 @@ def merge_sparks(keep, other, how="keep"):
         links = k.get("links", []) + [n for n in o.get("links", []) if n not in k.get("links", [])]
         if links:
             k["links"] = links
+        if o.get("pics"):                            # the files stay where they are: only who has them changes
+            k["pics"] = k.get("pics", []) + o["pics"]
         if o.get("pinned") and not k.get("pinned"):
             k["pinned"] = o["pinned"]
         if k.get("dropped") and not o.get("dropped"):
@@ -849,6 +962,8 @@ def spark_line(s, ideas=None, requests=None):
     reqs = [r["id"] for r in (load_requests() if requests is None else requests) if r.get("spark") == s["id"]]
     if reqs:
         bits.append("pitched: request " + ", ".join("#%d" % n for n in reqs))
+    if s.get("pics"):
+        bits.append("%d picture%s" % (len(s["pics"]), "" if len(s["pics"]) == 1 else "s"))
     if s.get("dropped"):
         bits.append("dropped %s" % s["dropped"])
     return "#%d %s (%s)%s" % (s["id"], s["text"], s["created"], " -> " + "; ".join(bits) if bits else "")
@@ -1502,11 +1617,11 @@ def check_sparks():
     ideas.json with no sparks file at all."""
     import shutil
     import tempfile
-    global PATH, LEDGER, REQUESTS, SPARKS
-    keep = PATH, LEDGER, REQUESTS, SPARKS
+    global PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS
+    keep = PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS
     tmp = tempfile.mkdtemp(prefix="ideas_spark_")
-    PATH, LEDGER, REQUESTS, SPARKS = (os.path.join(tmp, f) for f in
-                                      ("ideas.json", "video-ledger.md", "pitch-requests.json", "sparks.json"))
+    PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS = (os.path.join(tmp, f) for f in (
+        "ideas.json", "video-ledger.md", "pitch-requests.json", "sparks.json", "spark_pics"))
 
     def refused(f, what):
         try:
@@ -1667,12 +1782,63 @@ def check_sparks():
         merge_sparks(d, long_)
         assert get_spark(d)["text"] == "dupe e" and spark_state(get_spark(d)) == "open", "open when either was"
         assert [m["id"] for m in get_spark(d)["merged"]] == [e, long_], get_spark(d)["merged"]
+        # pictures (#102): png / jpg / gif / webp by their bytes, saved under a name made here, inside SPARK_PICS only
+        PNG, JPG, GIF = b"\x89PNG\r\n\x1a\n" + b"\0" * 32, b"\xff\xd8\xff\xe0" + b"\0" * 32, b"GIF89a" + b"\0" * 32
+        WEBP = b"RIFF\x20\0\0\0WEBPVP8 " + b"\0" * 32
+        p1 = add_spark("bubble face")["id"]
+        s = add_spark_pic(p1, PNG, "C:\\Users\\me\\Pictures\\bubble <face>.png")
+        f1 = s["pics"][0]["file"]
+        assert PIC_NAME_RE.match(f1) and f1.endswith(".png") and s["pics"][0]["name"] == "bubble face.png", s
+        assert os.path.dirname(spark_pic_path(f1)) == os.path.realpath(SPARK_PICS)
+        assert open(spark_pic_path(f1), "rb").read() == PNG
+        for data in (JPG, GIF, WEBP):
+            add_spark_pic(p1, data, "../../evil.%s" % pic_kind(data))
+        pics = get_spark(p1)["pics"]
+        assert [p["file"].rsplit(".", 1)[1] for p in pics] == ["png", "jpg", "gif", "webp"], pics
+        assert all(p["name"].startswith("evil.") for p in pics[1:]), "a name is only a label, never a path"
+        before = open(SPARKS, encoding="utf8").read()
+        for bad in (b"", b"not a picture at all", b"<svg xmlns='http://www.w3.org/2000/svg'/>", None,
+                    PNG + b"\0" * PIC_MAX):
+            refused(lambda: add_spark_pic(p1, bad, "x.png"), "a bad picture was saved: %r" % (bad[:12] if bad else bad,))
+        refused(lambda: add_spark_pic(99, PNG), "a picture on an unknown spark")
+        assert open(SPARKS, encoding="utf8").read() == before and len(os.listdir(SPARK_PICS)) == 4, "refused: nothing saved"
+        for bad in ("../sparks.json", "..\\sparks.json", "0123456789abcdef.exe", "0123456789abcdef.png",
+                    os.path.join(SPARK_PICS, f1), "/" + f1, f1.upper(), None, 5):
+            assert spark_pic_path(bad) is None, "served a picture from %r" % (bad,)
+        while len(get_spark(p1)["pics"]) < PICS_MAX:
+            add_spark_pic(p1, PNG)
+        refused(lambda: add_spark_pic(p1, PNG), "more than PICS_MAX pictures")
+        extra = [p["file"] for p in get_spark(p1)["pics"][4:]]
+        for f in extra:
+            remove_spark_pic(p1, f)
+        assert not any(spark_pic_path(f) for f in extra) and len(get_spark(p1)["pics"]) == 4, "taken off and deleted"
+        f2 = get_spark(p1)["pics"][1]["file"]
+        remove_spark_pic(p1, 2)
+        assert spark_pic_path(f2) is None and [p["file"] for p in get_spark(p1)["pics"]][0] == f1
+        refused(lambda: remove_spark_pic(p1, 99), "took off a picture it doesn't have")
+        refused(lambda: remove_spark_pic(p1, "0123456789abcdef.png"), "took off an unknown picture")
+        img = os.path.join(tmp, "my sketch.png")
+        open(img, "wb").write(PNG)
+        with contextlib.redirect_stdout(io.StringIO()):
+            main(["spark", "pic", str(p1), img])
+        assert get_spark(p1)["pics"][-1]["name"] == "my sketch.png" and len(get_spark(p1)["pics"]) == 4
+        assert "4 pictures" in spark_line(get_spark(p1))
+        # merging moves the pictures (the files stay); deleting for good deletes them
+        p2 = add_spark("bubble face, again")["id"]
+        add_spark_pic(p2, GIF, "again.gif")
+        g = get_spark(p2)["pics"][0]["file"]
+        merge_sparks(p1, p2)
+        assert get_spark(p1)["pics"][-1]["file"] == g and spark_pic_path(g), "merged: the other's picture moved"
+        files = [p["file"] for p in get_spark(p1)["pics"]]
+        drop_spark(p1)
+        delete_spark(p1)
+        assert not any(spark_pic_path(f) for f in files) and os.listdir(SPARK_PICS) == [], os.listdir(SPARK_PICS)
         open(SPARKS, "w").write("{broken")
         assert load_sparks() == [], "a broken sparks.json reads as empty"
         json.dump({"not": "a list"}, open(SPARKS, "w"))
         assert load_sparks() == []
     finally:
-        PATH, LEDGER, REQUESTS, SPARKS = keep
+        PATH, LEDGER, REQUESTS, SPARKS, SPARK_PICS = keep
         shutil.rmtree(tmp, ignore_errors=True)
     # the Ideas page's Sparks section (tools/dash/ideas.js; no browser here, so its markup): the fold is a button in
     # the heading with aria-expanded / aria-controls, remembered, and the quick box keeps its label (#25)
@@ -1866,6 +2032,19 @@ def main(argv):
                 how = "join" if "--join" in a else "other" if "--other-text" in a else "keep"
                 s = merge_sparks(int(a[1].lstrip("#")), int(a[2].lstrip("#")), how)
                 print("spark #%s merged into #%d (deleted): %s" % (a[2].lstrip("#"), s["id"], spark_line(s)))
+            elif len(a) >= 3 and a[0] == "pic" and a[1].lstrip("#").isdigit():
+                if not os.path.isfile(a[2]):
+                    raise ValueError("no such file: %s" % a[2])
+                if os.path.getsize(a[2]) > PIC_MAX:
+                    raise ValueError("that picture is %.1f MB: %d MB at most" % (os.path.getsize(a[2]) / 1048576,
+                                                                                PIC_MAX // 1048576))
+                with open(a[2], "rb") as f:
+                    s = add_spark_pic(int(a[1].lstrip("#")), f.read(), os.path.basename(a[2]))
+                print("spark #%d: picture %d added (my-notes/spark_pics/%s)" % (s["id"], len(s["pics"]),
+                                                                               s["pics"][-1]["file"]))
+            elif len(a) >= 3 and a[0] == "unpic" and a[1].lstrip("#").isdigit():
+                s = remove_spark_pic(int(a[1].lstrip("#")), int(a[2]) if a[2].isdigit() else a[2])
+                print("spark #%d: picture taken off and deleted (%d left)" % (s["id"], len(s.get("pics", []))))
             elif len(a) >= 2 and a[0] in ("pin", "unpin") and a[1].lstrip("#").isdigit():
                 s = pin_spark(int(a[1].lstrip("#")), on=a[0] == "pin")
                 print("spark #%d %s" % (s["id"], "pinned to the top" if a[0] == "pin" else "unpinned"))
@@ -1880,7 +2059,8 @@ def main(argv):
                 print("saved spark #%d (%s): %s" % (s["id"], s["created"], s["text"]))
             else:
                 raise SystemExit('usage: make_video.py ideas spark "text" | spark <drop|back|delete|pin|unpin> <n> | '
-                                 'spark <link|unlink> <n> <idea id> | spark merge <keep> <other> [--join|--other-text]')
+                                 'spark <link|unlink> <n> <idea id> | spark merge <keep> <other> [--join|--other-text] | '
+                                 'spark pic <n> <file> | spark unpic <n> <k>')
         except ValueError as e:
             raise SystemExit(str(e))
         return

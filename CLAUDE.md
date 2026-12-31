@@ -211,10 +211,12 @@ writing an idea. A spark can grow into an idea (`ideas add ... --spark <n>`: the
 it was grown into it; once only), go with an idea (`ideas spark link <n> <id>`, `unlink`: a note on both), be pinned to the top of the list
 (`ideas spark pin <n>`, `unpin`; open ones only), be merged with a duplicate (`ideas spark merge <keep> <other>
 [--join | --other-text]`, or Merge on the page: the other's links, the idea it grew into, a request's `spark` and its
-pin move to the kept one, then it's deleted; refused when both grew into ideas), be dropped
+pin and pictures move to the kept one, then it's deleted; refused when both grew into ideas), have pictures
+(`ideas spark pic <n> <file>`, `unpic <n> <k>`, or Picture on the page: PNG/JPG/WebP/GIF up to 8 MB, kept privately in
+`my-notes/spark_pics/` and served only by `/api/ideas/spark-pic/<file>`; thumbnails open in the picture viewer), be dropped
 (`ideas spark drop <n>`, `ideas spark back <n>` undoes it) and then deleted for good (`ideas spark delete <n>`, or
 the Ideas page's Delete for good on a dropped one: only a dropped spark, never one an idea grew from, and its links
-and a pitch request's `spark` are cleared with it), or seed pitches: "pitch from spark #3" is
+and a pitch request's `spark` are cleared with it, its pictures deleted), or seed pitches: "pitch from spark #3" is
 `ideas pitch [count] --spark 3` (a pitch request with the spark's text as its theme, unless `--theme` is given),
 answered like any request; each `ideas add --request <n>` for it is linked to the spark. When you pitch with no
 request waiting, look at `ideas sparks` too: an open spark is a good seed (say which one, and add `--spark <n>` when

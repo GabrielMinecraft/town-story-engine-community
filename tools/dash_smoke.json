@@ -2556,6 +2556,18 @@
   "Cache-Control": "no-store",
   "text": "no such video"
  },
+ "GET /api/ideas/spark-pic/<file> (none such)": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
+ "guard: /api/ideas/spark-pic/../": {
+  "status": 404,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "not found"
+ },
  "GET /api/stage/demo/0": {
   "status": 200,
   "type": "application/json",
@@ -2878,6 +2890,12 @@
   "Cache-Control": "no-store",
   "text": "bad json"
  },
+ "POST /api/ideas/spark-pic bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
  "POST /api/character too big (8 KB)": {
   "status": 413,
   "type": "text/plain; charset=utf-8",
@@ -2901,6 +2919,36 @@
   "type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
   "text": "too big"
+ },
+ "POST /api/ideas/spark-pic too big (8 MB picture)": {
+  "status": 413,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "too big"
+ },
+ "POST /api/ideas/spark-pic {}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "which spark?"
+ },
+ "POST /api/ideas/spark-pic {\"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "no picture came with it"
+ },
+ "POST /api/ideas/spark-pic {\"data\": \"@@ not base64\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "that picture didn't arrive whole: try again"
+ },
+ "POST /api/ideas/spark-pic {\"data\": \"aGVsbG8=\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "a spark's picture is a PNG, JPG, WebP or GIF"
  },
  "POST /api/videoadmin/zz_no_such_video": {
   "status": 404,
@@ -3177,6 +3225,18 @@
   "type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
   "text": "a spark can't be merged into itself"
+ },
+ "POST /api/ideas {\"action\": \"spark_unpic\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "which picture?"
+ },
+ "POST /api/ideas {\"action\": \"spark_unpic\", \"file\": \"nope.png\", \"id\": 1}": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "spark #1 has no picture nope.png (it has 0)"
  },
  "POST /api/ideas {\"action\": \"update\", \"for\": \"never\", \"id\": 1}": {
   "status": 400,
