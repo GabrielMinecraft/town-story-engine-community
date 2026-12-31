@@ -254,4 +254,9 @@ if __name__ == "__main__":
     ap.add_argument("clip")
     ap.add_argument("--apply", action="store_true", help="write plan.json (else only show what it would do)")
     a = ap.parse_args()
+    if a.apply:                                  # Labs (#107): --apply can be turned off in Settings
+        sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+        import settings
+        if not settings.lab("nudge_apply"):
+            sys.exit(settings.off_text("nudge_apply"))
     run(os.path.abspath(a.clip), a.apply)

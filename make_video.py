@@ -61,12 +61,14 @@
                                                                 sideways, each tried with check's rules; shows what it
                                                                 would move, --apply writes plan.json (old one ->
                                                                 plan.prev.json). bounce/tools/plan_nudge.py
+                                                                (--apply is in Labs: python settings.py labs)
     python make_video.py angles <name> [--apply] [--json]       turns hand-written shots check flags (BACK, BLOCK,
                                                                 EDGE, CUT, TINY, COVER...) to the nearest angle that
                                                                 clears them without new problems (the auto shots'
                                                                 search); shows what it would turn, --apply writes
                                                                 plan.json (old one -> plan.prev.json).
                                                                 bounce/tools/plan_angles.py (#105)
+                                                                (--apply is in Labs: python settings.py labs)
     python make_video.py compare <name> --beats 0-5 [--a '{}'] [--b '{"camera": "measured"}'] [--keep]
                                                                 the same beats rendered twice with two sets of
                                                                 plan.json changes, side by side with a label each and
@@ -595,6 +597,14 @@ def cmd_cast():
             print("    - %-15s %s" % (v, roles.get(v, "")))
 
 
+def _lab_or_exit(feature):
+    """A command whose Labs feature (#107, settings.py LABS) is off stops here and says how to turn it on."""
+    sys.path.insert(0, ROOT)
+    import settings
+    if not settings.lab(feature):
+        sys.exit(settings.off_text(feature))
+
+
 def main():
     sys.argv = no_log_switch(sys.argv)                     # --no-log works on every command (#83)
     sys.path.insert(0, ROOT)
@@ -784,6 +794,8 @@ def main():
             sys.exit(str(e))
         return
     if a.cmd == "nudge":
+        if a.apply:                              # Labs (#107): --apply can be turned off in Settings
+            _lab_or_exit("nudge_apply")
         sys.path.insert(0, os.path.join(B, "tools"))
         import plan_nudge
         d = clip_dir(a.name)
@@ -795,6 +807,8 @@ def main():
             sys.exit(str(e))
         return
     if a.cmd == "angles":
+        if a.apply:                              # Labs (#107)
+            _lab_or_exit("angles_apply")
         sys.path.insert(0, os.path.join(B, "tools"))
         import plan_angles
         d = clip_dir(a.name)
