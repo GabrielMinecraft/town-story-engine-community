@@ -3725,18 +3725,16 @@ def _auto_shots(S, i, group, falls, walkers, reactions, dur, doers=()):
         if subj is None:
             continue
         hook = i == 0 and k == 0
-        sh = None                                    # the first angle check won't fail (a person, prop or the set's
-        strict = ("BLOCK", "INSIDE", "EDGE: %s's head is out", "BACK")   # wall in the way, a face turned away);
-        for kinds in (strict, strict[:3]):           # then one that is only clear (a profile beats a blocked face).
-            for daz in (0, 40, -40, 80, -80):        # Idea from Taher640's fork.
-                sh = C.shot(S, c, subj, size="medium" if hook else size, height=height, az=az + daz,
-                            move="push", amount=0.45 if hook else 0.25, follow=bool(walker))
-                if not shot_check.blocked(S, sh, c, end, kinds):
-                    break
-                S.cuts.pop()
-                sh = None
-            if sh is not None:
-                break
+        # the first angle check won't fail (a person, prop or the set's wall in the way, a face turned away), then
+        # one that is only clear (a profile beats a blocked face): shot_check.angle_search, shared with plan_angles.py
+        def _try(daz, kinds):
+            sh = C.shot(S, c, subj, size="medium" if hook else size, height=height, az=az + daz,
+                        move="push", amount=0.45 if hook else 0.25, follow=bool(walker))
+            if not shot_check.blocked(S, sh, c, end, kinds):
+                return sh
+            S.cuts.pop()
+            return None
+        sh, _daz = shot_check.angle_search(_try)
         if sh is None:                               # every angle blocked: the planned one, and check says so
             sh = C.shot(S, c, subj, size="medium" if hook else size, height=height, az=az,
                         move="push", amount=0.45 if hook else 0.25, follow=bool(walker))

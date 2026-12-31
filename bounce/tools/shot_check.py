@@ -485,6 +485,24 @@ def blocked(S, cam, t0, t1, kinds=("BLOCK", "INSIDE", "EDGE: %s's head is out"))
     return False
 
 
+OFFSETS = (0, 40, -40, 80, -80)      # degrees round from the planned az, in the order the angle search tries them
+STRICT = ("BLOCK", "INSIDE", "EDGE: %s's head is out", "BACK")   # the search's first pass; the second drops BACK
+PASSES = (STRICT, STRICT[:3])         # (a profile beats a blocked face)
+
+
+def angle_search(try_angle, offsets=OFFSETS, passes=PASSES):
+    """The angle search: for each pass in order, each azimuth offset in order, try_angle(daz, pass) -> a result or
+    None (it undoes its own try). -> (the first result, its daz), or (None, None) when every angle fails. The
+    automatic shots (plan_story._auto_shots: kinds of blocked() as passes) and the angles fixer (plan_angles.py: its
+    own tests) both use it. Idea from Taher640's fork."""
+    for pas in passes:
+        for daz in offsets:
+            r = try_angle(daz, pas)
+            if r is not None:
+                return r, daz
+    return None, None
+
+
 def cam_view(cam, t):
     """(az, el, frame size, target) of a camera at t: degrees round and up from the target, and the frame's height at
     the target (distance x field of view), so a zoom counts like a dolly."""
