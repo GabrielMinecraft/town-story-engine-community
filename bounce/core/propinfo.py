@@ -233,6 +233,7 @@ PROPS = {
     "trophy":       dict(size=(0.95, 0.6, 1.25), hand=True),            # gold cup with handles
     "lottery_ticket": dict(size=(1.3, 0.1, 0.8), hand=True),            # held up, face +y
     "kazoo":        dict(size=(0.4, 1.3, 0.55), hand=True),             # tube along y (narrow end -y)
+    "whistle":      dict(size=(0.36, 1.0, 0.47), hand=True),            # the Referee's; mouthpiece -y (Everybody WINS)
     "unicorn":      dict(size=(1.3, 1.3, 2.05), hand=True),             # white plush, rainbow mane, gold horn
     "slime_jar":    dict(size=(1.05, 1.05, 1.25), hand=True),           # clear jar, purple slime, pink lid
     "slime_jar_open": dict(size=(1.05, 1.05, 1.35), hand=True),         # lid off, oozing over the rim

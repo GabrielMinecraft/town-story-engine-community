@@ -2205,6 +2205,19 @@ def kazoo(k):
     k.cyl(0.16, 0.07, (0, 0.12, 0.52), "#ef4444", sides=16, rough=0.3)                           # cap
 
 
+def whistle(k):
+    """The Referee's whistle (hand prop, ~2x real size so it reads; modelled on Roblox's own PE Whistle gear): a
+    silver flat-topped mouthpiece along -y, the round chamber behind it (axis x), a dark slot on top, a lanyard ring
+    at the back (+y)."""
+    sil, dk = "#a9b0ba", "#2a2e35"
+    k.cyl(0.22, 0.34, (0, 0.12, 0.22), sil, rot=(0, 90, 0), sides=24, rough=0.22)              # round chamber
+    k.box((0.34, 0.62, 0.2), (0, -0.19, 0.34), sil, rough=0.22, bevel=0.04)                    # mouthpiece, flat top
+    k.box((0.24, 0.04, 0.09), (0, -0.5, 0.34), dk, rough=0.6, bevel=0.0)                       # mouth opening
+    k.box((0.2, 0.13, 0.03), (0, -0.03, 0.445), dk, rough=0.6, bevel=0.0)                      # the slot on top
+    k.cyl(0.226, 0.02, (0.175, 0.12, 0.22), "#9aa1ab", rot=(0, 90, 0), sides=24, rough=0.3, bevel=0.0)  # rim
+    k.torus(0.075, 0.022, (0, 0.38, 0.3), sil, rot=(0, 90, 0), seg=18, ring=6, rough=0.25)     # lanyard ring
+
+
 def unicorn(k):
     """Bea's unicorn plush (hand prop, hugged; ~1.3 wide, 2.1 tall): a sitting white plush, rainbow mane and tail,
     gold horn, facing +y."""
@@ -3559,7 +3572,7 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "wooden_spoon spoon_handle spoon_head tree bed_bare blanket pillow storybook glow_eyes "
     "egg meatloaf crown feathers soccer_goal giant_fan broccoli worksheet "
     "rock rock_pile rock_bag padlock door_key board_pile wall_clock_0 wall_clock_1 wall_clock_2 wall_clock_3 "
-    "trophy lottery_ticket kazoo unicorn slime_jar slime_jar_open santa_hat lawn_hat lawn_patch snowbank moon_crater "
+    "trophy lottery_ticket kazoo whistle unicorn slime_jar slime_jar_open santa_hat lawn_hat lawn_patch snowbank moon_crater "
     "cloud cloud_big cloud_small snowy_pine window_frame height_counter height_counter_2k height_counter_3k "
     "jump_rope_end house_clock microwave wristwatch headset cookie_plate wreath bus_sign leaf_blower "
     "bakery_oven tree_roots grape iv_stand party_hat armchair party_horn saucepan jump_banner kitchen_chair coffee_table tower_clock ceiling_hole plaster_chunk rooftop pocket_phone robe_pass "

@@ -212,6 +212,7 @@
   {"words": ["snowbank"], "need": ["prop:snowbank"]},
   {"words": ["lottery"], "need": ["held:lottery_ticket"]},
   {"words": ["kazoo"], "need": ["held:kazoo"]},
+  {"words": ["whistle", "whistles"], "need": ["held:whistle", "prop:whistle"]},
   {"words": ["unicorn"], "need": ["held:unicorn"]},
   {"words": ["slime", "glitter"], "need": ["held:slime_jar", "held:slime_jar_open"]},
   {"words": ["thousand"], "need": ["prop:height_counter", "prop:height_counter_2k", "prop:height_counter_3k", "sign"]},

@@ -1,0 +1,17 @@
+{
+  "name": "referee",
+  "role": "the Referee: crooked, always makes bad calls, whistles losers away (Everybody WINS)",
+  "height": 1.15,
+  "body_colors": {
+    "head": "#E0AC86",
+    "torso": "#E0AC86",
+    "left_arm": "#E0AC86",
+    "right_arm": "#E0AC86",
+    "left_leg": "#E0AC86",
+    "right_leg": "#E0AC86"
+  },
+  "face": "assets/generated/faces_classic/neutral.png",
+  "accessories": [],
+  "shirt": 58720604,
+  "pants": 2341761353
+}
