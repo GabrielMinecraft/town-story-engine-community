@@ -107,7 +107,7 @@ def settings_payload():
                 loudness=str(cfg.get("loudness") or "standard"), crowd_extras=crowd_mine,
                 upload=dict(UP.clean_defaults({}), **(cfg.get("upload") if isinstance(cfg.get("upload"), dict) else {})))
     return dict(values=vals, providers=list(mv.PROVIDERS), levels=list(ST.LEVELS), themes=list(ST.THEMES),
-                theme_locks=theme_locks(),
+                theme_locks=theme_locks(), labs=ST.labs(cfg),
                 caption_modes=list(CAPTION_MODES), gpu_backends=list(GPU_BACKENDS),
                 music_tracks=music_tracks(), crowd=crowd_chars,
                 cpus=os.cpu_count() or 4,
@@ -270,6 +270,16 @@ def save_settings(body):
             if not isinstance(body[k], bool):
                 raise ValueError("%s must be true or false" % k)
             top[k] = body[k]
+    if "labs" in body:                          # Labs (#107): {feature: true/false}, only features in settings.LABS
+        lb = body["labs"]
+        if not isinstance(lb, dict) or not lb:
+            raise ValueError("labs must be {feature: true or false}")
+        for k, v in lb.items():
+            if k not in ST.LABS:
+                raise ValueError("no Labs feature called %s" % k)
+            if not isinstance(v, bool):
+                raise ValueError("%s must be true or false" % k)
+        top["labs"] = dict(lb)
     if "upload" in body:                        # the Upload panel's suggestions (tools/upload.py)
         top["upload"] = UP.clean_defaults(body["upload"])
     if "platforms" in body:                     # where you post: "youtube", "tiktok", "youtube,tiktok", ...

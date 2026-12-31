@@ -800,6 +800,8 @@ button.ib{padding:5px 7px}
 .pgate .pgi{display:flex}.pgate.ok .pgi{color:var(--ok)}.pgate.bad .pgi{color:var(--bad)}.pgate.dim .pgi{color:var(--faint)}
 .pgate.bad{box-shadow:inset 3px 0 0 var(--bad)}
 .pguess{font-size:.75rem;font-weight:600;color:var(--warn);border:1px dashed var(--warn);border-radius:6px;padding:0 5px}
+/* Labs (#107): the small badge on an experimental feature (core.js labBadge) */
+.labtag{display:inline-block;font-size:.8em;line-height:1;margin:0 2px;vertical-align:.08em;cursor:help;font-style:normal;font-weight:400}
 .pauto{font-size:.75rem;color:var(--faint)}
 .pneeds .pgi{color:var(--info)}.pnrow{display:flex;gap:6px;min-width:260px}.pnrow input{flex:1;min-width:0}
 .sb button.on.guess{outline:2px dashed rgba(255,255,255,.75);outline-offset:-4px;opacity:.85}

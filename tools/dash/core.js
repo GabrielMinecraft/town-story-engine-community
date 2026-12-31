@@ -8,6 +8,7 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 // ------------------------------------------------ icons (24px line icons, drawn with the text colour)
 const IC={home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
   film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18"/>',
+  flask:'<path d="M9 3h6M10 3v6l-5.6 9.7A1.5 1.5 0 0 0 5.7 21h12.6a1.5 1.5 0 0 0 1.3-2.3L14 9V3"/><path d="M7.5 15h9"/>',
   bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
   box:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -171,5 +172,10 @@ const chimeOn=()=>document.body.dataset.chime==="on";
 // the user's level (#41, settings.json "level"), put on <body> by the server like the switch above: the video page
 // opens simple for a beginner and folds Logs below advanced
 const userLevel=()=>["beginner","intermediate","advanced"].includes(document.body.dataset.level)?document.body.dataset.level:"beginner";
+// Labs (#107, settings.py LABS): <body data-labs> lists every experimental feature, data-labs-off the ones turned
+// off (Settings > Labs changes them live). A feature not in data-labs has been promoted: always on, no badge.
+const labList=a=>(document.body.dataset[a]||"").split(" ").filter(Boolean);
+const labOn=k=>!labList("labsOff").includes(k);
+const labBadge=k=>labList("labs").includes(k)?`<span class="labtag" title="Experimental (Labs): turn it on or off in Settings > Labs">\u{1F9EA}<span class="vh"> Experimental</span></span>`:"";
 
-export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth, userLevel, keepPlace, setHTML, whenIdle};
+export {S, $, esc, store, ic, fmt, dur, md, gb, setNav, ago, gameOn, chimeOn, smooth, userLevel, keepPlace, setHTML, whenIdle, labOn, labBadge};

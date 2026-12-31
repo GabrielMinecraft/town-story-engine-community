@@ -101,10 +101,13 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         if path == "/":                              # the saved theme goes in before the first paint (no flash)
             t = ST.theme()                               # and Golden Lantern's switch and chime. Auto: the
-            page = read_text(PAGE_FILE, 10 ** 7).replace(    # script after <body> picks light or dark first
-                'data-look="studio_dark"', 'data-look="%s" data-pref="%s" data-gamify="%s" data-chime="%s" data-level="%s"' % (
+            labs = ST.labs()                             # script after <body> picks light or dark first. Labs
+            page = read_text(PAGE_FILE, 10 ** 7).replace(    # (#107): every feature in it, and the ones turned off
+                'data-look="studio_dark"', 'data-look="%s" data-pref="%s" data-gamify="%s" data-chime="%s" data-level="%s"'
+                ' data-labs="%s" data-labs-off="%s"' % (
                     ST.AUTO["dark"] if t == "auto" else t, t,
-                    "on" if ST.flag("gamify") else "off", "on" if ST.flag("unlock_sound") else "off", ST.level()), 1)
+                    "on" if ST.flag("gamify") else "off", "on" if ST.flag("unlock_sound") else "off", ST.level(),
+                    " ".join(x["key"] for x in labs), " ".join(x["key"] for x in labs if not x["on"])), 1)
             return self._send(200, page, "text/html; charset=utf-8")
         if path in FONTS and os.path.isfile(FONTS[path]):
             with open(FONTS[path], "rb") as f:

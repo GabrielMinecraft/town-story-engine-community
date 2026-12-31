@@ -1869,6 +1869,17 @@
     }
    ],
    "kokoro_ready": "bool",
+   "labs": [
+    "list",
+    {
+     "default": "bool",
+     "key": "str",
+     "name": "str",
+     "on": "bool",
+     "what": "str",
+     "why": "str"
+    }
+   ],
    "levels": [
     "list",
     "str"

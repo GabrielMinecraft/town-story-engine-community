@@ -1,6 +1,6 @@
 // The Settings page (settings.json; keys.env is never shown or changed here).
 
-import {S, $, esc, ic, setNav} from "./core.js";
+import {S, $, esc, ic, setNav, labBadge} from "./core.js";
 import {renderList} from "./list.js";
 
 // ------------------------------------------------ settings (settings.json; keys.env is never shown or changed here)
@@ -38,7 +38,7 @@ async function showSettings(tab){
       <datalist id="vl_${p}">${s.voices[p].map(([id,d])=>`<option value="${esc(id)}">${esc(d)}</option>`).join("")}</datalist>
       <small>${s.voices[p].map(([id,d])=>`<a href="#" data-pick="${p}" data-v="${esc(id)}">${esc(id)}</a> ${esc(d)}`).join(" &middot; ")}</small></label>`;
   const SECS=[["s-theme","Appearance","palette"],["s-voice","Voice","mic"],["s-captions","Captions","image"],["s-music","Music","music"],["s-render","Rendering","cpu"],["s-crowd","Crowd","user"],
-    ["s-channel","Where you post","chart"],["s-upload","Upload text","upload"],["s-lantern","Streaks & rewards","bulb"],["s-level","How you work","chat"],["s-keys","Keys","key"]];
+    ["s-channel","Where you post","chart"],["s-upload","Upload text","upload"],["s-lantern","Streaks & rewards","bulb"],["s-level","How you work","chat"],["s-labs","Labs","flask"],["s-keys","Keys","key"]];
   if(!SECS.some(x=>x[0]==="s-"+sTab)) sTab="theme";
   const CAPS={word:["One word","One word at a time, lowercase, in the middle (the house style)."],
     group:["Phrases","2-4 words at a time; the word being said is yellow."],
@@ -167,6 +167,13 @@ async function showSettings(tab){
       <label class="sr"><input type="radio" name="s_level" value="intermediate" ${v.level==="intermediate"?"checked":""}><span><b>Intermediate</b><small>Plain words, but you see the choices (voice, length, who plays whom). You OK the script, voice, storyboard and final, plus the cast and sets when something new was built.</small></span></label>
       <label class="sr"><input type="radio" name="s_level" value="advanced" ${v.level==="advanced"?"checked":""}><span><b>Advanced</b><small>Short and technical: commands, files and plan.json. Every stop and the full pre-production package, or the quick path when you say "just make it".</small></span></label>
     </div></section>
+    <section id="s-labs">${sh("s-labs")}<p class="note">New features that haven't proven themselves on a real video yet, marked
+      <span class="labtag" aria-hidden="true">\u{1F9EA}</span> wherever they show up. Each switch saves as soon as you click it. Off hides the feature's buttons and sections,
+      and its commands say it's off; nothing it saved is deleted, so turning it back on brings it all back.</p><div class="sg">
+      ${(s.labs||[]).map(x=>`<label class="sl"><span><input type="checkbox" data-lab="${esc(x.key)}" ${x.on?"checked":""}> ${esc(x.name)} ${labBadge(x.key)}${x.why==="in use"
+          ?` <span class="tag" title="Not chosen yet: on because this computer already has its data">on: you already use it</span>`:""}</span>
+        <small>${esc(x.what)}</small></label>`).join("")||`<p class="note">Nothing experimental right now.</p>`}
+      </div><p class="note" id="lbmsg" role="status" style="margin:6px 0 0"></p></section>
     <section id="s-keys">${sh("s-keys")}<p class="note">Keys live in <code>keys.env</code> next to <code>settings.json</code>. Open that file to add or change one
       (<code>keys.example.env</code> shows the format). The dashboard only says whether each one is there.</p>
       <div class="keys">${s.keys.map(k=>`<div class="krow"><span>${esc(k.label)} <code>${esc(k.name)}</code></span>${k.set?`<span class="tag okt">${ic("check",12)} set</span>`:`<span class="tag">not set</span>`}</div>`).join("")}</div></section>
@@ -248,6 +255,16 @@ async function showSettings(tab){
     if(r.error){cb.checked=!on; msg.innerHTML=`<b style="color:var(--bad)">Not saved: ${esc(r.error)}</b>`; return}
     if(FLAG_ATTR[k]) document.body.dataset[FLAG_ATTR[k]]=on?"on":"off";
     msg.innerHTML=`<span style="color:var(--ok)">${ic("check",13)} Saved.</span>`}));
+  // Labs (#107): saved straight away; <body data-labs-off> follows, so the pages hide or show the feature
+  document.querySelectorAll("[data-lab]").forEach(cb=>cb.addEventListener("change",async()=>{
+    const k=cb.dataset.lab, on=cb.checked, msg=$("#lbmsg");
+    let r; try{const q=await fetch("/api/settings",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
+      body:JSON.stringify({labs:{[k]:on}})}); r=q.ok?await q.json():{error:await q.text()}}catch(err){r={error:String(err)}}
+    if(r.error){cb.checked=!on; msg.innerHTML=`<b style="color:var(--bad)">Not saved: ${esc(r.error)}</b>`; return}
+    document.body.dataset.labsOff=(r.labs||[]).filter(x=>!x.on).map(x=>x.key).join(" ");
+    const t=cb.closest("label").querySelector(".tag"); if(t) t.remove();       // a choice now, not "already use it"
+    const nm=(r.labs||[]).find(x=>x.key===k)?.name||k;
+    msg.innerHTML=`<span style="color:var(--ok)">${ic("check",13)} Saved: ${esc(nm)} ${on?"on":"off"}.</span>`}));
   $("#ssave").onclick=async()=>{
     const body=changed(); ["speed","pitch","stability","style"].forEach(k=>k in body&&(body[k]=+body[k])); if("render_jobs" in body) body.render_jobs=+body.render_jobs;
     if("clear" in body) body.clear=body.clear==="true";

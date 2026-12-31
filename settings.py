@@ -5,6 +5,8 @@ keys.env is never uploaded anywhere by these tools and is listed in .gitignore.
 
     python settings.py level              show the user's experience level (beginner | advanced)
     python settings.py level advanced     change it (only that key is touched; the rest of settings.json is kept)
+    python settings.py labs               the experimental features (Labs, #107): which are on, and why
+    python settings.py labs on sparks     turn one on (or off); saved in settings.json "labs"
 
 "level" sets how the assistant talks and works (CLAUDE.md "Who you are talking to"): beginner = plain words, no
 jargon, the assistant does everything; advanced = short and technical, real commands/paths/errors shown, more
@@ -114,6 +116,107 @@ def flag(name):
     """A true/false setting such as "gamify" or "unlock_sound" (true, "on", "yes", "1" count as on)."""
     v = load().get(name, DEFAULTS.get(name, False))
     return v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "on", "yes")
+
+
+# Labs (#107): new features that can be turned on or off (Settings > Labs, or `python settings.py labs`), so one can be
+# tried before it has proven itself on a real video. Saved in settings.json "labs": {key: true/false}; a feature with
+# no saved choice uses its "default". A feature that's off hides its buttons and sections on the dashboard and its
+# commands say so (off_text), but nothing it saved is ever deleted or changed. PROMOTING one is taking its row out of
+# this list: lab() then says on for good, its 🧪 badge and its switch go, and a leftover "labs" entry is ignored.
+#   name, what   the Settings row: its name and one line on what it does
+#   default      on or off with no saved choice: off until the feature has been tried on a real video
+#   seen         (optional) a function: True when this computer already has the feature's data. Then the default is
+#                on, so an upgrade never hides what someone was already using (nothing is written: it's read each
+#                time, until they choose)
+#   kept         what's kept or still works while it's off (off_text says it)
+LABS = {
+    "sparks": dict(name="Sparks and links",
+                   what="The Ideas page's Sparks box for half-thoughts (pin, sort, merge, fold, pictures) and the "
+                        "links between ideas (grew out of, riffs on, same rule family...).",
+                   default=False, seen="_sparks_seen", kept="Your sparks, links and pictures are all kept."),
+    "angles_apply": dict(name="angles --apply",
+                         what="make_video.py angles <name> --apply: writes the turned camera angles into plan.json "
+                              "(without --apply it only shows them, and that always works).",
+                         default=False, kept="Without --apply it still shows what it would turn."),
+    "nudge_apply": dict(name="nudge --apply",
+                        what="make_video.py nudge <name> --apply: writes the people it steps off a camera's line into "
+                             "plan.json (without --apply it only shows them, and that always works).",
+                        default=False, kept="Without --apply it still shows who it would move."),
+}
+LABS_FORCE = {}          # {key: bool} set by the self-checks (tools/ideas.py --check): wins over everything
+
+
+def _sparks_seen():
+    """Sparks and links already in use here: a spark in my-notes/sparks.json, or an idea with a spark or a link in
+    ideas.json. Read cheaply (only re-read when a file changes)."""
+    out = False
+    for name, test in (("sparks.json", lambda d: isinstance(d, list) and len(d) > 0),
+                       ("ideas.json", lambda d: isinstance(d, list) and any(
+                           isinstance(i, dict) and (i.get("links") or i.get("no_links") or i.get("sparks")
+                                                    or i.get("spark") is not None) for i in d))):
+        p = os.path.join(NOTES, name)
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        k = (p, st.st_mtime_ns, st.st_size)
+        if k not in _SEEN:
+            try:
+                with open(p, encoding="utf8") as f:
+                    _SEEN[k] = bool(test(json.load(f)))
+            except (OSError, ValueError):
+                _SEEN[k] = False
+        out = out or _SEEN[k]
+    return out
+
+
+_SEEN = {}
+
+
+def lab_state(name, cfg=None):
+    """(on, why) for one feature: why is "saved" (your choice), "default", "in use" (the default turned on because its
+    data is already here) or "promoted" (not in LABS any more: always on)."""
+    if name in LABS_FORCE:
+        return bool(LABS_FORCE[name]), "saved"
+    if name not in LABS:
+        return True, "promoted"
+    saved = (cfg if cfg is not None else load()).get("labs")
+    v = saved.get(name) if isinstance(saved, dict) else None
+    if isinstance(v, bool):
+        return v, "saved"
+    seen = LABS[name].get("seen")
+    if not LABS[name]["default"] and seen and globals()[seen]():
+        return True, "in use"
+    return bool(LABS[name]["default"]), "default"
+
+
+def lab(name):
+    """Is this Labs feature on? (Always True once it's promoted out of LABS.)"""
+    return lab_state(name)[0]
+
+
+def labs(cfg=None):
+    """Every Labs feature for Settings: [dict(key, name, what, on, why, default)], in LABS order."""
+    cfg = cfg if cfg is not None else load()
+    out = []
+    for k, d in LABS.items():
+        on, why = lab_state(k, cfg)
+        out.append(dict(key=k, name=d["name"], what=d["what"], on=on, why=why, default=bool(d["default"])))
+    return out
+
+
+def off_text(name):
+    """What a command says when its Labs feature is off: what's off and how to turn it on."""
+    d = LABS.get(name, dict(name=name))
+    return ("%s: turned off (an experimental feature, in Labs). %s Turn it on in the dashboard's Settings > Labs, "
+            "or: python settings.py labs on %s" % (d["name"], d.get("kept") or "Nothing it saved is gone.", name))
+
+
+def set_lab(name, on):
+    """Save one Labs choice (only the "labs" key's entry for it changes)."""
+    if name not in LABS:
+        raise ValueError("no Labs feature called %r (%s)" % (name, ", ".join(LABS) or "none"))
+    update({"labs": {name: bool(on)}})
 
 
 def load():
@@ -273,6 +376,20 @@ if __name__ == "__main__":
     elif args == ["level-up", "--offered"]:
         set_value("level_up_offered", True)
         print("intermediate offered: not asked again")
+    elif args == ["labs"]:                       # Labs (#107): every experimental feature, on or off, and why
+        WHY = {"saved": "", "default": " (the default)", "in use": " (the default: you already have its data)"}
+        for x in labs():
+            print("  %-13s %-3s  %s%s\n                     %s" % (x["key"], "on" if x["on"] else "off", x["name"],
+                                                                 WHY.get(x["why"], ""), x["what"]))
+        if not LABS:
+            print("no experimental features right now")
+    elif len(args) == 3 and args[0] == "labs" and args[1] in ("on", "off"):
+        try:
+            set_lab(args[2], args[1] == "on")
+        except ValueError as e:
+            sys.exit(str(e))
+        print("%s: %s" % (LABS[args[2]]["name"], args[1]))
     else:
         sys.exit("usage: python settings.py level [%s]\n       python settings.py stops [level]\n"
-                 "       python settings.py level-up [--offered]" % "|".join(LEVELS))
+                 "       python settings.py level-up [--offered]\n       python settings.py labs [on|off <feature>]"
+                 % "|".join(LEVELS))
