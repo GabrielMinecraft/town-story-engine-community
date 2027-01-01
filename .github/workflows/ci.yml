@@ -72,6 +72,9 @@ jobs:
       - name: Token report's counting rules (tools/token_report.py --check)
         run: python tools/token_report.py --check
 
+      - name: One-step engine update, backup and git rules (tools/update_check.py --check)
+        run: python tools/update_check.py --check
+
       - name: FFmpeg (the sound mix's loudness pass)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
