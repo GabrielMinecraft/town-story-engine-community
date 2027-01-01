@@ -44,6 +44,7 @@ minutes, and most of that is waiting. If you've used Claude Code before, the sho
 | shorter, more technical answers and every step | **Settings > How you work > Advanced** |
 | to know what's free and what isn't | [README: Free vs paid options](README.md#free-vs-paid-options) |
 | help with a problem | tell Claude what happened · [TUTORIAL: If something goes wrong](TUTORIAL.md#if-something-goes-wrong) |
+| get the newest engine | `python make_video.py update` (shows what's new, makes a backup, then updates with your OK) |
 
 ---
 

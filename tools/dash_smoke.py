@@ -433,7 +433,7 @@ def run_calls(cl, root):
     for p in ("/api/videos", "/api/assets", "/api/previews", "/api/character", "/api/history", "/api/machine",
               "/api/screening", "/api/planning", "/api/bin", "/api/progress-summary", "/api/ideas",
               "/api/ideas/stills", "/api/agents", "/api/credits", "/api/agent-work", "/api/home", "/api/health",
-              "/api/notes", "/api/version", "/api/channel", "/api/moves", "/api/render", "/api/settings"):
+              "/api/notes", "/api/version", "/api/update", "/api/channel", "/api/moves", "/api/render", "/api/settings"):
         G(p)
     G("/api/spec?kind=creatures&spec=bunny")
     G("/api/spec?kind=nope&spec=x")
@@ -478,7 +478,8 @@ def run_calls(cl, root):
               "/api/render/" + VIDEO, "/api/upload/" + VIDEO, "/api/scriptlab", "/api/captions/" + VIDEO,
               "/api/captions/%s/undo" % VIDEO, "/api/video-settings/" + VIDEO,
               "/api/video-settings/%s/undo" % VIDEO, "/api/script/" + VIDEO, "/api/stage/%s/1" % VIDEO,
-              "/api/review/" + VIDEO, "/api/fewercuts/" + VIDEO, "/api/ideas/spark-pic"):
+              "/api/review/" + VIDEO, "/api/fewercuts/" + VIDEO, "/api/ideas/spark-pic",
+              "/api/update/check", "/api/update/apply"):
         P(p, "{not json", label="POST %s bad json" % p)
     P("/api/character", claim=9000, label="POST /api/character too big (8 KB)")
     P("/api/notes/save", claim=1200000, label="POST /api/notes/save too big (1.1 MB)")
@@ -494,6 +495,7 @@ def run_calls(cl, root):
               "/api/verify/%s", "/api/check/%s"):
         P(p % NOVIDEO, {})
     P("/api/script/%s/undo" % VIDEO, {}, label="POST /api/script/<v>/undo (no such route)")
+    P("/api/update/apply", {}, label="POST /api/update/apply without confirm")
     P("/api/nope", {}, label="unknown POST")
     P("/api/set3d/no_such_set", {})
     P("/api/score/" + VIDEO, {}, label="POST /api/score/<v> with no planning doc")

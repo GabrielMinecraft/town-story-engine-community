@@ -645,6 +645,7 @@
     "pizza_guy": "num",
     "principal": "num",
     "red": "num",
+    "referee": "num",
     "remy": "num",
     "rosa": "num",
     "santa": "num",
@@ -1474,6 +1475,42 @@
    "commit": "str",
    "date": "str",
    "version": "str",
+   "web": "str"
+  }
+ },
+ "GET /api/update": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "ahead": "num",
+   "behind": "num",
+   "branch": "str",
+   "can_pull": "bool",
+   "commit": "str",
+   "commits": [
+    "list"
+   ],
+   "date": "str",
+   "dirty": [
+    "list"
+   ],
+   "dirty_blocking": [
+    "list"
+   ],
+   "error": "str",
+   "fetch": {
+    "error": "str",
+    "ok": "bool",
+    "ran": "bool"
+   },
+   "git": "bool",
+   "latest_note": "str",
+   "notes": [
+    "list"
+   ],
+   "root": "str",
+   "upstream": "str",
    "web": "str"
   }
  },
@@ -2944,6 +2981,18 @@
   "Cache-Control": "no-store",
   "text": "bad json"
  },
+ "POST /api/update/check bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
+ "POST /api/update/apply bad json": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "bad json"
+ },
  "POST /api/character too big (8 KB)": {
   "status": 413,
   "type": "text/plain; charset=utf-8",
@@ -3123,6 +3172,15 @@
   "type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
   "text": "no such video"
+ },
+ "POST /api/update/apply without confirm": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "shape": {
+   "error": "str",
+   "ok": "bool"
+  }
  },
  "unknown POST": {
   "status": 404,

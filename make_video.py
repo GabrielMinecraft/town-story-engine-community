@@ -622,7 +622,7 @@ def main():
     ap.add_argument("cmd", choices=["new", "voice", "check", "checkall", "draft", "preview", "final", "post", "dub",
                                     "cast", "demo", "dashboard", "previews", "review", "cleanup", "ideas", "thumbnail",
                                     "verify", "scriptcheck", "pacing", "punchup", "fewercuts", "nudge", "angles", "compare",
-                                    "srt"])
+                                    "srt", "update"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -687,6 +687,8 @@ def main():
     ap.add_argument("--accent", help="thumbnail: colour of the ALL-CAPS word (yellow, red, green, cyan, pink, "
                                      "orange, white)")
     ap.add_argument("--sheet", action="store_true", help="thumbnail: make a sheet of candidate frames instead")
+
+    ap.add_argument("--check", action="store_true", help="update: only show what's new (no backup, no update)")
     ap.add_argument("--no-sheet", action="store_true", help="pacing: numbers only, no pacing.jpg")
     ap.add_argument("--max", type=float, default=None, help="punchup: split shots holding longer than this (s, "
                                                             "default 2.0); fewercuts: the longest merged shot (2.8)")
@@ -736,6 +738,99 @@ def main():
         return
     if a.cmd == "demo":
         return cmd_demo(a)
+    if a.cmd == "update":
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import update_engine as UE
+        # --check: never fetches or changes anything. default (no --yes): fetch + show, then stop.
+        fetch = not a.check
+        st = UE.status(fetch=fetch)
+        print("Engine folder: " + st["root"])
+        if st.get("commit"):
+            print("This copy: %s%s" % (st["commit"], (" (" + st["date"] + ")") if st.get("date") else ""))
+        if st.get("latest_note"):
+            print("Latest release notes: " + st["latest_note"])
+        if st["git"]:
+            if st.get("upstream"):
+                behind, ahead = st.get("behind", 0), st.get("ahead", 0)
+                if behind:
+                    print("Updates waiting: %d new commit(s) on %s." % (behind, st["upstream"]))
+                elif st.get("fetch", {}).get("ran") and st.get("fetch", {}).get("ok"):
+                    print("Already up to date with %s." % st["upstream"])
+                elif not st.get("fetch", {}).get("ran"):
+                    print("Upstream: %s (run with --check/--yes to refresh; this run did not fetch)." % st["upstream"])
+                if ahead:
+                    print("Note: this copy is %d commit(s) ahead of upstream (local engine changes)." % ahead)
+            if st.get("fetch", {}).get("ran") and not st.get("fetch", {}).get("ok"):
+                print("Could not check GitHub: " + (st.get("fetch", {}).get("error") or "unknown error"))
+            if st.get("error"):
+                print(st["error"])
+            if st.get("dirty_blocking"):
+                print("Local changes to engine files (update will stop before pulling):")
+                for d in st["dirty_blocking"][:20]:
+                    print("  " + d["status"] + " " + d["path"])
+            if st.get("commits"):
+                print("\nWhat's new:")
+                for c in st["commits"][:20]:
+                    print("  - %s %s" % (c["commit"], c["subject"]))
+                if len(st["commits"]) > 20:
+                    print("  ... and %d more" % (len(st["commits"]) - 20))
+        else:
+            guide = UE.zip_update_guide()
+            print(guide["message"])
+            print("Download: " + guide["download"])
+        if st.get("notes"):
+            print("\nRelease notes:")
+            for sec in st["notes"]:
+                print("\n## " + sec["title"])
+                body = sec.get("body", "").strip()
+                if body:
+                    lines = body.splitlines()[:40]
+                    print("\n".join(lines))
+                    if len(body.splitlines()) > 40:
+                        print("  ... (see RELEASE_NOTES.md)")
+        if a.check:
+            return
+        if st["git"]:
+            if not st.get("behind"):
+                return
+            if st.get("dirty_blocking"):
+                sys.exit("Update stopped: local engine changes would conflict. Your files were not changed.")
+            if not a.yes:
+                print("\nThis will make a backup, then run: git pull --ff-only, then: python setup_check.py --fix")
+                print("It will NOT touch my-notes/, settings.json, keys.env, or your videos/characters/sets.")
+                print("To go ahead, run: python make_video.py update --yes")
+                return
+            print("\nBacking up your personal files...")
+            res = UE.apply_git_update()
+            if not res.get("ok"):
+                if res.get("backup"):
+                    print("Backup: " + res["backup"]["path"])
+                sys.exit(res.get("error", "update failed"))
+            if not res.get("updated"):
+                print(res.get("message", "Already up to date."))
+                return
+            b = res["backup"]
+            print("Backup saved: %s (%d files)" % (b["path"], b["count"]))
+            print("\nPulled:")
+            print(res.get("pull", ""))
+            fx = res.get("setup_fix", {})
+            print("\nSetup check --fix: %s" % ("ok" if fx.get("ok") else "finished with issues"))
+            if fx.get("output"):
+                tail = "\n".join(fx["output"].splitlines()[-25:])
+                print(tail)
+            print("\nUpdate done. If the dashboard was open, restart it.")
+            return
+        else:
+            if not a.yes:
+                print("\nI can't auto-replace a zip install safely. I can make a backup now.")
+                print("To make a backup, run: python make_video.py update --yes")
+                return
+            b = UE.make_backup()
+            print("Backup saved: %s (%d files)" % (b["path"], b["count"]))
+            print("\nNext steps (manual, safe):")
+            for i, step in enumerate(UE.zip_update_guide()["steps"], 1):
+                print("  %d. %s" % (i, step))
+            return
     if a.cmd == "cleanup" and a.all and not a.name:
         sys.path.insert(0, os.path.join(ROOT, "tools"))
         import cleanup

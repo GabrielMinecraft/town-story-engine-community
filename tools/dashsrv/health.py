@@ -276,12 +276,44 @@ def get_version(h):                                  # the sidebar's version lin
     return h._json(version_info())
 
 
+def get_update(h):
+    # local status only (no network). Use POST /api/update/check to fetch from GitHub.
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import update_engine as UE
+    return h._json(UE.status(fetch=False))
+
+
 def post_health_setup(h):                            # run setup_check.py (look only) in the background
     return h._json(start_setup_check())
 
 
 def post_health_baseline(h):                         # checkall --save: accept today's picture check as the baseline
     return h._json(save_picture_baseline())
+
+
+def post_update_check(h):
+    body = h._body()
+    if body is None:
+        return
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import update_engine as UE
+    return h._json(UE.status(fetch=True))
+
+
+def post_update_apply(h):
+    body = h._body()
+    if body is None:
+        return
+    if not body.get("confirm"):
+        return h._json(dict(ok=False, error="Confirmation required. Nothing was changed."))
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import update_engine as UE
+    if not UE.git_available():
+        # Zip install: only make a backup (never overwrite engine files automatically).
+        backup = UE.make_backup()
+        return h._json(UE.zip_update_guide() | {"ok": True, "updated": False, "backup": backup})
+    # Apply is explicit (confirm=true) and makes a backup first.
+    return h._json(UE.apply_git_update())
 
 
 def post_notes_trap(h):                              # {section, lead, detail, videos}: a new staging trap
@@ -309,10 +341,13 @@ GET = [
     ("/api/health", get_health),
     ("/api/notes", get_notes),
     ("/api/version", get_version),
+    ("/api/update", get_update),
 ]
 POST = [
     ("/api/health/setup", post_health_setup),
     ("/api/health/baseline", post_health_baseline),
     ("/api/notes/trap", post_notes_trap),
     ("/api/notes/save", post_notes_save),
+    ("/api/update/check", post_update_check),
+    ("/api/update/apply", post_update_apply),
 ]
