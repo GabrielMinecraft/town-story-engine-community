@@ -30,7 +30,7 @@ DEFAULTS = {
     "blender": "",
     "render_jobs": 3,
     "level": "beginner",
-    "theme": "studio_dark",
+    "theme": "auto",
     # Golden Lantern: gamify = the dashboard's game layer (This week card, year banner, Studio trophies,
     # lanterns, plaque, celebrations); off hides it but progress is still counted. unlock_sound = a chime with a
     # new unlock, off by default and separate from the Studio's own Sound button.
@@ -108,8 +108,8 @@ AUTO = {"light": "clean_light", "dark": "studio_dark"}
 
 
 def theme():
-    t = load().get("theme", "studio_dark")
-    return t if t in THEMES else "studio_dark"
+    t = load().get("theme", "auto")
+    return t if t in THEMES else "auto"
 
 
 def flag(name):

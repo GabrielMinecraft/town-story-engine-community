@@ -8,7 +8,7 @@ it here: the assistant can't hear audio), cast sheet, pre-production docs, story
 render logs, and a button that runs `check` in the background (its output streams in). Titles and status come from
 my-notes/video-ledger.md. The side rail has the pages (Home, Videos, Ideas, Assets, Studio, History, Moves, Channel,
 Notes, Health, Settings) and a find box (icons only on narrow windows, a bar along the bottom on phones). Its look is a theme from tools/themes.css, picked
-on the Settings page (settings.json "theme", default studio_dark) and written into the page before it's sent;
+on the Settings page (settings.json "theme", default auto) and written into the page before it's sent;
 the Videos page shows every video as a cover picture (/poster/<name>) with its stages. The Studio page is a little
 pixel-art office (from kimcm86's studio/office.html) whose rooms are the pipeline and whose staff are the cartoon;
 it feeds its "!" badges, rooms and lists from /api/videos and /api/home, and clicking a video character (or anything

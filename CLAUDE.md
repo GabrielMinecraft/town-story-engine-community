@@ -459,8 +459,8 @@ speed, pitch, voice names, render_jobs, Blender path, level, `"loudness"` standa
 **Upload text**: `"upload"` `title_pattern` / `footer` / `tags` / `hashtags` / `tiktok_hashtags`, the suggestions
 for a video with no saved upload text) through `settings.update()`, which writes only the
 changed fields; it shows `keys.env` keys as set / not set only. **Appearance** there picks the dashboard's theme
-(`"theme"`: `studio_dark`, the default, `block_party`, `clean_light`, `auto`, which wears Clean Light or Studio
-Dark to follow the computer's light/dark mode, `high_contrast` (7:1 text, solid panels, thick focus rings) and `high_contrast_light` (the same, black on white),
+(`"theme"`: `auto`, the default, which wears Clean Light or Studio Dark to follow the computer's light/dark mode,
+`studio_dark`, `block_party`, `clean_light`, `high_contrast` (7:1 text, solid panels, thick focus rings) and `high_contrast_light` (the same, black on white),
 `storyboard_paper`, and four earned ones: `golden_lantern` at a gold trophy, `neon_circuit` at a 4-week streak,
 `silver_screen` at 10 videos out, `copper_wire` at 10 plans that passed check the first time (`progress.py` THEME_UNLOCKS: `theme_<name>` ladder items, so they're in "what's
 next", celebrated once in the Studio with a **Try it** button; `tools/dashsrv/prefs.py` `theme_locks()` refuses a locked
