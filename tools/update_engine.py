@@ -223,8 +223,12 @@ def _clip_small_files(clip_dir):
     return out
 
 
-def backup_files():
-    """List (abs_path, arc_name) pairs to back up. Copies only."""
+def backup_files(skipped=None):
+    """List (abs_path, arc_name) pairs to back up. Copies only.
+
+    A personal folder (my-notes) that is itself a symlink/junction to somewhere else is still backed up, under its
+    normal name. Files inside it whose real path leaves that folder, and clip files that resolve outside the
+    project, are left out; their names are appended to `skipped` when a list is given."""
     items = []
     for name in KEEP_TOP:
         p = os.path.join(ROOT, name)
@@ -233,15 +237,19 @@ def backup_files():
     for name in KEEP_DIRS:
         p = os.path.join(ROOT, name)
         if os.path.isdir(p):
+            real_base = os.path.realpath(p)
             for root, _dirs, files in os.walk(p):
                 relroot = os.path.relpath(root, ROOT).replace("\\", "/")
                 if relroot.startswith("my-notes/.backups"):
                     continue
                 for fn in files:
                     fp = os.path.join(root, fn)
-                    rel = _safe_rel(fp, ROOT)
-                    if rel:
-                        items.append((fp, rel.replace("\\", "/")))
+                    arc = os.path.relpath(fp, ROOT).replace("\\", "/")
+                    if _safe_rel(fp, real_base) is None:
+                        if skipped is not None:
+                            skipped.append(arc)
+                        continue
+                    items.append((fp, arc))
     for base in ("bounce/clips", "Project"):
         bdir = os.path.join(ROOT, base.replace("/", os.sep))
         if not os.path.isdir(bdir):
@@ -254,6 +262,8 @@ def backup_files():
                 rel = _safe_rel(fp, ROOT)
                 if rel:
                     items.append((fp, rel.replace("\\", "/")))
+                elif skipped is not None:
+                    skipped.append(os.path.relpath(fp, ROOT).replace("\\", "/"))
     seen = set()
     uniq = []
     for fp, arc in items:
@@ -277,7 +287,8 @@ def make_backup():
                 path = cand
                 break
             i += 1
-    items = backup_files()
+    skipped = []
+    items = backup_files(skipped)
     tmp = path + ".tmp"
     with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as z:
         manifest = {"made": stamp, "root": ROOT, "files": []}
@@ -286,10 +297,11 @@ def make_backup():
                 z.write(fp, arc)
                 manifest["files"].append(arc)
             except OSError:
-                pass
+                skipped.append(arc)
+        manifest["skipped"] = skipped
         z.writestr("backup-manifest.json", json.dumps(manifest, indent=2))
     os.replace(tmp, path)
-    return {"path": path, "name": os.path.basename(path), "count": len(items)}
+    return {"path": path, "name": os.path.basename(path), "count": len(manifest["files"]), "skipped": skipped}
 
 
 def apply_git_update():
