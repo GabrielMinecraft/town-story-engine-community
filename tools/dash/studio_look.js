@@ -710,8 +710,9 @@ export function makeLook(o){
     const EVERY=.55,LIFE=2.4,now=REDUCED?6.5:T;
     for(let j=0;j<5;j++){
       const k=Math.floor(now/EVERY)-j,t=REDUCED?1.0+j*.25:now-k*EVERY; if(t<0||t>LIFE) continue;
-      const h=((k*2654435761)>>>0)/4294967296,h2=((k*40503+17)%997)/997;
-      const cx=60+h*(W-120),cy=50+h2*(H*.55),col=FW_COLS[k%FW_COLS.length],col2=FW_COLS[(k+3)%FW_COLS.length],R=55+h2*40;
+      // k is negative for the first burst or two after the page loads, and a JS % keeps the sign: wrap it up
+      const nc=FW_COLS.length,h=((k*2654435761)>>>0)/4294967296,h2=((((k*40503+17)%997)+997)%997)/997;
+      const cx=60+h*(W-120),cy=50+h2*(H*.55),col=FW_COLS[((k%nc)+nc)%nc],col2=FW_COLS[(((k+3)%nc)+nc)%nc],R=55+h2*40;
       if(t<.45){                                        // the rocket going up, with a spark trail
         const yy=H-(H-cy)*(t/.45);
         for(let i=0;i<6;i++)P(cx+(i%2),yy+i*4,2,3,`rgba(255,240,200,${(.95-i*.15).toFixed(2)})`);
