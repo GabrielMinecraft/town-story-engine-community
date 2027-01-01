@@ -70,6 +70,8 @@ def _parse_release_notes(text):
     # Sections start with "## 1.4: Copper Wire" or "## Unreleased".
     sections = []
     cur = None
+    # HTML comments (the "when a milestone ships" template) are notes to the writer, not release notes.
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
     for line in text.replace("\r\n", "\n").split("\n"):
         m = re.match(r"^##\s+(.+?)\s*$", line)
         if m:

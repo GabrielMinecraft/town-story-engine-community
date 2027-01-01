@@ -58,6 +58,13 @@ def check_release_notes():
     expect(c[0]["body"] == "- a" and c[1]["body"] == "body", "notes: CRLF bodies %r" % c)
     expect(p("") == [], "notes: empty text gives no sections")
     expect(p("no headings here\n") == [], "notes: text without ## gives no sections")
+    # the writer's template comment is not a release (it once showed up as a fake "1.4: Copper Wire")
+    t = p("## Unreleased\n- a\n\n<!-- When a milestone ships, add a section like:\n## 1.4: Copper Wire\n- bullets\n-->\n")
+    expect([x["title"] for x in t] == ["Unreleased"], "notes: commented-out section is not a release %r" % t)
+    expect(t[0]["body"] == "- a", "notes: no comment leftovers in the body %r" % t[0]["body"])
+    real = p(UE.release_notes_text())
+    expect("<!--" not in json.dumps(real) and "-->" not in json.dumps(real),
+           "notes: the real RELEASE_NOTES.md shows no comment leftovers")
 
 
 # ------------------------------------------------------------------ backups
