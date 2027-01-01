@@ -35,7 +35,7 @@ async function showStudio(){
         <div class="stu-notice" id="stuNotice" aria-live="polite">Director: starting the day.</div>
         <div class="stu-render" id="stuRender" hidden></div>
         <div class="stu-stage">
-          <div class="stu-wrap"><canvas id="stuCv" width="1680" height="1470" tabindex="0" aria-label="Top-down pixel office. Click a video character to approve a stop, run a check or start a preview for that video, a person for their job, an idea note in Ideas for the ideas page, or a room to see what that team has. Hover for labels. With the keyboard, use the arrow keys to move and Enter to open. The List button above (List view) shows the same office as a list in words."></canvas></div>
+          <div class="stu-wrap"><div class="stu-opening" id="stuOpening" aria-hidden="true"><i class="stu-lamp a"></i><span>Opening the office...</span></div><canvas id="stuCv" width="1680" height="1470" tabindex="0" aria-label="Top-down pixel office. Click a video character to approve a stop, run a check or start a preview for that video, a person for their job, an idea note in Ideas for the ideas page, or a room to see what that team has. Hover for labels. With the keyboard, use the arrow keys to move and Enter to open. The List button above (List view) shows the same office as a list in words."></canvas></div>
           <div class="stu-cheer" id="stuCheer" hidden role="region" aria-labelledby="stuCheerHead"></div>
           <div class="stu-power" id="stuPower" hidden><div class="sign"><b>POWER CUT</b><span>The dashboard server isn't answering.<br>Trying again in a few seconds...</span></div></div>
           <div class="stu-guide" id="stuGuide" hidden><div class="stu-guide-card" role="dialog" aria-labelledby="stuGuideH">
@@ -1267,10 +1267,21 @@ function startStudio(){
                 '111100111001111','111100111101111','111001010010010','111101111101111','111101111001111'];
   function digits(n,x,y,c){String(n).split('').forEach((d,i)=>{const m=DIGITS[+d];
     for(let k=0;k<15;k++)if(m[k]==='1')P(x+i*4+k%3,y+Math.floor(k/3),1,1,c);});}
+  // The office stays invisible (#stuCv, studio.css) until the first load is in and the night shift has run, so it never
+  // shows half-built: everyone at their desks at night, then leaving, and the lanterns popping in. Revealed at once if
+  // the server is down (the power cut sign needs the office behind it) or after 4 s, so it can't stay hidden.
+  // It also waits for the first loadWalls (the progress summary): the lanterns, trophies, certificates, plaque and
+  // wall calendar all come from it, and would pop in after the reveal. load() starts that fetch together with the
+  // main data, so the wait is the slower of the two, not the two one after the other.
+  let revealed=false,wallsIn=false,wallsFirst=null;
+  const reveal=()=>{if(revealed)return;revealed=true;cv.classList.add('ready');const o=$('#stuOpening');if(o)o.classList.add('done');};   // the "Opening the office..." sign (studio.css) fades out as the office fades in
+  const revealPaused=()=>{if(paused&&!revealed&&prevSnap&&wallsIn){draw();reveal();}};   // paused: the loop isn't running, so reveal from load()
+  setTimeout(reveal,4000);
   let loading=false;
   async function load(){
     if(loading) return;
     loading=true;
+    if(!wallsFirst){wallsFirst=loadWalls();wallsFirst.finally(()=>{wallsIn=true;revealPaused();});}   // the first time: together with the data below
     const prevOffline=OFFLINE;
     let ok=true;
     try{
@@ -1289,6 +1300,7 @@ function startStudio(){
       OFFLINE=true; RENDER={};
       if(pw) pw.hidden=false;
       hideTip();
+      reveal();
       const live=$('#stuLive'); if(live){live.classList.add('idle');live.innerHTML='<span class="dot"></span><span><b>Power cut.</b> The dashboard server is not answering. Trying again...</span>';}
       const notice=$('#stuNotice'); if(notice) notice.textContent='Director: the lights went out. Trying to reconnect...';
       const box=$('#stuRender'); if(box){box.hidden=true;box.innerHTML='';}
@@ -1299,7 +1311,7 @@ function startStudio(){
     if(pw) pw.hidden=true;
     if(prevOffline){const notice=$('#stuNotice'); if(notice) notice.textContent='Director: power is back. Back to work!';}
     applyReal(); renderPanels();
-    if(paused) draw();
+    if(paused){draw();revealPaused();}
   }
 
   /* ---------------- paths ---------------- */
@@ -1452,8 +1464,8 @@ function startStudio(){
   const homeCount=()=>staff.filter(p=>p.home||p.after==='home').length;
   const offHours=()=>{const h=LOOK.phase().hour;return h>=21||h<8.5;};   // from the first to leave to the last back
   function nightShift(dt){
+    if(!prevSnap) return;                            // not before the first load says who holds real work (applyReal); the 1 s timer waits too, so the first check comes right after the load
     shiftClock-=dt; if(shiftClock>0) return; shiftClock=1;
-    if(!prevSnap) return;                            // not before the first load says who holds real work (applyReal)
     const h=LOOK.phase().hour,first=shiftFirst; shiftFirst=false;
     staff.forEach(p=>{
       const night=atNight(p,h)&&!staysLate(p);
@@ -3232,6 +3244,7 @@ function startStudio(){
       stepCam(elapsed);
       const dt=elapsed*speed; T+=dt;
       schedule(); ambient(); update(dt);
+      if(!revealed&&prevSnap&&wallsIn) reveal();     // the first load and the walls are in, and update() has just run the night shift
       LOOKS.forEach((L,i)=>L.update(dt,[...staff.filter(p=>!p.home),...clips].filter(p=>(p.fl??GF)===i),   // each floor's doors
         i!==VIEW?null:style=>{if(style==='glass')blip(1250,.05,.005,'sine');else blip(150,.07,.012,'triangle');}));
       if((floorTick-=dt)<=0){floorTick=1;floorUi();}
