@@ -377,7 +377,7 @@ python make_video.py ideas still <id> | --all | --list   a pitch's first-frame s
 python make_video.py ideas make <id> [name]          Make this: the video from the idea (never over an existing one)
 python make_video.py cleanup <name> [--yes]          free disk space: delete a finished video's render leftovers
 python make_video.py cleanup --all [--yes]           the same for every finished video
-python make_video.py update [--check] [--yes]        check/show updates; --yes backs up then updates (git ff-only + setup_check.py --fix)
+python make_video.py update [--check] [--yes] [--source main|release]   show this copy, target + release notes (changes nothing); --check offline; --yes backs up then updates (git: ff-only pull; zip: safe copy, never touches my-notes/ files, settings, keys, scripts/, videos, music; release = latest tag, default main; never older; rolls back on failure), then setup_check.py --fix
 python new_character.py ...                          make a character (see CHARACTERS.md)
 ```
 

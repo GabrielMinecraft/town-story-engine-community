@@ -31,9 +31,30 @@ There's no unit-test suite. Before you open a pull request:
    [`my-notes/staging-issues.md`](my-notes/staging-issues.md) first. If you find a new trap, log it there.
 5. Changed `picture_words.json`? Run `python make_video.py checkall` and say what moved.
 
-CI (`.github/workflows/ci.yml`) checks that every Python file compiles, runs `moves.py --check` and `tools/ideas.py
---check` (the Studio's idea garden rules), and stops private
-files from being committed. It doesn't render, so step 3 is up to you.
+CI (`.github/workflows/ci.yml`) stops private files from being committed, checks that every Python file compiles,
+and runs the quick `--check` self-tests: `tools/moves.py`, `tools/ideas.py` (the Studio's idea garden rules),
+`tools/worklog.py`, `bounce/tools/plan_fewercuts.py`, `shot_check.py`, `plan_nudge.py`, `plan_angles.py`,
+`compare_looks.py`, `tools/asset_previews.py`, `tools/token_report.py`, `tools/update_check.py` (the one-step update,
+backup and git rules, and the release-notes format), `audio_tools/mix_check.py` and `tools/dash_smoke.py` (every
+dashboard route answers as recorded). It also checks that the starter notes get copied in. It doesn't render, so
+step 3 is up to you.
+
+## Release notes
+
+`RELEASE_NOTES.md` is what `python make_video.py update` and the dashboard Help panel show before someone updates.
+They read the notes that are coming in (from the upstream branch or the release being installed), not just the old
+ones on disk, so people see what's new before they take it.
+
+- **Headings:** only `## ` headings split the file, and HTML comments are ignored. `## Unreleased` is always the
+  first section. Shipped milestones sit directly below it, titled `## X.Y: Name` (for example `## 1.3: Silver Screen`).
+- **Bullets:** short, plain language that a player of the engine understands. Leave out internal refactors.
+- **Every pull request with a change people can see** adds one bullet under `## Unreleased`.
+- **Shipping a milestone:** add a `## X.Y: Name` section right below `## Unreleased` and move the bullets that
+  shipped into it, so `## Unreleased` keeps only what isn't out yet. Use the same notes in the GitHub release for the
+  tag, so the release page and the update screen agree. Only add a section when you ship, never for a milestone that
+  hasn't.
+- **Keep the template:** the example heading at the bottom of `RELEASE_NOTES.md` lives inside an `<!-- ... -->`
+  comment, so it is never read as a real release. Leave it there.
 
 ## What not to commit
 
