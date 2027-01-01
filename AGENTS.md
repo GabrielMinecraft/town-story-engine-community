@@ -7,3 +7,16 @@ Instructions for coding agents live in two places; read both:
 
 Deep references: `bounce/STORY_PIPELINE.md` (staging rules), `bounce/tools/plan_story.py` docstring (plan.json format),
 `CHARACTERS.md`, `my-notes/staging-issues.md`.
+
+## Which model a subagent uses
+
+When you hand work to a subagent, pick its model by how much damage a mistake could do:
+
+- **Small, read-only jobs** (searching, reading files, summarising, drafting text that isn't posted or saved, checking
+  code against a checklist): use Haiku (`claude-agent/haiku`).
+- **Work beyond Haiku** (code fixes, writing tests, commits, and other jobs that edit files, run commands that change
+  things, push or post to GitHub): use Sonnet (`claude-agent/sonnet`), or keep the session's model if that is higher.
+  Never Haiku for these.
+- **Hard or risky work** (tricky bugs, design decisions, multi-file refactors, update or backup code): keep the
+  session's model, or step up to Opus if the session is on something smaller.
+- The user can always name a model for a job; what they ask for wins over this list.
