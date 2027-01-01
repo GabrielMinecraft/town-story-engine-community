@@ -1507,7 +1507,11 @@
    "git": "bool",
    "latest_note": "str",
    "notes": [
-    "list"
+    "list",
+    {
+     "body": "str",
+     "title": "str"
+    }
    ],
    "root": "str",
    "upstream": "str",
