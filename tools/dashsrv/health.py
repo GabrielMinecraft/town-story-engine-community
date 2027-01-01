@@ -169,6 +169,18 @@ def version_info():
     vf = os.path.join(ROOT, "VERSION")
     if os.path.exists(vf):
         v["version"] = read_text(vf, 200).strip().splitlines()[0][:40] if read_text(vf, 200).strip() else ""
+    if not commit:                                   # a zip install: the help links, and the marker's tag or short sha
+        v["web"] = v["web"] or "https://github.com/GabrielMinecraft/town-story-engine-community"
+        if not v["version"]:
+            try:
+                with open(os.path.join(ROOT, ".engine-update.json"), encoding="utf8") as f:
+                    marker = json.loads(f.read(4096))
+            except (OSError, ValueError, TypeError):
+                marker = None
+            if isinstance(marker, dict):
+                label = marker.get("tag") or marker.get("short_sha") or ""
+                if isinstance(label, str) and label:
+                    v["version"] = label[:40]
     _version.update(v)
     return _version
 
@@ -291,13 +303,27 @@ def post_health_baseline(h):                         # checkall --save: accept t
     return h._json(save_picture_baseline())
 
 
+def _update_source(body):
+    """Which zip to update from: 'main' (the default) or 'release'. Anything else is None (refused)."""
+    src = body.get("source", "main") if isinstance(body, dict) else "main"
+    if src is None or src == "":
+        return "main"
+    return src if src in ("main", "release") else None
+
+
+_BAD_SOURCE = "Unknown update source (use 'main' or 'release')."
+
+
 def post_update_check(h):
     body = h._body()
     if body is None:
         return
+    src = _update_source(body)
+    if src is None:
+        return h._json(dict(ok=False, error=_BAD_SOURCE))
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import update_engine as UE
-    return h._json(UE.status(fetch=True))
+    return h._json(UE.status(fetch=True, source=src))
 
 
 def post_update_apply(h):
@@ -306,13 +332,19 @@ def post_update_apply(h):
         return
     if not body.get("confirm"):
         return h._json(dict(ok=False, error="Confirmation required. Nothing was changed."))
+    src = _update_source(body)
+    if src is None:
+        return h._json(dict(ok=False, error=_BAD_SOURCE))
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import update_engine as UE
     if not UE.git_available():
-        # Zip install: only make a backup (never overwrite engine files automatically).
-        backup = UE.make_backup()
-        return h._json(UE.zip_update_guide() | {"ok": True, "updated": False, "backup": backup})
-    # Apply is explicit (confirm=true) and makes a backup first.
+        # Zip install: apply_zip_update backs up first, then overwrites only the engine's own files.
+        try:
+            res = UE.apply_zip_update(source=src)
+        except Exception as e:                      # never let an update problem kill the server
+            return h._json(dict(ok=False, updated=False, error="Zip update failed: %s" % e))
+        return h._json(res)
+    # Apply is explicit (confirm=true) and makes a backup first (the source is ignored for git).
     return h._json(UE.apply_git_update())
 
 

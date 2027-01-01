@@ -678,7 +678,8 @@ def main():
     ap.add_argument("--score", type=int, help="review --skip: the reviewer's score")
     ap.add_argument("--level", choices=["beginner", "intermediate", "advanced"],
                     help="new: the level to make it at (default: settings.json's); review: change it")
-    ap.add_argument("--yes", action="store_true", help="cleanup, previews --clear: really delete")
+    ap.add_argument("--yes", action="store_true", help="cleanup, previews --clear: really delete; "
+                    "update: consent to update (backs up first)")
     ap.add_argument("--save", action="store_true", help="checkall: record the current state as the new baseline")
     ap.add_argument("--at", type=float, help="thumbnail: time in seconds of the frame to use")
     ap.add_argument("--pos", choices=["auto", "top", "middle", "bottom"], help="thumbnail: where the title goes")
@@ -689,6 +690,8 @@ def main():
     ap.add_argument("--sheet", action="store_true", help="thumbnail: make a sheet of candidate frames instead")
 
     ap.add_argument("--check", action="store_true", help="update: only show what's new (no backup, no update)")
+    ap.add_argument("--source", choices=["main", "release"], default="main",
+                    help="update (zip installs): main = latest main snapshot (default), release = latest release tag")
     ap.add_argument("--no-sheet", action="store_true", help="pacing: numbers only, no pacing.jpg")
     ap.add_argument("--max", type=float, default=None, help="punchup: split shots holding longer than this (s, "
                                                             "default 2.0); fewercuts: the longest merged shot (2.8)")
@@ -743,7 +746,7 @@ def main():
         import update_engine as UE
         # --check: never fetches or changes anything. default (no --yes): fetch + show, then stop.
         fetch = not a.check
-        st = UE.status(fetch=fetch)
+        st = UE.status(fetch=fetch, source=a.source)
         print("Engine folder: " + st["root"])
         if st.get("commit"):
             print("This copy: %s%s" % (st["commit"], (" (" + st["date"] + ")") if st.get("date") else ""))
@@ -776,8 +779,33 @@ def main():
                     print("  ... and %d more" % (len(st["commits"]) - 20))
         else:
             guide = UE.zip_update_guide()
-            print(guide["message"])
-            print("Download: " + guide["download"])
+            label = "latest release tag" if a.source == "release" else "latest main snapshot"
+            fch = st.get("fetch", {})
+            tgt = st.get("upstream") or a.source
+            can = bool(st.get("can_pull") or st.get("behind", 0) > 0)
+            print("Target source: " + label + (" (" + st["upstream"] + ")" if st.get("upstream") else ""))
+            if fch.get("ran"):
+                if not fch.get("ok"):
+                    print("Could not check GitHub: " + (fch.get("error") or st.get("error") or "unknown error"))
+                    print("Nothing was changed.")
+                elif st.get("error"):
+                    print(st["error"])
+                elif can:
+                    print("An update is available from " + tgt + ".")
+                else:
+                    print("Already up to date for this target (" + tgt + ").")
+                if fch.get("ok") and not st.get("error") and can and not st.get("commit"):
+                    print("Note: this zip install does not record its version yet, so I can't tell whether your "
+                          "current files are older or newer than the target. Updating will replace engine files "
+                          "with the target (keeping your protected personal files) and record the version for "
+                          "future checks.")
+            else:
+                print("Target source: %s (offline --check: run without --check to check GitHub)." % label)
+                if st.get("error"):
+                    print(st["error"])
+            web = st.get("web")
+            print("Download: " + ((web + "/releases/latest") if a.source == "release" and web
+                                  else (web or guide["download"])))
         if st.get("notes"):
             print("\nRelease notes:")
             for sec in st["notes"]:
@@ -822,14 +850,49 @@ def main():
             return
         else:
             if not a.yes:
-                print("\nI can't auto-replace a zip install safely. I can make a backup now.")
-                print("To make a backup, run: python make_video.py update --yes")
+                print("\nA zip update will:")
+                print("  - use the " + ("latest release tag" if a.source == "release" else "latest main snapshot")
+                      + " (incoming release notes are shown above first)")
+                print("  - back up your personal files, and save copies of the files it replaces, in "
+                      "bounce/out/update-backups/")
+                print("  - never overwrite existing my-notes/ files, settings.json, keys.env or other key/env "
+                      "files, your scripts (scripts/), videos, clips, renders or music; nothing is deleted")
+                print("  - then run: python setup_check.py --fix")
+                print("  - refuse automatically if switching to an older or diverged release than a marked install")
+                if st.get("fetch", {}).get("ran") and not st["fetch"].get("ok"):
+                    print("\nManual fallback:")
+                    for i, step in enumerate(UE.zip_update_guide()["steps"], 1):
+                        print("  %d. %s" % (i, step))
+                print("\nTo go ahead, run: python make_video.py update --yes"
+                      + (" --source release" if a.source == "release" else ""))
                 return
-            b = UE.make_backup()
-            print("Backup saved: %s (%d files)" % (b["path"], b["count"]))
-            print("\nNext steps (manual, safe):")
-            for i, step in enumerate(UE.zip_update_guide()["steps"], 1):
-                print("  %d. %s" % (i, step))
+            print("\nBacking up and downloading the update...")
+            res = UE.apply_zip_update(source=a.source)
+            if not res.get("ok"):
+                if res.get("backup"):
+                    print("Personal backup: " + str(res["backup"].get("path") or res["backup"]))
+                if res.get("overwrite_backup"):
+                    print("Overwrite backup: " + str(res["overwrite_backup"].get("path") or res["overwrite_backup"]))
+                sys.exit(res.get("error") or "update failed")
+            if not res.get("updated"):
+                print(res.get("message") or "Already up to date.")
+                return
+            b = res.get("backup") or {}
+            if b:
+                print("Personal backup saved: %s (%s files)" % (b.get("path"), b.get("count", "?")))
+            ob = res.get("overwrite_backup") or {}
+            if ob:
+                print("Overwrite backup saved: %s (%s files)" % (ob.get("path"), ob.get("count", "?")))
+            print("Copied %s engine files (kept your existing notes, settings, keys, scripts and videos)."
+                  % res.get("copied", 0))
+            fx = res.get("setup_fix")
+            if fx and (not fx.get("ok") or fx.get("output")):
+                print("\nSetup check --fix: %s" % ("ok" if fx.get("ok") else "finished with issues"))
+                if fx.get("output"):
+                    print("\n".join(fx["output"].splitlines()[-25:]))
+                if not fx.get("ok"):
+                    print("Run python setup_check.py --fix (or python setup_check.py) to see what is left.")
+            print("\nUpdate done. If the dashboard was open, restart it.")
             return
     if a.cmd == "cleanup" and a.all and not a.name:
         sys.path.insert(0, os.path.join(ROOT, "tools"))
