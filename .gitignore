@@ -18,6 +18,10 @@ cast_lineup.png
 # downloaded Roblox assets: re-fetched on demand, 69 MB and growing (the folder itself stays)
 assets/cache/*
 !assets/cache/.gitkeep
+
+# one-step update marker and temp files (zip installs)
+.engine-update.json
+.tse-upd-*.tmp
 avatars_classic/previews/
 Project/*
 !Project/.gitkeep
