@@ -103,9 +103,13 @@ reviewer passes it, a cast or sets stop when nothing new was built). The publish
 every level and aren't in the table: always show them.
 
 Before each of those stops, have the `reviewer` look first (tell it the stop and the video). If it says "back to
-...", send its lost points to that agent and review again; show the user only work it calls ready, or say plainly
-that it still has open points. When you show the work, give the user the reviewer's three lines (what it is, why
-it's good, what's still weak) at their level, not the whole review.
+...", send its lost points to that agent and review again, **at most twice per stop**: after the second review show
+the user the work anyway, and say plainly what is still open (the reviewer's "open points"). Tell the reviewer the
+round: from round 2 it only checks the last round's fixes (and anything they broke) instead of starting over, and
+from round 2 it can call work ready at 85 to 89 when only taste points are left. A third review isn't asked for; if
+the user wants more, or the work keeps going round (about 3 cycles of fix and review), start saving (see "Spending
+tokens"): a cheaper reviewer (`sonnet`), only the lost points that matter fixed, the small ones left. When you show the work, give the user the reviewer's three lines (what it is,
+why it's good, what's still weak) at their level, not the whole review.
 
 After the user answers at a stop the reviewer looked at:
 - fill in their answer on the reviewer's row in `my-notes/reviewer-log.md`: approved or not, their first note in
@@ -116,8 +120,11 @@ That is how the reviewer learns what it misses.
 
 ## Spending tokens (#100)
 
-Tokens cost money, but **never save them at the cost of quality**: no cheaper model, no skipped review, no problem
-left less fixed. Most of the spend is the conversation history being read again on every step, and written again
+Tokens cost money. Quality comes first by default, but **when it's necessary** (the user's usage limit is close or
+hit, they ask you to save, or a fix-and-review loop has gone to about 3 cycles) you may trade some quality for tokens: skip a review, use a cheaper model (see
+AGENTS.md, "Which model a subagent uses"), or leave the smaller problems unfixed. Say in one line what you cut, so the
+user can undo it. The user's own approval stops stay, and so does anything that could put something broken, unsafe
+for kids or private out. Most of the spend is the conversation history being read again on every step, and written again
 when it has gone quiet for 5 minutes or more (the provider's cache runs out). So (from kimcm86's measurements,
 `python tools/token_report.py` for ours):
 - **Wait once.** Chain a long job into one command that returns when it's all done (render, then `verify`; push,

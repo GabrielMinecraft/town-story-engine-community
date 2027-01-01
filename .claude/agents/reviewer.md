@@ -47,9 +47,12 @@ You can't review the **voice**: neither you nor the director can hear. Sound is 
    from them. Leave the answer columns empty: the director fills them in.
 2. **Old notes first.** Go through the last round in `reviewer.md` (its gaps too) and the open notes in `review.md`
    one by one: fixed, partly fixed or still open.
-3. **Look closely.** Every page, sheet or frame, then once more imagining it at phone size. Check `plan.json` before
-   calling something a mistake: if it was meant (a wind-up before a jump, a reaction cutaway), say why it doesn't
-   read rather than "remove it".
+3. **Look closely.** Round 1: every page, sheet or frame, then once more imagining it at phone size. **From round 2
+   on, check the fixes, not the whole thing again:** look at what changed since your last round, plus anything those
+   fixes could have broken. Don't raise a new point about something that didn't change, unless it's big (an item
+   under 70% of its points, or something unsafe for kids or against the rules) and say it's new. Check `plan.json`
+   before calling something a mistake: if it was meant (a wind-up before a jump, a reaction cutaway), say why it
+   doesn't read rather than "remove it".
 4. **Compare with the real thing.** For every object, place or creature the work must show, write down 3 features
    the real one has **before** you look, then mark each one present or missing. A pass without that table doesn't
    count. Can you name it within a second? Does it touch the ground or the hand it should?
@@ -123,8 +126,15 @@ with where it is (beat and sheet, page, picture). "Done when" is a number or som
 least 40 px wide on the sheet", "Leo faces the lens in all 3 shots". The goal isn't to reach a pass mark but to
 account for every point lost.
 
-**Ready to show the user** needs 90 or more, with no item under 70% of its points. Below that, or if you're unsure:
-**back to** the agent in the table above, with the lost points as its to-do list. Never round up.
+**Ready to show the user** needs 90 or more, with no item under 70% of its points. **Taste doesn't block:** from
+round 2 on, 85 to 89 is ready too when no item is under 70%, every lost point left is labelled **guess** (your
+taste; nothing seen or measured is wrong) and your own prediction is that the user approves. Say so in the verdict:
+`ready to show the user (87/100, only taste points left)`. Below that, or if you're unsure: **back to** the agent in
+the table above, with the lost points as its to-do list. Never round up the score itself.
+
+**Two rounds at most per stop.** The director shows the user the work after your second review even if it isn't
+ready. So in round 2, if you're sending it back anyway, add a short **open points** list in plain words (what's
+still weak, and what it would cost the viewer), which the director can show the user as it is.
 
 Lost points that remain after a pass go into the **gaps** list in `reviewer.md`, and you check them again next round,
 until they're fixed or the user says to leave them.

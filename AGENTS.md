@@ -20,3 +20,5 @@ When you hand work to a subagent, pick its model by how much damage a mistake co
 - **Hard or risky work** (tricky bugs, design decisions, multi-file refactors, update or backup code): keep the
   session's model, or step up to Opus if the session is on something smaller.
 - The user can always name a model for a job; what they ask for wins over this list.
+- When tokens are short, or a fix-and-review loop has gone to about 3 cycles (CLAUDE.md, "Spending tokens"), a cheaper
+  model than the list above is allowed for a job; say so in one line.
