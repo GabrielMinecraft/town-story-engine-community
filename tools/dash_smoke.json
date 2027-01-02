@@ -558,6 +558,8 @@
        "look": {
         "base": "str",
         "claw_marks": "bool",
+        "field_day": "bool",
+        "finish_ribbon": "bool",
         "overgrown": "bool",
         "v2": "bool"
        },
