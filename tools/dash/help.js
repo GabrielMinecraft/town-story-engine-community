@@ -48,7 +48,7 @@ function updateBox(){
       action=`<p style="margin:8px 0 0" class="note">Already up to date.</p>`;
     }
   }
-  const dirty=(U&&U.dirty_blocking&&U.dirty_blocking.length)?`<p style="margin:8px 0 0;color:var(--warn)"><b>Local engine changes found.</b> Auto-update will stop before pulling so nothing is overwritten.</p>`:"";
+  const dirty=(U&&U.dirty_blocking&&U.dirty_blocking.length)?`<p style="margin:8px 0 0;color:var(--warn)"><b>Local engine changes found.</b> The update will stop before pulling so nothing is overwritten.</p>`:"";
   return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
     <p style="margin:0">${versionLine()}</p>
     <p class="note" style="margin:6px 0 0">${status} ${behind&&git?`<b style="color:var(--warn)">${behind} newer commit${behind===1?"":"s"} may be waiting.</b>`:""}</p>
