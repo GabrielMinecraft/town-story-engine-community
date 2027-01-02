@@ -134,7 +134,8 @@ const gb=b=>b>=1e9?(b/1e9).toFixed(1)+" GB":(b/1e6).toFixed(0)+" MB";
 const ago=t=>{const s=Math.max(0,Date.now()/1000-t);return s<90?"just now":s<5400?Math.round(s/60)+" min ago":s<129600?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago"};
 
 // ------------------------------------------------ small markdown (planning docs): headings, tables, lists, bold, code
-function md(src,post){                                     // post: optional extra pass over each line's html
+function md(src,post,firstLevel=3){                        // post: optional extra pass over each line's html
+  const parents=[];                                        // Markdown depths still enclosing the next heading
   const inline=s=>(post||(h=>h))(esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|\W)_([^_]+)_(?=\W|$)/g,"$1<i>$2</i>"));
   const L=src.replace(/\r/g,"").split("\n"), out=[]; let i=0;
   while(i<L.length){
@@ -147,7 +148,13 @@ function md(src,post){                                     // post: optional ext
       continue;
     }
     let m;
-    if((m=l.match(/^(#{1,4})\s+(.*)/))){out.push(`<h${m[1].length+2}>${inline(m[2])}</h${m[1].length+2}>`);i++;continue}
+    if((m=l.match(/^(#{1,4})\s+(.*)/))){
+      const depth=m[1].length, tag="h"+(depth+2);
+      while(parents.length&&parents[parents.length-1]>=depth) parents.pop();
+      // Keep the original tags for styling and ## section links; close gaps in the accessible outline.
+      out.push(`<${tag} aria-level="${firstLevel+parents.length}">${inline(m[2])}</${tag}>`);
+      parents.push(depth); i++; continue;
+    }
     if(/^\s*[-*]\s+/.test(l)){const it=[];       // an indented line that isn't a bullet continues the one above
       while(i<L.length&&(/^\s*[-*]\s+/.test(L[i])||(it.length&&/^\s+\S/.test(L[i])&&!/^\s*\|/.test(L[i]))))
         /^\s*[-*]\s+/.test(L[i])?it.push(L[i++].replace(/^\s*[-*]\s+/,"")):it[it.length-1]+=" "+L[i++].trim();

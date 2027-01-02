@@ -484,9 +484,9 @@ const stillTag=i=>i.pic&&i.pic.state==="ready"?`<span title="Has a first-frame s
 function ideaRow(i,statuses){
   const sim=(i.similar||[]).length, refs=(i.refs||[]).length, open=ideaOpen.has(i.id);
   return `<div class="irw st-${i.status}${open?" open":""}${freshIds().has(i.id)?" fresh":""}" id="idea-${i.id}">
-    <div class="irow" data-row="${i.id}" tabindex="0" role="button" aria-expanded="${open}">
+    <div class="irow">
       <i class="sdot st-${i.status}"></i><span class="iid">#${i.id}</span>
-      <span class="it" title="${esc(i.rule||i.title)}"><b>${esc(i.title)}</b>${i.rule?`<span>${esc(i.rule)}</span>`:""}</span>
+      <button type="button" class="it" data-row="${i.id}" aria-expanded="${open}" title="${esc(i.rule||i.title)}"><b>${esc(i.title)}</b>${i.rule?`<span>${esc(i.rule)}</span>`:""}</button>
       <span class="iflags">${freshTag(i)}${stillTag(i)}${dateTag(i)}${cardBadge(i)}${sim?`<span class="rep" title="Repeats ${sim} other${sim===1?"":"s"}: ${esc((i.similar||[]).map(s=>(s.kind==="video"?s.name:"#"+s.id)+" ("+(s.how||"same idea")+")").join(", "))}">${ic("alert",12)} ${sim}</span>`:""}
         ${refs?`<span title="${refs} look-alike${refs===1?"":"s"} online">${ic("ext",12)} ${refs}</span>`:""}
         ${labOn("sparks")&&(i.linked||[]).length?`<span title="Links: ${esc(i.linked.map(d=>d.label+" #"+d.id).join(", "))}">${ic("link",12)} ${i.linked.length}</span>`:""}
@@ -575,6 +575,8 @@ function wireLinks(box){
 }
 function renderIdeas(){
   const data=ideaData, box=$("#ilist"); if(!data||!box) return;
+  const active=document.activeElement;
+  const status=box.contains(active)&&active.matches("[data-st]")?active.dataset.st:null;
   const sts=IST.filter(s=>data.statuses.includes(s)).concat(data.statuses.filter(s=>!IST.includes(s)));
   const cfk=curCF(), cf=(ICF[cfk]||ICF[""])[1];
   const q=ideaQ.toLowerCase().trim(), pool=data.ideas.filter(i=>cf(i)&&(!q||["#"+i.id,i.title,i.rule,i.notes,i.video,i.for,i.when&&i.when.label,...(data.fields||[]).map(f=>i[f.key])].join(" ").toLowerCase().includes(q)));
@@ -598,10 +600,15 @@ function renderIdeas(){
     a.textContent=n.classList.toggle("open")?"Show less":"Show more"});
   $("#itabs").querySelectorAll("[data-f]").forEach(a=>a.onclick=e=>{e.preventDefault(); S.ideaF=a.dataset.f;
     history.replaceState(null,"",a.getAttribute("href")); renderIdeas()});
-  box.querySelectorAll("[data-row]").forEach(r=>{const tog=()=>{const id=+r.dataset.row;
-      ideaOpen.has(id)?ideaOpen.delete(id):ideaOpen.add(id); renderIdeas()};
-    r.onclick=e=>{if(!e.target.closest("select,button,a,input")) tog()};
-    r.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===r){e.preventDefault(); tog()}}});
+  box.querySelectorAll("[data-row]").forEach(b=>{
+    const row=b.closest(".irow"), id=+b.dataset.row;
+    row.onclick=e=>{
+      if(e.target.closest("select,a,input")||(e.target.closest("button")&&!b.contains(e.target))) return;
+      const sel=window.getSelection();
+      if(e.detail&&sel&&!sel.isCollapsed&&sel.containsNode(row,true)) return;
+      ideaOpen.has(id)?ideaOpen.delete(id):ideaOpen.add(id); renderIdeas();
+      box.querySelector(`[data-row="${id}"]`).focus({preventScroll:true});
+    }});
   box.querySelectorAll("[data-st]").forEach(s=>s.onchange=()=>ideaPost({action:"update",id:+s.dataset.st,status:s.value}));
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete idea #"+b.dataset.del+"?")) ideaPost({action:"delete",id:+b.dataset.del})});
   const editing=(id,on)=>{$("#iedit-"+id).style.display=on?"grid":"none"; $("#iview-"+id).style.display=on?"none":""};
@@ -640,6 +647,10 @@ function renderIdeas(){
   box.querySelectorAll("[data-goto]").forEach(a=>a.onclick=e=>{e.preventDefault(); const id="idea-"+a.dataset.goto;
     if(!document.getElementById(id)){S.ideaF=""; ideaQ=""; $("#iq").value=""; history.replaceState(null,"","#@ideas/all"); renderIdeas()}
     ideaShow(a.dataset.goto)});
+  if(status!=null){
+    const next=box.querySelector(`[data-st="${status}"]`);
+    (next?.closest("details:not([open])")?.querySelector("summary")||next||$("#iq")).focus();
+  }
 }
 
 export {ISTL, showIdeas};

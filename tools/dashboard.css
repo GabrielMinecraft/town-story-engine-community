@@ -11,6 +11,7 @@ html,body{height:100%}
 body{margin:0;font:.90625rem/1.5 var(--font);background:var(--bg);background-image:var(--dots,none);color:var(--text);display:grid;grid-template-columns:var(--rail-w) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 h1,h2,h3,.stat .v,.scoretot{font-family:var(--display)}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.phead .sub a,.used a,.mvcard .src a,.card small a{text-decoration:underline;text-underline-offset:.15em}
 .ic{flex:none;vertical-align:-3px}
 ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 .cut{cursor:pointer}.cut:hover{color:var(--text)}
@@ -84,6 +85,15 @@ a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visi
   .mainnav a{flex:none;flex-direction:column;gap:1px;padding:5px 8px;font-size:.75rem;width:auto;min-width:44px}
   .mainnav .t{display:block}
 }
+/* Short phones and zoomed windows: keep the page names and counts on one line. */
+@media (max-width:700px) and (max-height:320px){
+  .rail{padding-block:0;scroll-padding-inline:4px}
+  .rail>.mainnav:not(.foot){min-height:0}
+  .mainnav a{flex-direction:row;gap:4px;min-height:44px}
+  .mainnav a .ic{display:none}
+  .mainnav .n,.mainnav .dot{position:static;margin:0}
+  .mainnav a:focus-visible{outline-offset:-2px}
+}
 /* ---- page */
 main{overflow-y:auto;min-height:0;padding:28px 32px 90px;scrollbar-color:var(--border2) transparent}
 @media (max-width:700px){main{padding:16px 14px 30px}}  /* after the rule above, or the phone padding loses */
@@ -142,7 +152,7 @@ details{margin-bottom:8px}summary{cursor:pointer;color:var(--text)}summary:hover
 .seg a:hover{color:var(--text);background:var(--surface2);text-decoration:none}
 .seg a.on{background:var(--accent-soft);color:var(--accent)}
 [data-look=block_party] .seg a.on{background:var(--accent);color:var(--accent-ink);border-color:var(--border)}
-.seg a .n{font-size:.75rem;color:var(--faint);font-weight:600}.seg a.on .n{color:inherit;opacity:.75}
+.seg a .n{font-size:.75rem;color:var(--faint);font-weight:600}.seg a.on .n{color:inherit}
 .isearch input{background:var(--field)}
 @media (max-width:700px){.tbar .isearch{flex:1 1 100%}.tbar .isearch input{width:100%}.phead h1{font-size:1.4375rem}}
 /* section headers with a small icon chip */
@@ -190,7 +200,7 @@ a.stat:hover{text-decoration:none;border-color:var(--border2);background:var(--s
   border-radius:calc(var(--r) - 4px);color:var(--faint);font-size:.75rem}
 .mvbtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .mvbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
-.mvcard.unused{opacity:.7}
+.mvcard.unused,.card.unused{border-style:dashed}
 /* channel page */
 .chgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px}@media(max-width:1100px){.chgrid{grid-template-columns:1fr}}
 .chgrid .hcard{margin:0}.hbar{display:grid;grid-template-columns:84px 1fr 96px;gap:8px;align-items:center;margin:6px 0;font-size:.8125rem}
@@ -492,7 +502,7 @@ label.mini{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var
 .used{font-size:.75rem;color:var(--ok);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .used a{color:var(--ok)}.used.none{color:var(--faint)}
 /* the collection: what no video uses yet is greyed out (hover brings it back) */
-.card.unused{opacity:.55;filter:grayscale(.7)}.card.unused:hover{opacity:1;filter:none}
+.card.unused:not(:hover):not(:focus-within) .pic{filter:grayscale(.7)}
 .acount{font-size:.8125rem;color:var(--dim)}.acount b{color:var(--accent)}
 /* Year in the Studio (tools/dash/year.js): lantern gold #ffcf6a, the same as the set lanterns (maze_kit.py) */
 .year{--gold:#ffcf6a;max-width:1100px}
@@ -589,7 +599,7 @@ label.mini{display:flex;flex-direction:column;gap:3px;font-size:.75rem;color:var
 .acats a:hover{background:var(--surface2);color:var(--text);text-decoration:none}
 .acats a.on{background:var(--accent-soft);color:var(--accent)}
 [data-look=block_party] .acats a.on{background:var(--accent);color:var(--accent-ink);border-color:var(--border)}
-.acats .n{margin-left:auto;font-size:.75rem;color:var(--faint)}.acats a.on .n{color:inherit;opacity:.75}
+.acats .n{margin-left:auto;font-size:.75rem;color:var(--faint)}.acats a.on .n{color:inherit}
 .apics{font-size:.8125rem;color:var(--dim);display:inline-flex;align-items:center;gap:5px}
 /* Assets > Characters > New character (assets.js openNewChar): a form above the cards */
 .ncform{background:var(--surface);border:var(--bw) solid var(--accent);border-radius:var(--r);padding:16px 18px;margin:0 0 18px;box-shadow:var(--card-shadow)}
@@ -713,6 +723,7 @@ button.ib{padding:5px 7px}
 .irow:hover{background:var(--surface2)}
 .irw.open>.irow{background:var(--surface2)}
 .irw.st-dropped>.irow{opacity:.62}
+.irow button.it{background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;user-select:text;cursor:pointer}
 .irow .it{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irow .it b{font-weight:650}.irow .it span{color:var(--dim);margin-left:8px;font-size:.84375rem}
 .irow .iflags{display:flex;gap:8px;align-items:center;font-size:.75rem;color:var(--faint);white-space:nowrap}

@@ -58,7 +58,7 @@ async function showStudio(){
               <li><b>The Machine room</b>, down in the basement, is this computer: the gauge on its wall is the disk (amber when space gets low, blinking red when a render could run out), the server lights blink fast while Blender renders, and each machine along the wall is one thing <code>setup_check.py</code> looks for, broken and smoking if it's missing.</li>
               <li><b>The Storage vault</b>, next to the Machine room, has a box on the shelves for every video, as big as the video is on disk (the biggest on the bottom shelves). A box glows when cleaning up its render leftovers would free a lot, is taped shut while its video renders and has its flaps open until the video is finished. The sign by the door is the space on disk and what cleanup would free. Hover a box for its numbers; click it to clean it up (it asks first).</li>
               <li${gameOn()?'':' hidden'}><b>The calendar in the Control room</b> is your weekly streak: green weeks had a video out, a beach umbrella is a planned break, yellow is the month's free week, and this week is circled.</li>
-              <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it. The office also starts paused then: Resume (remembered) sets it moving.</li>
+              <li><b>Little celebrations:</b> when you mark a video uploaded, confetti falls in the Archive and the team hops to its feet; when a render finishes, the bell on the Render floor rings. With <b>Sound: on</b> you hear them too. With reduced motion there's no confetti or hopping and the bell doesn't swing; Office chatter still says it. The office starts paused. After Resume (remembered), people appear at their destinations without walking.</li>
               <li><b>The night shift:</b> from about 9 pm the team goes home one by one and comes back between 7 and 8:30 in the morning. Anyone with something waiting on you stays (or comes back in), and so does a busy agent. Point at an empty desk to see whose it is and when they're back.</li>
               <li><b>Colours:</b> the floors and walls follow your dashboard theme (Settings &gt; Appearance). The lamps and the lantern gold never change.</li>
               <li><b>Red light turning in the Study:</b> the Health page's picture check found a new problem in a finished video. Click the Study, then open Health.</li>
@@ -1715,9 +1715,19 @@ function startStudio(){
     if(sel===p&&t.fl!==VIEW) say(`${p.name} took the lift to the ${FLOORS[t.fl].n.toLowerCase()}.`);
   }
   const liftOpen=fl=>T-liftT[fl]<.9||[...staff,...clips].some(p=>!p.home&&(p.fl??GF)===fl&&Math.hypot(p.x-FLOORS[fl].lift.x,p.y-FLOORS[fl].lift.y)<12);
+  // Finish the route in one tick, keeping lift changes and the usual arrival effects.
+  function skipWalk(p,onArrival){
+    while(p.path.length){
+      const t=p.path[0];
+      if(t.jump) ride(p,t);
+      else{p.x=t.x;p.y=t.y;p.path.shift();}
+    }
+    onArrival(p);
+  }
   function update(dt){
     clips.forEach(p=>{
       if(p.state!=='walk') return;
+      if(REDUCED) return skipWalk(p,arriveClip);
       const t=p.path[0];
       if(!t){arriveClip(p);return;}
       if(t.jump){ride(p,t);return;}
@@ -1731,6 +1741,7 @@ function startStudio(){
     staff.forEach(p=>{
       if(p.home) return;
       if(p.state==='walk'){
+        if(REDUCED) return skipWalk(p,arrive);
         const t=p.path[0];
         if(!t){arrive(p);return;}
         if(t.jump){ride(p,t);return;}
@@ -2712,7 +2723,7 @@ function startStudio(){
     const cheering=!REDUCED&&!walk&&p.cheer&&T<p.cheer;              // a video was just uploaded: up on their feet
     const f=walk?Math.floor(p.step)%2:0,sit=!cheering&&(p.state==='work'||(p.state==='talk'&&!p.host))&&p.desk&&p.where===p.room;
     const idleBob=!REDUCED&&sit&&Math.floor(T*3+p.seat.x)%4===0?1:0;
-    const frame=walk?(f===0?1:2):0,stepBob=frame===1?1:0;
+    const frame=walk&&!REDUCED?(f===0?1:2):0,stepBob=frame===1?1:0;
     const hop=cheering?Math.round(Math.abs(Math.sin((T+(p.seat?p.seat.x:0)*.13)*9))*3):0;
     const yy=y-idleBob-stepBob-hop;
     g.save();g.translate(x,y);g.scale(PSZ,PSZ);g.translate(-x,-y);
@@ -3203,12 +3214,12 @@ function startStudio(){
     if(paused) hideTip();
   }
   // Reduced motion (#25): the office starts paused, and says why on the button and the office's label. Resume is
-  // remembered too ('0'), so it then starts moving like everyone else's. (Walking itself is #23 / #24.)
+  // remembered too ('0'), but walks still finish in one tick.
   const calmStart=REDUCED&&store.get('studioPaused')!=='0';
   if(store.get('studioPaused')==='1'||calmStart) setPaused(true);
   if(calmStart&&!store.get('studioPaused')){
-    const why=' The office starts paused because your computer asks for reduced motion; Resume to watch it move.';
-    if(pauseBtn) pauseBtn.title='Paused for reduced motion: Resume to watch the office move';
+    const why=' The office starts paused because your computer asks for reduced motion. Resume runs the office without walking animations.';
+    if(pauseBtn) pauseBtn.title='Paused for reduced motion: Resume without walking animations';
     cv.setAttribute('aria-label',cv.getAttribute('aria-label')+why);
   }
   if(pauseBtn) pauseBtn.onclick=()=>{
