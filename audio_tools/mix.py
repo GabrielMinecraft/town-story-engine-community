@@ -44,7 +44,104 @@ def _shh(d=0.32, lo=7, big=False):  # a breathy "shh" (band-limited hiss), the b
 def _clap():  # 2026-12-13: one hand clap, a bright slap with a short body
     d = 0.09; t = t_(d); x = noise(d)
     return (smooth(x, 2) - smooth(x, 10)) * np.exp(-t / 0.018) + smooth(noise(d), 4) * np.exp(-t / 0.03) * 0.35
+# Extra story accents (#16): the sound names came from blackkingdom204-eng's fork; all recipes are original.
+def _sfx_fade(x, attack=0.003, release=0.03):
+    t = np.arange(len(x)) / SR
+    return x * np.minimum(1, t / attack) * np.minimum(1, (t[-1] - t) / release)
+
+def _sweep(f):
+    return np.sin(2 * np.pi * np.cumsum(f) / SR)
+
+def _thunder():
+    d = 1.8; t = t_(d)
+    rumble = smooth(noise(d), 160) * 5 + smooth(noise(d), 36) * 0.6
+    rolls = (0.55 + 0.45 * np.sin(2 * np.pi * (2.1 * t + 0.3 * t * t)) ** 2) * np.exp(-t / 0.6)
+    crackle = (noise(d) - smooth(noise(d), 9)) * np.exp(-t / 0.025) * 0.18
+    return _sfx_fade(rumble * rolls + crackle, 0.008, 0.18)
+
+def _swish():
+    d = 0.24; t = t_(d); x = noise(d)
+    return _sfx_fade((smooth(x, 2) - smooth(x, 18)) * np.sin(np.pi * t / d) ** 2, 0.005, 0.02)
+
+def _slap():
+    d = 0.16; t = t_(d); x = noise(d)
+    smack = (x - smooth(x, 7)) * np.exp(-t / 0.012)
+    body = _sweep(210 * np.exp(-t * 19) + 85) * np.exp(-t / 0.037)
+    return _sfx_fade(0.65 * smack + 0.7 * body, 0.001, 0.02)
+
+def _bass_hit():
+    d = 0.40; t = t_(d)
+    x = _sweep(100 * np.exp(-t * 17) + 38) + 0.25 * _sweep(200 * np.exp(-t * 15) + 76)
+    return _sfx_fade(x * np.exp(-t / 0.12), 0.004, 0.06)
+
+def _click():
+    d = 0.075; t = t_(d)
+    x = (noise(d) - smooth(noise(d), 8)) * np.exp(-t / 0.004)
+    x += tone(1400, d, 0.0008, (1, 0.3)) * 0.5
+    return _sfx_fade(x, 0.0008, 0.012)
+
+def _clank():
+    d = 0.52; t = t_(d)
+    modes = ((330, 1, 0.13), (733, 0.6, 0.12), (1109, 0.45, 0.09), (1931, 0.3, 0.06), (2817, 0.2, 0.035))
+    x = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t / decay) for f, g, decay in modes)
+    return _sfx_fade(x + noise(d) * np.exp(-t / 0.006) * 0.2, 0.001, 0.07)
+
+def _shing():
+    d = 0.48; t = t_(d); x = noise(d)
+    scrape = (smooth(x, 2) - smooth(x, 11)) * np.exp(-t / 0.07)
+    ring = (_sweep(2700 - 900 * t / d) + 0.35 * _sweep(5200 - 1800 * t / d)) * np.exp(-t / 0.14)
+    return _sfx_fade(0.65 * scrape + 0.55 * ring, 0.004, 0.08)
+
+def _bell():
+    d = 1.15; t = t_(d)
+    modes = ((540, 1.0, 0.38), (1082, 0.6, 0.30), (1491, 0.35, 0.22), (2197, 0.3, 0.17), (3230, 0.15, 0.10))
+    x = sum(g * np.sin(2 * np.pi * f * t) * np.exp(-t / decay) for f, g, decay in modes)
+    return _sfx_fade(x, 0.002, 0.13)
+
+def _blip():
+    d = 0.14; t = t_(d); phase = 2 * np.pi * np.cumsum(520 + 300 * t / d) / SR
+    x = sum(np.sin(h * phase) / h for h in (1, 3, 5, 7))
+    return _sfx_fade(x * np.exp(-t / 0.09), 0.003, 0.025)
+
+def _heartbeat():
+    def pulse(d, f):
+        t = t_(d)
+        return _sfx_fade((_sweep(f * np.exp(-t * 8) + 28) + smooth(noise(d), 50) * 0.4)
+                         * np.exp(-t / 0.052), 0.012, 0.045)
+    return _put(0.78, [(0.0, pulse(0.22, 65)), (0.29, pulse(0.18, 48) * 0.72)])
+
+def _riser():
+    d = 0.85; t = t_(d); u = t / d; x = noise(d)
+    air = smooth(x, 16) * (1 - u) + (x - smooth(x, 10)) * u
+    pitch = _sweep(160 + 1180 * u ** 2)
+    return _sfx_fade((0.35 * air + 0.65 * pitch) * u ** 1.2, 0.04, 0.035)
+
+def _sting():
+    d = 0.32; t = t_(d)
+    x = sum(g * np.sin(2 * np.pi * f * t) for f, g in ((210, 0.8), (319, 0.5), (497, 0.3), (841, 0.2)))
+    return _sfx_fade((x + 0.15 * noise(d) * np.exp(-t / 0.012)) * np.exp(-t / 0.09), 0.002, 0.04)
+
+def _sad_trombone():
+    # A single drooping brass glissando, not the familiar multi-note jingle.
+    d = 0.72; t = t_(d); u = t / d
+    phase = 2 * np.pi * np.cumsum(220 - 100 * u ** 0.75 + 3 * np.sin(2 * np.pi * 6 * t)) / SR
+    buzz = sum(np.sin(h * phase) / h ** 0.8 for h in range(1, 7))
+    return _sfx_fade(buzz * (1 - 0.5 * u), 0.03, 0.13)
+
 SFX = {
+    'thunder': _thunder,                                                                                              # rolling storm
+    'swish': _swish,                                                                                                  # quick airy movement
+    'slap': _slap,                                                                                                    # sharp contact
+    'bass_hit': _bass_hit,                                                                                            # low dramatic hit
+    'click': _click,                                                                                                  # mechanical click
+    'clank': _clank,                                                                                                  # metallic impact
+    'shing': _shing,                                                                                                  # metallic slide
+    'bell': _bell,                                                                                                    # single bell strike
+    'blip': _blip,                                                                                                    # 8-bit blip
+    'heartbeat': _heartbeat,                                                                                          # a single lub-dub
+    'riser': _riser,                                                                                                  # rising tension
+    'sting': _sting,                                                                                                  # sudden dramatic accent
+    'sad_trombone': _sad_trombone,                                                                                    # comic letdown
     'clap': _clap,                                                                                                    # hand clap
     'squeak': _squeak,                                                                                                # poof into a mouse
     'shh': _shh,                                                                                                      # a shush

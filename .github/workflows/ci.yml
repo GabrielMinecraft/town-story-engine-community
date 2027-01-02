@@ -78,6 +78,9 @@ jobs:
       - name: FFmpeg (the sound mix's loudness pass)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
+      - name: Synth sound effects and previews (audio_tools/sfx_check.py --check)
+        run: python audio_tools/sfx_check.py --check
+
       - name: Music changes partway through a video (audio_tools/mix_check.py --check)
         run: python audio_tools/mix_check.py --check
 
