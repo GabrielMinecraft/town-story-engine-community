@@ -7,6 +7,8 @@ const S={current:null, gallery:[], gi:0, VIDS:[], shown:[], ideaF:"", ideaJump:n
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 // ------------------------------------------------ icons (24px line icons, drawn with the text colour)
 const IC={home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+  motion:'<circle cx="5" cy="17" r="2.5"/><path d="M7.5 17H16a5 5 0 0 0 0-10H8m4-4L8 7l4 4"/>',
+  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
   film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18"/>',
   flask:'<path d="M9 3h6M10 3v6l-5.6 9.7A1.5 1.5 0 0 0 5.7 21h12.6a1.5 1.5 0 0 0 1.3-2.3L14 9V3"/><path d="M7.5 15h9"/>',
   bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',

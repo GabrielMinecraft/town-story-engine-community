@@ -2,6 +2,7 @@
 
 import {S, $, esc, ic, setNav, labBadge} from "./core.js";
 import {renderList} from "./list.js";
+import {showUpdates} from "./help.js";
 
 // ------------------------------------------------ settings (settings.json; keys.env is never shown or changed here)
 // The dashboard's looks: each is a [data-look=...] block in tools/themes.css; settings.py THEMES lists the names
@@ -38,7 +39,8 @@ async function showSettings(tab){
       <datalist id="vl_${p}">${s.voices[p].map(([id,d])=>`<option value="${esc(id)}">${esc(d)}</option>`).join("")}</datalist>
       <small>${s.voices[p].map(([id,d])=>`<a href="#" data-pick="${p}" data-v="${esc(id)}">${esc(id)}</a> ${esc(d)}`).join(" &middot; ")}</small></label>`;
   const SECS=[["s-theme","Appearance","palette"],["s-voice","Voice","mic"],["s-captions","Captions","image"],["s-music","Music","music"],["s-render","Rendering","cpu"],["s-crowd","Crowd","user"],
-    ["s-channel","Where you post","chart"],["s-upload","Upload text","upload"],["s-lantern","Streaks & rewards","bulb"],["s-level","How you work","chat"],["s-labs","Labs","flask"],["s-keys","Keys","key"]];
+    ["s-channel","Where you post","chart"],["s-upload","Upload text","upload"],["s-lantern","Streaks & rewards","bulb"],["s-level","How you work","chat"],["s-labs","Labs","flask"],["s-keys","Keys","key"],
+    ["s-updates","Updates","download"]];
   if(!SECS.some(x=>x[0]==="s-"+sTab)) sTab="theme";
   const CAPS={word:["One word","One word at a time, lowercase, in the middle (the house style)."],
     group:["Phrases","2-4 words at a time; the word being said is yellow."],
@@ -174,12 +176,14 @@ async function showSettings(tab){
           ?` <span class="tag" title="Not chosen yet: on because this computer already has its data">on: you already use it</span>`:""}</span>
         <small>${esc(x.what)}</small></label>`).join("")||`<p class="note">Nothing experimental right now.</p>`}
       </div><p class="note" id="lbmsg" role="status" style="margin:6px 0 0"></p></section>
+    <section id="s-updates">${sh("s-updates")}<div id="updates"></div></section>
     <section id="s-keys">${sh("s-keys")}<p class="note">Keys live in <code>keys.env</code> next to <code>settings.json</code>. Open that file to add or change one
       (<code>keys.example.env</code> shows the format). The dashboard only says whether each one is there.</p>
       <div class="keys">${s.keys.map(k=>`<div class="krow"><span>${esc(k.label)} <code>${esc(k.name)}</code></span>${k.set?`<span class="tag okt">${ic("check",12)} set</span>`:`<span class="tag">not set</span>`}</div>`).join("")}</div></section>
     <div class="savebar" id="savebar"><button id="ssave" disabled>Save</button> <button id="sreset" class="ghost" disabled>Undo changes</button> <span id="smsg" class="note" role="status"></span></div></div></div></div>`;
   const snav=[...document.querySelectorAll(".snav a")];
   const pick=k=>{sTab=k; localStorage.setItem("settingsTab",k);
+    if(k==="updates") showUpdates($("#updates"));
     snav.forEach(a=>{const on=a.dataset.to==="s-"+k; a.classList.toggle("on",on); a.setAttribute("aria-selected",on)});
     document.querySelectorAll(".smain>section").forEach(x=>x.hidden=x.id!=="s-"+k); $("#main").scrollTop=0;
     const a=document.querySelector(".snav a.on"); if(a) a.scrollIntoView({block:"nearest",inline:"nearest"})};   // the phone's tab strip

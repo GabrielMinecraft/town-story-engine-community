@@ -44,7 +44,7 @@ minutes, and most of that is waiting. If you've used Claude Code before, the sho
 | shorter, more technical answers and every step | **Settings > How you work > Advanced** |
 | to know what's free and what isn't | [README: Free vs paid options](README.md#free-vs-paid-options) |
 | help with a problem | tell Claude what happened · [TUTORIAL: If something goes wrong](TUTORIAL.md#if-something-goes-wrong) |
-| get the newest engine | `python make_video.py update` shows this copy, what it would update to and what's new, and changes nothing. Then `python make_video.py update --yes` backs up and updates, for a Download-ZIP folder or a git one alike (add `--source release` for the latest release instead of the latest `main`). Or the dashboard: **Help > Check for updates > Back up and update now**. It keeps your notes, `settings.json`, keys, scripts, videos and music, never deletes your files, won't go to an older version, and undoes itself if something fails. Backups go in `bounce/out/update-backups/`. |
+| get the newest engine | `python make_video.py update` shows this copy, what it would update to and what's new, and changes nothing. Then `python make_video.py update --yes` backs up and updates, for a Download-ZIP folder or a git one alike (add `--source release` for the latest release instead of the latest `main`). Or the dashboard: **Settings > Updates > Check for updates > Back up and update now**. It keeps your notes, `settings.json`, keys, scripts, videos and music, never deletes your files, won't go to an older version, and undoes itself if something fails. Backups go in `bounce/out/update-backups/`. |
 
 ---
 
