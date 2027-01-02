@@ -513,6 +513,8 @@ it shows the stage area and the plan.json coordinates under the mouse, handy for
 
 Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The main ones:
 
+- **Creative direction:** hook viewers within the first 1–2 seconds, make the strange town rule immediately
+  understandable, escalate the tension, and deliver a satisfying twist and payoff.
 - **Hook:** the rule is visible and something big moves in the first second.
 - **Places:** every line plays in the place it names; backgrounds have extras (`life`); no shot over 3 s. If the script names a place that is not in `bounce/render/setlib/` yet, build a new reusable 3D set there (`<name>.py` + `<name>.json`) instead of falling back to a flat `baseplate`.
 - **Set dressing: Roblox models first, then build your own:** when making a new set (or any prop it needs), first reuse what's in `assets/models/` (names in each `model.json`). For anything missing, search Roblox's free model library with `python tools/find_models.py "<keyword>" ...`, look at `out/models/search_sheet.jpg`, and keep only models that fit the look and scale: the search itself keeps nothing in `assets/models`, so convert each
