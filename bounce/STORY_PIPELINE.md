@@ -717,6 +717,10 @@ Verbs in `plan_story.py`, poses/loops in `moves/act.py`.
   `crickets` (awkward silence), `puf` (smoke poof), `coin`, `camera` (shutter), `applause`, `freada` (brake
   screech), `roar` (monster), `coins` (a scatter of clinks; ypv6wbr4mt-a11y's fork). Use any of them as an `sfx`
   effect name.
+  Extra synth accents (#16): `thunder` (rolling storm), `swish` (short airy movement), `slap` (sharp contact),
+  `bass_hit` (low impact), `click` (mechanical click), `clank` (metallic impact), `shing` (metallic slide),
+  `bell` (single strike), `blip` (8-bit), `heartbeat` (one lub-dub), `riser` (rising tension), `sting` (dramatic
+  accent), `sad_trombone` (comic letdown). Use them as normal `sfx` cues; listen to them on Assets > Sounds.
 - **Set `pier`**: a 9-wide wooden pier along x; its END is at x = -14 (screen right), open sea beyond, the deck runs
   back to x = 160. Water at z -3.5. Put a line along y = -2.2 and the slide along y = 1.8.
 - **Picture words:** trip/tripped/tripping (belly_slide or fall), shove(d), pier, sea/ocean, splash (`fx:splash`).
