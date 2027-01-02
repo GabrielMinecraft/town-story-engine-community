@@ -41,7 +41,7 @@ Rules: reward quality, not speed or volume.
 - The weekly challenge (the pool is tools/challenges.py): one a week, checked from the files of a video
   that ships that week; compute()["challenges"] and this_week()["challenge"]. See _challenge() for the rules.
 - Clean scripts: a video whose script passed scriptcheck (no FAILs) before its voice was made AND whose
-  scorecard (scripts/<name>.md "score: n/22") is scorecard.WRITE_AT (15) or more. Unlocks at 1 / 5 / 10 / 25
+  scorecard is ready (15+ of 22, plus the hook gate for v2). Unlocks at 1 / 5 / 10 / 25
   (clean_script_*), which join the clean-work trophy (the shelf's 7 spots are full), and the Script room's lantern.
 - Records: best retention (day 7, main platform), quickest idea to upload (ideas.json "created" to the ship
   date of its "video"), cleanest first check (fewest problems, work log), best script score; plus the longest streak
@@ -694,16 +694,20 @@ def hook_mastery(stats, ship, ret7, platform="youtube"):
     return out
 
 
-def script_score(root, name):
-    """The scorecard total from the video's planning doc, scripts/<name>.md (hyphens or underscores), or None."""
+def script_card(root, name):
+    """The saved card from the video's planning doc (hyphens or underscores), or None."""
     for n in dict.fromkeys((name, name.replace("_", "-"), name.replace("-", "_"))):
         p = _p(root, "scripts", n + ".md")
         if os.path.exists(p):
             try:
-                return SC.parse(open(p, encoding="utf8", errors="replace").read())["total"]
+                return SC.load(p)
             except OSError:
                 return None
     return None
+
+
+def script_score(root, name):
+    return (script_card(root, name) or {}).get("total")
 
 
 def _plural(n, word, s="s"):
@@ -742,7 +746,7 @@ def ladder(ship, cur, best, variety, tried_kits, clean, ret7, up, tidy, chl, ste
     cs = len(clean["clean_scripts"])
     for m in CLEAN_SCRIPT_MILESTONES:
         add("clean_script_%d" % m, "%d clean script%s" % (m, "s" if m > 1 else ""), "scripts", cs, m, cs >= m,
-            _plural(m - cs, "more clean script") + " (scriptcheck passes before the voice, scorecard %d+)" % SC.WRITE_AT)
+            _plural(m - cs, "more clean script") + " (scriptcheck passes before the voice, scorecard %d+ and any required hook checks)" % SC.WRITE_AT)
     top = max(ret7.values()) if ret7 else None
     for m in (50, 70):
         add("retention_%d" % m, "a video kept viewers %d%%+ (day 7)" % m, "retention", int(top or 0), m,
@@ -958,9 +962,9 @@ def compute(root=ROOT, today=None):
                   glob.glob(_p(root, "bounce", "clips", n, "frames", "*.png")))
 
     records = records_of(root, ship, logs, pl, ideas, ret7, best, clean["first_try_versions"])
-    # a clean script = scriptcheck passed before the voice AND the scorecard is WRITE_AT+
+    # a clean script = scriptcheck passed before the voice AND its scorecard is ready.
     clean["clean_scripts"] = sorted(n for n, s in logs.items() if n != DEMO and s["script_ok_before_voice"]
-                                    and isinstance(records["scores"].get(n), int) and records["scores"][n] >= SC.WRITE_AT)
+                                    and (script_card(root, n) or {}).get("ready", False))
     scores = records.pop("scores")
     chl, _chal, _recent = _challenge(root, today, ship, pl, feats, stats, ret7, st)
     steps = first_steps(root, ship, logs)

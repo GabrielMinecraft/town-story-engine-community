@@ -137,6 +137,9 @@ def update_backup_enabled(cfg=None):
 #                time, until they choose)
 #   kept         what's kept or still works while it's off (off_text says it)
 LABS = {
+    "story_rubrics": dict(name="Story and pitch rubrics v2",
+                          what="Try the new hook-first script scorecard and story-focused idea pitch card for new or unscored cards.",
+                          default=False, kept="Previously scored cards keep their rubric and answers; the score display fix always works."),
     "sparks": dict(name="Sparks and links",
                    what="The Ideas page's Sparks box for half-thoughts (pin, sort, merge, fold, pictures) and the "
                         "links between ideas (grew out of, riffs on, same rule family...).",

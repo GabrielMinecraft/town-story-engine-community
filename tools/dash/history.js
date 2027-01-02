@@ -38,7 +38,7 @@ async function showHistory(){
         ${tt?`<code class="folder">${esc(r.name)}</code>`:""}<small>${esc(hk)}</small></td>
       <td class="nw c-date">${esc(r.date)}</td>
       <td class="c-st">${up?`<span class="tag okt" style="margin:0" title="${esc(r.status)}">${ic("check",12)} uploaded</span>`:r.status?`<span class="tag" style="margin:0">${esc(r.status)}</span>`:""}</td>
-      <td class="nw c-sc">${r.score!=null?`<span class="score" style="color:${r.score>=19?"var(--ok)":r.score>=15?"var(--accent)":"var(--bad)"}">${r.score}</span><small>/22</small>${r.score_complete?"":`<br><small title="only the total was recorded">total only</small>`}`:""}</td>
+      <td class="nw c-sc">${r.score!=null?`<span class="score" style="color:${r.score_hook==="fail"?"var(--bad)":r.score>=19?"var(--ok)":r.score>=15?"var(--accent)":"var(--bad)"}">${r.score}</span><small>/22</small>${r.score_version?` <small>v${r.score_version}</small>`:""}${r.score_hook==="fail"?`<br><small>hook needs revision</small>`:""}${r.score_complete?"":`<br><small title="only the total was recorded">total only</small>`}`:""}</td>
       <td class="nw c-x">${r.seconds!=null?r.seconds+" s":""}</td><td class="c-x">${r.words??""}</td><td class="nw c-x">${r.wpm?r.wpm+"/min":""}</td>
       <td class="nw c-sz" data-l="size">${r.size!=null?gb(r.size):r.on_disk?"":"not on disk"}</td><td class="nw c-lo" data-l="leftovers">${r.leftovers?gb(r.leftovers):r.on_disk?"-":""}</td>
       <td class="c-act">${r.leftovers&&r.has_video&&!r.rendering?`<button class="sm ghost" data-clean="${esc(r.name)}" data-gb="${gb(r.leftovers)}" data-up="${up?1:0}">Clean up</button>`:""}</td></tr>`}).join("")}

@@ -2990,7 +2990,7 @@ function startStudio(){
     if(h.kind==='plant'){const i=h.i,G=DATA.garden||{};
       if(i.heap) return `<b>The compost heap</b><span>${G.compost||0} dropped idea${G.compost===1?'':'s'}, kept so they aren't pitched again</span><span class="hint">Click to see them on the Ideas page</span>`;
       if(i.more) return `<b>${i.more} more idea${i.more===1?'':'s'}</b><span>Older ones that don't fit in the beds</span><span class="hint">Click to open the Ideas page</span>`;
-      const sc=i.failed?'Its pitch card fails a gate':i.score!=null?`Pitch card: ${i.score} of 8`:'';
+      const sc=i.failed?'Its pitch card fails a gate':i.score!=null?`Pitch card v${i.score_version}: ${i.score} of 8`:'';
       const wn=i.when?`Saved for ${i.when.label}: ${i.when.text}${i.when.state==='due'?'. Start it now':''}`:'';
       return `<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(PLANT_WORD[i.stage]||i.stage)}</span>${sc?`<span>${esc(sc)}</span>`:''}${wn?`<span>${esc(wn)}</span>`:''}<span class="hint">Click to open it on the Ideas page</span>`;}
     if(h.kind==='idea'){const i=h.i;return `${h.pitch?'<span>The newest pitch'+(i.created?' &middot; saved '+esc(i.created):'')+'</span>':''}<b>Idea #${i.id}: ${esc(i.title)}</b><span>${esc(i.rule||ISTL[i.status]||i.status)}</span><span class="hint">Click to open the Ideas page</span>`;}

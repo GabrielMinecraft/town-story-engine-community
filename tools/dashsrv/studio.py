@@ -122,6 +122,8 @@ def history():
             sc = SC.load(doc)
             row["score"] = sc["total"]
             row["score_complete"] = sc["complete"]
+            row["score_version"] = sc["version"]
+            row["score_hook"] = sc["hook"]
         if d:
             tp = os.path.join(d, "timings.json")
             if os.path.exists(tp):

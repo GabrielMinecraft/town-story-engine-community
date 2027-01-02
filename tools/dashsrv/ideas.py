@@ -112,7 +112,9 @@ def ideas_payload():
                              title=names[s["b"] if s["a"] == i["id"] else s["a"]]) for s in sug
                         if i["id"] in (s["a"], s["b"])]
     card_def = dict(max=ID.IDEA_MAX, gates=[dict(key=k, q=q, how=h) for k, q, h in ID.IDEA_GATES],
-                    questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)])
+                    questions=[dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(ID.IDEA_QUESTIONS, 1)],
+                    rubrics={v: [dict(n=n, q=q, opts=list(o)) for n, (q, o) in enumerate(qs, 1)]
+                             for v, qs in ID.IDEA_RUBRICS.items()})
     return dict(ideas=sorted(ideas, key=lambda i: -i["id"]), statuses=ID.STATUSES, card=card_def,
                 fields=[dict(key=k, label=l, hint=h) for k, l, h in ID.PITCH_FIELDS],
                 requests=pitch_requests(ideas), req_min=ID.REQ_MIN, req_max=ID.REQ_MAX, lead_days=ID.LEAD_DAYS,
@@ -307,7 +309,8 @@ def post_ideas(h):
             if act == "score":
                 v = body.get("v")
                 ID.set_score(iid, body.get("q"), v if isinstance(v, int) and not isinstance(v, bool)
-                             else None if v is None else -1, str(body.get("note") or ""), by="user")
+                             else None if v is None else -1, str(body.get("note") or ""), by="user",
+                             expected_version=body.get("version"))
             elif act == "gate":
                 ID.set_gate(iid, str(body.get("gate", "")), body.get("v"), str(body.get("note") or ""),
                             by="user")

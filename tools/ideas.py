@@ -44,7 +44,7 @@ questions, 8 max, and what it needs built (information, never a gate). From the 
 unless --you says it is the user's; a guess never overwrites the user's answer. "-" clears it.
 
 Save every pitch (the add command prints the new id, so refs can follow), with its four pitch lines (#42): the
-first sentence, the first frame, who's in danger by 15 s, and why it could work. Each idea is checked against the
+first sentence, the first frame, personal stakes early, and why it could work. Each idea is checked against the
 video ledger (my-notes/video-ledger.md) and the other ideas, dropped ones included (repeat()): the same idea, or the
 same rule in a new setting. Ideas found already made online can be saved as "dropped" with their refs, so they aren't pitched again.
 The dashboard's Ideas page shows and edits the same file.
@@ -84,7 +84,7 @@ import secrets
 import sys
 import threading
 
-from scorecard import IDEA_GATES, IDEA_MAX, IDEA_QUESTIONS  # noqa: E402  the pitch card (#42)
+from scorecard import IDEA_GATES, IDEA_MAX, IDEA_QUESTIONS, IDEA_RUBRICS, idea_version  # noqa: E402  the pitch card (#42)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, "my-notes", "ideas.json")
@@ -152,8 +152,8 @@ def words(text):
 PITCH_FIELDS = (   # the pitch's own lines (#42), next to title / rule / notes; each a short text
     ("first", "First sentence", "the script's first sentence"),
     ("frame", "First frame", "what's on screen at 0 s"),
-    ("danger", "In danger by 15 s", "who, and how"),
-    ("why", "Why it could work", "one line, e.g. a loved one at risk by 10 s"),
+    ("danger", "Personal stakes early", "what matters to the hero, and why"),
+    ("why", "Why it could work", "one line, e.g. a clear hook and earned payoff"),
 )
 FIELD_KEYS = [f[0] for f in PITCH_FIELDS]
 FIELD_MAX = 400
@@ -1318,8 +1318,10 @@ def card(idea, ideas=None, rows=None, sim=None):
         else:
             v, why = _auto_gate(key, idea, sim)
             gates[key] = dict(v=v, why=why, by="auto")
+    version = idea_version(idea)
+    questions = IDEA_RUBRICS[version]
     score = {}
-    for n in range(1, len(IDEA_QUESTIONS) + 1):
+    for n in range(1, len(questions) + 1):
         s = (idea.get("score") or {}).get(str(n))
         if isinstance(s, dict) and s.get("v") in (0, 1, 2):
             score[str(n)] = dict(v=s["v"], by=s.get("by", "user"), note=s.get("note", ""))
@@ -1329,11 +1331,11 @@ def card(idea, ideas=None, rows=None, sim=None):
     guess = any(g["by"] == "agent" for g in gates.values()) or any(s["by"] == "agent" for s in score.values()) \
         or bool(needs and needs["by"] == "agent")
     return dict(gates=gates, score=score, total=sum(s["v"] for s in score.values()), answered=len(score),
-                complete=len(score) == len(IDEA_QUESTIONS), max=IDEA_MAX, guess=guess, failed=failed, open=open_,
+                complete=len(score) == len(questions), max=IDEA_MAX, version=version, guess=guess, failed=failed, open=open_,
                 passed=not failed and not open_, needs=needs)
 
 
-def _judge(nid, field, key, value, note, by):
+def _judge(nid, field, key, value, note, by, expected_version=None):
     if by not in BY:
         raise ValueError("by must be %s" % " or ".join(BY))
     with _lock:
@@ -1345,6 +1347,12 @@ def _judge(nid, field, key, value, note, by):
         cur = box.get(key)
         if by == "agent" and isinstance(cur, dict) and cur.get("by") == "user":
             raise ValueError("idea #%d: %s %s is your call already; a guess doesn't change it" % (nid, field, key))
+        if field == "score":
+            version = idea_version(idea)
+            if expected_version is not None and (type(expected_version) is not int or expected_version != version):
+                raise ValueError("pitch rubric changed: reload the idea before scoring")
+            # Pin the version even when clearing the last row, so an old card never silently changes rubric.
+            idea["score_version"] = version
         if value is None:
             box.pop(key, None)
         else:
@@ -1358,14 +1366,14 @@ def _judge(nid, field, key, value, note, by):
         return ideas
 
 
-def set_score(nid, q, v, note="", by="user"):
+def set_score(nid, q, v, note="", by="user", expected_version=None):
     """Question q (1-4) of the pitch card: 0, 1, 2, or None to clear it."""
     q = int(q)
     if not 1 <= q <= len(IDEA_QUESTIONS):
         raise ValueError("question must be 1-%d" % len(IDEA_QUESTIONS))
     if v is not None and v not in (0, 1, 2):
         raise ValueError("a score is 0, 1 or 2")
-    return _judge(nid, "score", str(q), v, note, by)
+    return _judge(nid, "score", str(q), v, note, by, expected_version)
 
 
 def set_gate(nid, gate, v, note="", by="user"):
@@ -1426,7 +1434,7 @@ def card_text(idea, c):
     sc = ("%d/%d" % (c["total"], IDEA_MAX)) if c["complete"] else ("%d of %d answered" % (c["answered"],
                                                                                          len(IDEA_QUESTIONS)))
     nd = c.get("needs")
-    return "%s%s | gates: %s%s" % (sc, " (has guesses)" if c["guess"] else "",
+    return "%s (rubric v%d)%s | gates: %s%s" % (sc, c["version"], " (has guesses)" if c["guess"] else "",
                                    ", ".join("%s %s" % (k, mark[c["gates"][k]["v"]]) for k in GATE_KEYS),
                                    " | needs: %s" % (nd["v"] or "nothing") if nd else "")
 
@@ -1460,7 +1468,8 @@ def garden(ideas, slots=GARDEN_SLOTS, cards=None, today=None):
             stage = "bud"
         w = when(i, today) if i["status"] != "used" else None
         plants.append(dict(id=i["id"], title=i.get("title", ""), status=i["status"], stage=stage, slot=s,
-                           score=c["total"] if c and c["complete"] else None, failed=bool(c and c["failed"]),
+                           score=c["total"] if c and c["complete"] else None, score_version=c["version"] if c else idea_version(i),
+                           failed=bool(c and c["failed"]),
                            when=dict(label=w["label"], text=when_text(w), state=w["state"]) if w else None))
     dropped = sum(1 for i in ideas if i.get("status") == "dropped")
     return dict(slots=slots, plants=plants, more=len(live) - len(shown), compost=dropped,
@@ -1547,6 +1556,8 @@ def check_card():
     import tempfile
     global PATH, LEDGER
     keep = PATH, LEDGER
+    force = dict(_ST.LABS_FORCE)
+    _ST.LABS_FORCE["story_rubrics"] = True
     tmp = tempfile.mkdtemp(prefix="ideas_check_")
     PATH, LEDGER = os.path.join(tmp, "ideas.json"), os.path.join(tmp, "video-ledger.md")
     try:
@@ -1561,6 +1572,7 @@ def check_card():
         ], open(PATH, "w", encoding="utf8"))
         cards = lambda: {i["id"]: card(i, load(), []) for i in load()}
         c = cards()
+        assert c[1]["version"] == 2
         # the two worked-out gates
         assert rule_words("In this town, skip a chore and the chore does you.") == 8, "the opening isn't counted"
         assert rule_words("In this world: you're out. More words here.") == 2, "only the first sentence counts"
@@ -2434,7 +2446,7 @@ def main(argv):
         nd = c["needs"]
         print("  needs: %s" % (("%s  (%s)" % (nd["v"] or "nothing to build", "guess" if nd["by"] == "agent" else "yours"))
                                if nd else "-"))
-        for n, (q, labels) in enumerate(IDEA_QUESTIONS, 1):
+        for n, (q, labels) in enumerate(IDEA_RUBRICS[c["version"]], 1):
             x = c["score"].get(str(n))
             print("  %d. %-55s %s" % (n, q, "%d (%s)%s%s" % (x["v"], labels[x["v"]], " guess" if x["by"] == "agent"
                                                                   else "", " - " + x["note"] if x["note"] else "")

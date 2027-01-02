@@ -601,7 +601,7 @@ def post_score(h, name):
         return h._send(400, "bad request")
     try:
         note = body.get("note")
-        return h._json(SC.set_score(doc, n, s, None if note is None else str(note)))
+        return h._json(SC.set_score(doc, n, s, None if note is None else str(note), expected_version=body.get("version")))
     except ValueError as e:
         return h._send(400, str(e))
 
