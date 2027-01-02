@@ -13,5 +13,6 @@
   "blender": "",
   "render_jobs": 3,
   "level": "beginner",
-  "theme": "auto"
+  "theme": "auto",
+  "update_backup": true
 }

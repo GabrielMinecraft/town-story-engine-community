@@ -525,7 +525,34 @@ def run_calls(cl, root):
     P("/api/scriptlab", {"text": "In this town, nothing.", "video": VIDEO, "target": 30},
       label="POST /api/scriptlab for a video")
     P("/api/scriptlab", {"text": "x", "target": "long"}, label="POST /api/scriptlab bad target")
-    return bad_imports, labs_calls(cl, root)
+    return bad_imports, backup_preference_calls(cl) + labs_calls(cl, root)
+
+
+def backup_preference_calls(cl):
+    """Exercise the saved backup choice over HTTP, never actually starting an update."""
+    problems = []
+
+    def call(method, path, body, label, field, want):
+        def keep(data):
+            result = json.loads(data)
+            value = (result.get("values") or {}).get("update_backup") if field == "update_backup" else result.get(field)
+            return {field: value}
+        status, data = cl.call(method, path, body, label="backup: " + label, keep=keep, shapes=False)
+        got = keep(data)[field]
+        if status != 200 or (got is not want if isinstance(want, bool) else got != want):
+            problems.append("backup: %s: expected %r, got %r (HTTP %d)" % (label, want, got, status))
+
+    call("GET", "/api/update", None, "default on", "backup_personal", True)
+    call("POST", "/api/settings", {"update_backup": "false"}, "reject non-boolean", "error", "update_backup must be true or false")
+    call("POST", "/api/update/apply", {"confirm": True, "backup_personal": False}, "reject stale opt-out", "error",
+         "Backup preference changed. Reload the dashboard and confirm again.")
+    call("POST", "/api/settings", {"update_backup": False}, "save off", "update_backup", False)
+    call("GET", "/api/update", None, "saved off", "backup_personal", False)
+    call("POST", "/api/update/apply", {"backup_personal": False}, "still require confirmation", "error",
+         "Confirmation required. Nothing was changed.")
+    call("POST", "/api/settings", {"update_backup": True}, "save on", "update_backup", True)
+    call("GET", "/api/update", None, "saved on", "backup_personal", True)
+    return problems
 
 
 def labs_calls(cl, root):

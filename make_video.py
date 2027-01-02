@@ -818,18 +818,21 @@ def main():
                         print("  ... (see RELEASE_NOTES.md)")
         if a.check:
             return
+        import settings
+        backup_personal = settings.update_backup_enabled()
         if st["git"]:
             if not st.get("behind"):
                 return
             if st.get("dirty_blocking"):
                 sys.exit("Update stopped: local engine changes would conflict. Your files were not changed.")
             if not a.yes:
-                print("\nThis will make a backup, then run: git pull --ff-only, then: python setup_check.py --fix")
+                print("\nThis will " + ("make a personal backup, then " if backup_personal else "skip the personal backup and ")
+                      + "run: git pull --ff-only, then: python setup_check.py --fix")
                 print("It will NOT touch my-notes/, settings.json, keys.env, or your videos/characters/sets.")
                 print("To go ahead, run: python make_video.py update --yes")
                 return
-            print("\nBacking up your personal files...")
-            res = UE.apply_git_update()
+            print("\nBacking up your personal files..." if backup_personal else "\nSkipping personal backup (Settings > Updates).")
+            res = UE.apply_git_update(backup_personal=backup_personal)
             if not res.get("ok"):
                 if res.get("backup"):
                     print("Backup: " + res["backup"]["path"])
@@ -838,7 +841,8 @@ def main():
                 print(res.get("message", "Already up to date."))
                 return
             b = res["backup"]
-            print("Backup saved: %s (%d files)" % (b["path"], b["count"]))
+            if b:
+                print("Backup saved: %s (%d files)" % (b["path"], b["count"]))
             print("\nPulled:")
             print(res.get("pull", ""))
             fx = res.get("setup_fix", {})
@@ -853,8 +857,8 @@ def main():
                 print("\nA zip update will:")
                 print("  - use the " + ("latest release tag" if a.source == "release" else "latest main snapshot")
                       + " (incoming release notes are shown above first)")
-                print("  - back up your personal files, and save copies of the files it replaces, in "
-                      "bounce/out/update-backups/")
+                print("  - " + ("back up your personal files, and " if backup_personal else "skip the personal backup, but ")
+                      + "save rollback copies of the files it replaces in bounce/out/update-backups/")
                 print("  - never overwrite existing my-notes/ files, settings.json, keys.env or other key/env "
                       "files, your scripts (scripts/), videos, clips, renders or music; nothing is deleted")
                 print("  - then run: python setup_check.py --fix")
@@ -866,8 +870,9 @@ def main():
                 print("\nTo go ahead, run: python make_video.py update --yes"
                       + (" --source release" if a.source == "release" else ""))
                 return
-            print("\nBacking up and downloading the update...")
-            res = UE.apply_zip_update(source=a.source)
+            print("\nDownloading the update; backing up personal and replaced files..." if backup_personal
+                  else "\nDownloading the update; skipping the personal backup but keeping rollback copies...")
+            res = UE.apply_zip_update(source=a.source, backup_personal=backup_personal)
             if not res.get("ok"):
                 if res.get("backup"):
                     print("Personal backup: " + str(res["backup"].get("path") or res["backup"]))

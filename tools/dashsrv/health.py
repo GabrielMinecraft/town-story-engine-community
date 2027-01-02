@@ -13,6 +13,7 @@ import time
 from dashsrv.common import ROOT, read_text
 import asset_previews as AP
 import moves as MV
+import settings as ST
 
 
 # ---------------------------------------------------------------- health (the Health page, and Home's red banner)
@@ -292,7 +293,7 @@ def get_update(h):
     # local status only (no network). Use POST /api/update/check to fetch from GitHub.
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import update_engine as UE
-    return h._json(UE.status(fetch=False))
+    return h._json(dict(UE.status(fetch=False), backup_personal=ST.update_backup_enabled()))
 
 
 def post_health_setup(h):                            # run setup_check.py (look only) in the background
@@ -323,7 +324,7 @@ def post_update_check(h):
         return h._json(dict(ok=False, error=_BAD_SOURCE))
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import update_engine as UE
-    return h._json(UE.status(fetch=True, source=src))
+    return h._json(dict(UE.status(fetch=True, source=src), backup_personal=ST.update_backup_enabled()))
 
 
 def post_update_apply(h):
@@ -335,17 +336,24 @@ def post_update_apply(h):
     src = _update_source(body)
     if src is None:
         return h._json(dict(ok=False, error=_BAD_SOURCE))
+    # Older dashboard clients never asked to skip a backup. New clients send the confirmed choice, which must
+    # still match the saved preference; a stale tab must not silently skip a backup or change the user's choice.
+    backup_personal = body.get("backup_personal", True)
+    if not isinstance(backup_personal, bool):
+        return h._json(dict(ok=False, error="backup_personal must be true or false."))
+    if "backup_personal" in body and backup_personal != ST.update_backup_enabled():
+        return h._json(dict(ok=False, error="Backup preference changed. Reload the dashboard and confirm again."))
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import update_engine as UE
     if not UE.git_available():
-        # Zip install: apply_zip_update backs up first, then overwrites only the engine's own files.
+        # ZIP installs always keep the overwrite backup for rollback, even if the personal snapshot is disabled.
         try:
-            res = UE.apply_zip_update(source=src)
+            res = UE.apply_zip_update(source=src, backup_personal=backup_personal)
         except Exception as e:                      # never let an update problem kill the server
             return h._json(dict(ok=False, updated=False, error="Zip update failed: %s" % e))
         return h._json(res)
-    # Apply is explicit (confirm=true) and makes a backup first (the source is ignored for git).
-    return h._json(UE.apply_git_update())
+    # Apply is explicit (confirm=true); the source is ignored for git.
+    return h._json(UE.apply_git_update(backup_personal=backup_personal))
 
 
 def post_notes_trap(h):                              # {section, lead, detail, videos}: a new staging trap

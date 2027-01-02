@@ -7,6 +7,7 @@ import {dialog} from "./dialog.js";
 
 let V=null;
 let srcChoice="main"; // zip installs: which source to update from ('main' or 'release')
+let backupChoice=true; // saved preference; stays safe by default, including before the first status load
 let isZip=false;
 let U=null; // update status from /api/update (local) or /api/update/check (fetch)
 const GUIDES=[["START_HERE.md","Start here","what to install and your first video"],["TUTORIAL.md","Tutorial","a whole video, step by step"],
@@ -24,6 +25,7 @@ function updateBox(){
   const behind=U&&typeof U.behind==="number"?U.behind:(V&&V.behind)||0;
   if(U&&typeof U.git==="boolean") isZip=U.git===false; // remembered, so clearing U (source change) keeps the zip view
   const git=U?U.git!==false:!isZip;
+  const backupLabel=backupChoice?"Back up and update now":git?"Update now (no personal backup)":"Update now (rollback backup only)";
   const ran=!!(U&&U.fetch&&U.fetch.ran), fok=ran&&U.fetch.ok;
   const offered=!!(U&&(U.can_pull||U.behind>0));
   const status=ran?(U.fetch.ok?"Checked GitHub just now.":"Could not check GitHub: "+esc(U.fetch.error||"unknown error")):"This only checks what this computer already knows, unless you click Check for updates.";
@@ -34,16 +36,16 @@ function updateBox(){
     else if(ran&&offered) banner=`<p style="margin:8px 0 0"><b style="color:var(--warn)">An update is waiting for the selected target.</b></p>`;
     const note=(t)=>`<p style="margin:8px 0 0" class="note">${t}</p>`;
     action=`<p style="margin:8px 0 0"><label for="updsrc">Update source</label> <select id="updsrc"><option value="main"${srcChoice==="main"?" selected":""}>Latest main snapshot (default)</option><option value="release"${srcChoice==="release"?" selected":""}>Latest release tag</option></select></p>`
-      +note(`Zip update: downloads the selected source, backs up your personal files and the files it replaces first, never overwrites existing files in <code>my-notes/</code>, <code>settings.json</code>, <code>keys.env</code> or your scripts in <code>scripts/</code>, never touches your videos or renders, never deletes files, then runs <code>setup_check.py --fix</code>. A release older than your installed version is refused, to protect you from a downgrade.`)
+      +note(`Zip update: downloads the selected source, ${backupChoice?"backs up your personal files and the files it replaces":"skips the personal backup but saves rollback copies of the files it replaces"} first, never overwrites existing files in <code>my-notes/</code>, <code>settings.json</code>, <code>keys.env</code> or your scripts in <code>scripts/</code>, never touches your videos or renders, never deletes files, then runs <code>setup_check.py --fix</code>. A release older than your installed version is refused, to protect you from a downgrade.`)
       +(web?`<p style="margin:8px 0 0"><a href="${esc(srcChoice==="release"?web+"/releases/latest":web)}" target="_blank" rel="noopener noreferrer">${srcChoice==="release"?"Open the latest release":"Open the GitHub page"}</a></p>`:"");
     if(fok&&!U.commit&&offered&&!U.error) action+=note("This zip install does not record its version yet, so I cannot tell if its files are older; updating replaces engine files with the target (keeping your personal files) and remembers the version.");
     if(fok&&U.error) {}
-    else if(ran&&offered) action+=`<p style="margin:8px 0 0"><button class="sm" id="updapply">Back up and update now</button></p>`;
+    else if(ran&&offered) action+=`<p style="margin:8px 0 0"><button class="sm" id="updapply">${backupLabel}</button></p>`;
     else if(fok) action+=note("Already up to date for this source.");
     else action+=note("Click Check for updates to see what is new for the selected source.");
   } else if(git){
     if(U&&U.behind>0){
-      action=`<p style="margin:8px 0 0"><button class="sm" id="updapply">Back up and update now</button> <span class="note">Makes a backup first, then runs <code>git pull --ff-only</code> and <code>setup_check.py --fix</code>.</span></p>`;
+      action=`<p style="margin:8px 0 0"><button class="sm" id="updapply">${backupLabel}</button> <span class="note">${backupChoice?"Makes a personal backup first, then runs":"Skips the personal backup and runs"} <code>git pull --ff-only</code> and <code>setup_check.py --fix</code>.</span></p>`;
     } else if(U&&U.fetch&&U.fetch.ran&&U.fetch.ok){
       action=`<p style="margin:8px 0 0" class="note">Already up to date.</p>`;
     }
@@ -52,6 +54,8 @@ function updateBox(){
   return `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
     <p style="margin:0">${versionLine()}</p>
     <p class="note" style="margin:6px 0 0">${status} ${behind&&git?`<b style="color:var(--warn)">${behind} newer commit${behind===1?"":"s"} may be waiting.</b>`:""}</p>
+    <p style="margin:8px 0 0"><label for="updbackup"><input type="checkbox" id="updbackup" ${backupChoice?"checked":""}> Back up personal files before updating</label></p>
+    <p class="note" style="margin:4px 0 0">${backupChoice?"Recommended: save a copy of your notes, settings and small project files before each update.":"<b style=\"color:var(--warn)\">Personal backups are off.</b> No new personal snapshot will be made before an update. Existing backups are kept."} ZIP installs always save copies of replaced engine files for rollback.</p>
     ${banner}${dirty}${commitLines()}${noteLines()}
     <p style="margin:8px 0 0"><button class="sm ghost" id="updcheck">Check for updates</button></p>
     ${action}
@@ -86,7 +90,7 @@ export async function showUpdates(host){
   host.replaceChildren(panel);
   if(panel.hasChildNodes()) return;
   panel.textContent="Reading installed version...";
-  try{U=await (await fetch("/api/update")).json();}
+  try{U=await (await fetch("/api/update")).json(); backupChoice=U.backup_personal!==false;}
   catch{panel.textContent="Could not read update status. Reload the dashboard to retry."; return}
   renderUpdates();
 }
@@ -96,28 +100,40 @@ function renderUpdates(){
   const msg=$("#updmsg");
   const check=$("#updcheck");
   const sel=$("#updsrc"); // changing the source never touches the network; it just forgets the old check
+  const backup=$("#updbackup");
   if(sel) sel.onchange=()=>{ srcChoice=sel.value==="release"?"release":"main"; U=null; renderUpdates(); $("#updsrc").focus(); };
-  if(check) check.onclick=async()=>{ check.disabled=true; if(sel) sel.disabled=true; if(apply) apply.disabled=true; if(msg) msg.textContent="Checking GitHub..."; let err="";
-    try{const r=await post("/api/update/check",{source:srcChoice}); if(r&&typeof r.git==="boolean") U=r; else err=(r&&(r.error||r.message))||"Unexpected answer from the dashboard.";}catch(e){err="Could not check: "+e;}
+  if(backup) backup.onchange=async()=>{
+    const on=backup.checked;
+    backup.disabled=true; check.disabled=true; if(sel) sel.disabled=true; if(apply) apply.disabled=true;
+    let message="Backup preference saved.";
+    try{const r=await post("/api/settings",{update_backup:on});
+      if(r.error||!r.values||r.values.update_backup!==on) throw Error(r.error||"Unexpected answer from the dashboard.");
+      backupChoice=on;
+    }catch(e){message="Not saved: "+e;}
+    renderUpdates(); $("#updbackup").focus(); $("#updmsg").textContent=message;
+  };
+  if(check) check.onclick=async()=>{ check.disabled=true; if(sel) sel.disabled=true; if(backup) backup.disabled=true; if(apply) apply.disabled=true; if(msg) msg.textContent="Checking GitHub..."; let err="";
+    try{const r=await post("/api/update/check",{source:srcChoice}); if(r&&typeof r.git==="boolean") {U=r; backupChoice=r.backup_personal!==false;} else err=(r&&(r.error||r.message))||"Unexpected answer from the dashboard.";}catch(e){err="Could not check: "+e;}
     renderUpdates(); const m=$("#updmsg"); if(m&&err) m.textContent=err; };
   const apply=$("#updapply");
   if(apply) apply.onclick=async()=>{
     const zip=!!(U&&U.git===false);
-    if(!confirm(zip?`Back up and update the engine from ${srcChoice==="release"?"the latest release tag":"the latest main snapshot"} now?\n\nYour personal files and the engine files being replaced are backed up first. Existing files in my-notes, settings.json, keys.env, your scripts and your videos are not overwritten, nothing is deleted, and setup_check.py --fix runs afterwards.`
-      :"Make a backup and update the engine now?\n\nThis will run git pull --ff-only and setup_check.py --fix. It will NOT touch my-notes, settings.json, keys.env, or your videos.")) return;
-    apply.disabled=true; check.disabled=true; if(sel) sel.disabled=true; if(msg) msg.textContent="Backing up and updating... this can take a few minutes.";
+    const personal=backupChoice;
+    if(!confirm(zip?`${personal?"Back up and update":"Update without a new personal backup"} the engine from ${srcChoice==="release"?"the latest release tag":"the latest main snapshot"} now?\n\n${personal?"Your personal files and the engine files being replaced are backed up first.":"Personal backup is off; rollback copies of replaced engine files are still saved."} Existing files in my-notes, settings.json, keys.env, your scripts and your videos are not overwritten, nothing is deleted, and setup_check.py --fix runs afterwards.`
+      :`${personal?"Make a personal backup and update":"Update without a new personal backup"} the engine now?\n\nThis will run git pull --ff-only and setup_check.py --fix. It will NOT touch my-notes, settings.json, keys.env, or your videos.`)) return;
+    apply.disabled=true; check.disabled=true; if(sel) sel.disabled=true; if(backup) backup.disabled=true; if(msg) msg.textContent=personal?"Backing up and updating... this can take a few minutes.":"Updating... personal backup skipped. This can take a few minutes.";
     const paths=r=>[r&&r.backup&&r.backup.path?`Backup: <code>${esc(r.backup.path)}</code>.`:"",r&&r.overwrite_backup&&r.overwrite_backup.path?`Replaced-files backup: <code>${esc(r.overwrite_backup.path)}</code>.`:""].filter(Boolean).join(" ");
-    try{const r=await post("/api/update/apply",zip?{confirm:true,source:srcChoice}:{confirm:true});
+    try{const r=await post("/api/update/apply",{confirm:true,backup_personal:personal,...(zip?{source:srcChoice}:{})});
       if(r&&r.ok&&r.updated){
-        try{const c=await post("/api/update/check",zip?{source:srcChoice}:{}); if(c&&typeof c.git==="boolean") U=c;}catch(e){}
+        try{const c=await post("/api/update/check",zip?{source:srcChoice}:{}); if(c&&typeof c.git==="boolean") {U=c; backupChoice=c.backup_personal!==false;}}catch(e){}
         renderUpdates(); const m=$("#updmsg");
-        if(m) m.innerHTML=`Updated. ${paths(r)} Restart the dashboard to use the new version.${r.setup_fix&&r.setup_fix.ok===false?" setup_check.py found items still needing attention (run <code>python setup_check.py</code> to see them).":""}`;
+        if(m) m.innerHTML=`Updated. ${personal?"":"Personal backup skipped. "}${paths(r)} Restart the dashboard to use the new version.${r.setup_fix&&r.setup_fix.ok===false?" setup_check.py found items still needing attention (run <code>python setup_check.py</code> to see them).":""}`;
         return; }
       const m=$("#updmsg");
       if(r&&r.ok&&!r.updated){ if(m) m.textContent=r.message||"Already up to date."; }
       else if(m) m.innerHTML=esc((r&&(r.error||r.message))||"Update failed.")+" "+paths(r);
     }catch(e){ const m=$("#updmsg"); if(m) m.textContent="Update failed: "+e; }
-    apply.disabled=false; check.disabled=false; if(sel) sel.disabled=false;
+    apply.disabled=false; check.disabled=false; if(sel) sel.disabled=false; if(backup) backup.disabled=false;
   };
 }
 // a dialog (tools/dash/dialog.js): focus in, Tab kept inside, Esc closes, focus back to the Help button

@@ -102,7 +102,7 @@ def settings_payload():
                 watermark=str(cfg.get("watermark") or ""), music_db=str(cfg.get("music_db", 21)),
                 gpu_backend=str(cfg.get("gpu_backend") or ""),
                 gamify=ST.flag("gamify"), unlock_sound=ST.flag("unlock_sound"), getting_started=getting_started(),
-                numbers_reminder=ST.flag("numbers_reminder"),
+                numbers_reminder=ST.flag("numbers_reminder"), update_backup=ST.update_backup_enabled(cfg),
                 platforms=",".join(CH.platforms(cfg)),
                 loudness=str(cfg.get("loudness") or "standard"), crowd_extras=crowd_mine,
                 upload=dict(UP.clean_defaults({}), **(cfg.get("upload") if isinstance(cfg.get("upload"), dict) else {})))
@@ -265,7 +265,7 @@ def save_settings(body):
         if body["theme"] in locked:
             raise ValueError("that theme isn't earned yet: " + locked[body["theme"]])
         top["theme"] = body["theme"]
-    for k in ("gamify", "unlock_sound", "getting_started", "numbers_reminder"):   # switch, chime, first steps
+    for k in ("gamify", "unlock_sound", "getting_started", "numbers_reminder", "update_backup"):
         if k in body:
             if not isinstance(body[k], bool):
                 raise ValueError("%s must be true or false" % k)
