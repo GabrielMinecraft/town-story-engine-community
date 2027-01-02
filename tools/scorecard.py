@@ -112,14 +112,14 @@ def parse(text):
     total = int(m.group(1)) if m else None
     scores = {}
     sec = SECTION.search(text)
-    version = VERSION_LINE.search(text)
-    version = int(version.group(1)) if version else (1 if m or sec else default_version())
     if sec:
         for line in sec.group(0).splitlines():
             c = [x.strip() for x in line.strip().strip("|").split("|")]
             if (len(c) >= 3 and c[0].isdigit() and 1 <= int(c[0]) <= len(QUESTIONS)
                     and c[2] in ("0", "1", "2")):
                 scores[int(c[0])] = (int(c[2]), c[3] if len(c) > 3 else "")
+    version = VERSION_LINE.search(text)
+    version = int(version.group(1)) if version else (1 if m or scores else default_version())
     return dict(total=total, max=int(m.group(2)) if m else MAX, scores=scores, has_breakdown=sec is not None, version=version)
 
 
@@ -176,8 +176,8 @@ def set_score(path, n, score, note=None, expected_version=None):
         version = p["version"]
         if expected_version is not None and (type(expected_version) is not int or expected_version != version):
             raise ValueError("script rubric changed: reload the card before scoring")
-        if not VERSION_LINE.search(text) and not p["has_breakdown"] and p["total"] is None:
-            # Pin the default before creating a new breakdown; existing unversioned scored cards are always v1.
+        if not VERSION_LINE.search(text) and not p["scores"] and p["total"] is None:
+            # Pin the default even when an empty template already has a breakdown.
             text = _insert_header(text, "scorecard: %d" % version)
         table = _table(scores, version)
         if SECTION.search(text):

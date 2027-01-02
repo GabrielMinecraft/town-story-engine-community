@@ -3931,6 +3931,73 @@
   "hook": "pending",
   "ready": false
  },
+ "scorecard: empty section": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "version": 2,
+  "scored": 0,
+  "hook": "pending"
+ },
+ "scorecard: empty table": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "version": 2,
+  "scored": 0,
+  "hook": "pending"
+ },
+ "scorecard: legacy template": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "version": 2,
+  "scored": 0,
+  "hook": "pending"
+ },
+ "scorecard: score empty legacy template": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "version": 2,
+  "scored": 1,
+  "hook": "pending"
+ },
+ "scorecard: disable after template": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store"
+ },
+ "scorecard: template score stays v2": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "version": 2,
+  "scored": 1,
+  "hook": "pending"
+ },
+ "scorecard: re-enable experiment": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store"
+ },
+ "scorecard: scored legacy row": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "version": 1,
+  "scored": 1,
+  "breakdown_total": 0,
+  "hook": "legacy"
+ },
+ "scorecard: explicit empty v1": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "version": 1,
+  "scored": 0,
+  "hook": "legacy"
+ },
  "scorecard: v2 row 1": {
   "status": 200,
   "type": "application/json",

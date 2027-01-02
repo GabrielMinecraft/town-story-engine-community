@@ -595,6 +595,29 @@ def scorecard_calls(cl, root):
     call("GET", get, None, "new card default off", dict(total=None, version=1, hook="legacy", ready=False))
     cl.call("POST", "/api/settings", {"labs": {"story_rubrics": True}}, label="scorecard: enable experiment", shapes=False)
     call("GET", get, None, "new card enabled", dict(total=None, version=2, hook="pending", ready=False))
+    for label, section in (
+        ("empty section", "## Scorecard\n"),
+        ("empty table", "## Scorecard\n\n| # | question | score | note |\n|---|---|---|---|\n"),
+        ("legacy template", "## Scorecard\n\n| # | question | score | note |\n|---|---|---|---|\n"
+                            "| 1 | Concrete? | | |\n| 2 | Deadly or forever in sentence 1-2? | | |\n"),
+    ):
+        with open(doc, "w", encoding="utf8") as f:
+            f.write("# Demo\n\n" + section)
+        call("GET", get, None, label, dict(version=2, scored=0, hook="pending"))
+    call("POST", post, dict(n=1, score=2, version=2), "score empty legacy template",
+         dict(version=2, scored=1, hook="pending"))
+    cl.call("POST", "/api/settings", {"labs": {"story_rubrics": False}}, label="scorecard: disable after template", shapes=False)
+    call("GET", get, None, "template score stays v2", dict(version=2, scored=1, hook="pending"))
+    cl.call("POST", "/api/settings", {"labs": {"story_rubrics": True}}, label="scorecard: re-enable experiment", shapes=False)
+    with open(doc, "w", encoding="utf8") as f:
+        f.write("# Demo\n\n## Scorecard\n\n| # | question | score | note |\n|---|---|---|---|\n"
+                "| 1 | Concrete? | 0 | legacy answer |\n")
+    call("GET", get, None, "scored legacy row", dict(version=1, scored=1, breakdown_total=0, hook="legacy"))
+    with open(doc, "w", encoding="utf8") as f:
+        f.write("# Demo\nscorecard: 1\n\n## Scorecard\n")
+    call("GET", get, None, "explicit empty v1", dict(version=1, scored=0, hook="legacy"))
+    with open(doc, "w", encoding="utf8") as f:
+        f.write("# Demo v2\n\n## Script\nA new test script.\n")
     for n in range(1, 12):
         v = 0 if n == 3 else 2
         call("POST", post, dict(n=n, score=v), "v2 row %d" % n,
