@@ -70,7 +70,7 @@ function body(){
     <ul>${GUIDES.map(([f,n,d])=>`<li>${web?`<a href="${esc(ref+f)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`:`<b>${esc(n)}</b> (<code>${esc(f)}</code>)`}: ${esc(d)}</li>`).join("")}
       ${web?`<li><a href="${esc(web)}" target="_blank" rel="noopener noreferrer">The GitHub page</a>: issues, the roadmap and new versions</li>`:""}</ul>
     <p class="note" style="margin:6px 0 0">Stuck? Ask the assistant in plain words; it can run every step for you. Keyboard shortcuts: press <kbd>?</kbd>.</p>
-    <div class="hv"><h4>About Town Story Engine</h4>${versionLine()}
+    <div class="help-about"><h4>About Town Story Engine</h4><p>${versionLine()}</p>
       <p>Make vertical story videos with Blender and Python. Built with contributions from the community.</p>
       ${web?`<a href="${esc(ref)}CREDITS.md" target="_blank" rel="noopener noreferrer">Credits and contributors</a> &middot;
       <a href="${esc(ref)}RELEASE_NOTES.md" target="_blank" rel="noopener noreferrer">Release notes</a>`:"See CREDITS.md and RELEASE_NOTES.md in the engine folder."}
