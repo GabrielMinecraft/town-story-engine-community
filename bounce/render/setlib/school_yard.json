@@ -1,6 +1,10 @@
 {
-  "use": "the lawn in front of a school that something happens to (the school is a prop: toon_school, toon_school_bit, school_rubble)",
+  "use": "open school lawn (default: movable toon_school prop); Field Day look: school buildings, four chalk lanes, bleachers, awards and finish gate; opt-in finish_ribbon look for a full-width removable red ribbon",
   "look": "day",
+  "looks": {
+    "Field Day": {"field_day": true},
+    "Field Day ribbon": {"field_day": true, "finish_ribbon": true}
+  },
   "surface": "grass",
   "ambience": ["amb_park", 28],
   "stage": [-14, -8, 14, 8],
