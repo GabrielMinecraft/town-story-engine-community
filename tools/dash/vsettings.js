@@ -1,5 +1,5 @@
 // The video page's Video settings box (#34): this video's own captions, caption colour, watermark, music, music
-// level, loudness, highlighted words and outfits, written to its plan.json (dashboard.py save_video_settings). Each
+// level, loudness, highlighted words and outfits, written to its plan.json (tools/dashsrv/prefs.py save_video_settings). Each
 // field shows the default it falls back to (Settings); Default takes the field out of plan.json again. Save sends
 // only what changed; the old plan.json is kept, and "Undo last save" (shared with the stage editor) takes it back.
 

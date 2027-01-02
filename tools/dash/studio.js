@@ -1,7 +1,7 @@
 /* The Studio page: a little pixel-art office of the pipeline, drawn on a canvas.
  *
  * An ES module like the rest of tools/dash/: the router (main.js) calls showStudio(), and calls S.studioStop
- * (set here) when you leave the page. tools/dashboard.py serves it from disk on every load, so a change shows
+ * (set here) when you leave the page. tools/dashsrv/server.py serves it from disk on every load, so a change shows
  * after a browser refresh (no restart), exactly like the page itself.
  */
 
@@ -274,7 +274,7 @@ function startStudio(){
   }
   const agentLine=p=>p.agent?`${p.model?p.model+' agent':'Agent'}${p.job?': '+p.job:''}`:'';
   // Busy agents (GET /api/agent-work, every load): an agent whose files changed in the last 10 minutes (a review
-  // round, a plan.json save, a cast sheet, a set; AGENT_WORK in dashboard.py) is busy at one of its desks: the one in
+  // round, a plan.json save, a cast sheet, a set; AGENT_WORK in tools/dashsrv/studio.py) is busy at one of its desks: the one in
   // the room its video is in now, else its home desk below. Busy workers stay at the desk with a blue spinner, their
   // room's lamp goes amber, and Office chatter says what they saved. p.busy={what,file,video,at}.
   const WORK_DESK={scriptwriter:'script',reviewer:'legal',stager:'rvv','character-builder':'rndc','asset-builder':'rndv',publisher:'copy','engine-dev':'prod'};

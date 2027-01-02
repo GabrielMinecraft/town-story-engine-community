@@ -1,5 +1,5 @@
 // Help and version: the rail's Help button opens a box with the guides and which engine this is; a small
-// version line sits under Settings. GET /api/version (tools/dashboard.py version_info()) only reads local git:
+// version line sits under Settings. GET /api/version (tools/dashsrv/health.py version_info()) only reads local git:
 // "an update is waiting" means the upstream the user last fetched is ahead, and nothing is ever fetched from here.
 
 import {$, esc} from "./core.js";

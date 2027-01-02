@@ -1,5 +1,5 @@
 // The Script lab (#32): write or paste a script and watch the script check as you type, before anything is voiced.
-// Each pause in typing sends the text to POST /api/scriptlab (dashboard.py script_lab: scriptcheck.check() in
+// Each pause in typing sends the text to POST /api/scriptlab (tools/dashsrv/prefs.py script_lab: scriptcheck.check() in
 // memory, nothing written). It shows the word budget, the hook window (what's heard in the first 3 s), a timeline of
 // the sentences with the danger deadline and the reveal window, the check's lines, and the scorecard.
 // Drafts live in this browser (localStorage "scriptLab", and "scriptLab:<video>" while a video's script has unsaved

@@ -1,10 +1,10 @@
 // Edit a video's script.txt in the page (#34): Save writes it (the old one kept as script.prev.txt), runs
 // scriptcheck, and warns that a voice or a plan made from the old words is now out of step. POST /api/script/<name>
-// (dashboard.py save_script). Its own module so the script lab (#32) can use the same editor.
+// (tools/dashsrv/prefs.py save_script). Its own module so the script lab (#32) can use the same editor.
 
 import {esc, ic} from "./core.js";
 
-// Save a video's script.txt (dashboard.py save_script); mtime = the file's time when it was loaded, so a newer
+// Save a video's script.txt (tools/dashsrv/prefs.py save_script); mtime = the file's time when it was loaded, so a newer
 // change (the assistant, another tab) is never overwritten. Resolves to the server's answer, or {error}.
 async function saveScript(name, text, mtime){
   try{return await (await fetch("/api/script/"+encodeURIComponent(name),{method:"POST",

@@ -1,4 +1,4 @@
-// Year in the Studio: the recap for one year, hosted by one character (dashboard.py HOST; nothing
+// Year in the Studio: the recap for one year, hosted by one character (tools/dashsrv/studio.py HOST; nothing
 // here names it). Data: /api/progress-summary?year= (tools/progress.py
 // year() + the pictures, dashboard.year_payload). Read-only; everything comes from the files.
 
