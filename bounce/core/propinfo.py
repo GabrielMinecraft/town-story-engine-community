@@ -95,6 +95,8 @@ PROPS = {
     "cookie":       dict(size=(0.6, 0.6, 0.15), hand=True),
     "salad_fork":   dict(size=(0.5, 0.8, 0.2), hand=True),
     "pizza_slice":  dict(size=(1.0, 1.4, 0.15), hand=True),
+    "half_sandwich": dict(size=(1.7, 1.7, 0.82), hand=True,
+                          grip=(-0.35, -0.18, -1.65), hold_rot=(-70.0, 0.0, 0.0)),
     "tape_roll":    dict(size=(1.5, 0.6, 1.5), hand=True),
     "homework":     dict(size=(1.3, 1.7, 0.12), hand=True),
     "phone":        dict(size=(0.55, 0.12, 0.95), hand=True),          # built in blender_render._hand_item

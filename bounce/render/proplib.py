@@ -235,6 +235,28 @@ def pizza_slice(k):
         k.cyl(0.09, 0.03, (x, y, 0.1), "#b91c1c", bevel=0.0)                     # pepperoni
 
 
+def half_sandwich(k):
+    """One diagonal half of a square lunch sandwich, cut edge and fillings visible from +y.
+
+    Flat on a table at z=0; its hand grip tilts the broad toasted face toward the camera.
+    The triangular silhouette stays readable in a small insert or when offered to another kid.
+    """
+    tri = ((-0.82, -0.74), (0.82, -0.74), (-0.82, 0.90))
+    inset = ((-0.75, -0.67), (0.67, -0.67), (-0.75, 0.75))
+    k.prism(tri, 0.16, (0, 0, 0.08), "#b97037", rough=0.9)       # bottom crust
+    k.prism(inset, 0.16, (0, 0, 0.24), "#fff0c7", rough=0.95)
+    k.prism(tri, 0.08, (0, 0, 0.36), "#86b83c", rough=0.9)      # leafy green peeks out
+    k.prism(inset, 0.05, (0, 0, 0.425), "#f5c84d", rough=0.8)   # cheese
+    k.prism(inset, 0.08, (0, 0, 0.49), "#d9574d", rough=0.85)   # tomato
+    k.prism(inset, 0.17, (0, 0, 0.615), "#fff0c7", rough=0.95)
+    k.prism(tri, 0.09, (0, 0, 0.745), "#d99a57", rough=0.88)   # thick toasted top
+    # A little uneven lettuce along the cut, rather than a solid green slab.
+    for x, y in ((0.55, -0.48), (0.13, -0.05), (-0.35, 0.44)):
+        k.blob(0.12, (x, y, 0.36), "#55a940", scale=(1.3, 0.8, 0.35), rough=0.9)
+    for x, y in ((-0.48, -0.4), (0.18, -0.42), (-0.43, 0.3)):
+        k.blob(0.10, (x, y, 0.79), "#bd7843", scale=(1.8, 0.9, 0.12), rough=0.9)
+
+
 def homework(k):
     k.box((1.3, 1.7, 0.08), (0, 0, 0.04), "#2563eb", bevel=0.03)                 # notebook cover
     k.box((1.2, 1.6, 0.04), (0.02, 0, 0.09), "#f8fafc", bevel=0.01)
@@ -3556,7 +3578,7 @@ def ice_crack(k):                                    # a star of cracks where so
 
 
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
-    "clippers controller mug knife soda toothbrush ticket golden_key remote remote_floor cookie salad_fork pizza_slice tape_roll homework homework_desk lamp "
+    "clippers controller mug knife soda toothbrush ticket golden_key remote remote_floor cookie salad_fork pizza_slice half_sandwich tape_roll homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light alarm_clock console skateboard bike car "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
