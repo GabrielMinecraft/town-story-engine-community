@@ -30,6 +30,10 @@ to the right one.
 1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
 2. Open your Downloads, right-click the ZIP, click **Extract All**, and put it somewhere easy, like your Desktop.
 
+**Windows shortcut:** double-click `Install.cmd` inside the extracted folder. Press **Y** to install missing
+tools (Python, Python packages, FFmpeg and Blender). When the tutorial opens, continue below. If you prefer
+Claude to walk you through installation, or you're on a Mac, skip this shortcut.
+
 ### 3. Open it in Claude
 
 1. In the Claude app, click **Code** (top left).

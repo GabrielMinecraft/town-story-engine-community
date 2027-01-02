@@ -46,6 +46,11 @@ backup is made first. Add `--source release` if you want the latest release inst
 
 ## Part 3: Set it up (10-20 min, mostly waiting)
 
+**Optional Windows shortcut:** double-click `Install.cmd` in the extracted folder. Press **Y** to let it
+install missing programs and Python packages, or **N** to cancel. If Windows asks for permission, check the
+program name before approving. When you see **ALL READY**, close and reopen Claude and continue with Step 5.
+If something is missing, follow the message in the window or ask Claude in Step 6. On Mac, go straight to Step 5.
+
 **Step 5. Open the folder in Claude**
 - In the Claude app, click **Code** (near the top left).
 - Choose a folder for your project and pick the **town-story-engine** folder on your Desktop.

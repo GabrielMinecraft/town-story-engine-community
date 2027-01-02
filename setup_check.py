@@ -97,9 +97,15 @@ def check_ffmpeg(fix):
     if shutil.which("ffmpeg"):
         return ok("FFmpeg (puts the video and sound together)")
     if fix:
-        if have_winget():
-            run(["winget", "install", "-e", "--id", "Gyan.FFmpeg", "--accept-source-agreements",
-                 "--accept-package-agreements"])
+        if WIN:
+            if not have_winget():
+                return bad("FFmpeg needs Windows Package Manager for automatic setup",
+                           "Get or update App Installer in the Microsoft Store, then reopen Install.cmd.")
+            installed = run(["winget", "install", "-e", "--id", "Gyan.FFmpeg", "--accept-source-agreements",
+                             "--accept-package-agreements"])
+            if not installed and not shutil.which("ffmpeg"):
+                return bad("Windows Package Manager could not install FFmpeg",
+                           "Check the message above, then reopen Install.cmd or run:  winget install Gyan.FFmpeg")
         elif MAC and shutil.which("brew"):
             run(["brew", "install", "ffmpeg"])
         # Linux: no sudo from here (it asks for an admin password mid-script); the line below says what to run.

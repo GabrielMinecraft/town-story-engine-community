@@ -100,7 +100,7 @@ make_video.py verify   tools/verify.py                  -> checks the out.mp4 fi
 | change the captions | `bounce/tools/post.py` | |
 | add a character | `new_character.py` | [CHARACTERS.md](CHARACTERS.md) |
 | change the dashboard | `tools/dashsrv/` (the server: one module per area, with its routes; `tools/dashboard.py` starts it), `tools/dashboard_page.html` (markup) and `tools/dashboard.css` (its styles) | `tools/dash/*.js`: `main.js` is the router, `core.js` the shared helpers, then one file per page |
-| change the setup | `setup_check.py`, `settings.py` | `.claude/skills/setup/` |
+| change the setup | `Install.cmd` (Windows), `setup_check.py`, `settings.py` | `.claude/skills/setup/` |
 | change how Claude writes or runs videos | `.claude/skills/` | `CLAUDE.md` |
 | change the subagent team | `.claude/agents/` (one file per agent) | the "The team" table in `CLAUDE.md` |
 

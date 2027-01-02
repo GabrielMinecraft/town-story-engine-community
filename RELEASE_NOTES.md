@@ -4,6 +4,7 @@ These notes are what `python make_video.py update` shows before updating.
 
 ## Unreleased
 
+- Windows setup (#39): double-click `Install.cmd` in the extracted folder to install missing tools after confirmation, then open the tutorial for your first video.
 - Update in one step (#39): from the dashboard's Help panel or with `python make_video.py update --yes`. It works for git installs and for zip installs (no git needed). It always shows what's coming first and only updates once you confirm. A git install backs up, runs `git pull --ff-only`, then `setup_check.py --fix`.
 - Zip installs update from the latest `main` by default. Use `--source release` (or the dashboard's "Latest release tag" choice) to get the latest release instead. It backs up your personal files and the files it replaces before copying, and rolls back if copying fails.
 - What a zip update leaves alone: it never overwrites your `my-notes/` (it only adds missing starter templates), `settings.json`, key files, your `scripts/`, videos or music. It never deletes your files, and it refuses to go backwards to an older version.
