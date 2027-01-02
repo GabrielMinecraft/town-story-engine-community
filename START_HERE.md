@@ -44,7 +44,7 @@ minutes, and most of that is waiting. If you've used Claude Code before, the sho
 | shorter, more technical answers and every step | **Settings > How you work > Advanced** |
 | to know what's free and what isn't | [README: Free vs paid options](README.md#free-vs-paid-options) |
 | help with a problem | tell Claude what happened · [TUTORIAL: If something goes wrong](TUTORIAL.md#if-something-goes-wrong) |
-| get the newest engine | `python make_video.py update` (shows what's new, makes a backup, then updates with your OK) |
+| get the newest engine | `python make_video.py update` shows this copy, what it would update to and what's new, and changes nothing. Then `python make_video.py update --yes` backs up and updates, for a Download-ZIP folder or a git one alike (add `--source release` for the latest release instead of the latest `main`). Or the dashboard: **Help > Check for updates > Back up and update now**. It keeps your notes, `settings.json`, keys, scripts, videos and music, never deletes your files, won't go to an older version, and undoes itself if something fails. Backups go in `bounce/out/update-backups/`. |
 
 ---
 
@@ -100,7 +100,7 @@ make_video.py verify   tools/verify.py                  -> checks the out.mp4 fi
 | change the captions | `bounce/tools/post.py` | |
 | add a character | `new_character.py` | [CHARACTERS.md](CHARACTERS.md) |
 | change the dashboard | `tools/dashsrv/` (the server: one module per area, with its routes; `tools/dashboard.py` starts it), `tools/dashboard_page.html` (markup) and `tools/dashboard.css` (its styles) | `tools/dash/*.js`: `main.js` is the router, `core.js` the shared helpers, then one file per page |
-| change the setup | `setup_check.py`, `settings.py` | `.claude/skills/setup/` |
+| change the setup | `Install.cmd` (Windows), `setup_check.py`, `settings.py` | `.claude/skills/setup/` |
 | change how Claude writes or runs videos | `.claude/skills/` | `CLAUDE.md` |
 | change the subagent team | `.claude/agents/` (one file per agent) | the "The team" table in `CLAUDE.md` |
 

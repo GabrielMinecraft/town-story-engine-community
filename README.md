@@ -30,6 +30,10 @@ to the right one.
 1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
 2. Open your Downloads, right-click the ZIP, click **Extract All**, and put it somewhere easy, like your Desktop.
 
+**Windows shortcut:** double-click `Install.cmd` inside the extracted folder. Press **Y** to install missing
+tools (Python, Python packages, FFmpeg and Blender). When the tutorial opens, continue below. If you prefer
+Claude to walk you through installation, or you're on a Mac, skip this shortcut.
+
 ### 3. Open it in Claude
 
 1. In the Claude app, click **Code** (top left).
@@ -39,6 +43,13 @@ to the right one.
 Claude checks your computer and installs what's missing: Python packages, FFmpeg (glues picture and sound
 together) and **Blender** (the free 3D program that draws the video). It explains each step and tells you if you
 need to click anything. Then it makes a short **test video** so you know it all works.
+
+**Updating later:** in the same folder, run `python make_video.py update` to see what's new (it changes nothing),
+then `python make_video.py update --yes` to update. Or use the dashboard: **Help > Check for updates**. It works for a
+Download-ZIP folder and a git one alike; add `--source release` for the latest release instead of the latest `main`.
+It backs up first (in `bounce/out/update-backups/`), keeps your notes, `settings.json`, keys, scripts, videos and
+music, never deletes your files, won't go to an older version, and undoes itself if something fails. A brand-new
+computer starts with `set me up` above instead.
 
 ### 4. Make videos
 

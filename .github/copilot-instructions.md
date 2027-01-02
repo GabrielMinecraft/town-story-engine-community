@@ -7,6 +7,8 @@ The environment (Python deps, FFmpeg, Blender) is installed by `.github/workflow
 ## Commands
 
 ```
+Install.cmd                                        Windows: install missing tools after confirmation and open the tutorial
+python setup_check.py --fix --interactive          Windows installer only: offer a manual Blender download if needed
 python setup_check.py                              is everything installed?
 python make_video.py cast                          list characters
 python make_video.py new <name> --script file.txt  start a video (bounce/clips/<name>/)

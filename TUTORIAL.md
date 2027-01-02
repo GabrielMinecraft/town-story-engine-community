@@ -37,9 +37,21 @@ You'll see a folder with files like `README.md`, `make_video.py` and a folder ca
 > Tip: if you open the folder and there's another folder inside with the same name, use the inside one, the one
 > that has `README.md` in it.
 
+**Updating later:** no need to download and copy folders by hand. In Claude, ask *"update the engine"*, or run
+`python make_video.py update` (shows what's new, changes nothing) and then `python make_video.py update --yes`. You
+can also use the dashboard: **Help > Check for updates**. Your notes, settings, scripts and videos stay safe, and a
+backup is made first. Add `--source release` if you want the latest release instead of the latest `main`.
+
 ---
 
 ## Part 3: Set it up (10-20 min, mostly waiting)
+
+**Optional Windows shortcut:** double-click `Install.cmd` in the extracted folder. Press **Y** to let it
+install missing programs and Python packages, or **N** to cancel. If Windows asks for permission, check the
+program name before approving. When you see **ALL READY**, close and reopen Claude and continue with Step 5.
+If Blender can't install automatically, press **Y** when asked to open its official download page. Download
+and install Blender with the usual settings, then return to the setup window and press **Enter** to continue.
+If something is still missing, follow the message in the window or ask Claude in Step 6. On Mac, go straight to Step 5.
 
 **Step 5. Open the folder in Claude**
 - In the Claude app, click **Code** (near the top left).
