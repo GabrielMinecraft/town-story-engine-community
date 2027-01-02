@@ -101,9 +101,9 @@ lesson came from is sometimes in brackets. Skim this before staging a new plan.j
   them toward the camera (yaw +-50).
 - **`whisper` with a `to` TURNS the whisperer** (toward the listener + a cheat toward the camera). A later sneeze /
   blow-back goes opposite THAT facing, not her `place` yaw.
-- **`point` at someone BEHIND the pointer twists her away from the lens, and `check` can't see it:** the feet keep
-  their yaw while the torso / head turn toward the target and the arm swings back, so a frontal shot ends on the back
-  of her head (BACK reads the feet's yaw only). Place the pair facing each other first (larger x = positive yaw),
+- **`point` at someone BEHIND the pointer twists her away from the lens (now flagged by BACK, #105):** the feet keep
+  their yaw while the torso / head turn toward the target and the arm swings back, so a frontal shot can end on the back
+  of her head. BACK now reads the posed head, not just the feet. Place the pair facing each other first (larger x = positive yaw),
   and cut to a two-shot (`"on": [pointer, target]`, `world_az`) on the point so the target is in frame. The demo's
   Mia / Leo hallway beats had this (yaws -60 / 60 = back to back).
 

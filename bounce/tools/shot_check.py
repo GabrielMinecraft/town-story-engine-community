@@ -4,7 +4,7 @@
     msgs = check(S)          # S = an anim.Scene built by story.build(i)
 
 Flags, per shot (sampled just after the cut and at its middle):
-  BACK    the subject's face is turned more than 80 deg from the lens (Roblox faces are decals: side/back = no face)
+  BACK    the posed face is turned more than 70 deg from the lens in plan view (Roblox faces are decals: side/back = no face)
   BLOCK   another character or a box prop sits between the lens and the subject's head
   INSIDE  the camera is inside a character or a box prop
   EDGE    the subject's head is cut off or pushed to the frame edge
@@ -419,10 +419,14 @@ def _shot_problems(S, t, cam, subj, others, geo=None, act=None):
     if frac < TINY and not lying:
         out.append("TINY: %s fills %d%% of the frame height" % (subj.name, round(frac * 100)))
     if not lying:
-        yaw = subj.world(t)["yaw"]
-        f = [-math.sin(yaw), math.cos(yaw)]
-        if math.cos(math.radians(subj.sample(t).get("torso.pitch", 0.0))) < 0:   # upside down (pitched past 90):
-            f = [-f[0], -f[1]]                                                    # the face points the other way
+        fx, fy, _fz = subj.head_forward(t)        # the rendered head, not the feet: point/look can turn it away
+        if math.hypot(fx, fy) > 1e-6:
+            f = _norm([fx, fy, 0.0])              # keep BACK's existing horizontal camera angle and threshold
+        else:                                   # head pointing straight up/down has no defined horizontal facing
+            yaw = subj.world(t)["yaw"]
+            f = [-math.sin(yaw), math.cos(yaw)]   # preserve the previous check for this degenerate case
+            if math.cos(math.radians(subj.sample(t).get("torso.pitch", 0.0))) < 0:
+                f = [-f[0], -f[1]]
         v = _norm([p[0] - head[0], p[1] - head[1], 0.0])
         ang = math.degrees(math.acos(max(-1, min(1, f[0] * v[0] + f[1] * v[1]))))
         if ang > 70:                      # 70+ deg: a profile of a Roblox head reads as the back of it
@@ -797,8 +801,9 @@ def _scene(beat):
 
 
 def selftest():
-    """python bounce/tools/shot_check.py --check: the CUT rule (a lead fails, a bystander or an extra warns), people
-    lined up with the camera, and a group "wide" kept above TINY."""
+    """python bounce/tools/shot_check.py --check: posed face direction, the CUT rule (a lead fails, a bystander or
+    an extra warns), people lined up with the camera, and a group "wide" kept above TINY."""
+    pointer_facing_selftest()
     # CUT: two people 8 studs apart in a group shot that spans the frame; leo acts, mia only stands there
     pair = {"place": {"leo": [-4, 0, 0], "mia": [4, 0, 0]}, "do": [{"who": "leo", "do": "wave", "at": "w1"}],
             "shots": [{"at": 0, "on": ["leo", "mia"], "size": "medium", "width": 1.3}]}   # middles at ~40 %
@@ -837,6 +842,37 @@ def selftest():
     assert v2["dist"] < v["dist"], (v["dist"], v2["dist"])
     become_selftest()
     print("shot_check rules: ok")
+
+
+def pointer_facing_selftest():
+    """A bad pointing shot used to pass BACK because the pointer's feet were facing the camera (#105)."""
+    def pointed(target, yaw=0, az=0):
+        return _scene({"place": {"leo": [0, 0, yaw], "mia": [target[0], target[1], 130]},
+                       "do": [{"who": "leo", "do": "point", "xy": target, "at": 0}],
+                       "shots": [{"at": 0, "on": "leo", "size": "medium", "world_az": True, "az": az}]})
+
+    bad = pointed([0, -8])
+    leo = next(a for a in bad.actors if a.name == "leo")
+    t = bad.duration / 2
+    assert abs(leo.world(t)["yaw"]) < 1e-6, "feet still face the lens"
+    assert any(" BACK: leo" in m for m in check(bad)), "pointing behind must flag BACK"
+    assert blocked(bad, bad.cuts[0][1], 0, bad.duration, kinds=("BACK",)), "angle search sees the same problem"
+
+    side = pointed([0, -8], az=-90)             # the camera moved to the side that the posed head actually faces
+    assert not any(" BACK: leo" in m for m in check(side)), "the turned face, not the feet, should justify this shot"
+    assert not blocked(side, side.cuts[0][1], 0, side.duration, kinds=("BACK",)), "angle search accepts the corrected side"
+
+    good = pointed([5, 5], yaw=-50)              # pointer already facing the target, both cheated toward the camera
+    assert not any(" BACK: leo" in m for m in check(good)), "a pointer facing the target first should pass"
+    assert not blocked(good, good.cuts[0][1], 0, good.duration, kinds=("BACK",)), "good angle is not rejected"
+
+    # An arbitrary compound pose (root yaw, torso twist/lean and head turn/tilt) must use the real rig's +Y axis.
+    import anim
+    leo = next(a for a in good.actors if a.name == "leo")
+    w = leo.world(good.duration / 2)
+    head_axes = next(axes for name, _c, axes, _h in anim.part_boxes(w, leo.parts) if name == "Head")
+    assert all(abs(a - b) < 1e-8 for a, b in zip(leo.head_forward(good.duration / 2), head_axes[1])), head_axes
+    print("pointer facing: ok")
 
 
 def _head_out(body, t, ps, pf, f):

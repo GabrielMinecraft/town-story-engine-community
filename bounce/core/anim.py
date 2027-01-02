@@ -440,6 +440,18 @@ class Actor:
         y = math.radians(self.value("root.yaw", t) if yaw is None else yaw)
         return -math.sin(y), math.cos(y)
 
+    def head_forward(self, t):
+        """The face decal's local +Y normal in world space, including the sampled torso and head joints.
+
+        Use the same joint hierarchy/rotation order as body_points() and the Blender renderer. In particular a
+        pointing or looking actor's head can turn independently of its feet, even when root.yaw is unchanged.
+        """
+        p = self.sample(t)
+        e = joint_eulers(p)
+        torso = joint_matrix("Torso", e["Torso"])
+        head = joint_matrix("Head", e["Head"])
+        return _mv(_rz(math.radians(p["root.yaw"])), _mv(torso, _mv(head, (0.0, 1.0, 0.0))))
+
 
 # ------------------------------------------------------------------ rig geometry (R6, studs, actor space)
 

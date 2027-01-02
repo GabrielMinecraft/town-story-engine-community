@@ -583,7 +583,7 @@ the review of earlier videos.
 | tag | what it means | fix |
 |---|---|---|
 | PICTURE | the line names a word from `core/picture_words.json` and the beat stages none of its evidence | stage it (set, named prop, `hold` item, verb, face, creature); if it can't be built, rewrite the line BEFORE voicing. A beat may waive a word with `"not_shown": {"word": "why"}` (e.g. "the remote went missing"); every waiver is printed for the user |
-| BACK | the subject's face is turned more than 80 deg from the lens | turn the subject toward the camera or move the camera (`waz` in front of the face) |
+| BACK | the subject's posed face is turned more than 70 deg from the lens in plan view; torso and head turns count, not just the feet's yaw (including `point`) | turn the subject toward the camera or move the camera (`world_az` in front of the actual face) |
 | BLOCK | a cast member, a box prop or a set piece ("the set's park_trees") is between the lens and a subject | move the camera or the blocker |
 | INSIDE | the camera is inside a body or prop, or in / right against a set piece (a solid-colour frame) | move the camera |
 | COVER | a set piece in the nearer 70 % of the way hides 35 %+ of a subject's body (a toy box, a bed side, a pew), or one in the nearer half fills 40 %+ of the frame (a giant bench back) | move the camera or the subject; pieces at the subject's own depth (a shop counter) don't count |
