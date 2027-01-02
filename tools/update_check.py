@@ -28,7 +28,9 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 import update_engine as UE  # noqa: E402
+import settings as ST  # noqa: E402
 
 BAD = []
 
@@ -240,6 +242,11 @@ def make_pair(tmp, name):
 
 
 def check_git(tmp):
+    for value in (None, "false", 0, [], {}, True):
+        expect(ST.update_backup_enabled({"update_backup": value}) is True,
+               "backup preference: invalid or true value stays safe %r" % (value,))
+    expect(ST.update_backup_enabled({}) is True, "backup preference: missing defaults on")
+    expect(ST.update_backup_enabled({"update_backup": False}) is False, "backup preference: explicit false opts out")
     fixes = []
     real_run = UE._run
 
@@ -339,6 +346,27 @@ def check_git(tmp):
                "git: diverged -> ok False with a backup %r" % res.get("error"))
         expect(open(os.path.join(clone, "engine.py")).read() == "local v3\n", "git: diverged keeps local commit")
         expect(fixes == [], "git: failed pull does not run setup_check")
+        existing = sorted(os.listdir(UE.BACKUPS))
+        res = UE.apply_git_update(backup_personal=False)
+        expect(res["ok"] is False and res["backup"] is None and "skipped" in res["error"],
+               "git: diverged without personal backup is reported accurately %r" % res)
+        expect(sorted(os.listdir(UE.BACKUPS)) == existing and fixes == [], "git: opt-out keeps existing backups")
+
+        # --- explicit opt-out: a successful fast-forward creates no personal ZIP, while default behavior above stays safe
+        _o, skip_seed, skip_clone = make_pair(tmp, "skip-backup")
+        point_at(skip_clone)
+        write(os.path.join(skip_clone, "settings.json"), '{"update_backup": false}')
+        write(os.path.join(skip_clone, "my-notes", "private.md"), "mine")
+        commit(skip_seed, "engine.py", "v2\n", "upstream v2")
+        git(skip_seed, "push", "-q", "origin", "main")
+        UE.status(fetch=True)
+        res = UE.apply_git_update(backup_personal=False)
+        expect(res["ok"] and res["updated"] and res["backup"] is None, "git: opt-out update succeeds %r" % res)
+        expect(not os.path.exists(UE.BACKUPS), "git: no personal ZIP or backup directory created")
+        expect(open(os.path.join(skip_clone, "engine.py")).read() == "v2\n", "git: opt-out got new engine")
+        expect(open(os.path.join(skip_clone, "my-notes", "private.md")).read() == "mine", "git: opt-out keeps notes")
+        expect(len(fixes) == 1 and fixes[0][-1] == "--fix", "git: opt-out still runs setup_check --fix")
+        fixes.clear()
 
         # --- no upstream
         lone = os.path.join(tmp, "lone")
@@ -1029,6 +1057,26 @@ def check_zip_update(tmp):
                "zip update S3b: Settings.json case variant protected")
         post("S3b", root)
 
+    def scn_skip_personal_backup():
+        root = new_root("skip_personal_backup")
+        seed_zip_root(root)
+        serve_main(SHA_A, build_zip(base_entries(SHA_A)))
+        res = UE.apply_zip_update("main", backup_personal=False)
+        expect(res["ok"] and res["updated"] and res["backup"] is None,
+               "zip update: opt-out succeeds without personal backup %r" % res)
+        expect("Personal backup was skipped" in res.get("message", ""), "zip update: success describes opt-out")
+        ob = res.get("overwrite_backup")
+        expect(ob and os.path.isfile(ob["path"]), "zip update: opt-out still makes rollback backup")
+        if ob:
+            with zipfile.ZipFile(ob["path"]) as z:
+                expect(z.testzip() is None and z.read("tools/update_engine.py") == b"old engine",
+                       "zip update: opt-out rollback zip verified")
+        expect(not any(n.startswith("update-backup-") for n in os.listdir(UE.BACKUPS)),
+               "zip update: opt-out made no personal ZIP")
+        expect(read(root, "settings.json") == b'{"user": 1}' and read(root, "tools/update_engine.py") == b"new engine",
+               "zip update: opt-out preserves settings and updates engine")
+        post("skip personal backup", root)
+
     def scn_release():
         # unmarked copy + release: refused before the archive download and before any backup (could go backwards)
         root = new_root("s5u")
@@ -1401,7 +1449,7 @@ def check_zip_update(tmp):
                "zip update S9a: read-only destination replaced %r" % (res.get("error"),))
         post("S9a", root)
 
-        def variant(label, marker, interrupt, victim_name="z_last", after=False):
+        def variant(label, marker, interrupt, victim_name="z_last", after=False, backup_personal=True):
             """Fail on victim_name's replace. interrupt: KeyboardInterrupt instead of an OSError. after: the replace
             really happens, THEN the interrupt arrives (the Ctrl+C gap). The fault fires only once, so the rollback's
             own replace of the victim works."""
@@ -1442,7 +1490,7 @@ def check_zip_update(tmp):
             got_interrupt = False
             res = None
             try:
-                res = UE.apply_zip_update("main")
+                res = UE.apply_zip_update("main", backup_personal=backup_personal)
             except KeyboardInterrupt:
                 got_interrupt = True
             finally:
@@ -1458,9 +1506,14 @@ def check_zip_update(tmp):
             else:
                 expect(res["ok"] is False and res["updated"] is False and res.get("rolled_back") is True
                        and not res.get("rollback_failed"), "zip update S9b %s: rolled back %r" % (label, res))
-                expect(os.path.isfile(res["backup"]["path"]) and os.path.isfile(res["overwrite_backup"]["path"])
-                       and res["backup"]["path"] in res["error"] and res["overwrite_backup"]["path"] in res["error"],
-                       "zip update S9b %s: backups kept and named in the error" % label)
+                expect(os.path.isfile(res["overwrite_backup"]["path"]) and res["overwrite_backup"]["path"] in res["error"],
+                       "zip update S9b %s: rollback backup kept and named in the error" % label)
+                if backup_personal:
+                    expect(os.path.isfile(res["backup"]["path"]) and res["backup"]["path"] in res["error"],
+                           "zip update S9b %s: personal backup kept and named" % label)
+                else:
+                    expect(res["backup"] is None and "Personal backup was skipped" in res["error"],
+                           "zip update S9b %s: no personal ZIP and opt-out reported" % label)
             expect(tree_hashes(root, skip) == before, "zip update S9 %s: tree byte-identical after rollback" % label)
             expect(after_ro, "zip update S9 %s: read-only bit restored" % label)
             expect(C["runs"] == [], "zip update S9 %s: setup_check not run" % label)
@@ -1478,6 +1531,7 @@ def check_zip_update(tmp):
         variant("middle_interrupt", None, True, victim_name="b_second")
         # the Ctrl+C gap: b_second really is replaced, then the interrupt lands before the loop records it
         variant("middle_interrupt_after", SHA_M, True, victim_name="b_second", after=True)
+        variant("skip_personal_rollback", SHA_M, False, backup_personal=False)
 
     def scn_failures():
         root = new_root("s10a")
@@ -1508,7 +1562,7 @@ def check_zip_update(tmp):
     UE.git_available = lambda: False
     tempfile.mkdtemp = spy_mkdtemp
     try:
-        for fn in (scn_units, scn_s1_s2, scn_s3_s4, scn_casevariant, scn_release, scn_downgrade, scn_malicious,
+        for fn in (scn_units, scn_s1_s2, scn_s3_s4, scn_casevariant, scn_skip_personal_backup, scn_release, scn_downgrade, scn_malicious,
                    scn_containment, scn_rollback, scn_failures):
             try:
                 fn()

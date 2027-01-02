@@ -47,7 +47,9 @@ need to click anything. Then it makes a short **test video** so you know it all 
 **Updating later:** in the same folder, run `python make_video.py update` to see what's new (it changes nothing),
 then `python make_video.py update --yes` to update. Or use **Settings > Updates > Check for updates**. It works for a
 Download-ZIP folder and a git one alike; add `--source release` for the latest release instead of the latest `main`.
-It backs up first (in `bounce/out/update-backups/`), keeps your notes, `settings.json`, keys, scripts, videos and
+It backs up personal files by default (in `bounce/out/update-backups/`). Turn off **Back up personal files before updating**
+in Settings > Updates if you already have your own backups; ZIP installs still save replaced engine files for rollback.
+It keeps your notes, `settings.json`, keys, scripts, videos and
 music, never deletes your files, won't go to an older version, and undoes itself if something fails. A brand-new
 computer starts with `set me up` above instead.
 

@@ -40,7 +40,9 @@ You'll see a folder with files like `README.md`, `make_video.py` and a folder ca
 **Updating later:** no need to download and copy folders by hand. In Claude, ask *"update the engine"*, or run
 `python make_video.py update` (shows what's new, changes nothing) and then `python make_video.py update --yes`. You
 can also use **Settings > Updates > Check for updates**. Your notes, settings, scripts and videos stay safe, and a
-backup is made first. Add `--source release` if you want the latest release instead of the latest `main`.
+personal backup is made first by default. You can turn off **Back up personal files before updating** there if you
+prefer; ZIP updates always retain the separate rollback backup. Add `--source release` if you want the latest release
+instead of the latest `main`.
 
 ---
 

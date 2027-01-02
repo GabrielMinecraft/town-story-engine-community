@@ -1,18 +1,18 @@
-"""One-step engine update (#39): show what's new, back up personal files, then update.
+"""One-step engine update (#39): show what's new, optionally back up personal files, then update.
 
     python make_video.py update            show what's waiting and how to update
-    python make_video.py update --yes      back up, then update (asks nothing more)
+    python make_video.py update --yes      back up by default, then update (asks nothing more)
     python make_video.py update --check    only show what changed (no backup, no update)
 
 Git install (the normal one): fetches the latest names from GitHub, shows the commits and release notes, backs up
-your personal files, then runs `git pull --ff-only` and `python setup_check.py --fix` so anything new gets installed.
+your personal files by default, then runs `git pull --ff-only` and `python setup_check.py --fix` so anything new gets installed.
 If the pull can't be fast-forwarded (you changed engine files), it stops and tells you what to do; nothing is lost.
 
 Zip install (no git): checks GitHub for a newer engine version (source='main', the default snapshot, or 'release' for
 the latest release tag; marker-based when a .engine-update.json marker records the installed commit; an unmarked
 copy is only offered 'main', since a release could be older), shows the release notes, and CAN update automatically
 (apply_zip_update). Any .git (folder, worktree file or link) means a git checkout, which is never zip-updated. It downloads the SHA-pinned archive, validates every
-entry before extracting anything, backs up your personal files, saves a separate pre-update copy of every engine file
+entry before extracting anything, backs up your personal files by default, always saves a separate pre-update copy of every engine file
 it is about to replace, copies the new engine files in atomically (rolling everything back if a copy fails), writes the
 marker, then runs `python setup_check.py --fix`. It never deletes any file, never overwrites existing my-notes/ files
 (only brand-new my-notes/templates/ files are added), and never touches settings.json, keys/.env files, bounce/clips/
@@ -788,8 +788,8 @@ def make_backup():
     return {"path": path, "name": os.path.basename(path), "count": len(manifest["files"]), "skipped": skipped}
 
 
-def apply_git_update():
-    """Backup then ff-only pull. Assumes caller already confirmed."""
+def apply_git_update(backup_personal=True):
+    """Optionally back up personal files, then ff-only pull. Assumes caller already confirmed."""
     if not git_available():
         if git_checkout_present():
             return {"ok": False, "error": _NO_GIT_MSG, "backup": None}
@@ -802,11 +802,12 @@ def apply_git_update():
     if st["behind"] == 0:
         return {"ok": True, "updated": False, "message": "Already up to date.", "backup": None, "status": st}
 
-    backup = make_backup()
+    backup = make_backup() if backup_personal is not False else None
     pull = _git("pull", "--ff-only", "--tags", "origin", timeout=300)
     out = (pull.stdout or "") + (("\n" + pull.stderr) if pull.stderr else "")
     if not pull.ok:
-        return {"ok": False, "error": "git pull --ff-only did not work. Your backup is safe.", "detail": out.strip()[-2000:], "backup": backup}
+        msg = "git pull --ff-only did not work. " + ("Your backup is safe." if backup else "Personal backup was skipped.")
+        return {"ok": False, "error": msg, "detail": out.strip()[-2000:], "backup": backup}
 
     fix = _run([sys.executable, os.path.join(ROOT, "setup_check.py"), "--fix"], cwd=ROOT, timeout=1800)
     fix_out = ((fix.stdout or "") + ("\n" + fix.stderr if fix.stderr else "")).strip()
@@ -1177,7 +1178,7 @@ def _make_overwrite_backup(items, skipped):
     return {"path": path, "name": os.path.basename(path), "count": len(items)}
 
 
-def apply_zip_update(source="main"):
+def apply_zip_update(source="main", backup_personal=True):
     """Download the SHA-pinned GitHub archive and update a NON-git install in place. Caller already has consent.
 
     Never prompts and never raises on expected errors (returns ok False). Everything is validated, extracted to a
@@ -1185,7 +1186,8 @@ def apply_zip_update(source="main"):
     file back. Never deletes anything. Never overwrites existing my-notes/ files (new my-notes/templates/ files are
     created exclusively), settings.json, keys/.env files, or the protected user-data folders (scripts/, Project/,
     bounce/clips, bounce/out, assets/cache, assets/music...): those never receive updates from the zip, even
-    tracked README files inside them. Keys: ok, updated, backup, overwrite_backup, error (failures), copied,
+    tracked README files inside them. Only the personal snapshot is optional; pre-update copies for rollback are
+    always saved when files will be replaced. Keys: ok, updated, backup, overwrite_backup, error (failures), copied,
     notes_templates_created, skipped, setup_fix, status_after (success)."""
     if source not in ZIP_SOURCES:
         return _zip_fail("Unknown update source (use 'main' or 'release').")
@@ -1268,7 +1270,7 @@ def apply_zip_update(source="main"):
             return _zip_fail(str(e))
 
         overwrite_items = [it for it in items if it["kind"] == "engine" and it["existed"]]
-        backup = make_backup()
+        backup = make_backup() if backup_personal is not False else None
         if overwrite_items:
             try:
                 overwrite_backup = _make_overwrite_backup(overwrite_items, plan_skipped)
@@ -1457,7 +1459,7 @@ def apply_zip_update(source="main"):
                     len(failed), ", ".join(failed[:10]))
             else:
                 msg += "Every change was undone. "
-            msg += "Personal backup: %s." % backup["path"]
+            msg += ("Personal backup: %s." % backup["path"]) if backup else "Personal backup was skipped."
             if overwrite_backup:
                 msg += " Pre-update copies: %s." % overwrite_backup["path"]
             return _zip_fail(msg, backup=backup, overwrite_backup=overwrite_backup, copied=len(overwritten),
@@ -1476,7 +1478,9 @@ def apply_zip_update(source="main"):
             "copied": len(overwritten) + new_files,
             "notes_templates_created": notes_created,
             "skipped": skipped_count + notes_skipped,
-            "message": "Updated to " + target["ref"] + " (" + target["short_sha"] + "). Personal files and pre-update copies of replaced files were backed up."
+            "message": "Updated to " + target["ref"] + " (" + target["short_sha"] + "). "
+                       + ("Personal files were backed up. " if backup else "Personal backup was skipped. ")
+                       + ("Pre-update copies of replaced files were backed up." if overwrite_backup else "No engine files needed a rollback backup.")
                        + ("" if setup_fix["ok"] else " Note: setup_check.py --fix reported items needing attention."),
             "setup_fix": setup_fix,
             "status_after": status(fetch=False, source=source),

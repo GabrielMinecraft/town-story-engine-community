@@ -31,6 +31,8 @@ DEFAULTS = {
     "render_jobs": 3,
     "level": "beginner",
     "theme": "auto",
+    # Optional personal-file snapshot before an engine update. ZIP rollback copies are always made separately.
+    "update_backup": True,
     # Golden Lantern: gamify = the dashboard's game layer (This week card, year banner, Studio trophies,
     # lanterns, plaque, celebrations); off hides it but progress is still counted. unlock_sound = a chime with a
     # new unlock, off by default and separate from the Studio's own Sound button.
@@ -116,6 +118,11 @@ def flag(name):
     """A true/false setting such as "gamify" or "unlock_sound" (true, "on", "yes", "1" count as on)."""
     v = load().get(name, DEFAULTS.get(name, False))
     return v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "on", "yes")
+
+
+def update_backup_enabled(cfg=None):
+    """Only an explicit JSON false opts out of personal backups; missing or invalid values stay safe."""
+    return (load() if cfg is None else cfg).get("update_backup", True) is not False
 
 
 # Labs (#107): new features that can be turned on or off (Settings > Labs, or `python settings.py labs`), so one can be

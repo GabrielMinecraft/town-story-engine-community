@@ -1484,6 +1484,7 @@
   "Cache-Control": "no-store",
   "shape": {
    "ahead": "num",
+   "backup_personal": "bool",
    "behind": "num",
    "branch": "str",
    "can_pull": "bool",
@@ -1968,6 +1969,7 @@
     "style": "num",
     "theme": "str",
     "unlock_sound": "bool",
+    "update_backup": "bool",
     "upload": {
      "footer": "str",
      "hashtags": "str",
@@ -3492,6 +3494,54 @@
    "error": "str"
   }
  },
+ "backup: default on": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "backup_personal": true
+ },
+ "backup: reject non-boolean": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "error": "update_backup must be true or false"
+ },
+ "backup: reject stale opt-out": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "error": "Backup preference changed. Reload the dashboard and confirm again."
+ },
+ "backup: save off": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "update_backup": false
+ },
+ "backup: saved off": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "backup_personal": false
+ },
+ "backup: still require confirmation": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "error": "Confirmation required. Nothing was changed."
+ },
+ "backup: save on": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "update_backup": true
+ },
+ "backup: saved on": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "backup_personal": true
+ },
  "labs: GET / before any choice": {
   "status": 200,
   "type": "text/html; charset=utf-8",
@@ -3589,6 +3639,7 @@
     "style": "num",
     "theme": "str",
     "unlock_sound": "bool",
+    "update_backup": "bool",
     "upload": {
      "footer": "str",
      "hashtags": "str",
@@ -3754,6 +3805,7 @@
     "style": "num",
     "theme": "str",
     "unlock_sound": "bool",
+    "update_backup": "bool",
     "upload": {
      "footer": "str",
      "hashtags": "str",
@@ -4139,6 +4191,7 @@
     "style": "num",
     "theme": "str",
     "unlock_sound": "bool",
+    "update_backup": "bool",
     "upload": {
      "footer": "str",
      "hashtags": "str",
