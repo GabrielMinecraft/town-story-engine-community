@@ -34,7 +34,7 @@ if not defined pythonCmd goto noPython
 
 :setup
 echo Checking the rest of the tools...
-%pythonCmd% setup_check.py --fix
+%pythonCmd% setup_check.py --fix --interactive
 if not "%errorlevel%"=="0" goto failed
 echo.
 echo Opening the tutorial. Continue at Part 3: open this folder in Claude

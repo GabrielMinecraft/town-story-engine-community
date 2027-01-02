@@ -123,7 +123,27 @@ def check_ffmpeg(fix):
     bad("FFmpeg (puts the video and sound together)", how)
 
 
-def check_blender(fix):
+def offer_blender_download():
+    import webbrowser
+    url = "https://www.blender.org/download/"
+    print("\n  Automatic setup couldn't install Blender. You can install it in your browser instead.")
+    try:
+        if input("  Open Blender's official download page? [y/N] ").strip().lower() not in ("y", "yes"):
+            return False
+        print("  Download Blender for Windows and run the installer with its usual settings.")
+        try:
+            opened = webbrowser.open(url)
+        except (OSError, webbrowser.Error):
+            opened = False
+        if not opened:
+            print("  Open this address in your browser: " + url)
+        input("  After installation finishes, press Enter here to check Blender again.")
+        return True
+    except EOFError:
+        return False
+
+
+def check_blender(fix, interactive=False):
     import settings
     exe = settings.blender_exe(required=False)
     if not exe and fix:
@@ -133,6 +153,8 @@ def check_blender(fix):
         elif MAC and shutil.which("brew"):
             run(["brew", "install", "--cask", "blender"])
         exe = settings.blender_exe(required=False)
+        if not exe and WIN and interactive and offer_blender_download():
+            exe = settings.blender_exe(required=False)
     if not exe:
         return bad("Blender (the free 3D program that draws the video)",
                    "Download it free from https://www.blender.org/download/ and install it with the normal "
@@ -261,6 +283,8 @@ def make_personal_files():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fix", action="store_true")
+    ap.add_argument("--interactive", action="store_true",
+                    help="with --fix on Windows, offer a browser download if Blender is still missing")
     ap.add_argument("--kokoro", action="store_true")
     ap.add_argument("--dub", action="store_true", help="also set up dubbing (faster-whisper + its model)")
     a = ap.parse_args()
@@ -269,7 +293,7 @@ def main():
     check_python()
     check_packages(a.fix)
     check_ffmpeg(a.fix)
-    check_blender(a.fix)
+    check_blender(a.fix, a.interactive)
     if not any("package" in p for p in problems):
         check_voice(a.kokoro)
         check_dub(a.dub)
