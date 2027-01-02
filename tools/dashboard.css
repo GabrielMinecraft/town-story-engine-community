@@ -800,7 +800,7 @@ button.ib{padding:5px 7px}
 .pbadge{display:inline-flex;align-items:center;gap:2px;padding:1px 7px;border-radius:999px;font-weight:700;font-size:.75rem;border:1.5px solid transparent;line-height:1.5}
 .pbadge small{font-weight:500;opacity:.75}
 .pbadge.good{background:var(--ok-soft);color:var(--ok)}.pbadge.mid{background:var(--warn-soft);color:var(--warn)}
-.pbadge.low,.pbadge.bad{background:var(--bad-soft);color:var(--bad)}.pbadge.part{background:var(--surface3);color:var(--dim)}
+.pbadge.low,.pbadge.bad{background:var(--bad-soft);color:var(--bad)}.pbadge.part{background:var(--surface3);color:var(--dim)}.pbadge.rated{background:var(--surface3);color:var(--text)}
 .pbadge.guess{border-style:dashed;border-color:currentColor;background:transparent}
 .pcard{margin:10px 0;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--surface2)}
 .pcard>summary{cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:600}

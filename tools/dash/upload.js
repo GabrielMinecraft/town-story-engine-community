@@ -65,16 +65,18 @@ function uploadHtml(v){
 function scoreHtml(v){
   const s=v.scorecard;
   if(!s) return "";
-  const tot=s.total, pct=tot!=null?tot/s.max:0, col=tot==null?"var(--dim)":tot>=19?"var(--ok)":tot>=s.write_at?"var(--accent)":"var(--bad)";
-  const diff=s.complete&&s.breakdown_total!==tot;
+  const tot=s.total, pct=tot!=null?tot/s.max:0, col=s.hook==="fail"?"var(--bad)":tot==null?"var(--dim)":tot>=19?"var(--ok)":tot>=s.write_at?"var(--accent)":"var(--bad)";
+  const diff=s.complete&&s.recorded_total!==tot;
   return `<section id="s-score"><h3 aria-level="2">Scorecard
       <span class="scoretot" style="color:${col}">${tot!=null?tot:"?"}<small>/${s.max}</small></span></h3>
     <div class="bar" style="max-width:420px"><i style="width:${Math.round(pct*100)}%;background:${col}"></i></div>
-    <p class="note">The script skill's 11 questions, 0/1/2 each; scripts get written at ${s.write_at}+.
-      ${s.scored?`${s.scored} of 11 scored${s.complete?"":" (the total updates once all 11 are)"}.`
-        :"<b>Breakdown not recorded</b>: this script only saved its total. Click a score on each question to fill it in."}
-      ${diff?` <b style="color:var(--accent)">The breakdown adds up to ${s.breakdown_total}.</b>`:""}
+    <p class="note">${s.version===1?`Legacy rubric (v1): ${s.write_at}+ of ${s.max}.`:`Story rubric (v2): ${s.write_at}+ of ${s.max} and no zero on hook questions 1–3. Production difficulty is separate.`}
+      ${s.has_breakdown?`${s.scored} of 11 scored${s.complete?"":` (${s.breakdown_total??0} points so far; finish all 11 for a total)`}.`
+        :"<b>Breakdown not recorded</b>: click a score on each question to fill it in."}
+      ${s.has_breakdown&&!s.complete&&s.recorded_total!=null?` Previous score: ${s.recorded_total}/${s.max}.`:""}
+      ${diff?` <b style="color:var(--accent)">The saved header ${s.recorded_total==null?"is missing":`says ${s.recorded_total}/${s.max}`}; showing the breakdown's sum.</b>`:""}
       Saved to <code>${esc(v.plan_doc.path)}</code>.</p>
+    ${s.version===2?`<p class="note" style="color:${s.hook==="fail"?"var(--bad)":s.hook==="pass"?"var(--ok)":"var(--dim)"}">${s.hook==="fail"?"Hook needs revision before writing, regardless of total.":s.hook==="pass"?"Hook checks passed.":"Score all three hook questions to check readiness."}</p>`:""}
     <div class="sc">${s.items.map(i=>`<div class="sq"><span class="sn">${i.n}</span><span class="sqq">${esc(i.q)}${i.note?`<small>${esc(i.note)}</small>`:""}</span>
       <span class="sb">${i.opts.map((o,k)=>`<button class="sm ${i.score===k?"on s"+k:"ghost"}" data-sq="${i.n}" data-sv="${k}" title="${k}: ${esc(o)}">${k} &middot; ${esc(o)}</button>`).join("")}</span></div>`).join("")}</div>
   </section>`;
@@ -83,7 +85,7 @@ function wireScore(v,name){
   document.querySelectorAll("[data-sq]").forEach(b=>b.onclick=async()=>{
     const n=+b.dataset.sq, k=+b.dataset.sv, cur=v.scorecard.items[n-1].score;
     const r=await fetch("/api/score/"+encodeURIComponent(name),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
-      body:JSON.stringify({n,score:cur===k?null:k})});
+      body:JSON.stringify({n,score:cur===k?null:k,version:v.scorecard.version})});
     if(!r.ok) return alert("Could not save: "+await r.text());
     show(name,true);
   });

@@ -525,7 +525,7 @@ def run_calls(cl, root):
     P("/api/scriptlab", {"text": "In this town, nothing.", "video": VIDEO, "target": 30},
       label="POST /api/scriptlab for a video")
     P("/api/scriptlab", {"text": "x", "target": "long"}, label="POST /api/scriptlab bad target")
-    return bad_imports, backup_preference_calls(cl) + labs_calls(cl, root)
+    return bad_imports, backup_preference_calls(cl) + scorecard_calls(cl, root) + pitchcard_calls(cl, root) + labs_calls(cl, root)
 
 
 def backup_preference_calls(cl):
@@ -552,6 +552,93 @@ def backup_preference_calls(cl):
          "Confirmation required. Nothing was changed.")
     call("POST", "/api/settings", {"update_backup": True}, "save on", "update_backup", True)
     call("GET", "/api/update", None, "saved on", "backup_personal", True)
+    return problems
+
+
+def scorecard_calls(cl, root):
+    """Edit only the temporary demo's scorecard via the real dashboard API."""
+    problems = []
+    doc = os.path.join(root, "scripts", VIDEO + ".md")
+    os.makedirs(os.path.dirname(doc), exist_ok=True)
+    with open(doc, "w", encoding="utf8") as f:
+        f.write("# Demo\nscore: 22/22\n\n## Script\nA test script.\n")
+
+    def call(method, path, body, label, wanted):
+        def keep(data):
+            result = json.loads(data)
+            card = result.get("scorecard", result) or {}
+            return {key: card.get(key) for key in wanted}
+        status, data = cl.call(method, path, body, label="scorecard: " + label, keep=keep, shapes=False)
+        if status != 200 or keep(data) != wanted:
+            problems.append("scorecard: %s: expected %r, got %r (HTTP %d)" % (label, wanted, keep(data), status))
+
+    get = "/api/video/" + VIDEO
+    post = "/api/score/" + VIDEO
+    call("GET", get, None, "legacy total only", dict(total=22, has_breakdown=False, complete=False, version=1, hook="legacy", ready=True))
+    for n in range(1, 12):
+        call("POST", post, dict(n=n, score=2), "score row %d" % n,
+             dict(total=22 if n == 11 else None, scored=n, breakdown_total=2*n, recorded_total=22))
+    call("POST", post, dict(n=3, score=None), "clear one response",
+         dict(total=None, scored=10, breakdown_total=20, recorded_total=22, complete=False))
+    call("GET", get, None, "reload incomplete card",
+         dict(total=None, scored=10, recorded_total=22, complete=False))
+    call("POST", post, dict(n=3, score=0), "finish with lower score",
+         dict(total=20, scored=11, breakdown_total=20, recorded_total=20, complete=True, version=1, ready=True))
+    for n in range(1, 12):
+        call("POST", post, dict(n=n, score=None), "clear row %d" % n,
+             dict(total=None, scored=11-n, recorded_total=20))
+    call("GET", get, None, "reload empty breakdown",
+         dict(total=None, scored=0, has_breakdown=True, recorded_total=20))
+    # With the Labs feature on, new docs start on v2 without reinterpreting any legacy rows. Its high total does not excuse a bad hook.
+    with open(doc, "w", encoding="utf8") as f:
+        f.write("# Demo v2\n\n## Script\nA new test script.\n")
+    call("GET", get, None, "new card default off", dict(total=None, version=1, hook="legacy", ready=False))
+    cl.call("POST", "/api/settings", {"labs": {"story_rubrics": True}}, label="scorecard: enable experiment", shapes=False)
+    call("GET", get, None, "new card enabled", dict(total=None, version=2, hook="pending", ready=False))
+    for n in range(1, 12):
+        v = 0 if n == 3 else 2
+        call("POST", post, dict(n=n, score=v), "v2 row %d" % n,
+             dict(total=20 if n == 11 else None, scored=n, version=2,
+                  hook="pending" if n < 3 else "fail", ready=False))
+    call("GET", get, None, "v2 high score still fails hook", dict(total=20, version=2, complete=True, hook="fail", ready=False))
+    call("POST", post, dict(n=3, score=1), "v2 passes hook", dict(total=21, version=2, hook="pass", ready=True))
+    cl.call("POST", "/api/settings", {"labs": {"story_rubrics": False}}, label="scorecard: disable experiment", shapes=False)
+    call("GET", get, None, "v2 reload after toggle off", dict(total=21, version=2, hook="pass", ready=True))
+    call("POST", post, dict(n=2, score=None), "v2 incomplete again", dict(total=None, version=2, hook="pending", ready=False, recorded_total=21))
+    return problems
+
+
+def pitchcard_calls(cl, root):
+    """Old and new pitch ratings stay versioned across Labs changes (temporary ideas only)."""
+    problems = []
+    path = os.path.join(root, "my-notes", "ideas.json")
+    with open(path, encoding="utf8") as f:
+        ideas = json.load(f)
+    old = next(i for i in ideas if i["id"] == 1)
+    old["score"] = {"1": dict(v=2, by="user", note="legacy answer")}
+    with open(path, "w", encoding="utf8") as f:
+        json.dump(ideas, f)
+
+    def call(method, body, label, wanted):
+        def keep(data):
+            r = json.loads(data)
+            cards = {str(i["id"]): i["card"] for i in r["ideas"]}
+            return {i: {k: cards[i].get(k) for k in expected} for i, expected in wanted.items()}
+        status, data = cl.call(method, "/api/ideas", body, label="pitchcard: " + label, keep=keep, shapes=False)
+        if status != 200 or keep(data) != wanted:
+            problems.append("pitchcard: %s: expected %r, got %r (HTTP %d)" % (label, wanted, keep(data), status))
+
+    call("GET", None, "default off", {"1": dict(version=1, total=2), "2": dict(version=1, answered=0)})
+    cl.call("POST", "/api/settings", {"labs": {"story_rubrics": True}}, label="pitchcard: enable experiment", shapes=False)
+    call("GET", None, "legacy and new", {"1": dict(version=1, total=2, score=old["score"]), "2": dict(version=2, answered=0)})
+    call("POST", dict(action="score", id=2, q=1, v=2, version=2), "score v2", {"2": dict(version=2, total=2, answered=1)})
+    cl.call("POST", "/api/settings", {"labs": {"story_rubrics": False}}, label="pitchcard: disable experiment", shapes=False)
+    call("GET", None, "reload v2 while off", {"1": dict(version=1, score=old["score"]), "2": dict(version=2, total=2)})
+    status, _ = cl.call("POST", "/api/ideas", dict(action="score", id=2, q=1, v=0, version=1), label="pitchcard: wrong rubric")
+    if status != 400:
+        problems.append("pitchcard: stale rubric was not rejected")
+    call("POST", dict(action="score", id=1, q=1, v=None, version=1), "clear legacy", {"1": dict(version=1, answered=0)})
+    call("POST", dict(action="score", id=2, q=1, v=None, version=2), "clear v2", {"2": dict(version=2, answered=0)})
     return problems
 
 

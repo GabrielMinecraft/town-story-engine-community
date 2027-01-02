@@ -14,11 +14,11 @@ let ideaQ="", ideaForm=false, ideaDropOpen=false, ideaData=null, pitchForm=false
 let ideaView=store.get("ideaView")||"list", ideaSort=store.get("ideaSort")||"new", ideaCF=store.get("ideaCF")||"";
 const ideaOpen=new Set(), cardOpen=new Set();
 // the pitch card (#42; tools/ideas.py card()): a complete card sorts by its total, a partly scored one after them
-const cscore=i=>{const c=i.card||{}; return c.complete?c.total:c.answered?-1:-2};
+const cscore=i=>{const c=i.card||{}; return c.complete?c.version*(c.max+1)+c.total:c.answered?-1:-2};
 const ISORT={new:["Newest",(a,b)=>b.id-a.id],old:["Oldest",(a,b)=>a.id-b.id],
   az:["Title A-Z",(a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:"base"})],
   rep:["Repeats first",(a,b)=>(b.similar||[]).length-(a.similar||[]).length||b.id-a.id],
-  score:["Best score",(a,b)=>cscore(b)-cscore(a)||b.id-a.id],
+  score:["Score by rubric",(a,b)=>cscore(b)-cscore(a)||b.id-a.id],
   date:["Soonest date",(a,b)=>dkey(a)-dkey(b)||b.id-a.id]};
 const live_=i=>i.status!=="used"&&i.status!=="dropped";
 // the row's calendar tag, and the card's line: red-ish once it's due (start it now), faded once a one-off date is gone
@@ -41,7 +41,7 @@ const ICF={"":["Every idea",()=>true],none:["Not scored yet",i=>!(i.card||{}).an
 // Labs (#107): with Sparks and links off, the "Links to check" filter isn't offered (a saved pick waits for it)
 const curCF=()=>ideaCF==="links"&&!labOn("sparks")?"":ideaCF;
 const dkey=i=>i.when&&i.when.state!=="past"?i.when.days:1e6;
-// the pitch lines (#42; ideas.PITCH_FIELDS): first sentence, first frame, in danger by 15 s, why it could work
+// the pitch lines (#42; ideas.PITCH_FIELDS): first sentence, first frame, personal stakes early, why it could work
 function pitchLines(i){
   const L=(ideaData.fields||[]).filter(f=>i[f.key]);
   return L.length?`<dl class="ipitch">${L.map(f=>`<dt>${esc(f.label)}</dt><dd>${esc(i[f.key])}</dd>`).join("")}</dl>`:"";
@@ -53,17 +53,18 @@ function cardBadge(i){
   const c=i.card; if(!c) return "";
   if(c.failed.length&&i.status!=="used"&&i.status!=="dropped") return `<span class="pbadge bad" title="Fails a gate: ${esc(c.failed.join(", "))}. Fix it or drop it">${ic("x",11)} gate</span>`;
   if(!c.answered) return "";
-  const col=!c.complete?"part":c.total>=6?"good":c.total>=4?"mid":"low";
-  return `<span class="pbadge ${col}${c.guess?" guess":""}" title="Pitch card: ${c.complete?c.total+" of "+c.max:c.answered+" of 4 questions answered"}${c.guess?" (the assistant's guess: check it)":""}">${c.complete?c.total:c.total+"+"}<small>/${c.max}</small></span>`;
+  const col=c.complete?"rated":"part"; // no pass threshold until the channel can calibrate the card
+  return `<span class="pbadge ${col}${c.guess?" guess":""}" title="Pitch card v${c.version}: ${c.complete?c.total+" of "+c.max:c.answered+" of 4 questions answered"}${c.guess?" (the assistant's guess: check it)":""}">${c.complete?c.total:c.total+"+"}<small>/${c.max} · v${c.version}</small></span>`;
 }
 const GMARK={pass:["check","ok","Passes"],fail:["x","bad","Fails"],check:["alert","dim","Not checked yet"]};
 function pitchCard(i){
   const D=ideaData.card, c=i.card; if(!D||!c) return "";
+  const questions=D.rubrics[c.version];
   const who=by=>by==="agent"?`<span class="pguess">guess</span>`:by==="auto"?`<span class="pauto">worked out</span>`:"";
   const head=c.failed.length?`<span class="pbadge bad">fails a gate</span>`:c.complete?`<b>${c.total}</b><small>/${c.max}</small>`
-    :`<span class="pdim">${c.answered} of ${D.questions.length} answered</span>`;
-  return `<details class="pcard" data-pcard="${i.id}" ${cardOpen.has(i.id)?"open":""}><summary>${ic("check",13)} Pitch card ${head}${c.guess?` <span class="pguess">has guesses</span>`:""}</summary>
-    <p class="note">Two gates first (a failed one means fix it or drop it), then four questions, 0/1/2 each.
+    :`<span class="pdim">${c.answered} of ${questions.length} answered</span>`;
+  return `<details class="pcard" data-pcard="${i.id}" ${cardOpen.has(i.id)?"open":""}><summary>${ic("check",13)} Pitch card v${c.version} ${head}${c.guess?` <span class="pguess">has guesses</span>`:""}</summary>
+    <p class="note">${c.version===1?"Legacy card (v1): earlier answers keep their original questions.":"Story pitch card (v2): clarity, curiosity, personal stakes and potential payoff."} Two gates first (a failed one means fix it or drop it), then four questions, 0/1/2 each. There is no numeric pass threshold yet.
       A <span class="pguess">guess</span> is the assistant's; your answer always wins.</p>
     <div class="pgates">${D.gates.map(g=>{const x=c.gates[g.key], m=GMARK[x.v];
       return `<div class="pgate ${m[1]}"><span class="pgi" title="${m[2]}">${ic(m[0],13)}</span>
@@ -74,7 +75,7 @@ function pitchCard(i){
         <span class="sqq">To build <small>information only: building never fails an idea ${c.needs?who(c.needs.by):""}</small></span>
         <span class="pnrow"><input data-pn="${i.id}" value="${esc(c.needs?c.needs.v:"")}" placeholder="${c.needs&&!c.needs.v?"nothing to build":"e.g. a dragon, its nest (empty = nothing)"}">
           <button class="sm ghost" data-pns="${i.id}">Save</button></span></div></div>
-    <div class="sc">${D.questions.map(q=>{const x=c.score[q.n];
+    <div class="sc">${questions.map(q=>{const x=c.score[q.n];
       return `<div class="sq"><span class="sn">${q.n}</span><span class="sqq">${esc(q.q)}${x&&(x.note||x.by==="agent")?`<small>${esc(x.note||"")} ${who(x.by)}</small>`:""}</span>
         <span class="sb">${q.opts.map((o,k)=>`<button class="sm ${x&&x.v===k?"on s"+k+(x.by==="agent"?" guess":""):"ghost"}" data-pq="${i.id}" data-q="${q.n}" data-qv="${k}" title="${k}: ${esc(o)}">${k} &middot; ${esc(o)}</button>`).join("")}</span></div>`}).join("")}</div>
     ${c.guess?`<span class="trow"><button class="sm" data-pconfirm="${i.id}">${ic("check",13)} The guesses are right</button><span class="note" style="margin:0">or click the answer you'd give instead</span></span>`:""}
@@ -631,7 +632,7 @@ function renderIdeas(){
   box.querySelectorAll("[data-pcard]").forEach(d=>d.ontoggle=()=>{const id=+d.dataset.pcard; d.open?cardOpen.add(id):cardOpen.delete(id)});
   const cardOf=id=>(data.ideas.find(x=>x.id===id)||{}).card||{score:{},gates:{}};
   box.querySelectorAll("[data-pq]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pq, n=+b.dataset.q, k=+b.dataset.qv, x=cardOf(id).score[n];
-    cardOpen.add(id); ideaPost({action:"score",id,q:n,v:x&&x.v===k&&x.by==="user"?null:k})});   // your answer clicked again = clear it
+    cardOpen.add(id); ideaPost({action:"score",id,q:n,version:cardOf(id).version,v:x&&x.v===k&&x.by==="user"?null:k})});   // your answer clicked again = clear it
   box.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pg, g=b.dataset.gate, v=b.dataset.gv||null, x=cardOf(id).gates[g];
     cardOpen.add(id); ideaPost({action:"gate",id,gate:g,v:v&&x&&x.v===v&&x.by==="user"?null:v})});
   box.querySelectorAll("[data-pns]").forEach(b=>b.onclick=()=>{const id=+b.dataset.pns; cardOpen.add(id);

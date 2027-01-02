@@ -81,7 +81,7 @@ async function show(name,keep,to){
   const t=v.timing, rv=v.review, notes=rv.notes||[], open=notes.filter(n=>n.status==="open"), done=notes.filter(n=>n.status!=="open");
   const B=v.beats||{}, probs=B.beats?B.beats.reduce((a,b)=>a+b.check.filter(x=>x.kind==="problem").length,0):0;
   const [vt,hook]=splitTitle(v.title), sc=v.scorecard;
-  const scCol=!sc||sc.total==null?"var(--dim)":sc.total>=19?"var(--ok)":sc.total>=sc.write_at?"var(--accent)":"var(--bad)";
+  const scCol=sc?.hook==="fail"?"var(--bad)":!sc||sc.total==null?"var(--dim)":sc.total>=19?"var(--ok)":sc.total>=sc.write_at?"var(--accent)":"var(--bad)";
   if(!keep) beatF="all";
   playingBeat=null;
   const pane={beats:"",notes:"",script:"",pictures:"",upload:"",planning:"",logs:""};
@@ -236,7 +236,7 @@ async function show(name,keep,to){
       <div class="chips">${v.uploaded?`<span class="tag okt" title="${esc(v.status)}">${ic("check",12)} uploaded</span>`:v.status?`<span class="tag">${esc(v.status)}</span>`:""}
         ${v.date?`<span class="tag">${esc(v.date)}</span>`:""}
         ${t&&!t.error?`<span class="tag">${t.seconds} s</span><span class="tag">${t.words} words &middot; ${t.wpm}/min</span>`:""}
-        ${sc&&sc.total!=null?`<span class="tag" style="color:${scCol}">score ${sc.total}/${sc.max}</span>`:""}
+        ${sc&&sc.total!=null?`<span class="tag" style="color:${scCol}">score ${sc.total}/${sc.max}${sc.hook==="fail"?" · hook needs revision":""}</span>`:""}
         ${v.folders.map(f=>`<code class="folder">${esc(f)}</code>`).join("")}</div></div>
     <ol class="track">${steps}</ol>
     ${where}

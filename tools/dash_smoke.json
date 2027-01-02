@@ -1091,7 +1091,31 @@
       ],
       "q": "str"
      }
-    ]
+    ],
+    "rubrics": {
+     "1": [
+      "list",
+      {
+       "n": "num",
+       "opts": [
+        "list",
+        "str"
+       ],
+       "q": "str"
+      }
+     ],
+     "2": [
+      "list",
+      {
+       "n": "num",
+       "opts": [
+        "list",
+        "str"
+       ],
+       "q": "str"
+      }
+     ]
+    }
    },
    "fields": [
     "list",
@@ -1111,6 +1135,7 @@
       "failed": "bool",
       "id": "num",
       "score": "null",
+      "score_version": "num",
       "slot": "num",
       "stage": "str",
       "status": "str",
@@ -1150,7 +1175,8 @@
       ],
       "passed": "bool",
       "score": {},
-      "total": "num"
+      "total": "num",
+      "version": "num"
      },
      "created": "str",
      "danger": "str",
@@ -3427,6 +3453,57 @@
     }
    ],
    "looks": "num",
+   "rubric_default_version": "num",
+   "rubrics": {
+    "1": {
+     "hook_rows": [
+      "list"
+     ],
+     "max": "num",
+     "questions": [
+      "list",
+      [
+       "list",
+       {
+        "|": [
+         "str",
+         [
+          "list",
+          "str"
+         ]
+        ]
+       }
+      ]
+     ],
+     "version": "num",
+     "write_at": "num"
+    },
+    "2": {
+     "hook_rows": [
+      "list",
+      "num"
+     ],
+     "max": "num",
+     "questions": [
+      "list",
+      [
+       "list",
+       {
+        "|": [
+         "str",
+         [
+          "list",
+          "str"
+         ]
+        ]
+       }
+      ]
+     ],
+     "version": "num",
+     "write_at": "num"
+    }
+   },
+   "script_version": "num",
    "sentences": [
     "list",
     {
@@ -3474,6 +3551,57 @@
     }
    ],
    "looks": "num",
+   "rubric_default_version": "num",
+   "rubrics": {
+    "1": {
+     "hook_rows": [
+      "list"
+     ],
+     "max": "num",
+     "questions": [
+      "list",
+      [
+       "list",
+       {
+        "|": [
+         "str",
+         [
+          "list",
+          "str"
+         ]
+        ]
+       }
+      ]
+     ],
+     "version": "num",
+     "write_at": "num"
+    },
+    "2": {
+     "hook_rows": [
+      "list",
+      "num"
+     ],
+     "max": "num",
+     "questions": [
+      "list",
+      [
+       "list",
+       {
+        "|": [
+         "str",
+         [
+          "list",
+          "str"
+         ]
+        ]
+       }
+      ]
+     ],
+     "version": "num",
+     "write_at": "num"
+    }
+   },
+   "script_version": "num",
    "sentences": [
     "list",
     {
@@ -3542,12 +3670,522 @@
   "Cache-Control": "no-store",
   "backup_personal": true
  },
+ "scorecard: legacy total only": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": 22,
+  "has_breakdown": false,
+  "complete": false,
+  "version": 1,
+  "hook": "legacy",
+  "ready": true
+ },
+ "scorecard: score row 1": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 1,
+  "breakdown_total": 2,
+  "recorded_total": 22
+ },
+ "scorecard: score row 2": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 2,
+  "breakdown_total": 4,
+  "recorded_total": 22
+ },
+ "scorecard: score row 3": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 3,
+  "breakdown_total": 6,
+  "recorded_total": 22
+ },
+ "scorecard: score row 4": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 4,
+  "breakdown_total": 8,
+  "recorded_total": 22
+ },
+ "scorecard: score row 5": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 5,
+  "breakdown_total": 10,
+  "recorded_total": 22
+ },
+ "scorecard: score row 6": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 6,
+  "breakdown_total": 12,
+  "recorded_total": 22
+ },
+ "scorecard: score row 7": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 7,
+  "breakdown_total": 14,
+  "recorded_total": 22
+ },
+ "scorecard: score row 8": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 8,
+  "breakdown_total": 16,
+  "recorded_total": 22
+ },
+ "scorecard: score row 9": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 9,
+  "breakdown_total": 18,
+  "recorded_total": 22
+ },
+ "scorecard: score row 10": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 10,
+  "breakdown_total": 20,
+  "recorded_total": 22
+ },
+ "scorecard: score row 11": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": 22,
+  "scored": 11,
+  "breakdown_total": 22,
+  "recorded_total": 22
+ },
+ "scorecard: clear one response": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 10,
+  "breakdown_total": 20,
+  "recorded_total": 22,
+  "complete": false
+ },
+ "scorecard: reload incomplete card": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 10,
+  "recorded_total": 22,
+  "complete": false
+ },
+ "scorecard: finish with lower score": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": 20,
+  "scored": 11,
+  "breakdown_total": 20,
+  "recorded_total": 20,
+  "complete": true,
+  "version": 1,
+  "ready": true
+ },
+ "scorecard: clear row 1": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 10,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 2": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 9,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 3": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 8,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 4": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 7,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 5": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 6,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 6": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 5,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 7": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 4,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 8": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 3,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 9": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 2,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 10": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 1,
+  "recorded_total": 20
+ },
+ "scorecard: clear row 11": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 0,
+  "recorded_total": 20
+ },
+ "scorecard: reload empty breakdown": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 0,
+  "has_breakdown": true,
+  "recorded_total": 20
+ },
+ "scorecard: new card default off": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "version": 1,
+  "hook": "legacy",
+  "ready": false
+ },
+ "scorecard: enable experiment": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store"
+ },
+ "scorecard: new card enabled": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "version": 2,
+  "hook": "pending",
+  "ready": false
+ },
+ "scorecard: v2 row 1": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 1,
+  "version": 2,
+  "hook": "pending",
+  "ready": false
+ },
+ "scorecard: v2 row 2": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 2,
+  "version": 2,
+  "hook": "pending",
+  "ready": false
+ },
+ "scorecard: v2 row 3": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 3,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 4": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 4,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 5": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 5,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 6": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 6,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 7": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 7,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 8": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 8,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 9": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 9,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 10": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "scored": 10,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 row 11": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": 20,
+  "scored": 11,
+  "version": 2,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 high score still fails hook": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": 20,
+  "version": 2,
+  "complete": true,
+  "hook": "fail",
+  "ready": false
+ },
+ "scorecard: v2 passes hook": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": 21,
+  "version": 2,
+  "hook": "pass",
+  "ready": true
+ },
+ "scorecard: disable experiment": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store"
+ },
+ "scorecard: v2 reload after toggle off": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": 21,
+  "version": 2,
+  "hook": "pass",
+  "ready": true
+ },
+ "scorecard: v2 incomplete again": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "total": null,
+  "version": 2,
+  "hook": "pending",
+  "ready": false,
+  "recorded_total": 21
+ },
+ "pitchcard: default off": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "1": {
+   "version": 1,
+   "total": 2
+  },
+  "2": {
+   "version": 1,
+   "answered": 0
+  }
+ },
+ "pitchcard: enable experiment": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store"
+ },
+ "pitchcard: legacy and new": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "1": {
+   "version": 1,
+   "total": 2,
+   "score": {
+    "1": {
+     "v": 2,
+     "by": "user",
+     "note": "legacy answer"
+    }
+   }
+  },
+  "2": {
+   "version": 2,
+   "answered": 0
+  }
+ },
+ "pitchcard: score v2": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "2": {
+   "version": 2,
+   "total": 2,
+   "answered": 1
+  }
+ },
+ "pitchcard: disable experiment": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store"
+ },
+ "pitchcard: reload v2 while off": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "1": {
+   "version": 1,
+   "score": {
+    "1": {
+     "v": 2,
+     "by": "user",
+     "note": "legacy answer"
+    }
+   }
+  },
+  "2": {
+   "version": 2,
+   "total": 2
+  }
+ },
+ "pitchcard: wrong rubric": {
+  "status": 400,
+  "type": "text/plain; charset=utf-8",
+  "Cache-Control": "no-store",
+  "text": "pitch rubric changed: reload the idea before scoring"
+ },
+ "pitchcard: clear legacy": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "1": {
+   "version": 1,
+   "answered": 0
+  }
+ },
+ "pitchcard: clear v2": {
+  "status": 200,
+  "type": "application/json",
+  "Cache-Control": "no-store",
+  "2": {
+   "version": 2,
+   "answered": 0
+  }
+ },
  "labs: GET / before any choice": {
   "status": 200,
   "type": "text/html; charset=utf-8",
   "Cache-Control": "no-store",
-  "labs": "sparks angles_apply nudge_apply",
-  "off": "angles_apply nudge_apply"
+  "labs": "story_rubrics sparks angles_apply nudge_apply",
+  "off": "story_rubrics angles_apply nudge_apply"
  },
  "labs: GET /api/settings before any choice": {
   "status": 200,
@@ -3674,6 +4312,10 @@
    }
   },
   "labs": {
+   "story_rubrics": [
+    false,
+    "saved"
+   ],
    "sparks": [
     true,
     "in use"
@@ -3840,6 +4482,10 @@
    }
   },
   "labs": {
+   "story_rubrics": [
+    false,
+    "saved"
+   ],
    "sparks": [
     false,
     "saved"
@@ -3858,8 +4504,8 @@
   "status": 200,
   "type": "text/html; charset=utf-8",
   "Cache-Control": "no-store",
-  "labs": "sparks angles_apply nudge_apply",
-  "off": "sparks angles_apply nudge_apply"
+  "labs": "story_rubrics sparks angles_apply nudge_apply",
+  "off": "story_rubrics sparks angles_apply nudge_apply"
  },
  "labs: GET /api/ideas with Sparks off (kept, only hidden)": {
   "status": 200,
@@ -3886,7 +4532,31 @@
       ],
       "q": "str"
      }
-    ]
+    ],
+    "rubrics": {
+     "1": [
+      "list",
+      {
+       "n": "num",
+       "opts": [
+        "list",
+        "str"
+       ],
+       "q": "str"
+      }
+     ],
+     "2": [
+      "list",
+      {
+       "n": "num",
+       "opts": [
+        "list",
+        "str"
+       ],
+       "q": "str"
+      }
+     ]
+    }
    },
    "fields": [
     "list",
@@ -3906,6 +4576,7 @@
       "failed": "bool",
       "id": "num",
       "score": "null",
+      "score_version": "num",
       "slot": "num",
       "stage": "str",
       "status": "str",
@@ -3945,7 +4616,8 @@
       ],
       "passed": "bool",
       "score": {},
-      "total": "num"
+      "total": "num",
+      "version": "num"
      },
      "created": "str",
      "danger": "str",
@@ -3987,6 +4659,7 @@
       "url": "str"
      },
      "rule": "str",
+     "score_version": "num",
      "similar": [
       "list"
      ],
@@ -3996,6 +4669,7 @@
       "list"
      ],
      "title": "str",
+     "updated": "str",
      "when": "null",
      "why": "str"
     }
@@ -4226,6 +4900,10 @@
    }
   },
   "labs": {
+   "story_rubrics": [
+    false,
+    "saved"
+   ],
    "sparks": [
     true,
     "saved"
@@ -4244,8 +4922,8 @@
   "status": 200,
   "type": "text/html; charset=utf-8",
   "Cache-Control": "no-store",
-  "labs": "sparks angles_apply nudge_apply",
-  "off": "angles_apply"
+  "labs": "story_rubrics sparks angles_apply nudge_apply",
+  "off": "story_rubrics angles_apply"
  },
  "labs: GET /api/ideas with Sparks on again": {
   "status": 200,
@@ -4272,7 +4950,31 @@
       ],
       "q": "str"
      }
-    ]
+    ],
+    "rubrics": {
+     "1": [
+      "list",
+      {
+       "n": "num",
+       "opts": [
+        "list",
+        "str"
+       ],
+       "q": "str"
+      }
+     ],
+     "2": [
+      "list",
+      {
+       "n": "num",
+       "opts": [
+        "list",
+        "str"
+       ],
+       "q": "str"
+      }
+     ]
+    }
    },
    "fields": [
     "list",
@@ -4292,6 +4994,7 @@
       "failed": "bool",
       "id": "num",
       "score": "null",
+      "score_version": "num",
       "slot": "num",
       "stage": "str",
       "status": "str",
@@ -4331,7 +5034,8 @@
       ],
       "passed": "bool",
       "score": {},
-      "total": "num"
+      "total": "num",
+      "version": "num"
      },
      "created": "str",
      "danger": "str",
@@ -4373,6 +5077,7 @@
       "url": "str"
      },
      "rule": "str",
+     "score_version": "num",
      "similar": [
       "list"
      ],
@@ -4382,6 +5087,7 @@
       "list"
      ],
      "title": "str",
+     "updated": "str",
      "when": "null",
      "why": "str"
     }

@@ -12,11 +12,6 @@ import {renderList} from "./list.js";
 import {saveScript, staleText, plain} from "./scriptedit.js";
 
 const KEY="scriptLab", LENGTHS=[["","As long as it reads"],["30","30 s"],["45","45 s"],["60","60 s"],["90","90 s"],["120","120 s"]];
-const QS=[["Concrete?",["needs a paragraph","a stretch","one picture"]],["Deadly or forever in sentence 1-2?",["social only","implied","stated"]],
-  ["Rule visible in the first frame?",["a kid standing","after 2 s","frame 1"]],["Loophole by 30 s, used at the climax?",["none","a catch","yes"]],
-  ["Villain with a face?",["none","a force","a character"]],["Loved one at risk by 15 s (45 s video) / 20 s (60 s)?",["no","emotional","physical"]],
-  ["I'm on the losing end, in the way that wins?",["no","mildly","exactly"]],["Reveal at ~60-70%?",["none","small","reframes it"]],
-  ["Action climax?",["talk","some","action + one line"]],["Ending?",["moral","an image","callback to the start"]],["Can the engine show it today?",["no","one new thing","yes"]]];
 const LV={FAIL:"bad",WARN:"warn",LOOK:"look",PASS:"ok"};
 const STARTER="In this town, ";
 const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,"0")}`;
@@ -29,15 +24,17 @@ let R=null, seq=0, timer=0;
 // switching between them never loses anything. A video's slot goes once it's saved (unless it holds draft scores).
 const slot=v=>v?KEY+":"+v:KEY;
 const loadDraft=v=>{try{return JSON.parse(store.get(slot(v))||"null")}catch(e){return null}};
-const fresh=()=>({text:STARTER,target:"45",video:null,saved:null,mtime:null,scores:{}});
+const fresh=()=>({text:STARTER,target:"45",video:null,saved:null,mtime:null,scores:{},rubric:null});
 const dirty=()=>!!D.video&&D.saved!==null&&D.text.trim()!==D.saved.trim();
 const keep=()=>store.set(slot(D.video),D.video&&!dirty()&&!Object.keys(D.scores||{}).length?null:JSON.stringify(D));
 
 async function showScriptLab(name){
   S.current=null; setNav("scriptlab"); renderList(false);
-  const vid=name||null; V=null;
+  const vid=name||null; V=null; R=null;
   D=loadDraft(vid); if(D&&(D.video||null)!==vid) D=null;              // a slot is only ever its own script
   D=D||(vid?{...fresh(),video:vid,target:""}:fresh());
+  // Old browser-only cards have no version; preserve their answers under the old rubric.
+  D.scores=D.scores||{}; D.rubric=D.rubric??(Object.keys(D.scores).length?1:null);
   if(D.video){
     try{V=await (await fetch("/api/video/"+encodeURIComponent(D.video))).json()}catch(e){V=null}
     if(!location.hash.startsWith("#@scriptlab")) return;
@@ -91,11 +88,11 @@ function saveState(){
 }
 
 async function check(now){
-  const n=++seq, body={text:D.text,target:D.target?+D.target:null,video:D.video};
+  const n=++seq, body={text:D.text,target:D.target?+D.target:null,video:D.video,rubric_version:D.rubric};
   let r; try{r=await (await fetch("/api/scriptlab",{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},body:JSON.stringify(body)})).json()}
   catch(e){r={error:"The dashboard server didn't answer."}}
   if(n!==seq||!location.hash.startsWith("#@scriptlab")) return;   // a newer check is on its way, or you left
-  R=r; draw();
+  R=r; draw(); scoreBox();
 }
 
 function draw(){
@@ -141,13 +138,13 @@ function timeline(r){
       <i class="hk" style="left:0;width:${x(L.hook_secs)}" title="the first ${L.hook_secs} s"></i>
       <i class="rv" style="left:${x(revA)};width:calc(${x(revB)} - ${x(revA)})" title="the reveal window (${L.reveal[0]}-${L.reveal[1]}% of the words)"></i>
       ${ss.map((s,k)=>{const e=k+1<ss.length?ss[k+1].at:r.info.seconds;return `<b class="${cls(s)}" style="left:${x(s.at)};width:calc(${x(e)} - ${x(s.at)})" title="${esc(`${Math.round(s.at)} s, ${s.words} words: ${s.text}`)}"></b>`}).join("")}
-      <em class="dg" style="left:${x(L.danger_by)}" title="someone the narrator loves in danger by ${L.danger_by} s"></em>
+      <em class="dg" style="left:${x(L.danger_by)}" title="${r.script_version===1?"someone the narrator loves in danger":"aim to establish personal stakes"} by ${L.danger_by} s"></em>
       ${r.info.target<end?`<em class="tg" style="left:${x(r.info.target)}" title="the ${r.info.target} s length"></em>`:""}
     </div>
-    <div class="labkey"><span><i class="hk"></i> first ${L.hook_secs} s</span><span><em class="dg"></em> danger by ${L.danger_by} s</span>
-      <span><i class="rv"></i> reveal ${L.reveal[0]}-${L.reveal[1]}%</span><span><b class="warn"></b> over ${L.sent_max} words</span><span><b class="bad"></b> over ${L.sent_long}: split it</span></div>
+    <div class="labkey"><span><i class="hk"></i> first ${L.hook_secs} s</span><span><em class="dg"></em> stakes by ${L.danger_by} s</span>
+      <span><i class="rv"></i> optional reveal ${L.reveal[0]}-${L.reveal[1]}%</span><span><b class="warn"></b> over ${L.sent_max} words</span><span><b class="bad"></b> over ${L.sent_long}: split it</span></div>
     <ol class="labss">${ss.map((s,k)=>{const cut=k>0&&s.at>L.danger_by&&ss[k-1].at<=L.danger_by;   // the deadline falls before this one
-      return `${cut?`<li class="labcut"><span class="t">${mmss(L.danger_by)}</span><span></span><span class="s">Someone the narrator loves should be in danger by here.</span></li>`:""}
+      return `${cut?`<li class="labcut"><span class="t">${mmss(L.danger_by)}</span><span></span><span class="s">${r.script_version===1?"Someone the narrator loves should be in danger by here.":"Aim to establish personal stakes by here."}</span></li>`:""}
       <li class="${cls(s)}"><span class="t">${mmss(s.at)}</span>
       <span class="w">${s.words}</span><span class="s">${k===0?"<small>hook</small> ":""}${esc(s.text)}</span></li>`}).join("")}</ol>`;
 }
@@ -156,20 +153,28 @@ function timeline(r){
 function scoreBox(){
   const box=$("#labscore"); if(!box) return;
   const doc=V&&V.scorecard&&V.plan_doc;
-  const items=doc?V.scorecard.items:QS.map(([q,opts],k)=>({n:k+1,q,opts,score:D.scores[k+1]??null,note:""}));
-  const scored=items.filter(i=>i.score!==null&&i.score!==undefined), tot=scored.reduce((a,i)=>a+i.score,0), max=22;
-  const col=!scored.length?"var(--dim)":tot>=19?"var(--ok)":tot>=15?"var(--accent)":"var(--bad)";
-  box.innerHTML=`<h3 aria-level="2">Scorecard <span class="scoretot" style="color:${col}">${scored.length?tot:"?"}<small>/${max}</small></span></h3>
-    <div class="bar" style="max-width:420px"><i style="width:${Math.round(tot/max*100)}%;background:${col}"></i></div>
-    <p class="note">The script skill's 11 questions, 0/1/2 each: a script is worth writing at 15+. Score it yourself;
-      ${doc?`saved to <code>${esc(V.plan_doc.path)}</code>.`:"this draft's scores stay in this browser."} ${scored.length<11?`${scored.length} of 11 scored.`:""}</p>
+  const rubric=R?.rubrics?.[D.rubric??R.rubric_default_version];
+  if(!doc&&!rubric){box.innerHTML=`<h3 aria-level="2">Scorecard</h3><p class="note">${R?.error?"Could not load the scorecard.":"Loading rubric…"}</p>`;return}
+  const items=doc?V.scorecard.items:rubric.questions.map(([q,opts],k)=>({n:k+1,q,opts,score:D.scores[k+1]??null,note:""}));
+  const version=doc?V.scorecard.version:rubric.version, max=doc?V.scorecard.max:rubric.max;
+  const writeAt=doc?V.scorecard.write_at:rubric.write_at;
+  const scored=items.filter(i=>i.score!==null&&i.score!==undefined), tot=scored.reduce((a,i)=>a+i.score,0);
+  const total=doc?V.scorecard.total:scored.length===items.length?tot:null;
+  const hooks=doc?[]:rubric.hook_rows.map(n=>items[n-1].score);
+  const hook=doc?V.scorecard.hook:version===1?"legacy":hooks.includes(0)?"fail":hooks.includes(null)?"pending":"pass";
+  const col=hook==="fail"?"var(--bad)":total==null?"var(--dim)":total>=19?"var(--ok)":total>=writeAt?"var(--accent)":"var(--bad)";
+  box.innerHTML=`<h3 aria-level="2">Scorecard <span class="scoretot" style="color:${col}">${total??"?"}<small>/${max}</small></span></h3>
+    <div class="bar" style="max-width:420px"><i style="width:${Math.round((total??0)/max*100)}%;background:${col}"></i></div>
+    <p class="note">${version===1?"Legacy rubric (v1): 15+ of 22.":`Story rubric (v2): ${writeAt}+ of ${max} and no zero on hook questions 1–3. Production difficulty is separate.`} Score it yourself;
+      ${doc?`saved to <code>${esc(V.plan_doc.path)}</code>.`:"this draft's scores stay in this browser."} ${scored.length<11?`${scored.length} of 11 scored${scored.length?`; ${tot} points so far`:""}.`:""}${doc&&V.scorecard.has_breakdown&&!V.scorecard.complete&&V.scorecard.recorded_total!=null?` Previous score: ${V.scorecard.recorded_total}/${max}.`:""}</p>
+    ${version===2?`<p class="note" style="color:${hook==="fail"?"var(--bad)":hook==="pass"?"var(--ok)":"var(--dim)"}">${hook==="fail"?"Hook needs revision before writing, regardless of total.":hook==="pass"?"Hook checks passed.":"Score all three hook questions to check readiness."}</p>`:""}
     <div class="sc">${items.map(i=>`<div class="sq"><span class="sn">${i.n}</span><span class="sqq">${esc(i.q)}${i.note?`<small>${esc(i.note)}</small>`:""}</span>
       <span class="sb">${i.opts.map((o,k)=>`<button class="sm ${i.score===k?"on s"+k:"ghost"}" data-lsq="${i.n}" data-lsv="${k}" title="${k}: ${esc(o)}">${k} &middot; ${esc(o)}</button>`).join("")}</span></div>`).join("")}</div>`;
   box.querySelectorAll("[data-lsq]").forEach(b=>b.onclick=async()=>{
     const n=+b.dataset.lsq, k=+b.dataset.lsv, cur=items[n-1].score, score=cur===k?null:k;
-    if(!doc){if(score===null) delete D.scores[n]; else D.scores[n]=score; keep(); scoreBox(); return}
+    if(!doc){D.rubric=version; if(score===null) delete D.scores[n]; else D.scores[n]=score; keep(); scoreBox(); return}
     const r=await fetch("/api/score/"+encodeURIComponent(D.video),{method:"POST",headers:{"X-Dashboard":"1","Content-Type":"application/json"},
-      body:JSON.stringify({n,score})});
+      body:JSON.stringify({n,score,version})});
     if(!r.ok){msg("Couldn't save the score: "+esc(await r.text()),true); return}
     V.scorecard=await r.json(); scoreBox();
   });

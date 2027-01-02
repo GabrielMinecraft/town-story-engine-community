@@ -10,11 +10,12 @@ import shutil
 import sys
 from urllib.parse import parse_qs, urlparse
 
-from dashsrv.common import NAME_RE, ROOT, find, read_text, url_for, video_dir, video_names
+from dashsrv.common import NAME_RE, ROOT, find, plan_doc, read_text, url_for, video_dir, video_names
 from dashsrv import render, stage, tools_runs
 import asset_previews as AP
 import upload as UP
 import scriptcheck as SCK
+import scorecard as SC
 import captime as CT
 import channel as CH
 import settings as ST
@@ -572,7 +573,11 @@ def script_lab(body):
         sp = find(video, "script.txt")              # the voice's times: only a voice made from these very words
         if tp and saved.strip() == text.strip() and (not sp or os.path.getmtime(tp) >= os.path.getmtime(sp)):
             timings = tp
-    res, info = SCK.check(text, target, timings)
+    requested_version = body.get("rubric_version")
+    doc = plan_doc(video) if video and video in video_names() else None
+    version = (SC.load(doc)["version"] if doc else requested_version
+               if type(requested_version) is int and requested_version in SC.RUBRICS else SC.default_version())
+    res, info = SCK.check(text, target, timings, version)
     lines = [dict(level=lv, what=w, detail=d) for lv, w, d in res]
     ss = SCK.sentences(text)
     at, _real = SCK._clock(info["words"], timings)
@@ -583,10 +588,11 @@ def script_lab(body):
         n += c
     goal = info["target"]
     return dict(lines=lines, info=info, from_doc=from_doc, budget=SCK.budget(goal), wps=SCK.WPS, sentences=sents,
+                rubrics={v: SC.rubric(v) for v in SC.RUBRICS}, rubric_default_version=SC.default_version(), script_version=version,
                 fails=sum(x["level"] == "FAIL" for x in lines), warns=sum(x["level"] == "WARN" for x in lines),
                 looks=sum(x["level"] == "LOOK" for x in lines),
                 limits=dict(first_max=SCK.FIRST_MAX, sent_max=SCK.SENT_MAX, sent_long=SCK.SENT_LONG,
-                            danger_by=round(SCK.danger_by(goal), 1),
+                            danger_by=round(SCK.danger_by(goal, version), 1),
                             reveal=list(SCK.REVEAL_AIM), hook_secs=3))
 
 

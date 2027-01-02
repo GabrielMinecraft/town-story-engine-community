@@ -11,9 +11,8 @@ anything FAILs. FAIL = a hard rule of the skill (the "In this town," start, over
 "part two", "follow for more"); WARN = a target the skill gives with room to break it on purpose.
 
 The numbers are the skill's (.claude/skills/town-story-scripts/SKILL.md sections 2, 4, 9: change both together):
-the word budget per length, the first sentence <= 12 words, sentences of 4-12 words, the loved one in danger by
-~15 s of a 45 s video (~20 s of 60 s, ~36 % of longer ones), the reveal at ~60-70 %, four named characters at most,
-never "and then" twice, the last line a callback to the start. When the video has a voice (timings.json), times are
+the word budget per length, the first sentence <= 12 words, sentences of 4-12 words, personal stakes by about the first third, optional reveal at ~60-70 %, four named characters at most,
+never "and then" twice, a satisfying payoff. Stakes, reveal and payoff need human judgment. When the video has a voice (timings.json), times are
 the real ones; otherwise words / 4.3 per second.
 
 Idea (an automatic checker run before a script is shown, with PASS / WARN / FAIL lines and banned endings) from
@@ -25,6 +24,8 @@ import os
 import re
 import statistics
 
+import scorecard as SC
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WPS = 4.3                                                  # narration pace, words per second (skill section 2)
 BUDGET = [(30, 130), (45, 190), (60, 260), (90, 390), (120, 520)]   # seconds -> words (skill section 2)
@@ -33,8 +34,8 @@ FIRST_MAX = 12
 SENT_MAX = 12
 SENT_LONG = 16                                             # past this a sentence is surely two pictures
 NAMES_MAX = 4
+REVEAL_OK = (52, 78)                                       # v1: outside this is a warning
 REVEAL_AIM = (60, 70)                                      # % of the words (skill section 2 item 8 / the checklist)
-REVEAL_OK = (52, 78)                                       # outside this: WARN
 BANNED = [
     (r"\b(it was|it had all been|it was all) (all )?(just )?a dream\b|\bthen I woke up\b|\bI woke up in (my )?bed\b",
      "ends in a dream"),
@@ -76,10 +77,11 @@ def budget(seconds):
     return round(seconds * BUDGET[-1][1] / BUDGET[-1][0])
 
 
-def danger_by(goal):
-    """Seconds by which someone the narrator loves should be in danger (skill section 4): 15 s of a 45 s video, 20 s
-    of a 60 s one, ~36 % of longer ones."""
-    return 15.0 if goal <= 47 else 20.0 if goal <= 65 else 0.36 * goal
+def danger_by(goal, version=None):
+    """Suggested time for establishing personal stakes: roughly the first third (skill section 4)."""
+    if (SC.default_version() if version is None else version) == 1:
+        return 15.0 if goal <= 47 else 20.0 if goal <= 65 else 0.36 * goal
+    return goal / 3 if goal <= 65 else 0.36 * goal
 
 
 def words(text):
@@ -197,8 +199,9 @@ def _clock(nwords, timings):
     return at, bool(real)
 
 
-def check(text, target=None, timings=None):
+def check(text, target=None, timings=None, version=None):
     """Every check in order: [(level, what, detail)]; level PASS | WARN | FAIL | LOOK."""
+    version = SC.default_version() if version is None else version
     out = []
     add = lambda lv, what, detail: out.append((lv, what, detail))  # noqa: E731
     ss = sentences(text)
@@ -213,7 +216,6 @@ def check(text, target=None, timings=None):
     length = (at(total - 1) if real else total / WPS) if total else 0.0
     guessed = not target                                   # no length given: judge it as as long as it reads
     goal = target or max(30.0, round(length / 5.0) * 5.0 if total else 45.0)
-    clock = "the voice" if real else "%.1f words a second" % WPS
 
     # 1. the rule first
     first = ss[0] if ss else ""
@@ -255,37 +257,65 @@ def check(text, target=None, timings=None):
     if close:
         loved = r"(%s|\b(%s)\b)" % (LOVED, "|".join(sorted(set(close))))
 
-    # 5. the loved one in danger, the reveal. The turn = the first "Then..." / "Saturday," / "Last night," line;
-    # it only counts as the danger if someone the narrator loves shows up in it or soon after (a "Then" can just
-    # as well be the villain arriving, or a setup gag), else: check it by eye.
-    by = danger_by(goal)
-    turns = [i for i, s in enumerate(ss) if i > 0 and re.search(TROUBLE, s, re.I)]
-    turn = turns[0] if turns else None
-    who = None
-    for i in turns:                                        # "Then antennae." (a world gag) is not the turn
-        who = next((j for j in range(i, min(len(ss), i + DANGER_WINDOW + 1)) if re.search(loved, ss[j], re.I)), None)
-        if who is not None:
-            turn = i
-            break
-    if turn is None or who is None:
-        add("LOOK", "danger", "%s: make sure someone the narrator loves is in danger by %.0f s (about word %d)" % (
-            "no line like \"Then one day...\" / \"Saturday,\" / \"Last night,\"" if turn is None else
-            "the turn at %.0f s (\"%s\") names nobody the narrator loves" % (secs(starts[turn]), ss[turn][:50]),
-            by, round(by * WPS)))
+    if version == 1:
+        # 5. the loved one in danger, the reveal. The turn = the first "Then..." / "Saturday," / "Last night," line;
+        # it only counts as the danger if someone the narrator loves shows up in it or soon after (a "Then" can just
+        # as well be the villain arriving, or a setup gag), else: check it by eye.
+        clock = "the voice" if real else "%.1f words a second" % WPS
+        by = danger_by(goal, version)
+        turns = [i for i, s in enumerate(ss) if i > 0 and re.search(TROUBLE, s, re.I)]
+        turn = turns[0] if turns else None
+        who = None
+        for i in turns:                                        # "Then antennae." (a world gag) is not the turn
+            who = next((j for j in range(i, min(len(ss), i + DANGER_WINDOW + 1)) if re.search(loved, ss[j], re.I)), None)
+            if who is not None:
+                turn = i
+                break
+        if turn is None or who is None:
+            add("LOOK", "danger", "%s: make sure someone the narrator loves is in danger by %.0f s (about word %d)" % (
+                "no line like \"Then one day...\" / \"Saturday,\" / \"Last night,\"" if turn is None else
+                "the turn at %.0f s (\"%s\") names nobody the narrator loves" % (secs(starts[turn]), ss[turn][:50]),
+                by, round(by * WPS)))
+        else:
+            t = secs(starts[turn])
+            tail = "" if who == turn else "; the loved one: \"%s\" at %.0f s" % (ss[who][:40], secs(starts[who]))
+            add("PASS" if t <= by + 2 else "WARN", "danger", "the trouble starts at %.0f s (%s, by %s): \"%s\"%s" % (
+                t, "on time" if t <= by + 2 else "late: aim for %.0f s" % by, clock, ss[turn][:50], tail))
+        hit = next((i for i, s in enumerate(ss) if re.search(REVEAL, s, re.I)), None)
+        if hit is None:
+            add("PASS" if goal <= 60 else "LOOK", "reveal", "no \"That's when I realized...\" line%s" % (
+                " (optional at %g s)" % goal if goal <= 60 else ": a reveal at ~%d-%d%% reframes the story" % REVEAL_AIM))
+        else:
+            pct = 100.0 * starts[hit] / max(1, total)
+            ok = REVEAL_OK[0] <= pct <= REVEAL_OK[1]
+            add("PASS" if ok else "WARN", "reveal", "at %d%% of the words (aim ~%d-%d%%): \"%s\"" % (
+                (round(pct),) + REVEAL_AIM + (ss[hit][:60],)))
     else:
-        t = secs(starts[turn])
-        tail = "" if who == turn else "; the loved one: \"%s\" at %.0f s" % (ss[who][:40], secs(starts[who]))
-        add("PASS" if t <= by + 2 else "WARN", "danger", "the trouble starts at %.0f s (%s, by %s): \"%s\"%s" % (
-            t, "on time" if t <= by + 2 else "late: aim for %.0f s" % by, clock, ss[turn][:50], tail))
-    hit = next((i for i, s in enumerate(ss) if re.search(REVEAL, s, re.I)), None)
-    if hit is None:
-        add("PASS" if goal <= 60 else "LOOK", "reveal", "no \"That's when I realized...\" line%s" % (
-            " (optional at %g s)" % goal if goal <= 60 else ": a reveal at ~%d-%d%% reframes the story" % REVEAL_AIM))
-    else:
-        pct = 100.0 * starts[hit] / max(1, total)
-        ok = REVEAL_OK[0] <= pct <= REVEAL_OK[1]
-        add("PASS" if ok else "WARN", "reveal", "at %d%% of the words (aim ~%d-%d%%): \"%s\"" % (
-            (round(pct),) + REVEAL_AIM + (ss[hit][:60],)))
+        # 5. The turn, loved-one mentions and explicit reveal phrases are cues, not proof of story quality.
+        # A protagonist's own goal/loss can be just as compelling. The scorecard v2 assesses quality by eye.
+        by = danger_by(goal, version)
+        turns = [i for i, s in enumerate(ss) if i > 0 and re.search(TROUBLE, s, re.I)]
+        turn = turns[0] if turns else None
+        who = None
+        for i in turns:
+            who = next((j for j in range(i, min(len(ss), i + DANGER_WINDOW + 1)) if re.search(loved, ss[j], re.I)), None)
+            if who is not None:
+                turn = i
+                break
+        if turn is None:
+            cue = "No obvious turn phrase; a turn can be implicit."
+        else:
+            cue = 'Possible turn at %.0f s: "%s".' % (secs(starts[turn]), ss[turn][:50])
+            if who is not None and who != turn:
+                cue += ' Loved-one mention at %.0f s.' % secs(starts[who])
+        add("LOOK", "personal stakes", "%s Check the hero has a reason to care by about %.0f s; peril to a loved one is optional." % (cue, by))
+        hit = next((i for i, s in enumerate(ss) if re.search(REVEAL, s, re.I)), None)
+        if hit is None:
+            add("LOOK", "reveal", "No explicit reveal phrase; a twist is optional. Check for escalation and an earned payoff.")
+        else:
+            pct = 100.0 * starts[hit] / max(1, total)
+            add("LOOK", "reveal", "at %d%% of the words (example window ~%d-%d%%; timing can vary): \"%s\"" % (
+                (round(pct),) + REVEAL_AIM + (ss[hit][:60],)))
 
     # 6. how many names, "and then"
     add("PASS" if len(names) <= NAMES_MAX else "WARN", "named characters", "%d: %s (four at most; people known by "
@@ -309,15 +339,26 @@ def check(text, target=None, timings=None):
     if echo:
         add("PASS", "callback", "the end picks up the start (%s): \"%s\"" % (", ".join(echo[:4]), last[:60]))
     else:
-        add("LOOK", "callback", "nothing in the last lines repeats the first part: is \"%s\" a callback (the hook line "
-            "or an early gag, changed)?" % last[:60])
+        add("LOOK", "callback", "nothing in the last lines repeats the first part: does \"%s\" resolve the hook or deliver a satisfying payoff?" % last[:60])
     return out, dict(words=total, seconds=round(length, 1), target=goal, sentences=len(ss), real_times=real)
+
+
+def script_version(name, where=None):
+    """The version belongs to the planning doc, even when checking the video's script.txt."""
+    docs = ([where] if where and where.endswith(".md") else []) + [
+        os.path.join(ROOT, "scripts", n+".md") for n in dict.fromkeys((name, name.replace("_", "-"), name.replace("-", "_")))]
+    for p in docs:
+        if not os.path.isabs(p):
+            p = os.path.join(ROOT, p)
+        if os.path.isfile(p):
+            return SC.load(p)["version"]
+    return SC.default_version()
 
 
 def report(name, target=None):
     """Print the check for a video / doc / file; returns the number of FAILs."""
     where, text, doc_target, timings = load(name)
-    res, info = check(text, target or doc_target, timings)
+    res, info = check(text, target or doc_target, timings, script_version(name, where))
     print("script check: %s  (%d words, %d sentences, ~%.0f s by %s; aiming at %g s)" % (
         where, info["words"], info["sentences"], info["seconds"], "the voice" if info["real_times"] else
         "%.1f w/s" % WPS, info["target"]))

@@ -67,6 +67,8 @@ You can't review the **voice**: neither you nor the director can hear. Sound is 
 | Every line can be shown | 25 | each line names a place, object and action the engine has or a builder can make |\r
 | Not a repeat | 15 | no rule or hook already in `my-notes/video-ledger.md` or `make_video.py ideas` (dropped ones too) |\r
 \r
+For a v2 script card, send it back if any of hook questions 1-3 is zero or unanswered, or the card is incomplete or below 15/22; a high review total cannot override this. Use the legacy rubric for old unversioned cards. The production feasibility review is separate from story quality.\r
+\r
 **cast**\r
 \r
 | item | points | full marks when |\r

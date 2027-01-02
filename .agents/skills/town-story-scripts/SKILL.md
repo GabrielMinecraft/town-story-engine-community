@@ -46,9 +46,9 @@ Count the words; don't estimate. Stay within 5%. The budget is a ceiling, not a 
 climax or the last line). If nothing uses it, cut it. Example: one video spent ~115 words (~27 s) on rules before
 Dad was bitten, and its "the doctor can cure you" rule never came back.
 
-**What hit videos in this format tend to do, in order:**
+**A common pattern in hit videos (an example, not a required plot):**
 1. **The rule + a cartoon-deadly or permanent consequence in sentence 1-2.** "In this town, kids who lie turn to
-   stone." The consequence is what stops the swipe.
+   stone." A visible consequence or an irresistible question can stop the swipe; stakes need not be deadly.
 2. **Two to four quick world examples**, each a joke with its own picture, done by ~15 s.
 3. **A second rule, the loophole**, said like trivia by ~30 s. It decides the ending.
 4. **"I" am on the losing end of the rule**, in exactly the way that wins at the end.
@@ -80,17 +80,17 @@ Every script starts with **"In this town,"** or **"In this world,"** plus one ru
 If the idea needs something not on this list, say so with the script: it can either be built first (Codex can add
 sets, props and verbs to the engine) or the line can be changed.
 
-A good rule passes six tests:
+A good rule is concrete, visible and intriguing. These are story possibilities:
 - **Concrete:** a known thing becomes real (a game, an object, a job, a saying). Picturable in one second.
-- **Deadly or forever** (cartoon style): eaten, turned to stone, gone forever. Social-only stakes are weaker.
+- **Consequences** that matter: cartoon peril, a lost opportunity, embarrassment, separation or another personal cost.
 - **Visible** on a body, creature or sign.
-- **Status at stake:** it sorts people into winners and losers.
-- **Unfair to me:** the narrator starts on the losing side.
-- **Has a loophole** that sounds like trivia early and wins the climax.
+- **Status at stake:** it may sort people into winners and losers.
+- **Unfair to the hero:** the protagonist may start at a disadvantage.
+- **Has a payoff:** a planted fact, loophole or choice resolves the story.
 
 **Kid-safe:** cartoon peril only. No gore, no blood, no realistic weapons on people, no real tragedies.
 
-## 4. Beat map (times for ~110 s; scale to the length)
+## 4. Example beat map (times for ~110 s; scale to the length)
 
 | time | beat | what happens |
 |---|---|---|
@@ -105,7 +105,8 @@ A good rule passes six tests:
 | 76-100 s | climax | The loophole fires. Fast action shots. |
 | last | button | A concrete callback to the start. Hard stop. |
 
-For 30-60 s: one world example, no helper montage, reveal optional. Keep the hook, the loophole and the callback.
+For 30-60 s: keep world examples brief and skip long helper montages. Make the hook, escalation and payoff clear.
+The villain, loved-one peril, loophole, narration perspective, reveal timing and callback gag can vary with the story.
 
 **45 s example beat map (about 190 words):** Scale it to the chosen length within the 40-55 s range.
 
@@ -114,7 +115,7 @@ For 30-60 s: one world example, no helper montage, reveal optional. Keep the hoo
 | 0-2.5 s | ~12 | hook: rule + consequence, the rule happening on screen with big motion |
 | 2.5-8 s | ~25 | ONE world example, one joke |
 | 8-12 s | ~15 | "I'm the [losing end]." + loophole said like trivia (can share a sentence) |
-| **by 15 s** | ~10 | **the loved one is in danger** (one video: Mom in danger by ~20 s; aim earlier) |
+| **by 15 s** | ~10 | **personal stakes are clear** (a loved one in danger is one option) |
 | 15-27 s | ~50 | try, fail, escalate; something new every 5-6 s; a counter or clock ticks |
 | 27-31 s | ~20 | reveal: "That's when I realized..." |
 | 31-44 s | ~50 | climax: the loophole fires, action |
@@ -142,9 +143,8 @@ a new problem; "therefore" is a choice the hero makes. If two beats in a row are
 ## 5. Why it works
 
 Shorts get pushed when people stay instead of swiping and watch to the end (or again). First 2.5 s: the rule and
-its consequence on screen, understandable with the sound off. By 40 s: it's personal (me losing, someone I love at
-risk). Middle: a new picture every second, a twist every 8-10 s. End: the loophole wins and the last line calls
-back the start, so a replay feels seamless.
+its consequence on screen, understandable with the sound off. By roughly the first third: it's personal (a goal, loss or someone at risk). Middle: escalate or surprise without filler.
+End: pay off the opening question with an earned twist, resolution or callback.
 
 ## 6. Ideas
 
@@ -154,12 +154,12 @@ back the start, so a replay feels seamless.
    project, the last slice of pizza, mom's "we'll see", the fire drill during a test, the sleepover where you fall
    asleep first. Ask the user for one from their own life: those are the best.
 3. **Collide two unrelated things** (a literal bee at a spelling bee).
-4. **Make it real** with a deadly-or-forever rule, a loophole, a villain with a face and a loved one.
+4. **Make it real** with a clear rule, meaningful stakes and a payoff. Cartoon peril, villains and loopholes are options.
 5. **Give the narrator a specific weakness** (the slowest kid, a 3-letter name).
 
 Before pitching, search YouTube for the idea (a few phrasings) if you can, and drop anything already made.
 Pitch as many as were asked for (a request says 1 to 10; 3 when nobody said) with the quick test: (a) first
-sentence, (b) first picture, (c) who is in danger by 15 s, (d) the loophole, (e) the last line, plus one line on
+sentence, (b) first picture, (c) what makes it personal by the first third, (d) the setup/payoff, (e) the last line, plus one line on
 why it could work ("a loved one at risk by 10 s"). Let the user pick. Spread a batch: no two on the same set or
 with the same villain, at most one food rule.
 
@@ -207,8 +207,7 @@ idea records what's missing and, without a To build line of its own, gets it as 
 states are in `tools/idea_stills.py`. **Make this** on the card starts the video from it: the title as the name,
 the first sentence as the script and beat 1 staged like the still.
 
-**Pitch scorecard** (#42): score every pitch you save on its own card, not the script scorecard below (every saved
-script passes that one). Your answers are saved as guesses; the user confirms or changes them on the Ideas page, and
+**Pitch scorecard** (#42): score every pitch you save on its own card, not the script scorecard below. Your answers are saved as guesses; the user confirms or changes them on the Ideas page, and
 theirs always win. Two gates first, pass or fail, no points; a failed gate means fix it or drop it:
 
 | gate | how it's checked |
@@ -219,7 +218,11 @@ theirs always win. Two gates first, pass or fail, no points; a failed gate means
 **To build** (information, never a gate: building never fails an idea): what the engine would need, e.g. "a dragon,
 its nest", or "" when everything exists.
 
-Then four questions, 0/1/2 each, **8 max** (no "worth it at N+" bar yet: wait until a few dozen are scored):
+Then four questions, 0/1/2 each, **8 max** (no numeric pass threshold until calibration, #103). Before scoring,
+check `python make_video.py ideas card <id>`: it prints the version and the actual questions. Labs `story_rubrics`
+(see `python settings.py labs`) selects v2 for new or unscored ideas when on. Old scores retain v1.
+
+**V1 questions (Labs off for new cards):**
 
 | # | question | 0 | 1 | 2 |
 |---|---|---|---|---|
@@ -228,20 +231,51 @@ Then four questions, 0/1/2 each, **8 max** (no "worth it at N+" bar yet: wait un
 | 3 | I'm on the losing end, in first person? | no | mildly | exactly |
 | 4 | One rule that pays off at the climax, said once? | none | a second rule or said twice | one rule, pays off |
 
+**V2 questions (Labs on for new cards):**
+
+| # | question | 0 | 1 | 2 |
+|---|---|---|---|---|
+| 1 | One clear rule and picture? | needs a paragraph | needs explanation | instantly clear |
+| 2 | Hook makes you want to see what happens? | no curiosity | some curiosity | compelling question |
+| 3 | Meaningful personal stakes? | no reason to care | some stakes | clear reason to care |
+| 4 | Potential for an earned payoff? | none yet | possible ending | clear setup and payoff |
+
 Save them right after `ideas add`: `python make_video.py ideas score <id> <1-4> <0|1|2> "why"` for each question,
 `ideas needs <id> "what to build"` (`""` = nothing), and `ideas gate <id> new <pass|fail> "why"` when the worked-out
 answer is still "check"; `ideas card <id>` shows the
 card. The gates and questions live in `tools/scorecard.py` (`IDEA_GATES`, `IDEA_QUESTIONS`): change both together.
 
-**Scorecard** (0/1/2 each, 22 max; write at 15+). Save the per-question scores in the script file (section 8);
-the dashboard shows them on the video's page, where the user can re-score. The same 11 questions live in
-`tools/scorecard.py`: change both together.
+**Script scorecards** (0/1/2 each, 22 max). Check `python settings.py labs` first: use v1 for new cards when
+`story_rubrics` is off (default), v2 when on. Retain the version of a previously scored card even when Labs changes.
+**V2:** aim for 15+ **and no zero on any of questions 1–3** (the hook gate).
+Answer all 11 questions before treating a draft as ready. If a hook question fails, revise the hook first, regardless
+of the total. Get the user's usual approval; this score is a judgement, not a prediction of views. A 40–55 s story
+that makes the strange rule clear in 1–2 s, escalates and pays off is the target. No required villain, endangered
+relative, exact reveal time or first-person narrator. List missing assets in the Pictures table as `to build`; do not
+subtract points for production difficulty. Keep legacy unversioned `/22` cards on v1; write `scorecard: 1` or `scorecard: 2` for new cards according to Labs. Do not transfer answers by row number. No weights or claimed retention predictions before calibration (#103).
+The dashboard reads the 11 questions from `tools/scorecard.py`; keep both skill copies in sync.
 
 **Script check** before showing a saved script: `python make_video.py scriptcheck <slug>` checks the hard rules from
-the words alone (the "In this town," start, the word budget for its `length:`, sentence lengths, the danger and
-the reveal timing, four names at most, no "and then" twice, no moral / dream / part two / follow, a callback).
+the words alone (the "In this town," start, the word budget for its `length:`, sentence lengths, personal stakes and optional
+reveal timing, four names at most, no "and then" twice, no moral / dream / part two / follow, and the ending payoff).
 Fix every FAIL; fix a WARN or tell the user why it stays; eyeball each LOOK. Its numbers are this skill's
 (sections 2 and 4, `tools/scriptcheck.py`): change both together.
+
+| # | question | 0 | 1 | 2 |
+|---|---|---|---|---|
+| 1 | One clear visual premise? | confusing | needs explanation | one clear picture |
+| 2 | Hook opens a question or stakes immediately? | no reason to stay | implied | immediate curiosity |
+| 3 | First frame shows the rule without sound? | unrelated | needs narration | clear on its own |
+| 4 | Setup pays off naturally? | unresolved or random | partly planted | earned payoff |
+| 5 | Conflict is clear? | unclear | understandable | specific obstacle |
+| 6 | Personal stakes become clear early? | no reason to care | some stakes | clear emotional stakes |
+| 7 | Hero makes meaningful choices? | passive | reacts | choices drive events |
+| 8 | Tension builds or changes? | repeats | one turn | escalates or surprises |
+| 9 | Climax resolves the central problem visually? | explained away | partial resolution | earned visual resolution |
+| 10 | Ending delivers on the hook? | unresolved or moral | adequate | memorable payoff or callback |
+| 11 | Every beat earns its time? | padding | some slow beats | tight and purposeful |
+
+**V1 questions (Labs off for new cards):** Legacy threshold 15+/22, no hook gate.
 
 | # | question | 0 | 1 | 2 |
 |---|---|---|---|---|
@@ -271,8 +305,9 @@ Save to `scripts/<slug>.md`:
 # <Title>
 length: 45 s | words: 188
 rule: <one sentence with its consequence>
-loophole: <second rule> -> <how it wins>
-cast: I (<name> = <character>), <friend>, <loved one>, <villain>
+payoff: <planted rule, detail or choice> -> <how it resolves the story>
+cast: <hero and other roles = characters as needed>
+scorecard: <1 or 2>
 score: <n>/22
 
 ## Script
@@ -285,11 +320,11 @@ score: <n>/22
 
 | # | question | score | note |
 |---|---|---|---|
-| 1 | Concrete? | 2 | <why, a few words> |
+| 1 | <first question of chosen rubric> | 2 | <why, a few words> |
 ... one row per question, 1-11, question text exactly as in the table above
 ```
 
-`score:` must equal the sum of the Scorecard rows.
+`score:` must equal the sum of the Scorecard rows. Check the total is at least 15; for v2 also check that the first three scores are nonzero.
 
 Then give the user just the title and the script text, and ask if they want it made.
 
@@ -300,11 +335,11 @@ Then give the user just the title and the script text, and ask if they want it m
 - [ ] Every sentence's objects, places and actions are in the Pictures table, and the engine can show them (or
       they're flagged "to build").
 - [ ] Word count at or under the budget for the chosen length (about 170-235 words for 40-55 s).
-- [ ] Loved one in danger by ~15 s (about word 65).
+- [ ] The hook is clear within 1–2 s; personal stakes are clear by about the first third.
 - [ ] Every rule and fact said before the danger is used again later. No unused rules.
-- [ ] Loophole planted and paid off. Last line is a callback, not a moral.
+- [ ] The central conflict builds, the payoff is earned, and the last line is not a moral.
 - [ ] Kid-safe, original names, no real brands or creator names.
-- [ ] One callback gag planted in the first third and paid off in the last 20% (section 10).
+- [ ] If using a callback gag, plant it early and pay it off (section 10).
 
 ## 10. Filling in the user's blanks (and the callback gag)
 
