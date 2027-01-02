@@ -76,7 +76,10 @@ def check_packages(fix):
             missing.append((mod, pip, why))
     if missing and fix:
         print("  installing Python packages: " + ", ".join(p for _, p, _ in missing))
-        run([sys.executable, "-m", "pip", "install"] + [p for _, p, _ in missing])
+        # Some PocketSphinx releases skip Windows Python 3.12 wheels. Let pip
+        # pick a compatible wheel instead of requiring a local C compiler.
+        options = ["--only-binary=pocketsphinx"] if WIN else []
+        run([sys.executable, "-m", "pip", "install"] + options + [p for _, p, _ in missing])
         importlib.invalidate_caches()
         missing = [m for m in missing if not _importable(m[0])]
     for mod, pip, why in missing:
