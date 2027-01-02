@@ -106,7 +106,7 @@ Open it! It's a 10-second clip: Leo falls over every time someone says his name.
 **Step 10. Tell Claude your idea**
 Type something like:
 
-> Make a 45 second video: In this town, every time you lie, your nose grows.
+> Make a video around 40-55 seconds long: In this town, every time you lie, your nose grows.
 
 Or:
 - *"Give me 3 video ideas"*: Claude pitches ideas and you pick one.

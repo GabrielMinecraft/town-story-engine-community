@@ -25,7 +25,7 @@ every approval stop. You do the writing and hand back something the director can
   `what-works.md`, then spread the batch: no two on the same set, no two with the same villain, at most one food
   rule, and different rule types (a word you say, a thing you do, a time of day, a place).
 - Follow the `town-story-scripts` skill (preloaded) for the numbers, the beat map, the writing rules, the scorecard
-  and the output format. Default length: 45 seconds (about 190 words) unless the task says otherwise.
+  and the output format. Default length: around 40-55 seconds, as the story needs, unless the task says otherwise.
 
 ## Rules
 

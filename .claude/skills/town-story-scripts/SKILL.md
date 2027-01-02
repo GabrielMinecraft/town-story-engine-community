@@ -7,16 +7,16 @@ description: Write scripts and pitch ideas for vertical "In this town..." / "In 
 
 You write the script. The `make-town-video` skill turns it into a video. Explain things at the user's level
 (`python settings.py level`): simply for beginners; at intermediate in the same plain words, but offer the length
-(45 s unless they want longer) and say in one line why the hook works; for advanced users you can name the beat map,
+(around 40-55 s unless they want something different) and say in one line why the hook works; for advanced users you can name the beat map,
 word budget and per-question scorecard directly. Show them the script as plain text and ask before building: the
 script is a stop at every level.
 
 ## 1. Before writing
 
 1. If there's no premise, pitch ideas (section 6) and let the user pick. Ask at most one question.
-2. Length: **default to 45 s / about 190 words.** On this channel, one 190-word, 46 s video held 71% while every
-   ~260-word, 60 s script since then lost viewers in a slow, steady slide (one fell to 40.5%). Go to 60 s only if
-   the user asks or the story truly can't fit, and say why. Don't pad a script to reach a length.
+2. Length: **aim for around 40-55 s**, choosing the length that fits the story. On this channel, one 190-word,
+   46 s video held 71% while ~260-word, 60 s scripts since then lost viewers in a slow, steady slide (one fell to
+   40.5%). Use a different length if the user asks or the story needs it; don't pad a script to reach a length.
 3. Cast: use the bundled characters (`python make_video.py cast`, picture `assets/cast_lineup.jpg`). Use short,
    original names (Leo, Mia, Jax...).
 4. If `my-notes/what-works.md` exists, read it first: the user's own results beat anything in this file.
@@ -34,7 +34,8 @@ script is a stop at every level.
 | video | words | shots |
 |---|---|---|
 | 30 s | 130 | 21 |
-| **45 s (default)** | **190** | **32** |
+| **40-55 s (default range)** | **about 170-235** | **about 29-39** |
+| 45 s (example) | 190 | 32 |
 | 60 s | 260 | 43 |
 | 90 s | 390 | 64 |
 | 120 s | 520 | 86 |
@@ -106,7 +107,7 @@ A good rule passes six tests:
 
 For 30-60 s: one world example, no helper montage, reveal optional. Keep the hook, the loophole and the callback.
 
-**45 s default beat map (about 190 words):**
+**45 s example beat map (about 190 words):** Scale it to the chosen length within the 40-55 s range.
 
 | time | words | beat |
 |---|---|---|
@@ -298,7 +299,7 @@ Then give the user just the title and the script text, and ask if they want it m
 - [ ] First sentence 12 words or fewer, with the consequence.
 - [ ] Every sentence's objects, places and actions are in the Pictures table, and the engine can show them (or
       they're flagged "to build").
-- [ ] Word count at or under the budget (default 45 s = 190 words).
+- [ ] Word count at or under the budget for the chosen length (about 170-235 words for 40-55 s).
 - [ ] Loved one in danger by ~15 s (about word 65).
 - [ ] Every rule and fact said before the danger is used again later. No unused rules.
 - [ ] Loophole planted and paid off. Last line is a callback, not a moral.

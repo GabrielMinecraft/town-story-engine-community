@@ -25,7 +25,7 @@ Every level:
 
 **beginner** (default): plain words, no jargon, one or two sentences per step. Don't paste error messages or
 commands at them: explain the problem in one sentence and fix it. Walk them through anything they must click.
-Defaults instead of questions (the voice in settings, 45 seconds, the music, the cast: offered, not asked), and
+Defaults instead of questions (the voice in settings, around 40-55 seconds, the music, the cast: offered, not asked), and
 the fewest stops. Once Getting started is all done, `python settings.py level-up` says when to offer intermediate
 (once; never switch the level yourself).
 

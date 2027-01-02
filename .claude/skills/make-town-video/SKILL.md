@@ -15,11 +15,11 @@ The user talks; you do the work. Check `python settings.py level` first (CLAUDE.
   `review <name> --skip <stop> --why "quick path"` (with the reviewer's `--score` for the storyboard).
 - **beginner:** keep them posted in short, friendly lines ("Writing the script...", "Now drawing the video, this
   part takes a while"). Never show them JSON or code unless they ask. Use the defaults instead of asking: the
-  voice in settings.json, 45 seconds, the automatic music, and a cast you pick for them (say who plays whom and
+  voice in settings.json, around 40-55 seconds, the automatic music, and a cast you pick for them (say who plays whom and
   offer to swap; don't ask first).
 - **intermediate:** the same plain words, but offer the choices a beginner gets defaults for, one short line each,
-  with your pick first: the voice (keep the one in settings or try another), the length (45 s unless they want
-  longer) and who plays whom (show the cast lineup). Those are questions, not stops: who plays whom doesn't make
+  with your pick first: the voice (keep the one in settings or try another), the length (around 40-55 s unless they want
+  something different) and who plays whom (show the cast lineup). Those are questions, not stops: who plays whom doesn't make
   the cast a stop. The preview always comes first: its storyboard is one of their stops.
 
 ## Your stops
@@ -77,8 +77,8 @@ If `settings.json` is missing or a command says something isn't installed, use t
   if they want more). Only if none fit, use `town-story-scripts` to pitch 3 new ones and let them pick.
 - **Ideas backlog:** once they pick an idea, `ideas set <id> next`; right after `make_video.py new <name>`, set it
   `used <name>` (CLAUDE.md "Keep the ideas backlog" has every status).
-- **Length:** default **45 seconds (about 190 words)**; see `town-story-scripts` section 1 and
-  `my-notes/what-works.md` for why. Go longer only if the user asks (at intermediate, offer it once).
+- **Length:** aim for **around 40-55 seconds**, choosing the length that fits the story; see `town-story-scripts`
+  section 1 and `my-notes/what-works.md`. Use a different length if the user asks; do not pad to fill the range.
 - Pick a short folder name: lowercase, underscores (`nose_grows`).
 
 ## 2. Start it
